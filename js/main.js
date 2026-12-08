@@ -209,7 +209,13 @@ document.addEventListener("click", e => {
   const a = e.target.closest('a[href^="/"]');
   if (!a) return;
   const id = SECTION_IDS[a.getAttribute("href")];
-  if (!id || !document.getElementById("inicio")) return;
+  if (!id) return;
+  /* Só intercepta no documento da home (/, /equipe, /classes...). As outras
+     páginas (Novidades, Eventos...) têm o próprio hero com id="inicio", e
+     sem este guarda clicar em Início lá só rolava o topo, trocava a URL
+     para "/" e a página continuava na Novidades — o bug relatado. */
+  if (!SECTION_IDS[location.pathname.replace(/\/$/, "") || "/"]) return;
+  if (!document.getElementById("inicio")) return;
   e.preventDefault();
   if (id === "inicio") scrollTo({ top: 0, behavior: "smooth" });
   else { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: "smooth" }); }
@@ -387,7 +393,6 @@ function renderClass(i) {
   if (className) className.textContent = c.name;
   if (classTag) classTag.textContent = c.tag || "";
   if (classDesc) classDesc.innerHTML = linkifyHtml(c.desc || "");
-  const classCta = $("#classCta"); if (classCta) classCta.textContent = "Jogar de " + c.name;
   $$("button", classGrid).forEach((b, j) => b.classList.toggle("active", j === classIdx));
 }
 function initClasses() {
