@@ -220,8 +220,7 @@ function doLogout(silent = false) {
 function showLogin() {
   $("#loginView").hidden = false;
   $("#appView").hidden = true;
-  $("#logoutBtn").hidden = true;
-  $("#changePassBtn").hidden = true;
+  $("#viewSiteBtn").hidden = true;
   $("#adminUser").hidden = true;
   $("#adminNav").hidden = true;
   $("#adminBurger").hidden = true;
@@ -229,10 +228,12 @@ function showLogin() {
 function showApp() {
   $("#loginView").hidden = true;
   $("#appView").hidden = false;
-  $("#logoutBtn").hidden = false;
-  $("#changePassBtn").hidden = false;
+  $("#viewSiteBtn").hidden = false;
   $("#adminNav").hidden = false;
   $("#adminBurger").hidden = false;
+  /* No celular o menu fica escondido atrás do hambúrguer: abre ele
+     sozinho após o login, para o menu aparecer de cara. */
+  if (window.innerWidth <= 1024) $("#adminNav").classList.add("open");
   const u = $("#adminUser");
   u.textContent = (state.userEmail || "").split("@")[0];
   u.hidden = false;
@@ -359,14 +360,18 @@ function visibleTabs() {
     return state.scope.includes("*") || state.scope.includes(t.scope);
   });
 }
-/* O menu do painel (links para as páginas admin/*, filtrado pelo escopo). */
+/* O menu do painel (links para as páginas admin/*, filtrado pelo escopo).
+   "Alterar senha" e "Sair" ficam DENTRO do menu e só existem após o login,
+   pois o menu só é montado no renderTab, depois de entrar. */
 function renderMenu() {
   const tabs = visibleTabs();
   if (!tabs.some(t => t.id === state.tab)) state.tab = tabs.length ? tabs[0].id : "hero";
   const nav = $("#adminNav");
   if (nav) {
     nav.innerHTML = tabs.map(t =>
-      `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`).join("");
+      `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`).join("") +
+      `<a href="#" class="nav-action" data-act="open-pass">Alterar senha</a>` +
+      `<a href="#" class="nav-action nav-logout" data-act="logout">Sair</a>`;
   }
 }
 function contentOf(key) { return state.content[key] || {}; }
@@ -865,6 +870,8 @@ document.addEventListener("click", async e => {
   const btn = e.target.closest("[data-act]");
   if (!btn) return;
   const act = btn.dataset.act;
+  if (act === "open-pass") { e.preventDefault(); openPassModal(); return; }
+  if (act === "logout") { e.preventDefault(); doLogout(); return; }
   if (act === "save-section") {
     const key = btn.dataset.key;
     const card = btn.closest("[data-section]");
@@ -1106,9 +1113,7 @@ function renderShell() {
       </div>
       <div class="admin-header-right">
         <span class="admin-user" id="adminUser" hidden></span>
-        <a class="btn btn-ghost admin-view-site" href="/index.html" target="_blank" rel="noopener">Ver site</a>
-        <button class="btn btn-ghost" id="changePassBtn" type="button" hidden>Alterar senha</button>
-        <button class="btn btn-gold" id="logoutBtn" type="button" hidden>Sair</button>
+        <a class="btn btn-ghost admin-view-site" id="viewSiteBtn" href="/index.html" target="_blank" rel="noopener" hidden>Ver site</a>
         <button class="admin-burger" id="adminBurger" type="button" aria-label="Abrir menu" hidden>☰</button>
       </div>
     </header>
@@ -1185,8 +1190,6 @@ function wireShellEvents() {
       err.hidden = false;
     } finally { btn.disabled = false; btn.textContent = "Entrar"; }
   });
-  $("#logoutBtn").addEventListener("click", () => doLogout());
-  $("#changePassBtn").addEventListener("click", openPassModal);
   $("#passCancelBtn").addEventListener("click", closePassModal);
   $("#passModal").addEventListener("click", e => { if (e.target === e.currentTarget) closePassModal(); });
   $("#passForm").addEventListener("submit", async e => { e.preventDefault(); await changePassword(); });

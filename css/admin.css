@@ -13,6 +13,10 @@
   background-image:radial-gradient(rgba(212,164,55,.14) 1px, transparent 1px);
   background-size:26px 26px;
 }
+/* O atributo hidden precisa vencer as regras de display do site/painel
+   (.btn, .admin-login, .admin-burger...), senão o quadrado de login e os
+   botões ficam visíveis mesmo quando deveriam estar escondidos. */
+.admin-body [hidden]{display:none !important}
 
 /* ---------- topo: cabeçalho + menu (estilo do menu do site) ---------- */
 .admin-topbar{position:sticky; top:0; z-index:50; box-shadow:0 10px 30px rgba(13,43,40,.35)}
@@ -43,6 +47,10 @@
   background:var(--red); transform:scaleX(0); transform-origin:left; transition:transform .3s}
 .admin-nav a:hover, .admin-nav a.active{color:var(--gold-light); text-shadow:0 0 14px rgba(255,255,255,.65)}
 .admin-nav a:hover::after, .admin-nav a.active::after{transform:scaleX(1)}
+/* Ações da conta dentro do menu (só aparecem após o login). */
+.admin-nav a.nav-action{color:var(--gold-light); border-left:1px solid rgba(232,179,60,.4); margin-left:6px; padding-left:20px}
+.admin-nav a.nav-logout{color:#fca5a5}
+.admin-nav a.nav-logout:hover{color:#fff}
 .admin-nav[hidden]{display:none}
 
 .admin-main{max-width:1240px; margin:0 auto; padding:28px 20px 60px}
