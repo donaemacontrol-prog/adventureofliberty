@@ -1,50 +1,59 @@
 /* AOL — Adventure of Liberty | js/main.js
-   Todo o conteúdo editável do site está aqui.
-   Para mudar um texto, edite este arquivo — não é preciso mexer no HTML. */
-const DISCORD_URL = "https://discord.gg/CAfmBDkgA";
-const WIKI_URL = "https://aolwiki.vercel.app";
+   O conteúdo do site vem do Supabase (tabela site_content + site_settings +
+   news_posts) e é aplicado por cima do conteúdo local abaixo, que serve de
+   fallback se a leitura falhar. O painel admin (/admin) edita o Supabase e
+   o site público passa a mostrar o novo conteúdo ao recarregar (e também
+   por polling a cada 60s, sem trocar de slide/classe/membro). */
+const DISCORD_URL_DEFAULT = "https://discord.gg/CAfmBDkgA";
+const WIKI_URL_DEFAULT = "https://aolwiki.vercel.app";
 
 /* Supabase — chave pública (publishable), feita para ir no navegador.
-   A chave secreta nunca vai para o site. As novidades vêm da tabela
-   news_posts do projeto aolonline; se a leitura falhar, o site usa
-   a lista local NOVIDADES abaixo, sem quebrar a página. */
+   A chave secreta nunca vai para o site. */
 const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+const sbHeaders = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
+async function sbGet(path) {
+  const res = await fetch(`${SUPABASE_URL}${path}`, { headers: sbHeaders });
+  if (!res.ok) throw new Error("Supabase " + res.status);
+  return res.json();
+}
 
-const HERO_SLIDES = [
+/* ---------- conteúdo local (fallback) ---------- */
+let LINKS = { discord: DISCORD_URL_DEFAULT, wiki: WIKI_URL_DEFAULT };
+let HERO_SLIDES = [
   { img: "assets/hero-mundo.webp", kicker: "AOL — Adventure of Liberty",
     title: "ADVENTURE OF LIBERTY",
     text: "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
-    primary: "discord", thumb: "Mundo AOL" },
+    primary: "discord", thumb: "Mundo AOL", show_button: true },
   { img: "assets/hero-red-forest.webp", kicker: "Mapa — Red Forest",
     title: "RED FOREST",
     text: "Explore a floresta encantada de árvores vermelhas gigantes e cogumelos colossais: cada trilha da Red Forest guarda criaturas, segredos e recompensas.",
-    primary: "discord", cta: "Entre no Discord", thumb: "Red Forest" },
+    primary: "discord", cta: "Entre no Discord", thumb: "Red Forest", show_button: true },
   { img: "assets/hero-ninho-aranha.webp", kicker: "Dungeon — Ninho da Aranha",
     title: "NINHO DA ARANHA",
     text: "Desça às profundezas da caverna tomada por teias e ovos venenosos: uma dungeon para 8 jogadores espera o seu grupo no coração do ninho.",
-    primary: "dungeons", cta: "Enfrentar a dungeon", thumb: "Ninho da Aranha" },
+    primary: "dungeons", cta: "Enfrentar a dungeon", thumb: "Ninho da Aranha", show_button: true },
   { img: "assets/hero-classes.webp", kicker: "Classes",
     title: "CINCO CLASSES LENDÁRIAS",
     text: "Mago, Curandeiro, Assassino, Guerreiro ou Arcano: escolha quem você será em Adventure of Liberty, nas versões masculina e feminina.",
-    primary: "classes", cta: "Escolha sua classe", thumb: "Classes" },
+    primary: "classes", cta: "Escolha sua classe", thumb: "Classes", show_button: true },
   { img: "assets/hero-cta.webp", kicker: "Alpha Fechado",
     title: "SUA LENDA COMEÇA AGORA",
     text: "O Alpha de Adventure of Liberty está chegando: garanta seu lugar, monte seu grupo e lute pela liberdade.",
-    primary: "download", cta: "Participe do Alpha Fechado", thumb: "Entrar no Alpha" },
+    primary: "download", cta: "Participe do Alpha Fechado", thumb: "Entrar no Alpha", show_button: true },
 ];
 
 /* hero da página Novidades: as capas das notícias, como no espaço */
-const NEWS_HERO_SLIDES = [
+let NEWS_HERO_SLIDES = [
   { img: "assets/hero-cta.webp", kicker: "Novidades", title: "RUMO AO ALPHA 1.0.0",
-    text: "ATUALIZAÇÃO DO PROJETO", primary: "discord", thumb: "Rumo ao Alpha 1.0.0" },
+    text: "ATUALIZAÇÃO DO PROJETO", primary: "discord", thumb: "Rumo ao Alpha 1.0.0", show_button: true },
   { img: "assets/ninho-aranha.webp", kicker: "Novidades", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES",
-    text: "DESIGN NOTES — DUNGEONS", primary: "discord", thumb: "Ninho da Aranha" },
+    text: "DESIGN NOTES — DUNGEONS", primary: "discord", thumb: "Ninho da Aranha", show_button: true },
   { img: "assets/red-forest.webp", kicker: "Novidades", title: "RED FOREST: O PRIMEIRO MAPA",
-    text: "DESIGN NOTES — MAPAS", primary: "discord", thumb: "Red Forest" },
+    text: "DESIGN NOTES — MAPAS", primary: "discord", thumb: "Red Forest", show_button: true },
 ];
 
-const CLASSES = [
+let CLASSES = [
   { id: "mago", name: "Mago", img: "assets/classe-mago.webp", tag: "Dano mágico • Longo alcance",
     desc: "Domine as artes arcanas com o Mago: cajado de cristal azul, chamas espectrais e feitiços capazes de rasgar o labirinto em luz e fogo." },
   { id: "curandeiro", name: "Curandeiro", img: "assets/classe-curandeiro.webp", tag: "Cura • Suporte",
@@ -57,14 +66,41 @@ const CLASSES = [
     desc: "Desperte o Arcano: magia angelical em branco, azul e ouro, penas de luz ao redor do cajado alado e runas sagradas que protegem e devastam." },
 ];
 
-const MAPS = [
+let MAPS = [
   { id: "red-forest", name: "Red Forest", img: "assets/red-forest.webp",
     desc: "Uma floresta encantada de árvores vermelhas gigantes e cogumelos colossais banhados pela luz do sol: explore as trilhas da Red Forest, enfrente suas criaturas e descubra os segredos escondidos entre as raízes." },
   { id: "ninho", name: "Ninho da Aranha", img: "assets/ninho-aranha.webp",
     desc: "Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho." },
 ];
 
-const FAQ = [
+let DUNGEONS = [
+  { id: "ninho", name: "Ninho da Aranha", img: "assets/ninho-aranha.webp",
+    desc: "Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho.",
+    desc2: "Reúna seu grupo e encare as dungeons mais perigosas de Adventure of Liberty: chefes colossais, armadilhas mortais e recompensas lendárias esperam por vocês." },
+];
+
+let TEAM = [
+  { name: "CRIS", role: "CEO • MODELADOR • DESIGNER", img: "assets/equipe-cris.webp",
+    desc: "O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes." },
+  { name: "KAUE - OZY", role: "WEBDESIGNER • DESIGNER DA WIKI", img: "assets/equipe-kaue.webp",
+    desc: "O Kaue é o WebDesigner e o Designer da Wiki do AOL: cuida dos sites, da wiki e de toda a parte online do jogo, mantendo a comunidade conectada com o mundo de Adventure of Liberty." },
+];
+
+let UPDATES = [
+  { date: "18 DE DEZ", title: "ATUALIZAÇÃO 1", note: "Em breve." },
+  { date: "25 DE DEZ", title: "ATUALIZAÇÃO 2", note: "Em breve." },
+  { date: "01 DE JAN", title: "ATUALIZAÇÃO 3", note: "Em breve." },
+  { date: "08 DE JAN", title: "ATUALIZAÇÃO 4", note: "Em breve." },
+  { date: "15 DE JAN", title: "ATUALIZAÇÃO 5", note: "Em breve." },
+  { date: "22 DE JAN", title: "ATUALIZAÇÃO 6", note: "Em breve." },
+];
+
+let DOWNLOADS = [
+  { title: "Versão Para Computador", img: "assets/download-pc.webp", btn_label: "Baixar para PC", btn_link: "#download" },
+  { title: "Versão Para Celular", img: "assets/download-mobile.webp", btn_label: "Baixar para Celular", btn_link: "#download" },
+];
+
+let FAQ = [
   { q: "O que é Adventure of Liberty?", a: "Adventure of Liberty (AOL) é um MMORPG épico em desenvolvimento pela equipe AOL: explore mapas encantados como a Red Forest, encare dungeons desafiadoras com o seu grupo e lute pela liberdade em um mundo de fantasia." },
   { q: "Como participo do Alpha Fechado?", a: "É pelo Discord oficial do AOL que tudo acontece: os convites, as novidades do Alpha, a formação de grupos e o suporte passam por lá. Toque em qualquer botão “Entre no Discord” do site, entre no servidor e acompanhe os anúncios da equipe." },
   { q: "Em quais plataformas dá para jogar?", a: "O AOL terá versão para computador e versão para celular — os dois cards estão na seção Download deste site. Fique de olho no Discord e nas Novidades para saber quando cada versão for liberada." },
@@ -75,7 +111,7 @@ const FAQ = [
   { q: "Onde acompanho as novidades e aprendo a jogar?", a: "Em três lugares: a página Novidades deste site, com as design notes e atualizações; a Wiki oficial do AOL, com guias do jogo; e o Discord, onde a equipe e a comunidade estão todos os dias." },
 ];
 
-const NOVIDADES = [
+let NOVIDADES = [
   { date: "07/12/2026", title: "RUMO AO ALPHA 1.0.0", img: "assets/hero-cta.webp",
     summary: "ATUALIZAÇÃO DO PROJETO",
     full: "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.\nNesta fase, a tradução completa EN/PT entra no jogo e o login com conta Google — com nick, e-mail e data de nascimento — fica 100% funcional.\nOs personagens masculino e feminino já estão prontos. Montarias e asas continuam inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento.\nNa fase final do Alpha, o servidor será apenas em inglês. Obrigado a todos que estão acompanhando a jornada de Adventure of Liberty!" },
@@ -87,7 +123,7 @@ const NOVIDADES = [
     full: "Design notes da Red Forest, o primeiro mapa de Adventure of Liberty.\nUma floresta encantada de árvores vermelhas gigantes e cogumelos colossais, banhada pela luz do sol: o contraste entre o vermelho das copas e o verde do chão virou a identidade visual do mapa.\nCada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas." },
 ];
 
-const LEGAL = {
+let LEGAL = {
   privacidade: { title: "Política de Privacidade",
     body: `<h4>1. Quem é o controlador</h4><p>O AOL — Adventure of Liberty é o controlador dos dados pessoais tratados neste site, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).</p><h4>2. Quais dados tratamos</h4><p>Tratamos apenas os dados necessários ao funcionamento do site: sua escolha de consentimento de cookies, registrada no seu próprio navegador, e os dados que você fornecer voluntariamente ao entrar em contato pelo Discord.</p><h4>3. Bases legais (art. 7º da LGPD)</h4><p>Tratamos dados com base no consentimento, na execução de medidas a seu pedido e no legítimo interesse de manter o site funcionando e seguro.</p><h4>4. Seus direitos (art. 18 da LGPD)</h4><p>Você pode pedir confirmação, acesso, correção, anonimização, bloqueio, eliminação e portabilidade dos seus dados, além de revogar o consentimento a qualquer momento. Fale com a equipe pelo Discord oficial do AOL.</p><h4>5. Autoridade Nacional de Proteção de Dados</h4><p>Você também pode apresentar petição à ANPD — Autoridade Nacional de Proteção de Dados — nos canais oficiais do órgão.</p>` },
   cookies: { title: "Política de Cookies",
@@ -98,56 +134,165 @@ const LEGAL = {
     body: `<h4>Seus direitos (art. 18 da LGPD)</h4><p>Você tem direito a: confirmação da existência de tratamento; acesso aos seus dados; correção de dados incompletos ou desatualizados; anonimização, bloqueio ou eliminação de dados desnecessários; portabilidade; informação sobre com quem seus dados foram compartilhados; e revogação do consentimento.</p><h4>Como exercer</h4><p>Para exercer qualquer direito, fale com a equipe do AOL pelo Discord oficial. Responderemos dentro dos prazos da LGPD.</p><h4>Reclamação à ANPD</h4><p>Você pode apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD) a qualquer momento.</p>` },
 };
 
+let SECTION_TEXTS = {
+  classes: { eyebrow: "Escolha o seu destino", heading: "Classes", intro: "Em Adventure of Liberty, cinco classes lendárias aguardam por você — cada uma com versão masculina e feminina. Domine as artes arcanas como Mago, restaure seus aliados como Curandeiro, ataque das sombras como Assassino, esmague a linha de frente como Guerreiro ou desperte a magia angelical do Arcano, cercado por penas de luz.", hint: "Escolha um personagem e explore as habilidades" },
+  dungeons: { eyebrow: "Desafios para 8 jogadores", heading: "Dungeons" },
+  equipe: { eyebrow: "Quem faz o jogo", heading: "Equipe", intro: "Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia." },
+  mapas: { eyebrow: "Explore o mundo", heading: "Mapas" },
+  atualizacoes: { eyebrow: "Calendário de Atualizações", heading: "Atualizações", intro: "Toda sexta-feira, uma atualização. As próximas datas já estão marcadas — o conteúdo de cada uma sai no Discord e na página Novidades.", calendar_img: "assets/calendario.webp" },
+  download: { eyebrow: "Download AOL — Versão Alpha", heading: "Download" },
+  faq: { eyebrow: "Dúvidas frequentes", heading: "FAQ", intro: "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece." },
+  novidades: { eyebrow: "Design Notes", heading: "Novidades", intro: "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL." },
+};
+
+let FOOTER = {
+  about: "Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.",
+  tagline: "É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.",
+  note: "Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL.",
+  copyright: "© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.",
+};
+
+let COOKIE_TEXT = {
+  title: "Sua privacidade, sua escolha",
+  text: "Usamos cookies para manter o site funcionando, lembrar suas preferências e — somente com o seu consentimento — entender como o site é usado. Você pode aceitar todos, manter somente os essenciais ou negar todos. Sua escolha fica registrada e pode ser alterada a qualquer momento em “Gerenciar cookies”, no rodapé, conforme a Lei nº 13.709/2018 (LGPD).",
+};
+
+let MENU = null; // null = usa o menu estático do HTML
+let SERVER_STATUS = { status: "online", label: "Online" };
+
 /* ---------- util ---------- */
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isNovidadesPage = () => document.body.dataset.page === "novidades";
+const sectionHref = h => {
+  if (!h) return "#";
+  if (isNovidadesPage() && h.startsWith("#")) return "index.html" + h;
+  return h;
+};
 
-/* ---------- menu mobile + drop-down "O jogo" ---------- */
-const burger = $("#hamburger"), panel = $("#mobilePanel");
-if (burger) burger.addEventListener("click", () => {
-  const open = panel.classList.toggle("open");
-  burger.setAttribute("aria-expanded", open);
-});
-$$("#mobilePanel a").forEach(a => a.addEventListener("click", () => panel.classList.remove("open")));
-const navDropBtn = $(".nav-drop-btn"), navDrop = $(".nav-drop");
-if (navDropBtn) navDropBtn.addEventListener("click", e => {
-  e.stopPropagation();
-  const open = navDrop.classList.toggle("open");
-  navDropBtn.setAttribute("aria-expanded", open);
-});
+/* ---------- menu (estático no HTML; refeito quando o Supabase traz o menu) ---------- */
+function bindMenu() {
+  const burger = $("#hamburger"), panel = $("#mobilePanel");
+  if (burger && !burger.dataset.bound) {
+    burger.dataset.bound = "1";
+    burger.addEventListener("click", () => {
+      const open = panel.classList.toggle("open");
+      burger.setAttribute("aria-expanded", open);
+    });
+  }
+  $$("#mobilePanel a").forEach(a => {
+    if (a.dataset.bound) return; a.dataset.bound = "1";
+    a.addEventListener("click", () => panel.classList.remove("open"));
+  });
+  const navDropBtn = $(".nav-drop-btn"), navDrop = $(".nav-drop");
+  if (navDropBtn && !navDropBtn.dataset.bound) {
+    navDropBtn.dataset.bound = "1";
+    navDropBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      const open = navDrop.classList.toggle("open");
+      navDropBtn.setAttribute("aria-expanded", open);
+    });
+  }
+  $$(".mobile-drop-btn").forEach(b => {
+    if (b.dataset.bound) return; b.dataset.bound = "1";
+    b.addEventListener("click", () => {
+      const open = b.parentElement.classList.toggle("open");
+      b.setAttribute("aria-expanded", open);
+    });
+  });
+}
 document.addEventListener("click", e => {
-  if (navDrop && !navDrop.contains(e.target)) { navDrop.classList.remove("open"); navDropBtn.setAttribute("aria-expanded", "false"); }
+  const navDrop = $(".nav-drop"), navDropBtn = $(".nav-drop-btn");
+  if (navDrop && !navDrop.contains(e.target)) { navDrop.classList.remove("open"); if (navDropBtn) navDropBtn.setAttribute("aria-expanded", "false"); }
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && navDrop) { navDrop.classList.remove("open"); navDropBtn.setAttribute("aria-expanded", "false"); }
+  const navDrop = $(".nav-drop"), navDropBtn = $(".nav-drop-btn");
+  if (e.key === "Escape" && navDrop) { navDrop.classList.remove("open"); if (navDropBtn) navDropBtn.setAttribute("aria-expanded", "false"); }
 });
-$$(".mobile-drop-btn").forEach(b => b.addEventListener("click", () => {
-  const open = b.parentElement.classList.toggle("open");
-  b.setAttribute("aria-expanded", open);
-}));
+
+function renderMenu() {
+  if (!MENU || !Array.isArray(MENU.items) || !MENU.items.length) return;
+  const nav = $("#navLinks"), panel = $("#mobilePanel");
+  const linkHtml = it => {
+    const target = it.target ? ` target="${it.target}" rel="noopener"` : "";
+    return `<a href="${escapeHtml(sectionHref(it.href))}"${target}>${escapeHtml(it.label)}</a>`;
+  };
+  if (nav) {
+    nav.innerHTML = MENU.items.map(it => {
+      if (it.children && it.children.length) {
+        return `<div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">${escapeHtml(it.label)} <span class="caret">▾</span></button><div class="nav-drop-menu">${it.children.map(linkHtml).join("")}</div></div>`;
+      }
+      return linkHtml(it);
+    }).join("");
+  }
+  if (panel) {
+    panel.innerHTML = MENU.items.map(it => {
+      if (it.children && it.children.length) {
+        return `<div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false">${escapeHtml(it.label)} <span class="caret">▾</span></button><div class="mobile-drop-menu">${it.children.map(linkHtml).join("")}</div></div>`;
+      }
+      return linkHtml(it);
+    }).join("") + `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>`;
+  }
+  bindMenu();
+}
+
+/* ---------- bolinha de status do servidor (no menu) ---------- */
+const STATUS_META = {
+  online: { label: "Server On", cls: "online" },
+  offline: { label: "Server Off", cls: "offline" },
+  maintenance: { label: "Manutenção", cls: "maintenance" },
+};
+function renderServerBall() {
+  const navInner = $(".nav-inner");
+  if (!navInner) return;
+  let ball = $("#serverBall");
+  if (!ball) {
+    ball = document.createElement("button");
+    ball.type = "button"; ball.id = "serverBall"; ball.className = "server-ball";
+    ball.innerHTML = `<span class="server-dot" aria-hidden="true"></span><span class="server-label"></span>`;
+    const anchor = $(".discord-ico", navInner);
+    if (anchor) anchor.after(ball); else navInner.appendChild(ball);
+    ball.addEventListener("click", () => ball.classList.toggle("show-label"));
+  }
+  const meta = STATUS_META[SERVER_STATUS.status] || STATUS_META.online;
+  ball.dataset.status = meta.cls;
+  ball.setAttribute("aria-label", "Status do servidor: " + meta.label);
+  ball.setAttribute("title", meta.label);
+  $(".server-label", ball).textContent = meta.label;
+}
 
 /* ---------- hero slideshow ---------- */
 const heroBg = $("#heroBg"), heroKicker = $("#heroKicker"), heroTitle = $("#heroTitle"),
       heroText = $("#heroText"), heroPrimary = $("#heroPrimary"), heroThumbs = $("#heroThumbs"),
-      heroPrimaryText = $("#heroPrimaryText"), heroPrimaryIcon = $("#heroPrimaryIcon");
-const SLIDES = document.body.dataset.page === "novidades" ? NEWS_HERO_SLIDES : HERO_SLIDES;
-let slide = 0, timer = null, pausedUntil = 0;
+      heroPrimaryText = $("#heroPrimaryText"), heroPrimaryIcon = $("#heroPrimaryIcon"),
+      heroLogo = $(".hero-logo");
+let SLIDES = isNovidadesPage() ? NEWS_HERO_SLIDES : HERO_SLIDES;
+let slide = 0, timer = null, pausedUntil = 0, embersDone = false;
 function renderSlide(i, restart = true) {
+  if (!heroBg || !SLIDES.length) return;
   slide = (i + SLIDES.length) % SLIDES.length;
   const s = SLIDES[slide];
   heroBg.classList.add("fading");
   setTimeout(() => { heroBg.style.backgroundImage = `url(${s.img})`; heroBg.classList.remove("fading"); }, 250);
-  heroKicker.textContent = s.kicker; heroTitle.textContent = s.title; heroText.textContent = s.text;
-  if (s.primary === "discord") {
-    heroPrimary.href = DISCORD_URL; heroPrimary.target = "_blank"; heroPrimary.rel = "noopener";
-    heroPrimaryText.textContent = s.cta || "Participe do Alpha Fechado";
-    if (heroPrimaryIcon) heroPrimaryIcon.style.display = "";
-  } else {
-    const base = document.body.dataset.page === "novidades" ? "index.html" : "";
-    heroPrimary.href = base + "#" + s.primary; heroPrimary.removeAttribute("target"); heroPrimary.removeAttribute("rel");
-    heroPrimaryText.textContent = s.cta || "Ver";
-    if (heroPrimaryIcon) heroPrimaryIcon.style.display = "none";
+  if (heroKicker) heroKicker.textContent = s.kicker || "";
+  if (heroTitle) heroTitle.textContent = s.title || "";
+  if (heroText) heroText.textContent = s.text || "";
+  if (heroPrimary) {
+    if (s.show_button === false) { heroPrimary.style.display = "none"; }
+    else {
+      heroPrimary.style.display = "";
+      if (s.primary === "discord") {
+        heroPrimary.href = LINKS.discord; heroPrimary.target = "_blank"; heroPrimary.rel = "noopener";
+        if (heroPrimaryText) heroPrimaryText.textContent = s.cta || "Participe do Alpha Fechado";
+        if (heroPrimaryIcon) heroPrimaryIcon.style.display = "";
+      } else {
+        heroPrimary.href = sectionHref("#" + s.primary); heroPrimary.removeAttribute("target"); heroPrimary.removeAttribute("rel");
+        if (heroPrimaryText) heroPrimaryText.textContent = s.cta || "Ver";
+        if (heroPrimaryIcon) heroPrimaryIcon.style.display = "none";
+      }
+    }
   }
   $$("button", heroThumbs).forEach((b, j) => b.classList.toggle("active", j === slide));
   if (restart) startAuto();
@@ -158,26 +303,31 @@ function startAuto() {
   timer = setInterval(() => { if (Date.now() < pausedUntil) return; renderSlide(slide + 1, false); }, 6000);
 }
 function pauseAuto(ms = 12000) { pausedUntil = Date.now() + ms; }
-if (heroBg) {
+function initHero() {
+  if (!heroBg) return;
+  heroThumbs.innerHTML = "";
   SLIDES.forEach((s, i) => {
     const b = document.createElement("button");
-    b.type = "button"; b.setAttribute("aria-label", "Ver destaque " + s.thumb);
-    b.innerHTML = `<img src="${s.img}" alt="${s.thumb}" loading="lazy" decoding="async">`;
+    b.type = "button"; b.setAttribute("aria-label", "Ver destaque " + (s.thumb || s.title || ""));
+    b.innerHTML = `<img src="${s.img}" alt="${escapeHtml(s.thumb || s.title || "")}" loading="lazy" decoding="async">`;
     b.addEventListener("click", () => { pauseAuto(); renderSlide(i); });
     heroThumbs.appendChild(b);
   });
-  $("#heroPrev").addEventListener("click", () => { pauseAuto(); renderSlide(slide - 1); });
-  $("#heroNext").addEventListener("click", () => { pauseAuto(); renderSlide(slide + 1); });
-  renderSlide(0);
-  // brasas: 16, iguais em mobile e desktop
-  const embers = $("#embers");
-  for (let i = 0; i < 16; i++) {
-    const e = document.createElement("span"); e.className = "ember";
-    e.style.left = (Math.random() * 100) + "%";
-    e.style.animationDuration = (7 + Math.random() * 8) + "s";
-    e.style.animationDelay = (-Math.random() * 12) + "s";
-    embers.appendChild(e);
+  const prev = $("#heroPrev"), next = $("#heroNext");
+  if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { pauseAuto(); renderSlide(slide - 1); }); }
+  if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { pauseAuto(); renderSlide(slide + 1); }); }
+  if (!embersDone) {
+    embersDone = true;
+    const embers = $("#embers");
+    if (embers) for (let i = 0; i < 16; i++) {
+      const e = document.createElement("span"); e.className = "ember";
+      e.style.left = (Math.random() * 100) + "%";
+      e.style.animationDuration = (7 + Math.random() * 8) + "s";
+      e.style.animationDelay = (-Math.random() * 12) + "s";
+      embers.appendChild(e);
+    }
   }
+  renderSlide(slide);
 }
 
 /* ---------- classes ---------- */
@@ -185,39 +335,39 @@ const classArt = $("#classArt"), className = $("#className"), classTag = $("#cla
       classDesc = $("#classDesc"), classGrid = $("#classGrid");
 let classTimer = null, classPausedUntil = 0, classIdx = 0;
 function renderClass(i) {
+  if (!classGrid || !CLASSES.length) return;
   classIdx = (i + CLASSES.length) % CLASSES.length;
   const c = CLASSES[classIdx];
-  [classArt, classDesc].forEach(el => { el.classList.remove("epic-ltr"); void el.offsetWidth; el.classList.add("epic-ltr"); });
-  classArt.src = c.img; classArt.alt = c.name + " — masculino e feminino lado a lado";
-  className.textContent = c.name; classTag.textContent = c.tag; classDesc.textContent = c.desc;
+  [classArt, classDesc].forEach(el => { if (!el) return; el.classList.remove("epic-ltr"); void el.offsetWidth; el.classList.add("epic-ltr"); });
+  if (classArt) { classArt.src = c.img; classArt.alt = c.name + " — masculino e feminino lado a lado"; }
+  if (className) className.textContent = c.name;
+  if (classTag) classTag.textContent = c.tag || "";
+  if (classDesc) classDesc.textContent = c.desc || "";
   const classCta = $("#classCta"); if (classCta) classCta.textContent = "Jogar de " + c.name;
   $$("button", classGrid).forEach((b, j) => b.classList.toggle("active", j === classIdx));
 }
-if (classGrid) {
+function initClasses() {
+  if (!classGrid) return;
+  classGrid.innerHTML = "";
   CLASSES.forEach((c, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.innerHTML = `<img src="${c.img}" alt="${c.name}" loading="lazy" decoding="async"><span>${c.name}</span>`;
+    b.innerHTML = `<img src="${c.img}" alt="${escapeHtml(c.name)}" loading="lazy" decoding="async"><span>${escapeHtml(c.name)}</span>`;
     b.addEventListener("click", () => { classPausedUntil = Date.now() + 12000; renderClass(i); });
     classGrid.appendChild(b);
   });
-  renderClass(0);
-  if (!reducedMotion) classTimer = setInterval(() => {
+  renderClass(classIdx);
+  if (!classTimer && !reducedMotion) classTimer = setInterval(() => {
     if (Date.now() < classPausedUntil) return; renderClass(classIdx + 1);
   }, 4200);
 }
 
 /* ---------- equipe (um membro por vez, setas < >, como no espaço) ---------- */
-const TEAM = [
-  { name: "CRIS", role: "CEO • MODELADOR • DESIGNER", img: "assets/equipe-cris.webp",
-    desc: "O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes." },
-  { name: "KAUE - OZY", role: "WEBDESIGNER • DESIGNER DA WIKI", img: "assets/equipe-kaue.webp",
-    desc: "O Kaue é o WebDesigner e o Designer da Wiki do AOL: cuida dos sites, da wiki e de toda a parte online do jogo, mantendo a comunidade conectada com o mundo de Adventure of Liberty." },
-];
 const teamImg = $("#teamImg"), teamSideImg = $("#teamSideImg"), teamName = $("#teamName"),
       teamRole = $("#teamRole"), teamDesc = $("#teamDesc"), teamDots = $("#teamDots");
 let teamIdx = 0, teamTimer = null, teamPausedUntil = 0;
 function renderTeam(i) {
+  if (!teamImg || !TEAM.length) return;
   teamIdx = (i + TEAM.length) % TEAM.length;
   const m = TEAM[teamIdx], other = TEAM[(teamIdx + 1) % TEAM.length];
   ["teamDescWrap", "teamPortraitWrap", "teamNameWrap"].forEach(id => {
@@ -227,61 +377,169 @@ function renderTeam(i) {
   });
   setTimeout(() => {
     teamImg.src = m.img; teamImg.alt = m.name + " — " + m.role;
-    teamSideImg.src = other.img; teamSideImg.alt = other.name + " — " + other.role;
-    teamName.textContent = m.name; teamRole.textContent = m.role; teamDesc.textContent = m.desc;
+    if (teamSideImg && other) { teamSideImg.src = other.img; teamSideImg.alt = other.name + " — " + other.role; }
+    if (teamName) teamName.textContent = m.name;
+    if (teamRole) teamRole.textContent = m.role;
+    if (teamDesc) teamDesc.textContent = m.desc;
   }, 160);
-  $$("span", teamDots).forEach((d, j) => d.classList.toggle("active", j === teamIdx));
+  if (teamDots) $$("span", teamDots).forEach((d, j) => d.classList.toggle("active", j === teamIdx));
 }
 function teamPause() { teamPausedUntil = Date.now() + 12000; }
-if (teamImg) {
-  $("#teamPrev").addEventListener("click", () => { teamPause(); renderTeam(teamIdx - 1); });
-  $("#teamNext").addEventListener("click", () => { teamPause(); renderTeam(teamIdx + 1); });
-  $("#teamSide").addEventListener("click", () => { teamPause(); renderTeam(teamIdx + 1); });
-  if (!reducedMotion) teamTimer = setInterval(() => {
+function initTeam() {
+  if (!teamImg) return;
+  if (teamDots) {
+    teamDots.innerHTML = "";
+    TEAM.forEach(() => { const s = document.createElement("span"); teamDots.appendChild(s); });
+  }
+  const prev = $("#teamPrev"), next = $("#teamNext"), side = $("#teamSide");
+  if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { teamPause(); renderTeam(teamIdx - 1); }); }
+  if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { teamPause(); renderTeam(teamIdx + 1); }); }
+  if (side && !side.dataset.bound) { side.dataset.bound = "1"; side.addEventListener("click", () => { teamPause(); renderTeam(teamIdx + 1); }); }
+  renderTeam(teamIdx);
+  if (!teamTimer && !reducedMotion) teamTimer = setInterval(() => {
     if (Date.now() < teamPausedUntil) return; renderTeam(teamIdx + 1);
   }, 5000);
 }
 
+/* ---------- dungeons ---------- */
+function renderDungeons() {
+  const grid = $("#dungeonGrid");
+  if (!grid || !DUNGEONS.length) return;
+  grid.innerHTML = DUNGEONS.map(d => `
+    <div class="dungeon-img reveal visible"><img class="epic-img visible" src="${escapeHtml(d.img)}" alt="${escapeHtml(d.name)}" loading="lazy" decoding="async"></div>
+    <div class="dungeon-text reveal visible">
+      <h3>${escapeHtml(d.name)}</h3>
+      <p>${escapeHtml(d.desc || "")}</p>
+      ${d.desc2 ? `<p>${escapeHtml(d.desc2)}</p>` : ""}
+      <a class="btn btn-gold" href="${sectionHref("#mapas")}">Ver no mapa</a>
+    </div>`).join("");
+}
+
 /* ---------- mapas ---------- */
 const mapBgImg = $("#mapBgImg"), mapName = $("#mapName"), mapDesc = $("#mapDesc"), mapThumbs = $("#mapThumbs");
-if (mapBgImg) {
+function initMaps() {
+  if (!mapBgImg || !mapThumbs) return;
+  mapThumbs.innerHTML = "";
   MAPS.forEach((m, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.innerHTML = `<img src="${m.img}" alt="${m.name}" loading="lazy" decoding="async">`;
+    b.innerHTML = `<img src="${m.img}" alt="${escapeHtml(m.name)}" loading="lazy" decoding="async">`;
     b.addEventListener("click", () => {
       mapBgImg.classList.add("fading");
-      setTimeout(() => { mapBgImg.src = m.img; mapName.textContent = m.name; mapDesc.textContent = m.desc; mapBgImg.classList.remove("fading"); }, 250);
+      setTimeout(() => { mapBgImg.src = m.img; if (mapName) mapName.textContent = m.name; if (mapDesc) mapDesc.textContent = m.desc || ""; mapBgImg.classList.remove("fading"); }, 250);
       $$("button", mapThumbs).forEach((x, j) => x.classList.toggle("active", j === i));
     });
     if (i === 0) b.classList.add("active");
     mapThumbs.appendChild(b);
   });
+  if (MAPS.length) { mapBgImg.src = MAPS[0].img; if (mapName) mapName.textContent = MAPS[0].name; if (mapDesc) mapDesc.textContent = MAPS[0].desc || ""; }
+}
+
+/* ---------- atualizações ---------- */
+function renderUpdates() {
+  const tl = $("#timeline");
+  if (tl) tl.innerHTML = UPDATES.map(u => `<article><time>${escapeHtml(u.date)}</time><p>${escapeHtml(u.title)}</p><span class="soon">${escapeHtml(u.note || "Em breve.")}</span></article>`).join("");
+  const cal = $("#calImg");
+  if (cal && SECTION_TEXTS.atualizacoes.calendar_img) cal.src = SECTION_TEXTS.atualizacoes.calendar_img;
+}
+
+/* ---------- download ---------- */
+function renderDownloads() {
+  const grid = $("#downloadGrid");
+  if (!grid) return;
+  grid.innerHTML = DOWNLOADS.map(c => `
+    <article class="dl-card reveal visible">
+      <img src="${escapeHtml(c.img)}" alt="${escapeHtml(c.title)}" loading="lazy" decoding="async">
+      <div class="dl-body"><h3>${escapeHtml(c.title)}</h3><a class="btn btn-gold" href="${escapeHtml(c.btn_link || "#download")}">${escapeHtml(c.btn_label || "Baixar")}</a></div>
+    </article>`).join("");
 }
 
 /* ---------- FAQ (abre uma, fecha a outra) ---------- */
-const faqGrid = $("#faqGrid");
-if (faqGrid) FAQ.forEach(f => {
-  const card = document.createElement("article"); card.className = "faq-card reveal";
-  card.innerHTML = `<button type="button"><span>${f.q}</span><span aria-hidden="true">+</span></button><div class="answer"><p>${f.a}</p></div>`;
-  card.querySelector("button").addEventListener("click", () => {
-    const wasOpen = card.classList.contains("open");
-    $$(".faq-card.open", faqGrid).forEach(c => c.classList.remove("open"));
-    if (!wasOpen) card.classList.add("open");
+function initFaq() {
+  const faqGrid = $("#faqGrid");
+  if (!faqGrid) return;
+  faqGrid.innerHTML = "";
+  FAQ.forEach(f => {
+    const card = document.createElement("article"); card.className = "faq-card reveal visible";
+    card.innerHTML = `<button type="button"><span>${escapeHtml(f.q)}</span><span aria-hidden="true">+</span></button><div class="answer"><p>${escapeHtml(f.a)}</p></div>`;
+    card.querySelector("button").addEventListener("click", () => {
+      const wasOpen = card.classList.contains("open");
+      $$(".faq-card.open", faqGrid).forEach(c => c.classList.remove("open"));
+      if (!wasOpen) card.classList.add("open");
+    });
+    faqGrid.appendChild(card);
   });
-  faqGrid.appendChild(card);
-});
+}
+
+/* ---------- textos das seções / rodapé / cookies ---------- */
+function setText(id, value) { const el = document.getElementById(id); if (el && value != null) el.textContent = value; }
+function applySectionTexts() {
+  const t = SECTION_TEXTS;
+  setText("classesEyebrow", t.classes.eyebrow); setText("classesHeading", t.classes.heading);
+  setText("classesIntro", t.classes.intro); setText("classesHint", t.classes.hint);
+  setText("dungeonsEyebrow", t.dungeons.eyebrow); setText("dungeonsHeading", t.dungeons.heading);
+  setText("equipeEyebrow", t.equipe.eyebrow); setText("equipeHeading", t.equipe.heading);
+  setText("equipeIntro", t.equipe.intro);
+  setText("mapasEyebrow", t.mapas.eyebrow); setText("mapasHeading", t.mapas.heading);
+  setText("atuEyebrow", t.atualizacoes.eyebrow); setText("atuHeading", t.atualizacoes.heading);
+  setText("atuIntro", t.atualizacoes.intro);
+  setText("dlEyebrow", t.download.eyebrow); setText("dlHeading", t.download.heading);
+  setText("faqEyebrow", t.faq.eyebrow); setText("faqHeading", t.faq.heading);
+  setText("faqIntro", t.faq.intro);
+  setText("novEyebrow", t.novidades.eyebrow); setText("novHeading", t.novidades.heading);
+  setText("novIntro", t.novidades.intro);
+  setText("footAbout", FOOTER.about); setText("footTagline", FOOTER.tagline);
+  setText("footNote", FOOTER.note); setText("footCopyright", FOOTER.copyright);
+  setText("cookieTitle", COOKIE_TEXT.title); setText("cookieText", COOKIE_TEXT.text);
+  $$(".discord-ico").forEach(a => { a.href = LINKS.discord; });
+  $$(".discord-foot").forEach(a => { a.href = LINKS.discord; });
+  $$('a[href="https://aolwiki.vercel.app"]').forEach(a => { a.href = LINKS.wiki; });
+  const footQuick = $("#footQuickLinks");
+  if (footQuick && MENU) {
+    const flat = [];
+    MENU.items.forEach(it => {
+      flat.push({ label: it.label, href: it.href });
+      (it.children || []).forEach(c => flat.push(c));
+    });
+    footQuick.innerHTML = flat.map(it => `<li><a href="${escapeHtml(sectionHref(it.href))}">${escapeHtml(it.label)}</a></li>`).join("");
+  }
+}
 
 /* ---------- novidades (do Supabase, com fallback local) ---------- */
 const newsList = $("#newsList");
+function youtubeId(url) {
+  const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+  return m ? m[1] : null;
+}
+function blockHTML(b) {
+  const content = String(b.content || "");
+  if (b.type === "image" || b.type === "gif") {
+    return `<img class="news-block-img" src="${escapeHtml(content)}" alt="" loading="lazy" decoding="async">`;
+  }
+  if (b.type === "video") {
+    const yt = youtubeId(content);
+    if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+    return `<video class="news-block-video" src="${escapeHtml(content)}" controls preload="metadata"></video>`;
+  }
+  return `<p>${escapeHtml(content)}</p>`;
+}
+function newsBlocks(full) {
+  const text = String(full || "");
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && Array.isArray(parsed.blocks) && parsed.blocks.length) return parsed.blocks;
+  } catch (e) { /* texto simples */ }
+  return text.split("\n").filter(p => p.trim()).map(p => ({ type: "text", content: p }));
+}
 function renderNews(list) {
+  if (!newsList) return;
   newsList.innerHTML = "";
   list.forEach(n => {
+    const blocks = newsBlocks(n.full);
     const card = document.createElement("article"); card.className = "news-card reveal visible";
-    const paras = String(n.full || "").split("\n").filter(p => p.trim()).map(p => `<p>${p}</p>`).join("");
-    const img = n.img ? `<button type="button" class="news-thumb" aria-label="Abrir notícia: ${n.title}"><img class="epic-img" src="${n.img}" alt="${n.title}" loading="lazy" decoding="async"></button>` : "";
-    card.innerHTML = `${img}<div class="news-body"><time>${n.date}</time><h3>${n.title}</h3><p>${n.summary}</p>
-      <div class="full">${paras}</div>
+    const img = n.img ? `<button type="button" class="news-thumb" aria-label="Abrir notícia: ${escapeHtml(n.title)}"><img class="epic-img visible" src="${escapeHtml(n.img)}" alt="${escapeHtml(n.title)}" loading="lazy" decoding="async"></button>` : "";
+    card.innerHTML = `${img}<div class="news-body"><time>${escapeHtml(n.date || "")}</time><h3>${escapeHtml(n.title)}</h3><p>${escapeHtml(n.summary || "")}</p>
+      <div class="full">${blocks.map(blockHTML).join("")}</div>
       <button type="button" class="link-btn">Leia o conteúdo completo</button></div>`;
     const toggle = () => {
       const open = card.classList.toggle("open");
@@ -293,34 +551,65 @@ function renderNews(list) {
     card.querySelector("h3").addEventListener("click", toggle);
     newsList.appendChild(card);
   });
-  $$(".news-thumb img", newsList).forEach(img => epicIO.observe(img));
 }
 async function loadNews() {
   if (!newsList) return;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?select=title,excerpt,content,published_at,cover_image_url&status=eq.published&order=created_at.desc`, {
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-    });
-    if (!res.ok) throw new Error("Supabase " + res.status);
-    const rows = await res.json();
+    const rows = await sbGet("/rest/v1/news_posts?select=title,excerpt,content,published_at,cover_image_url&status=eq.published&order=created_at.desc");
     if (!rows.length) throw new Error("sem novidades publicadas");
     renderNews(rows.map(r => ({
-      date: new Date(r.published_at).toLocaleDateString("pt-BR"),
+      date: r.published_at ? new Date(r.published_at).toLocaleDateString("pt-BR") : "",
       title: r.title, summary: r.excerpt || "", full: r.content || "", img: r.cover_image_url || "",
     })));
-  } catch (e) { renderNews(NOVIDADES); }
+    return JSON.stringify(rows);
+  } catch (e) { renderNews(NOVIDADES); return null; }
 }
-if (newsList) loadNews();
+
+/* ---------- cookies (LGPD) ---------- */
+const banner = $("#cookieBanner");
+function showBanner() { if (banner) banner.classList.add("show"); }
+if (banner) {
+  if (!localStorage.getItem("aol-cookies")) setTimeout(showBanner, 600);
+  $$("[data-cookie-choice]", banner).forEach(b => b.addEventListener("click", () => {
+    localStorage.setItem("aol-cookies", b.dataset.cookieChoice);
+    banner.classList.remove("show");
+  }));
+  const manage = $("#manageCookies");
+  if (manage) manage.addEventListener("click", e => { e.preventDefault(); showBanner(); });
+}
+
+/* ---------- pop-up legal ---------- */
+const modal = $("#legalModal"), modalTitle = $("#legalTitle"), modalBody = $("#legalBody");
+function openLegal(key) {
+  const doc = LEGAL[key]; if (!doc || !modal) return;
+  modalTitle.textContent = doc.title; modalBody.innerHTML = doc.body;
+  $$(".modal-tabs button").forEach(b => b.classList.toggle("active", b.dataset.legal === key));
+  modal.classList.add("open"); document.body.style.overflow = "hidden";
+}
+function closeLegal() { if (!modal) return; modal.classList.remove("open"); document.body.style.overflow = ""; }
+if (modal) {
+  $$("[data-legal]").forEach(el => el.addEventListener("click", e => { e.preventDefault(); openLegal(el.dataset.legal); }));
+  $$(".modal-tabs button").forEach(b => b.addEventListener("click", () => openLegal(b.dataset.legal)));
+  const lc = $("#legalClose"); if (lc) lc.addEventListener("click", closeLegal);
+  const lo = $("#legalOk"); if (lo) lo.addEventListener("click", closeLegal);
+  modal.addEventListener("click", e => { if (e.target === modal) closeLegal(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") closeLegal(); });
+  const manageFromLegal = $("#manageFromLegal");
+  if (manageFromLegal) manageFromLegal.addEventListener("click", () => { closeLegal(); showBanner(); });
+}
 
 /* ---------- reveal on scroll + parallax (rAF, transform/opacity) ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } }), { threshold: .12 });
 $$(".reveal").forEach(el => io.observe(el));
 /* surgimento épico esquerda → direita com blur, em todas as imagens exceto as do hero */
 const epicIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); epicIO.unobserve(e.target); } }), { threshold: .15 });
-$$("section:not(.hero) img, footer img").forEach(img => {
-  if (img.id === "classArt" || img.id === "mapBgImg" || img.closest(".plx-bg")) return;
-  img.classList.add("epic-img"); epicIO.observe(img);
-});
+function observeEpicImages() {
+  $$("section:not(.hero) img, footer img").forEach(img => {
+    if (img.classList.contains("epic-img") || img.id === "classArt" || img.id === "mapBgImg" || img.closest(".plx-bg")) return;
+    img.classList.add("epic-img"); epicIO.observe(img);
+  });
+}
+observeEpicImages();
 const railLinks = $$(".side-rail a");
 const railSections = ["inicio", "equipe", "classes", "mapas", "dungeons", "atualizacoes", "download", "faq"]
   .map(id => document.getElementById(id)).filter(Boolean);
@@ -345,35 +634,98 @@ function onScroll() {
 }
 addEventListener("scroll", onScroll, { passive: true });
 
-/* ---------- cookies (LGPD) ---------- */
-const banner = $("#cookieBanner");
-function showBanner() { banner.classList.add("show"); }
-if (banner) {
-  if (!localStorage.getItem("aol-cookies")) setTimeout(showBanner, 600);
-  $$("[data-cookie-choice]", banner).forEach(b => b.addEventListener("click", () => {
-    localStorage.setItem("aol-cookies", b.dataset.cookieChoice);
-    banner.classList.remove("show");
-  }));
-  const manage = $("#manageCookies");
-  if (manage) manage.addEventListener("click", e => { e.preventDefault(); showBanner(); });
+/* ---------- conteúdo remoto (Supabase) + polling ---------- */
+let lastRemoteHash = "";
+function applySiteContent(rows) {
+  const byKey = {};
+  (rows || []).forEach(r => { byKey[r.key] = r.data || {}; });
+  const d = byKey;
+  if (d.hero) {
+    if (Array.isArray(d.hero.slides) && d.hero.slides.length) HERO_SLIDES = d.hero.slides;
+    if (d.hero.logo && heroLogo) heroLogo.src = d.hero.logo;
+  }
+  if (d.news_hero && Array.isArray(d.news_hero.slides) && d.news_hero.slides.length) NEWS_HERO_SLIDES = d.news_hero.slides;
+  if (d.classes) {
+    if (Array.isArray(d.classes.items) && d.classes.items.length) CLASSES = d.classes.items;
+    SECTION_TEXTS.classes = { ...SECTION_TEXTS.classes, eyebrow: d.classes.eyebrow, heading: d.classes.heading, intro: d.classes.intro, hint: d.classes.hint };
+  }
+  if (d.dungeons) {
+    if (Array.isArray(d.dungeons.items) && d.dungeons.items.length) DUNGEONS = d.dungeons.items;
+    SECTION_TEXTS.dungeons = { ...SECTION_TEXTS.dungeons, eyebrow: d.dungeons.eyebrow, heading: d.dungeons.heading };
+  }
+  if (d.equipe) {
+    if (Array.isArray(d.equipe.members) && d.equipe.members.length) TEAM = d.equipe.members;
+    SECTION_TEXTS.equipe = { ...SECTION_TEXTS.equipe, eyebrow: d.equipe.eyebrow, heading: d.equipe.heading, intro: d.equipe.intro };
+  }
+  if (d.mapas) {
+    if (Array.isArray(d.mapas.items) && d.mapas.items.length) MAPS = d.mapas.items;
+    SECTION_TEXTS.mapas = { ...SECTION_TEXTS.mapas, eyebrow: d.mapas.eyebrow, heading: d.mapas.heading };
+  }
+  if (d.atualizacoes) {
+    if (Array.isArray(d.atualizacoes.items) && d.atualizacoes.items.length) UPDATES = d.atualizacoes.items;
+    SECTION_TEXTS.atualizacoes = { ...SECTION_TEXTS.atualizacoes, eyebrow: d.atualizacoes.eyebrow, heading: d.atualizacoes.heading, intro: d.atualizacoes.intro, calendar_img: d.atualizacoes.calendar_img };
+  }
+  if (d.download) {
+    if (Array.isArray(d.download.cards) && d.download.cards.length) DOWNLOADS = d.download.cards;
+    SECTION_TEXTS.download = { ...SECTION_TEXTS.download, eyebrow: d.download.eyebrow, heading: d.download.heading };
+  }
+  if (d.faq) {
+    if (Array.isArray(d.faq.items) && d.faq.items.length) FAQ = d.faq.items;
+    SECTION_TEXTS.faq = { ...SECTION_TEXTS.faq, eyebrow: d.faq.eyebrow, heading: d.faq.heading, intro: d.faq.intro };
+  }
+  if (d.novidades) {
+    SECTION_TEXTS.novidades = { ...SECTION_TEXTS.novidades, eyebrow: d.novidades.eyebrow, heading: d.novidades.heading, intro: d.novidades.intro };
+  }
+  if (d.footer) FOOTER = { ...FOOTER, ...d.footer };
+  if (d.links) LINKS = { discord: d.links.discord || LINKS.discord, wiki: d.links.wiki || LINKS.wiki };
+  if (d.menu) MENU = d.menu;
+  if (d.legal) LEGAL = d.legal;
+  if (d.cookies) COOKIE_TEXT = { ...COOKIE_TEXT, ...d.cookies };
+  SLIDES = isNovidadesPage() ? NEWS_HERO_SLIDES : HERO_SLIDES;
+}
+function applySettings(rows) {
+  const s = (rows || [])[0];
+  if (!s) return;
+  const status = s.game_status === "offline" ? "offline" : s.game_status === "maintenance" ? "maintenance" : "online";
+  const label = s.game_status_label || (status === "online" ? "Server On" : status === "offline" ? "Server Off" : "Manutenção");
+  SERVER_STATUS = { status, label };
+}
+function renderAll() {
+  bindMenu();
+  renderMenu();
+  renderServerBall();
+  initHero();
+  initClasses();
+  initTeam();
+  renderDungeons();
+  initMaps();
+  renderUpdates();
+  renderDownloads();
+  initFaq();
+  applySectionTexts();
+  observeEpicImages();
+}
+async function loadRemote() {
+  try {
+    const [rows, settings] = await Promise.all([
+      sbGet("/rest/v1/site_content?select=key,data").catch(() => null),
+      sbGet("/rest/v1/site_settings?select=game_status,game_status_label&id=eq.main").catch(() => null),
+    ]);
+    const hash = JSON.stringify([rows, settings]);
+    if (hash === lastRemoteHash) return false;
+    lastRemoteHash = hash;
+    if (rows) applySiteContent(rows);
+    if (settings) applySettings(settings);
+    renderAll();
+    return true;
+  } catch (e) { return false; }
 }
 
-/* ---------- pop-up legal ---------- */
-const modal = $("#legalModal"), modalTitle = $("#legalTitle"), modalBody = $("#legalBody");
-function openLegal(key) {
-  const doc = LEGAL[key]; if (!doc) return;
-  modalTitle.textContent = doc.title; modalBody.innerHTML = doc.body;
-  $$(".modal-tabs button").forEach(b => b.classList.toggle("active", b.dataset.legal === key));
-  modal.classList.add("open"); document.body.style.overflow = "hidden";
-}
-function closeLegal() { modal.classList.remove("open"); document.body.style.overflow = ""; }
-if (modal) {
-  $$("[data-legal]").forEach(el => el.addEventListener("click", e => { e.preventDefault(); openLegal(el.dataset.legal); }));
-  $$(".modal-tabs button").forEach(b => b.addEventListener("click", () => openLegal(b.dataset.legal)));
-  $("#legalClose").addEventListener("click", closeLegal);
-  $("#legalOk").addEventListener("click", closeLegal);
-  modal.addEventListener("click", e => { if (e.target === modal) closeLegal(); });
-  addEventListener("keydown", e => { if (e.key === "Escape") closeLegal(); });
-  const manageFromLegal = $("#manageFromLegal");
-  if (manageFromLegal) manageFromLegal.addEventListener("click", () => { closeLegal(); showBanner(); });
-}
+/* ---------- boot: conteúdo local primeiro, depois o do Supabase ---------- */
+renderAll();
+loadNews();
+loadRemote().then(() => loadNews());
+if (!reducedMotion) setInterval(async () => {
+  const changed = await loadRemote();
+  if (changed) loadNews();
+}, 60000);

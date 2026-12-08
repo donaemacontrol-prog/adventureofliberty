@@ -1,0 +1,1052 @@
+/* AOL — Painel Administrativo | js/admin.js
+   O painel edita o Supabase (site_content, news_posts, site_settings,
+   site_media) e o site público passa a mostrar o novo conteúdo.
+   Login via Supabase Auth: o usuário digita o login e a senha; o e-mail
+   interno é login + "@admin.aol". NENHUMA credencial fica neste arquivo:
+   o token da sessão vive só no sessionStorage do navegador. */
+const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+const ADMIN_EMAIL_SUFFIX = "@admin.aol";
+const TOKEN_KEY = "aol-admin-token";
+
+const ASSETS = [
+  "assets/logo-menu.png", "assets/logo-hero.png", "assets/hero-mundo.webp",
+  "assets/hero-red-forest.webp", "assets/hero-ninho-aranha.webp", "assets/hero-classes.webp",
+  "assets/hero-cta.webp", "assets/red-forest.webp", "assets/ninho-aranha.webp",
+  "assets/classe-mago.webp", "assets/classe-curandeiro.webp", "assets/classe-assassino.webp",
+  "assets/classe-guerreiro.webp", "assets/classe-arcano.webp", "assets/equipe-cris.webp",
+  "assets/equipe-kaue.webp", "assets/calendario.webp", "assets/download-pc.webp",
+  "assets/download-mobile.webp",
+];
+
+const state = {
+  token: sessionStorage.getItem(TOKEN_KEY) || "",
+  userEmail: "",
+  userId: "",
+  scope: [],          // ex.: ["*"] = tudo; ["novidades"] = só Novidades
+  isAdmin: false,     // role 'admin' em admin_permissions (único que vê Acessos)
+  content: {},       // key -> data (site_content)
+  contentReady: false,
+  news: [],
+  settings: null,
+  media: [],
+  accesses: [],
+  tab: "hero",
+  editingNews: null, // objeto da notícia em edição (com blocks)
+};
+
+/* Escopos que um acesso pode ter (chaves de site_content + especiais). */
+const SCOPE_OPTIONS = [
+  { key: "hero", label: "Hero" }, { key: "classes", label: "Classes" },
+  { key: "mapas", label: "Mapas" }, { key: "dungeons", label: "Dungeons" },
+  { key: "equipe", label: "Equipe" }, { key: "atualizacoes", label: "Atualizações" },
+  { key: "download", label: "Download" }, { key: "faq", label: "FAQ" },
+  { key: "menu", label: "Menu e Links" }, { key: "footer", label: "Rodapé e Legal" },
+  { key: "novidades", label: "Novidades" }, { key: "servidor", label: "Servidor" },
+  { key: "midia", label: "Mídia" },
+];
+const SCOPE_LABELS = Object.fromEntries(SCOPE_OPTIONS.map(o => [o.key, o.label]));
+function scopeToRole(scope) {
+  if (!scope || !scope.length) return "mod:";
+  if (scope.includes("*")) return "mod:*";
+  return "mod:" + scope.join(",");
+}
+function roleToScope(role) {
+  if (role === "admin") return ["*"];
+  if (!role || !role.startsWith("mod:")) return [];
+  const rest = role.slice(4);
+  if (rest === "*") return ["*"];
+  return rest.split(",").map(s => s.trim()).filter(Boolean);
+}
+function canEdit(key) {
+  return state.isAdmin || state.scope.includes("*") || state.scope.includes(key);
+}
+function scopeLabel(scope) {
+  if (!scope || !scope.length) return "sem acesso";
+  if (scope.includes("*")) return "tudo";
+  return scope.map(k => SCOPE_LABELS[k] || k).join(", ");
+}
+
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const escAttr = esc;
+
+/* ---------- API Supabase ---------- */
+function authHeaders() {
+  const h = { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" };
+  if (state.token) h.Authorization = `Bearer ${state.token}`;
+  return h;
+}
+async function sb(path, { method = "GET", body = null, prefer = null } = {}) {
+  const headers = authHeaders();
+  if (prefer) headers.Prefer = prefer;
+  const res = await fetch(`${SUPABASE_URL}${path}`, {
+    method, headers, body: body ? JSON.stringify(body) : null,
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+  if (!res.ok) {
+    const msg = (data && data.message) || data?.msg || `HTTP ${res.status}`;
+    throw new Error(msg);
+  }
+  return data;
+}
+async function sbPublic(path) {
+  const res = await fetch(`${SUPABASE_URL}${path}`, {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+  });
+  if (!res.ok) throw new Error("Supabase " + res.status);
+  return res.json();
+}
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function toast(msg, isError = false) {
+  const t = $("#adminToast");
+  t.textContent = msg;
+  t.classList.toggle("error", isError);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
+}
+
+/* ---------- login / logout ---------- */
+async function doLogin(login, password) {
+  const email = login.trim().toLowerCase() + ADMIN_EMAIL_SUFFIX;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw new Error("Login ou senha inválidos.");
+  const data = await res.json();
+  state.token = data.access_token;
+  state.userEmail = data.user?.email || email;
+  state.userId = data.user?.id || "";
+  sessionStorage.setItem(TOKEN_KEY, state.token);
+  await discoverScope(data.user);
+  if (!state.scope.length) {
+    doLogout(true);
+    throw new Error("Este acesso não tem permissão para o painel.");
+  }
+}
+function doLogout(silent = false) {
+  state.token = "";
+  state.userEmail = "";
+  state.userId = "";
+  state.scope = [];
+  state.isAdmin = false;
+  sessionStorage.removeItem(TOKEN_KEY);
+  if (!silent) location.reload();
+}
+function showLogin() {
+  $("#loginView").hidden = false;
+  $("#appView").hidden = true;
+  $("#logoutBtn").hidden = true;
+  $("#changePassBtn").hidden = true;
+  $("#adminUser").hidden = true;
+}
+function showApp() {
+  $("#loginView").hidden = true;
+  $("#appView").hidden = false;
+  $("#logoutBtn").hidden = false;
+  $("#changePassBtn").hidden = false;
+  const u = $("#adminUser");
+  u.textContent = state.userEmail || "";
+  u.hidden = false;
+}
+
+/* ---------- carregamento dos dados ---------- */
+async function loadData() {
+  try {
+    const rows = await sb("/rest/v1/site_content?select=key,data");
+    state.content = {};
+    rows.forEach(r => { state.content[r.key] = r.data || {}; });
+    state.contentReady = true;
+    $("#setupWarning").hidden = true;
+  } catch (e) {
+    state.content = {};
+    state.contentReady = false;
+    $("#setupWarning").hidden = false;
+  }
+  try { state.news = await sb("/rest/v1/news_posts?select=*&order=created_at.desc"); }
+  catch (e) { state.news = []; }
+  try {
+    const s = await sb("/rest/v1/site_settings?select=*&id=eq.main");
+    state.settings = s[0] || null;
+  } catch (e) { state.settings = null; }
+  try { state.media = await sb("/rest/v1/site_media?select=*&order=created_at.desc"); }
+  catch (e) { state.media = []; }
+  if (state.isAdmin) {
+    try { state.accesses = await sb("/rest/v1/admin_permissions?select=user_id,role,login,created_at&order=created_at.asc"); }
+    catch (e) { state.accesses = []; }
+  }
+}
+
+/* ---------- helpers de formulário ---------- */
+function field(label, name, value, opts = {}) {
+  const type = opts.type || "text";
+  const hint = opts.hint ? `<p class="hint">${opts.hint}</p>` : "";
+  if (type === "textarea") {
+    return `<div class="admin-field"><label>${label}</label><textarea data-field="${name}" rows="${opts.rows || 3}">${esc(value)}</textarea>${hint}</div>`;
+  }
+  if (type === "select") {
+    const options = opts.options.map(o => `<option value="${escAttr(o.value)}" ${String(o.value) === String(value) ? "selected" : ""}>${esc(o.label)}</option>`).join("");
+    return `<div class="admin-field"><label>${label}</label><select data-field="${name}">${options}</select>${hint}</div>`;
+  }
+  if (type === "date") {
+    const v = value ? String(value).slice(0, 10) : "";
+    return `<div class="admin-field"><label>${label}</label><input type="date" data-field="${name}" value="${escAttr(v)}">${hint}</div>`;
+  }
+  return `<div class="admin-field"><label>${label}</label><input type="${type}" data-field="${name}" value="${escAttr(value)}" ${opts.placeholder ? `placeholder="${escAttr(opts.placeholder)}"` : ""}>${hint}</div>`;
+}
+function imageField(label, name, value) {
+  const opts = [`<option value="">— escolher uma imagem do site —</option>`]
+    .concat(ASSETS.map(a => `<option value="${a}" ${a === value ? "selected" : ""}>${a}</option>`)).join("");
+  return `<div class="admin-field"><label>${label}</label>
+    <input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="assets/... ou https://...">
+    <select data-asset-select="${name}" style="margin-top:8px">${opts}</select>
+    ${value ? `<img class="admin-img-preview" src="${escAttr(value)}" alt="prévia">` : ""}
+    <p class="hint">Cole a URL da imagem ou escolha uma que já existe no site. Também dá para enviar imagens novas pela aba Mídia.</p></div>`;
+}
+function checkField(label, name, checked) {
+  return `<label class="admin-check"><input type="checkbox" data-field="${name}" ${checked ? "checked" : ""}> ${label}</label>`;
+}
+function sectionHead(title, desc, saveKey) {
+  return `<div class="admin-card" data-section="${saveKey}">
+    <h2>${title}</h2><p>${desc}</p>`;
+}
+function sectionFoot(saveKey, extra = "") {
+  return `${extra}<div class="admin-actions">
+    <button class="btn btn-gold" type="button" data-act="save-section" data-key="${saveKey}">Salvar e publicar</button>
+  </div></div>`;
+}
+/* serializa um formulário de seção: campos fora de listas + listas [data-list] */
+function collectForm(root) {
+  const data = {};
+  root.querySelectorAll("[data-field]").forEach(el => {
+    if (el.closest(".list-item")) return;
+    data[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value;
+  });
+  root.querySelectorAll("[data-list]").forEach(listEl => {
+    data[listEl.dataset.list] = [...listEl.querySelectorAll(":scope > .list-item")].map(item => {
+      const obj = {};
+      item.querySelectorAll("[data-field]").forEach(el => {
+        obj[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value;
+      });
+      return obj;
+    });
+  });
+  return data;
+}
+function listItemHTML(head, bodyHTML, idx) {
+  return `<div class="list-item" data-idx="${idx}">
+    <div class="list-item-head"><strong>${head}</strong>
+      <span class="list-item-tools">
+        <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima">↑</button>
+        <button type="button" class="icon-btn" data-act="item-down" title="Mover para baixo">↓</button>
+        <button type="button" class="icon-btn danger" data-act="item-del" title="Excluir">✕</button>
+      </span></div>
+    ${bodyHTML}</div>`;
+}
+function slugify(text) {
+  return String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "noticia";
+}
+
+/* ---------- abas (filtradas pelo escopo do acesso) ---------- */
+const TABS = [
+  { id: "hero", label: "Hero", scope: "hero" },
+  { id: "classes", label: "Classes", scope: "classes" },
+  { id: "mapas", label: "Mapas", scope: "mapas" },
+  { id: "dungeons", label: "Dungeons", scope: "dungeons" },
+  { id: "equipe", label: "Equipe", scope: "equipe" },
+  { id: "atualizacoes", label: "Atualizações", scope: "atualizacoes" },
+  { id: "download", label: "Download", scope: "download" },
+  { id: "faq", label: "FAQ", scope: "faq" },
+  { id: "menu", label: "Menu e Links", scope: "menu" },
+  { id: "footer", label: "Rodapé e Legal", scope: "footer" },
+  { id: "novidades", label: "Novidades", scope: "novidades" },
+  { id: "servidor", label: "Servidor", scope: "servidor" },
+  { id: "midia", label: "Mídia", scope: "midia" },
+  { id: "acessos", label: "Acessos", scope: "*", adminOnly: true },
+];
+function visibleTabs() {
+  return TABS.filter(t => {
+    if (t.adminOnly && !state.isAdmin) return false;
+    return state.scope.includes("*") || state.scope.includes(t.scope);
+  });
+}
+function renderTabs() {
+  const tabs = visibleTabs();
+  if (!tabs.some(t => t.id === state.tab)) state.tab = tabs.length ? tabs[0].id : "hero";
+  $("#adminTabs").innerHTML = tabs.map(t =>
+    `<button type="button" data-tab="${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</button>`).join("");
+}
+function contentOf(key) { return state.content[key] || {}; }
+function needSetup() {
+  return `<div class="admin-note">A tabela <code>site_content</code> ainda não foi criada no Supabase. Rode o arquivo <code>supabase-setup.sql</code> no SQL Editor do projeto aolonline e recarregue esta página para editar esta seção.</div>`;
+}
+
+async function saveSection(key, data) {
+  if (!canEdit(key)) { toast("Seu acesso não pode editar esta seção.", true); return; }
+  await sb("/rest/v1/site_content?on_conflict=key", {
+    method: "POST", body: { key, data },
+    prefer: "resolution=merge-duplicates,return=representation",
+  });
+  state.content[key] = data;
+  toast("Salvo e publicado no site.");
+}
+
+/* ---------- descoberta do escopo no login / restauração ---------- */
+async function discoverScope(user) {
+  state.isAdmin = false;
+  state.scope = [];
+  try {
+    const admin = await sb("/rest/v1/rpc/is_aol_admin", { method: "POST", body: {} });
+    if (admin === true) { state.isAdmin = true; state.scope = ["*"]; return; }
+  } catch (e) { /* segue para as outras fontes */ }
+  if (state.userId) {
+    try {
+      const rows = await sb(`/rest/v1/admin_permissions?select=role&user_id=eq.${state.userId}`);
+      if (rows && rows[0] && rows[0].role) state.scope = roleToScope(rows[0].role);
+    } catch (e) { /* sem a tabela/política ainda: usa o user_metadata */ }
+  }
+  if (!state.scope.length && user?.user_metadata && Array.isArray(user.user_metadata.permissions)) {
+    state.scope = user.user_metadata.permissions;
+  }
+}
+
+/* ---------- renderizadores de seção ---------- */
+function sectionFields(d, defs) {
+  return defs.map(([label, name, opts]) => field(label, name, d[name] ?? "", opts || {})).join("");
+}
+function itemsList(listName, items, itemHTML) {
+  return `<div data-list="${listName}">${items.map((it, i) => itemHTML(it, i)).join("")}</div>
+  <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-list="${listName}">+ Adicionar item</button></div>`;
+}
+const PRIMARY_OPTIONS = [
+  { value: "discord", label: "Discord" }, { value: "classes", label: "Classes" },
+  { value: "dungeons", label: "Dungeons" }, { value: "mapas", label: "Mapas" },
+  { value: "download", label: "Download" }, { value: "equipe", label: "Equipe" },
+  { value: "atualizacoes", label: "Atualizações" }, { value: "faq", label: "FAQ" },
+];
+
+function renderHero() {
+  const d = contentOf("hero");
+  const slides = d.slides || [];
+  return sectionHead("Hero", "Slides do topo do site, na ordem em que aparecem. Cada slide tem imagem (ou vídeo, colando a URL do vídeo no campo da imagem), textos e botão.", "hero") +
+    (state.contentReady ? "" : needSetup()) +
+    imageField("Logotipo do hero", "logo", d.logo || "") +
+    itemsList("slides", slides, (s, i) => listItemHTML(`Slide ${i + 1} — ${esc(s.title || "sem título")}`,
+      imageField("Imagem / vídeo do slide", "img", s.img || "") +
+      `<div class="admin-row">${field("Kicker (texto pequeno)", "kicker", s.kicker || "")}${field("Título", "title", s.title || "")}</div>` +
+      field("Texto", "text", s.text || "", { type: "textarea", rows: 2 }) +
+      `<div class="admin-row">${field("Texto do botão", "cta", s.cta || "")}${field("Destino do botão", "primary", s.primary || "discord", { type: "select", options: PRIMARY_OPTIONS })}</div>` +
+      `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}</div>` +
+      checkField("Mostrar o botão neste slide", "show_button", s.show_button !== false), i)) +
+    sectionFoot("hero");
+}
+function renderClasses() {
+  const d = contentOf("classes");
+  return sectionHead("Classes", "As 5 classes do AOL. Edite textos, imagens e ordem — ou adicione/remova classes.", "classes") +
+    (state.contentReady ? "" : needSetup()) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 3 }], ["Dica abaixo das classes", "hint"]]) +
+    itemsList("items", d.items || [], (c, i) => listItemHTML(`Classe — ${esc(c.name || "sem nome")}`,
+      `<div class="admin-row">${field("ID", "id", c.id || "", { hint: "Identificador interno, sem espaços (ex.: mago)." })}${field("Nome", "name", c.name || "")}</div>` +
+      imageField("Imagem (masculino + feminino lado a lado)", "img", c.img || "") +
+      field("Tag (ex.: Dano mágico • Longo alcance)", "tag", c.tag || "") +
+      field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3 }), i)) +
+    sectionFoot("classes");
+}
+function renderMapas() {
+  const d = contentOf("mapas");
+  return sectionHead("Mapas", "Os mapas do mundo do AOL (ex.: Red Forest).", "mapas") +
+    (state.contentReady ? "" : needSetup()) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"]]) +
+    itemsList("items", d.items || [], (m, i) => listItemHTML(`Mapa — ${esc(m.name || "sem nome")}`,
+      `<div class="admin-row">${field("ID", "id", m.id || "")}${field("Nome", "name", m.name || "")}</div>` +
+      imageField("Imagem do mapa", "img", m.img || "") +
+      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3 }), i)) +
+    sectionFoot("mapas");
+}
+function renderDungeons() {
+  const d = contentOf("dungeons");
+  return sectionHead("Dungeons", "As dungeons do jogo (ex.: Ninho da Aranha).", "dungeons") +
+    (state.contentReady ? "" : needSetup()) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
+    itemsList("items", d.items || [], (g, i) => listItemHTML(`Dungeon — ${esc(g.name || "sem nome")}`,
+      `<div class="admin-row">${field("ID", "id", g.id || "")}${field("Nome", "name", g.name || "")}</div>` +
+      imageField("Imagem da dungeon", "img", g.img || "") +
+      field("Descrição", "desc", g.desc || "", { type: "textarea", rows: 3 }) +
+      field("Descrição 2 (texto complementar)", "desc2", g.desc2 || "", { type: "textarea", rows: 2 }), i)) +
+    sectionFoot("dungeons");
+}
+function renderEquipe() {
+  const d = contentOf("equipe");
+  return sectionHead("Equipe", "As pessoas por trás do AOL, na ordem de exibição.", "equipe") +
+    (state.contentReady ? "" : needSetup()) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
+    itemsList("members", d.members || [], (m, i) => listItemHTML(`Membro — ${esc(m.name || "sem nome")}`,
+      `<div class="admin-row">${field("Nome", "name", m.name || "")}${field("Função", "role", m.role || "")}</div>` +
+      imageField("Foto (fundo transparente)", "img", m.img || "") +
+      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3 }), i)) +
+    sectionFoot("equipe");
+}
+function renderAtualizacoes() {
+  const d = contentOf("atualizacoes");
+  return sectionHead("Atualizações", "O calendário de atualizações: as 6 sextas-feiras e o conteúdo de cada uma.", "atualizacoes") +
+    (state.contentReady ? "" : needSetup()) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
+    imageField("Imagem do calendário", "calendar_img", d.calendar_img || "") +
+    itemsList("items", d.items || [], (u, i) => listItemHTML(`Atualização — ${esc(u.date || "")}`,
+      `<div class="admin-row">${field("Data (ex.: 18 DE DEZ)", "date", u.date || "")}${field("Título", "title", u.title || "")}</div>` +
+      field("Nota", "note", u.note || "", { type: "textarea", rows: 2 }), i)) +
+    sectionFoot("atualizacoes");
+}
+function renderDownload() {
+  const d = contentOf("download");
+  return sectionHead("Download", "Os cards de download do Alpha. Atenção: os botões hoje levam ao Discord; só troque o link quando houver um link real de download.", "download") +
+    (state.contentReady ? "" : needSetup()) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"]]) +
+    itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
+      field("Título", "title", c.title || "") +
+      imageField("Imagem do card", "img", c.img || "") +
+      `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "", { hint: "Use #download ou o link do Discord até existir o arquivo real." })}</div>`, i)) +
+    sectionFoot("download");
+}
+function renderFaq() {
+  const d = contentOf("faq");
+  return sectionHead("FAQ", "As perguntas e respostas que aparecem acima do Download.", "faq") +
+    (state.contentReady ? "" : needSetup()) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
+    itemsList("items", d.items || [], (f, i) => listItemHTML(`Pergunta — ${esc(f.q || "sem pergunta")}`,
+      field("Pergunta", "q", f.q || "") +
+      field("Resposta", "a", f.a || "", { type: "textarea", rows: 3 }), i)) +
+    sectionFoot("faq");
+}
+function renderMenu() {
+  const d = contentOf("menu");
+  const l = contentOf("links");
+  return sectionHead("Menu e Links", "Os itens do menu do site (incluindo o grupo “O jogo”) e os links principais.", "menu") +
+    (state.contentReady ? "" : needSetup()) +
+    itemsList("items", d.items || [], (m, i) => listItemHTML(`Item — ${esc(m.label || "sem rótulo")}`,
+      `<div class="admin-row">${field("Rótulo", "label", m.label || "")}${field("Link (href)", "href", m.href || "", { hint: "#secao para uma seção, ou URL completa." })}</div>` +
+      field("Abrir em", "target", m.target || "", { type: "select", options: [{ value: "", label: "Mesma aba" }, { value: "_blank", label: "Nova aba" }] }) +
+      field("Subitens (um por linha, formato: Rótulo | #secao)", "children_text",
+        (m.children || []).map(c => `${c.label} | ${c.href}`).join("\n"), { type: "textarea", rows: 3 }), i)) +
+    sectionFoot("menu") +
+    `<div class="admin-card" data-section="links"><h2>Links principais</h2><p>Usados nos botões do site e no rodapé.</p>` +
+    field("Convite do Discord", "discord", l.discord || "") +
+    field("Wiki (URL)", "wiki", l.wiki || "") +
+    `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="links">Salvar e publicar</button></div></div>`;
+}
+function renderFooter() {
+  const f = contentOf("footer");
+  const legal = contentOf("legal");
+  const cookies = contentOf("cookies");
+  const legalCard = (key, doc) =>
+    `<div class="admin-card" data-section="legal-${key}"><h2>${esc(doc.title || key)}</h2><p>Texto do pop-up legal. Use HTML simples (&lt;h4&gt;, &lt;p&gt;).</p>` +
+    field("Título", "title", doc.title || "") +
+    field("Conteúdo", "body", doc.body || "", { type: "textarea", rows: 8 }) +
+    `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-legal" data-key="${key}">Salvar e publicar</button></div></div>`;
+  return `<div class="admin-card" data-section="footer"><h2>Rodapé</h2><p>Textos do rodapé do site.</p>` +
+    (state.contentReady ? "" : needSetup()) +
+    field("Sobre (coluna 1)", "about", f.about || "", { type: "textarea", rows: 3 }) +
+    field("Texto do Discord", "tagline", f.tagline || "", { type: "textarea", rows: 2 }) +
+    field("Nota", "note", f.note || "", { type: "textarea", rows: 2 }) +
+    field("Copyright", "copyright", f.copyright || "") +
+    `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="footer">Salvar e publicar</button></div></div>` +
+    legalCard("privacidade", legal.privacidade || {}) +
+    legalCard("cookies", legal.cookies || {}) +
+    legalCard("termos", legal.termos || {}) +
+    legalCard("lgpd", legal.lgpd || {}) +
+    `<div class="admin-card" data-section="cookies"><h2>Banner de cookies</h2><p>Textos do banner de consentimento (LGPD).</p>` +
+    field("Título", "title", cookies.title || "") +
+    field("Texto", "text", cookies.text || "", { type: "textarea", rows: 4 }) +
+    `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="cookies">Salvar e publicar</button></div></div>`;
+}
+
+/* ---------- novidades (editor com prévia ao vivo) ---------- */
+function parseNewsBlocks(content) {
+  const text = String(content || "");
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && Array.isArray(parsed.blocks) && parsed.blocks.length) return parsed.blocks;
+  } catch (e) { /* texto simples */ }
+  return text.split("\n").filter(p => p.trim()).map(p => ({ type: "text", content: p }));
+}
+function blockPreviewHTML(b) {
+  const c = String(b.content || "");
+  if (b.type === "image" || b.type === "gif") return c ? `<img src="${escAttr(c)}" alt="">` : "";
+  if (b.type === "video") {
+    const m = c.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+    if (m) return `<iframe src="https://www.youtube.com/embed/${m[1]}" frameborder="0" allowfullscreen></iframe>`;
+    return c ? `<video src="${escAttr(c)}" controls></video>` : "";
+  }
+  return `<p>${esc(c)}</p>`;
+}
+function newsPreviewHTML(n) {
+  const blocks = n.blocks || [];
+  return `<div class="news-preview-card">
+    ${n.cover_image_url ? `<img src="${escAttr(n.cover_image_url)}" alt="">` : ""}
+    <time>${esc(n.published_at ? String(n.published_at).slice(0, 10).split("-").reverse().join("/") : "")}</time>
+    <h3>${esc(n.title || "Título da notícia")}</h3>
+    <p class="preview-summary">${esc(n.excerpt || "")}</p>
+    ${blocks.map(blockPreviewHTML).join("") || "<p>Adicione blocos de texto, imagem, vídeo ou gif.</p>"}
+  </div>`;
+}
+function blockItemHTML(b, i) {
+  const typeLabel = { text: "Texto", image: "Imagem", video: "Vídeo", gif: "GIF" }[b.type] || "Texto";
+  return listItemHTML(`Bloco ${i + 1} — ${typeLabel}`,
+    field("Tipo do bloco", "type", b.type || "text", { type: "select", options: [
+      { value: "text", label: "Texto" }, { value: "image", label: "Imagem" },
+      { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }] }) +
+    field(b.type === "text" ? "Texto" : "URL da imagem / vídeo / gif", "content", b.content || "",
+      { type: "textarea", rows: b.type === "text" ? 4 : 2,
+        hint: b.type === "video" ? "Cole a URL do YouTube ou o link direto do vídeo (.mp4)." : b.type === "text" ? "" : "Cole a URL ou escolha uma imagem do site na aba Mídia." }), i);
+}
+function renderNovidades() {
+  if (state.editingNews) return renderNewsEditor();
+  const rows = state.news.map(n => {
+    const date = n.published_at ? String(n.published_at).slice(0, 10).split("-").reverse().join("/") : "";
+    return `<div class="list-item"><div class="list-item-head"><strong>${esc(n.title)}</strong>
+      <span class="list-item-tools">
+        <button type="button" class="icon-btn" data-act="edit-news" data-id="${n.id}">Editar</button>
+        <button type="button" class="icon-btn danger" data-act="del-news" data-id="${n.id}">Excluir</button>
+      </span></div>
+      <p style="color:#c9b896;font-size:13px">${esc(date)} • ${n.status === "published" ? "Publicada" : "Rascunho"}</p>
+      <p style="color:#e7dfc8;font-size:14px">${esc(n.excerpt || "")}</p></div>`;
+  }).join("");
+  return `<div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
+    <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-news">+ Nova notícia</button></div>
+    ${rows || '<p class="admin-empty">Nenhuma notícia ainda.</p>'}</div>`;
+}
+function renderNewsEditor() {
+  const n = state.editingNews;
+  return `<div class="admin-card"><h2>${n.id ? "Editar notícia" : "Nova notícia"}</h2>
+    <p>Monte a notícia com blocos: inclua texto, imagem, vídeo ou gif na ordem que quiser e mova os blocos com as setas. A prévia ao lado mostra como fica no site.</p>
+    <div class="news-editor"><div data-news-form>
+      ${field("Título", "title", n.title || "")}
+      ${field("Slug (URL)", "slug", n.slug || "", { hint: "Gerado do título se ficar vazio." })}
+      ${field("Resumo", "excerpt", n.excerpt || "", { type: "textarea", rows: 2 })}
+      ${imageField("Imagem de capa", "cover_image_url", n.cover_image_url || "")}
+      <div class="admin-row">
+        ${field("Status", "status", n.status || "draft", { type: "select", options: [{ value: "published", label: "Publicada" }, { value: "draft", label: "Rascunho" }] })}
+        ${field("Data de publicação", "published_at", n.published_at || "", { type: "date" })}
+      </div>
+      <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Conteúdo da notícia</h3>
+      <div data-list="blocks">${(n.blocks || []).map(blockItemHTML).join("")}</div>
+      <div class="block-add">
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="text">+ incluir texto</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="image">+ incluir imagem</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="video">+ incluir vídeo</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
+      </div>
+      <div class="admin-actions">
+        <button class="btn btn-gold" type="button" data-act="save-news">Salvar e publicar</button>
+        <button class="btn btn-ghost" type="button" data-act="cancel-news">Voltar para a lista</button>
+      </div>
+    </div>
+    <div class="news-preview"><div class="preview-label">Prévia ao vivo — como fica no site</div>
+      <div id="newsPreview">${newsPreviewHTML(n)}</div>
+    </div></div></div>`;
+}
+function collectNewsForm() {
+  const form = $("[data-news-form]");
+  const data = collectForm(form);
+  data.blocks = (data.blocks || []).map(b => ({ type: b.type || "text", content: b.content || "" }))
+    .filter(b => String(b.content).trim());
+  return data;
+}
+async function saveNews() {
+  if (!canEdit("novidades")) { toast("Seu acesso não pode editar Novidades.", true); return; }
+  const n = state.editingNews;
+  const d = collectNewsForm();
+  if (!d.title.trim()) { toast("A notícia precisa de um título.", true); return; }
+  const body = {
+    title: d.title.trim(),
+    slug: d.slug.trim() || slugify(d.title),
+    excerpt: d.excerpt || "",
+    content: d.blocks.length ? JSON.stringify({ blocks: d.blocks }) : "",
+    cover_image_url: d.cover_image_url || null,
+    status: d.status || "draft",
+    published_at: d.published_at ? `${d.published_at}T12:00:00Z` : new Date().toISOString(),
+  };
+  try {
+    if (n.id) {
+      await sb(`/rest/v1/news_posts?id=eq.${n.id}`, { method: "PATCH", body, prefer: "return=representation" });
+    } else {
+      await sb("/rest/v1/news_posts", { method: "POST", body, prefer: "return=representation" });
+    }
+    state.news = await sb("/rest/v1/news_posts?select=*&order=created_at.desc");
+    state.editingNews = null;
+    renderTab();
+    toast("Notícia salva e publicada.");
+  } catch (e) { toast("Erro ao salvar a notícia: " + e.message, true); }
+}
+
+/* ---------- servidor ---------- */
+function renderServidor() {
+  const s = state.settings || {};
+  const current = s.game_status || "online";
+  const label = s.game_status_label || "";
+  const opt = (key, title, desc) =>
+    `<div class="status-opt ${current === key ? "active" : ""}" data-status="${key}" role="button" tabindex="0">
+      <div class="dot"></div><strong>${title}</strong><span>${desc}</span></div>`;
+  return `<div class="admin-card"><h2>Status do servidor</h2>
+    <p>Escolha o status que aparece como uma bolinha colorida no menu do site. Passe o mouse sobre a bolinha para ver o texto.</p>
+    <div class="status-options" id="statusOptions">
+      ${opt("online", "Server On", "Bolinha verde")}
+      ${opt("offline", "Server Off", "Bolinha vermelha")}
+      ${opt("maintenance", "Manutenção", "Bolinha amarela")}
+    </div>
+    <div style="margin-top:18px">${field("Texto do status (mostrado ao passar o mouse)", "game_status_label", label, { hint: "Ex.: Server On, Server Off ou Manutenção." })}</div>
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-server">Salvar status</button></div></div>`;
+}
+
+/* ---------- mídia ---------- */
+function renderMidia() {
+  const items = state.media.map(m =>
+    `<div class="list-item"><div class="list-item-head"><strong>${esc(m.name || m.url)}</strong>
+      <span class="list-item-tools"><button type="button" class="icon-btn danger" data-act="del-media" data-id="${m.id}">Excluir</button></span></div>
+      <p style="color:#c9b896;font-size:13px;word-break:break-all">${esc(m.url || "")} • ${esc(m.kind || "image")}</p></div>`).join("");
+  return `<div class="admin-card"><h2>Mídia</h2>
+    <p>Imagens do site (pasta <code>assets/</code>). Clique numa imagem para copiar o caminho e usar no painel. Para subir uma imagem nova, envie o arquivo pelo GitHub (pasta <code>assets/</code>) — o upload direto para o Storage ainda não tem bucket configurado.</p>
+    <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(a)}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}</div></div>
+  <div class="admin-card"><h2>Registro de mídia (site_media)</h2><p>Links de imagem, vídeo ou gif cadastrados para uso nas notícias.</p>
+    <div class="admin-row">
+      ${field("Nome", "media_name", "", { placeholder: "Ex.: arte do evento" })}
+      ${field("Tipo", "media_kind", "image", { type: "select", options: [{ value: "image", label: "Imagem" }, { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }] })}
+    </div>
+    ${field("URL", "media_url", "", { placeholder: "https://... ou assets/..." })}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="add-media">Adicionar à mídia</button></div>
+    <div style="margin-top:16px">${items || '<p class="admin-empty">Nenhum item registrado.</p>'}</div></div>`;
+}
+
+/* ---------- acessos (só admin total) ---------- */
+function scopeChecksHTML(selected, prefix) {
+  return `<div class="scope-checks">${SCOPE_OPTIONS.map(o =>
+    `<label><input type="checkbox" data-scope="${prefix}" value="${o.key}" ${selected.includes(o.key) ? "checked" : ""}> ${o.label}</label>`).join("")}
+    <label><input type="checkbox" data-scope="${prefix}" value="*" ${selected.includes("*") ? "checked" : ""}> Tudo, como o admin</label></div>`;
+}
+function renderAcessos() {
+  const rows = state.accesses.map(a => {
+    const scope = roleToScope(a.role);
+    const isAdminRow = a.role === "admin";
+    return `<div class="list-item" data-access="${a.user_id}">
+      <div class="list-item-head"><span><span class="access-login">${esc(a.login || "(sem login registrado)")}</span>
+        <span class="scope-chips"><span>${isAdminRow ? "Admin total" : "Moderador"}</span></span></span>
+        <span class="list-item-tools">
+          ${isAdminRow ? "" : `<button type="button" class="icon-btn" data-act="edit-access" data-id="${a.user_id}">Editar escopo</button>
+          <button type="button" class="icon-btn danger" data-act="del-access" data-id="${a.user_id}">Remover acesso</button>`}
+        </span></div>
+      <p class="access-meta">Pode editar: ${esc(scopeLabel(scope))}</p>
+      <p class="access-meta">ID: ${esc(a.user_id)} • criado em ${esc(String(a.created_at || "").slice(0, 10))}</p>
+      <div class="access-editor" hidden>
+        ${scopeChecksHTML(scope, "edit")}
+        <div class="admin-actions"><button class="btn btn-gold btn-small" type="button" data-act="save-access" data-id="${a.user_id}">Salvar escopo</button>
+        <button class="btn btn-ghost btn-small" type="button" data-act="cancel-access">Cancelar</button></div>
+        <p class="hint">O novo escopo passa a valer no próximo login desse acesso.</p>
+      </div></div>`;
+  }).join("");
+  return `<div class="admin-card"><h2>Criar acesso de moderador</h2>
+    <p>Defina o login e a senha da pessoa e marque o que ela poderá mudar. A senha vai direto do formulário para o Supabase — ela não fica salva em nenhum arquivo.</p>
+    <div class="admin-note">Atenção: o projeto está com confirmação de e-mail ligada. A conta nasce aguardando confirmação e a pessoa só consegue entrar depois de confirmada no Supabase (Authentication &gt; Users &gt; usuário &gt; Confirm email) — ou de desativar a confirmação em Authentication &gt; Configuration. O painel avisa na hora se a conta ficou pendente.</div>
+    <div class="admin-row">
+      ${field("Login do moderador", "new_login", "", { placeholder: "ex.: marcos" })}
+      ${field("Senha do moderador", "new_password", "", { type: "password", placeholder: "mínimo 6 caracteres" })}
+    </div>
+    <label style="font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)">O que este acesso pode editar</label>
+    ${scopeChecksHTML([], "new")}
+    <div class="admin-actions">
+      <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="novidades">Somente Novidades</button>
+      <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="all">Tudo, como o admin</button>
+    </div>
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="create-access">Criar acesso</button></div></div>
+  <div class="admin-card"><h2>Acessos criados</h2><p>Quem pode entrar neste painel e o que cada acesso pode editar.</p>
+    ${rows || '<p class="admin-empty">Nenhum acesso além do admin.</p>'}</div>`;
+}
+async function createAccess() {
+  const card = $("#adminContent");
+  const login = ($('[data-field="new_login"]', card)?.value || "").trim().toLowerCase();
+  const password = $('[data-field="new_password"]', card)?.value || "";
+  const scope = $$('[data-scope="new"]:checked', card).map(c => c.value);
+  if (!/^[a-z0-9._-]{3,30}$/.test(login)) { toast("Login inválido: use 3 a 30 letras, números, ponto, _ ou -.", true); return; }
+  if (password.length < 6) { toast("A senha precisa de ao menos 6 caracteres.", true); return; }
+  if (!scope.length) { toast("Marque ao menos uma seção que este acesso poderá editar.", true); return; }
+  const email = login + ADMIN_EMAIL_SUFFIX;
+  let created = null;
+  try {
+    /* Cadastro público (anon): sem o token do admin no header, para não
+       misturar as sessões. O user_metadata guarda o escopo do acesso. */
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, data: { display_name: login, permissions: scope } }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.msg || data.message || `Falha no cadastro (${res.status}).`);
+    created = data;
+  } catch (e) { toast("Erro ao criar o acesso: " + e.message, true); return; }
+  const userId = created?.user?.id;
+  if (userId) {
+    try {
+      await sb("/rest/v1/admin_permissions", {
+        method: "POST", body: { user_id: userId, role: scopeToRole(scope), login },
+        prefer: "return=representation",
+      });
+    } catch (e) {
+      toast("Conta criada, mas o registro do escopo falhou (" + e.message + "). O escopo ficou salvo no cadastro do usuário e o login deve funcionar mesmo assim.", true);
+    }
+  }
+  try { state.accesses = await sb("/rest/v1/admin_permissions?select=user_id,role,login,created_at&order=created_at.asc"); } catch (e) { /* mantém a lista atual */ }
+  renderTab();
+  if (created?.session) {
+    toast(`Acesso "${login}" criado e pronto para uso. Pode editar: ${scopeLabel(scope)}.`);
+  } else {
+    toast(`Acesso "${login}" criado, mas aguardando confirmação de e-mail. Confirme o usuário em Supabase > Authentication > Users para ele conseguir entrar.`, true);
+  }
+}
+
+/* ---------- trocar a própria senha ---------- */
+function openPassModal() {
+  $("#passModal").hidden = false;
+  $("#passError").hidden = true;
+  $("#passForm").reset();
+  $("#currentPass").focus();
+}
+function closePassModal() { $("#passModal").hidden = true; }
+async function changePassword() {
+  const err = $("#passError");
+  const current = $("#currentPass").value;
+  const next = $("#newPass").value;
+  const next2 = $("#newPass2").value;
+  err.hidden = true;
+  if (!current || !next) { err.textContent = "Preencha a senha atual e a nova senha."; err.hidden = false; return; }
+  if (next.length < 6) { err.textContent = "A nova senha precisa de ao menos 6 caracteres."; err.hidden = false; return; }
+  if (next !== next2) { err.textContent = "A confirmação não confere com a nova senha."; err.hidden = false; return; }
+  const btn = $("#passSaveBtn");
+  btn.disabled = true; btn.textContent = "Salvando…";
+  try {
+    /* Confere a senha atual com um novo login e usa o token novo na troca. */
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: state.userEmail, password: current }),
+    });
+    if (!res.ok) throw new Error("Senha atual incorreta.");
+    const data = await res.json();
+    state.token = data.access_token;
+    sessionStorage.setItem(TOKEN_KEY, state.token);
+    const upd = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      method: "PUT",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${state.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ password: next }),
+    });
+    if (!upd.ok) {
+      const d = await upd.json().catch(() => ({}));
+      throw new Error(d.msg || d.message || `Falha ao trocar a senha (${upd.status}).`);
+    }
+    closePassModal();
+    toast("Senha alterada com sucesso.");
+  } catch (e) { err.textContent = e.message; err.hidden = false; }
+  finally { btn.disabled = false; btn.textContent = "Salvar nova senha"; }
+}
+
+/* ---------- dispatcher de abas ---------- */
+const RENDERERS = {
+  hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
+  equipe: renderEquipe, atualizacoes: renderAtualizacoes, download: renderDownload,
+  faq: renderFaq, menu: renderMenu, footer: renderFooter, novidades: renderNovidades,
+  servidor: renderServidor, midia: renderMidia, acessos: renderAcessos,
+};
+function renderTab() {
+  renderTabs();
+  const fn = RENDERERS[state.tab];
+  $("#adminContent").innerHTML = fn ? fn() : '<p class="admin-empty">Seção indisponível para este acesso.</p>';
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener("click", async e => {
+  const tabBtn = e.target.closest("[data-tab]");
+  if (tabBtn) { state.tab = tabBtn.dataset.tab; state.editingNews = null; renderTab(); return; }
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "save-section") {
+    const key = btn.dataset.key;
+    const card = btn.closest("[data-section]");
+    const data = collectForm(card);
+    if (key === "menu") {
+      data.items = (data.items || []).map(it => {
+        const children = String(it.children_text || "").split("\n").map(l => l.trim()).filter(Boolean)
+          .map(l => { const parts = l.split("|").map(s => s.trim()); return { label: parts[0], href: parts[1] || "#" }; })
+          .filter(c => c.label);
+        const { children_text, ...rest } = it;
+        return { ...rest, children };
+      });
+    }
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try { await saveSection(key, data); }
+    catch (err) { toast("Erro ao salvar: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Salvar e publicar"; }
+    return;
+  }
+  if (act === "save-legal") {
+    const key = btn.dataset.key;
+    const card = btn.closest("[data-section]");
+    const data = collectForm(card);
+    const legal = { ...(contentOf("legal") || {}) };
+    legal[key] = { title: data.title || "", body: data.body || "" };
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try { await saveSection("legal", legal); }
+    catch (err) { toast("Erro ao salvar: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Salvar e publicar"; }
+    return;
+  }
+  if (act === "item-add") {
+    const section = btn.closest("[data-section], [data-news-form]") || $("#adminContent");
+    const listEl = section.querySelector(`[data-list="${btn.dataset.list}"]`);
+    const items = listEl ? listEl.querySelectorAll(":scope > .list-item") : [];
+    if (!items.length) { toast("A lista está vazia — recarregue a página para trazer os itens atuais.", true); return; }
+    const clone = items[items.length - 1].cloneNode(true);
+    clone.querySelectorAll("input, textarea, select").forEach(el => {
+      if (el.type === "checkbox") el.checked = false;
+      else if (el.tagName === "SELECT") el.selectedIndex = 0;
+      else el.value = "";
+    });
+    clone.querySelectorAll("img.admin-img-preview").forEach(img => img.remove());
+    listEl.appendChild(clone);
+    clone.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (act === "item-up" || act === "item-down" || act === "item-del") {
+    const item = btn.closest(".list-item");
+    if (!item) return;
+    if (act === "item-up") { const p = item.previousElementSibling; if (p) item.parentNode.insertBefore(item, p); }
+    if (act === "item-down") { const n = item.nextElementSibling; if (n) item.parentNode.insertBefore(n, item); }
+    if (act === "item-del") { if (confirm("Excluir este item?")) item.remove(); }
+    if (state.editingNews) updateNewsPreview();
+    return;
+  }
+  if (act === "add-block") {
+    const listEl = $("[data-list='blocks']");
+    if (!listEl) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = blockItemHTML({ type: btn.dataset.type || "text", content: "" }, listEl.children.length);
+    listEl.appendChild(tmp.firstElementChild);
+    updateNewsPreview();
+    return;
+  }
+  if (act === "new-news") {
+    if (!canEdit("novidades")) { toast("Seu acesso não pode criar notícias.", true); return; }
+    state.editingNews = { id: null, title: "", slug: "", excerpt: "", cover_image_url: "", status: "draft", published_at: new Date().toISOString().slice(0, 10), blocks: [{ type: "text", content: "" }] };
+    renderTab();
+    return;
+  }
+  if (act === "edit-news") {
+    if (!canEdit("novidades")) { toast("Seu acesso não pode editar notícias.", true); return; }
+    const n = state.news.find(x => String(x.id) === String(btn.dataset.id));
+    if (!n) return;
+    state.editingNews = { ...n, blocks: parseNewsBlocks(n.content) };
+    renderTab();
+    return;
+  }
+  if (act === "del-news") {
+    if (!canEdit("novidades")) { toast("Seu acesso não pode excluir notícias.", true); return; }
+    if (!confirm("Excluir esta notícia? Ela some do site.")) return;
+    try {
+      await sb(`/rest/v1/news_posts?id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      state.news = state.news.filter(x => String(x.id) !== String(btn.dataset.id));
+      renderTab();
+      toast("Notícia excluída.");
+    } catch (err) { toast("Erro ao excluir: " + err.message, true); }
+    return;
+  }
+  if (act === "save-news") { await saveNews(); return; }
+  if (act === "cancel-news") { state.editingNews = null; renderTab(); return; }
+  if (act === "save-server") {
+    if (!canEdit("servidor")) { toast("Seu acesso não pode mudar o status do servidor.", true); return; }
+    const sel = $("#statusOptions .status-opt.active");
+    const status = sel ? sel.dataset.status : "online";
+    const labelInput = $('[data-field="game_status_label"]');
+    const label = labelInput ? labelInput.value.trim() : "";
+    const finalLabel = label || (status === "online" ? "Server On" : status === "offline" ? "Server Off" : "Manutenção");
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try {
+      await sb("/rest/v1/site_settings?id=eq.main", {
+        method: "PATCH", body: { game_status: status, game_status_label: finalLabel },
+        prefer: "return=representation",
+      });
+      state.settings = { ...(state.settings || {}), game_status: status, game_status_label: finalLabel };
+      toast("Status do servidor atualizado — a bolinha do menu muda no site.");
+    } catch (err) { toast("Erro ao salvar o status: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Salvar status"; }
+    return;
+  }
+  if (act === "copy-asset") {
+    const path = btn.dataset.asset;
+    try { await navigator.clipboard.writeText(path); toast("Caminho copiado: " + path); }
+    catch (err) { toast("Caminho: " + path); }
+    return;
+  }
+  if (act === "add-media") {
+    if (!canEdit("midia")) { toast("Seu acesso não pode adicionar mídia.", true); return; }
+    const name = ($('[data-field="media_name"]')?.value || "").trim();
+    const url = ($('[data-field="media_url"]')?.value || "").trim();
+    const kind = ($('[data-field="media_kind"]')?.value || "image");
+    if (!url) { toast("Informe a URL da mídia.", true); return; }
+    try {
+      await sb("/rest/v1/site_media", { method: "POST", body: { name: name || url, url, kind, uploaded_by: state.userId || null }, prefer: "return=representation" });
+      state.media = await sb("/rest/v1/site_media?select=*&order=created_at.desc");
+      renderTab();
+      toast("Mídia adicionada.");
+    } catch (err) { toast("Erro ao adicionar: " + err.message, true); }
+    return;
+  }
+  if (act === "del-media") {
+    if (!canEdit("midia")) { toast("Seu acesso não pode excluir mídia.", true); return; }
+    if (!confirm("Excluir este item de mídia?")) return;
+    try {
+      await sb(`/rest/v1/site_media?id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      state.media = state.media.filter(x => String(x.id) !== String(btn.dataset.id));
+      renderTab();
+      toast("Mídia excluída.");
+    } catch (err) { toast("Erro ao excluir: " + err.message, true); }
+    return;
+  }
+  if (act === "preset-access") {
+    const boxes = $$('[data-scope="new"]');
+    boxes.forEach(c => { c.checked = btn.dataset.preset === "all" ? true : c.value === "novidades"; });
+    return;
+  }
+  if (act === "create-access") { await createAccess(); return; }
+  if (act === "edit-access") {
+    const item = btn.closest("[data-access]");
+    const editor = item?.querySelector(".access-editor");
+    if (editor) editor.hidden = !editor.hidden;
+    return;
+  }
+  if (act === "cancel-access") {
+    const editor = btn.closest(".access-editor");
+    if (editor) editor.hidden = true;
+    return;
+  }
+  if (act === "save-access") {
+    const item = btn.closest("[data-access]");
+    const scope = $$('[data-scope="edit"]:checked', item).map(c => c.value);
+    if (!scope.length) { toast("Marque ao menos uma seção.", true); return; }
+    btn.disabled = true;
+    try {
+      await sb(`/rest/v1/admin_permissions?user_id=eq.${btn.dataset.id}`, {
+        method: "PATCH", body: { role: scopeToRole(scope) }, prefer: "return=representation",
+      });
+      const row = state.accesses.find(a => a.user_id === btn.dataset.id);
+      if (row) row.role = scopeToRole(scope);
+      renderTab();
+      toast("Escopo atualizado — vale a partir do próximo login desse acesso.");
+    } catch (err) { toast("Erro ao salvar o escopo: " + err.message, true); }
+    finally { btn.disabled = false; }
+    return;
+  }
+  if (act === "del-access") {
+    const item = btn.closest("[data-access]");
+    const login = item?.querySelector(".access-login")?.textContent || "este acesso";
+    if (!confirm(`Remover o acesso "${login}"? Ele não entra mais no painel. O usuário do Auth continua existindo e pode ser apagado no Supabase > Authentication > Users.`)) return;
+    try {
+      await sb(`/rest/v1/admin_permissions?user_id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      state.accesses = state.accesses.filter(a => a.user_id !== btn.dataset.id);
+      renderTab();
+      toast("Acesso removido do painel.");
+    } catch (err) { toast("Erro ao remover: " + err.message, true); }
+    return;
+  }
+});
+/* seleção de imagem existente / status do servidor / prévia da notícia */
+document.addEventListener("change", e => {
+  const sel = e.target.closest("[data-asset-select]");
+  if (sel) {
+    const input = sel.closest(".admin-field")?.querySelector("input[data-field]");
+    if (input && sel.value) {
+      input.value = sel.value;
+      let img = sel.parentElement.querySelector("img.admin-img-preview");
+      if (!img) { img = document.createElement("img"); img.className = "admin-img-preview"; sel.after(img); }
+      img.src = sel.value;
+    }
+    return;
+  }
+  if (e.target.matches("[data-scope='new'][value='*']") && e.target.checked) {
+    $$("[data-scope='new']").forEach(c => { if (c.value !== "*") c.checked = false; });
+  }
+});
+document.addEventListener("click", e => {
+  const opt = e.target.closest(".status-opt");
+  if (opt) {
+    $$(".status-opt").forEach(o => o.classList.remove("active"));
+    opt.classList.add("active");
+    const labelInput = $('[data-field="game_status_label"]');
+    if (labelInput) {
+      const s = opt.dataset.status;
+      labelInput.value = s === "online" ? "Server On" : s === "offline" ? "Server Off" : "Manutenção";
+    }
+  }
+});
+document.addEventListener("input", e => {
+  if (state.editingNews && e.target.closest("[data-news-form]")) updateNewsPreview();
+});
+function updateNewsPreview() {
+  const pv = $("#newsPreview");
+  if (!pv) return;
+  try { pv.innerHTML = newsPreviewHTML(collectNewsForm()); } catch (err) { /* formulário incompleto */ }
+}
+
+/* ---------- login / logout / senha ---------- */
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#loginError");
+  err.hidden = true;
+  const login = $("#loginInput").value;
+  const password = $("#passwordInput").value;
+  const btn = $("#loginBtn");
+  btn.disabled = true; btn.textContent = "Entrando…";
+  try {
+    await doLogin(login, password);
+    await loadData();
+    showApp();
+    renderTab();
+  } catch (err2) {
+    err.textContent = err2.message;
+    err.hidden = false;
+  } finally { btn.disabled = false; btn.textContent = "Entrar"; }
+});
+$("#logoutBtn").addEventListener("click", () => doLogout());
+$("#changePassBtn").addEventListener("click", openPassModal);
+$("#passCancelBtn").addEventListener("click", closePassModal);
+$("#passModal").addEventListener("click", e => { if (e.target === e.currentTarget) closePassModal(); });
+$("#passForm").addEventListener("submit", async e => { e.preventDefault(); await changePassword(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePassModal(); });
+
+/* ---------- boot: restaura a sessão se houver token ---------- */
+(async function boot() {
+  if (!state.token) { showLogin(); return; }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${state.token}` },
+    });
+    if (!res.ok) throw new Error("sessão inválida");
+    const user = await res.json();
+    state.userEmail = user.email || "";
+    state.userId = user.id || "";
+    await discoverScope(user);
+    if (!state.scope.length) throw new Error("sem permissão");
+    await loadData();
+    showApp();
+    renderTab();
+  } catch (e) {
+    doLogout(true);
+    showLogin();
+  }
+})();

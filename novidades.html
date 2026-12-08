@@ -15,7 +15,7 @@
 <header class="nav">
   <div class="nav-inner">
     <a class="nav-logo" href="index.html" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.png" alt="AOL" fetchpriority="high"></a>
-    <nav class="nav-links" aria-label="Menu principal">
+    <nav class="nav-links" id="navLinks" aria-label="Menu principal">
       <a href="index.html">Início</a>
       <a href="novidades.html" class="active">Novidades</a>
       <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
@@ -61,7 +61,7 @@
   <div class="frame-line" aria-hidden="true"></div>
   <div class="embers" id="embers" aria-hidden="true"></div>
   <div class="hero-content">
-    <img class="hero-logo" src="assets/logo-hero.png" alt="AOL — Adventure of Liberty" fetchpriority="high">
+    <img class="hero-logo" id="heroLogo" src="assets/logo-hero.png" alt="AOL — Adventure of Liberty" fetchpriority="high">
     <p class="hero-kicker" id="heroKicker">AOL — Adventure of Liberty</p>
     <h1 id="heroTitle">ADVENTURE OF LIBERTY</h1>
     <p id="heroText">Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.</p>
@@ -79,10 +79,10 @@
 <!-- NOVIDADES -->
 <section class="section" id="novidades">
   <div class="wrap">
-    <p class="eyebrow reveal">Design Notes</p>
-    <h2 class="reveal">Novidades</h2>
+    <p class="eyebrow reveal" id="novEyebrow">Design Notes</p>
+    <h2 class="reveal" id="novHeading">Novidades</h2>
     <div class="gold-line"></div>
-    <p class="sub reveal">Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.</p>
+    <p class="sub reveal" id="novIntro">Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.</p>
     <div class="news-list" id="newsList"></div>
   </div>
 </section>
@@ -92,13 +92,13 @@
   <div class="foot-grid">
     <div>
       <button class="foot-logo" onclick="window.location.href='index.html'" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.png" alt="AOL"></button>
-      <p style="margin-top:14px;max-width:340px">Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.</p>
-      <p style="margin-top:10px;max-width:340px">É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.</p>
+      <p style="margin-top:14px;max-width:340px" id="footAbout">Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.</p>
+      <p style="margin-top:10px;max-width:340px" id="footTagline">É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.</p>
       <a class="btn btn-discord discord-foot" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Entre no Discord</a>
     </div>
     <div>
       <h4>Acesso rápido</h4>
-      <ul>
+      <ul id="footQuickLinks">
         <li><a href="index.html">Início</a></li>
         <li><a href="novidades.html">Novidades</a></li>
         <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
@@ -131,15 +131,15 @@
     </div>
   </div>
   <div class="foot-bottom">
-    <span>© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
-    <span>Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL.</span>
+    <span id="footCopyright">© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
+    <span id="footNote">Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL.</span>
   </div>
 </footer>
 
 <!-- BANNER DE COOKIES -->
 <div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Consentimento de cookies">
-  <h3>Sua privacidade, sua escolha</h3>
-  <p>Usamos cookies para manter o site funcionando, lembrar suas preferências e — somente com o seu consentimento — entender como o site é usado. Você pode aceitar todos, manter somente os essenciais ou negar todos. Sua escolha fica registrada e pode ser alterada a qualquer momento em “Gerenciar cookies”, no rodapé, conforme a Lei nº 13.709/2018 (LGPD).</p>
+  <h3 id="cookieTitle">Sua privacidade, sua escolha</h3>
+  <p id="cookieText">Usamos cookies para manter o site funcionando, lembrar suas preferências e — somente com o seu consentimento — entender como o site é usado. Você pode aceitar todos, manter somente os essenciais ou negar todos. Sua escolha fica registrada e pode ser alterada a qualquer momento em “Gerenciar cookies”, no rodapé, conforme a Lei nº 13.709/2018 (LGPD).</p>
   <div class="cookie-actions">
     <button class="btn btn-gold" type="button" data-cookie-choice="all">Aceitar tudo</button>
     <button class="btn btn-ghost" type="button" data-cookie-choice="essential">Somente o Essencial</button>

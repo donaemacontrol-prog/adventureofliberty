@@ -15,7 +15,7 @@
 <header class="nav">
   <div class="nav-inner">
     <a class="nav-logo" href="#inicio" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.png" alt="AOL" fetchpriority="high"></a>
-    <nav class="nav-links" aria-label="Menu principal">
+    <nav class="nav-links" id="navLinks" aria-label="Menu principal">
       <a href="#inicio">Início</a>
       <a href="novidades.html">Novidades</a>
       <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
@@ -71,7 +71,7 @@
   <div class="frame-line" aria-hidden="true"></div>
   <div class="embers" id="embers" aria-hidden="true"></div>
   <div class="hero-content">
-    <img class="hero-logo" src="assets/logo-hero.png" alt="AOL — Adventure of Liberty" fetchpriority="high">
+    <img class="hero-logo" id="heroLogo" src="assets/logo-hero.png" alt="AOL — Adventure of Liberty" fetchpriority="high">
     <p class="hero-kicker" id="heroKicker">AOL — Adventure of Liberty</p>
     <h1 id="heroTitle">ADVENTURE OF LIBERTY</h1>
     <p id="heroText">Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.</p>
@@ -89,10 +89,10 @@
 <!-- CLASSES -->
 <section class="section" id="classes">
   <div class="wrap">
-    <p class="eyebrow reveal">Escolha o seu destino</p>
-    <h2 class="reveal">Classes</h2>
+    <p class="eyebrow reveal" id="classesEyebrow">Escolha o seu destino</p>
+    <h2 class="reveal" id="classesHeading">Classes</h2>
     <div class="gold-line"></div>
-    <p class="sub reveal">Em Adventure of Liberty, cinco classes lendárias aguardam por você — cada uma com versão masculina e feminina. Domine as artes arcanas como Mago, restaure seus aliados como Curandeiro, ataque das sombras como Assassino, esmague a linha de frente como Guerreiro ou desperte a magia angelical do Arcano, cercado por penas de luz.</p>
+    <p class="sub reveal" id="classesIntro">Em Adventure of Liberty, cinco classes lendárias aguardam por você — cada uma com versão masculina e feminina. Domine as artes arcanas como Mago, restaure seus aliados como Curandeiro, ataque das sombras como Assassino, esmague a linha de frente como Guerreiro ou desperte a magia angelical do Arcano, cercado por penas de luz.</p>
     <div class="class-stage">
       <div class="class-art"><img id="classArt" src="assets/classe-mago.webp" alt="Mago — masculino e feminino lado a lado" fetchpriority="high"></div>
       <div class="class-desc" id="classDescWrap">
@@ -103,17 +103,17 @@
       </div>
     </div>
     <div class="class-grid" id="classGrid"></div>
-    <p class="sub reveal" style="margin-top:18px">Escolha um personagem e explore as habilidades</p>
+    <p class="sub reveal" style="margin-top:18px" id="classesHint">Escolha um personagem e explore as habilidades</p>
   </div>
 </section>
 
 <!-- DUNGEONS -->
 <section class="section" id="dungeons">
   <div class="wrap">
-    <p class="eyebrow reveal">Desafios para 8 jogadores</p>
-    <h2 class="reveal">Dungeons</h2>
+    <p class="eyebrow reveal" id="dungeonsEyebrow">Desafios para 8 jogadores</p>
+    <h2 class="reveal" id="dungeonsHeading">Dungeons</h2>
     <div class="gold-line"></div>
-    <div class="dungeon-grid">
+    <div class="dungeon-grid" id="dungeonGrid">
       <div class="dungeon-img reveal"><img src="assets/ninho-aranha.webp" alt="Ninho da Aranha — dungeon verde com a aranha gigante" loading="lazy" decoding="async"></div>
       <div class="dungeon-text reveal">
         <h3>Ninho da Aranha</h3>
@@ -128,10 +128,10 @@
 <!-- EQUIPE -->
 <section class="section" id="equipe">
   <div class="wrap">
-    <p class="eyebrow reveal">Quem faz o jogo</p>
-    <h2 class="reveal">Equipe</h2>
+    <p class="eyebrow reveal" id="equipeEyebrow">Quem faz o jogo</p>
+    <h2 class="reveal" id="equipeHeading">Equipe</h2>
     <div class="gold-line"></div>
-    <p class="sub reveal">Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia.</p>
+    <p class="sub reveal" id="equipeIntro">Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia.</p>
     <div class="team-stage reveal" id="teamStage">
       <div class="team-desc fade-swap" id="teamDescWrap"><p id="teamDesc">O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes.</p></div>
       <div class="team-portrait fade-swap" id="teamPortraitWrap"><img id="teamImg" src="assets/equipe-cris.webp" alt="CRIS — CEO, modelador e designer do AOL" loading="lazy" decoding="async"></div>
@@ -154,8 +154,8 @@
   <div class="map-bg plx-bg" id="mapBg"><img id="mapBgImg" src="assets/red-forest.webp" alt="" aria-hidden="true" fetchpriority="high"></div>
   <div class="map-overlay" aria-hidden="true"></div>
   <div class="wrap map-content">
-    <p class="eyebrow reveal">Explore o mundo</p>
-    <h2 class="reveal">Mapas</h2>
+    <p class="eyebrow reveal" id="mapasEyebrow">Explore o mundo</p>
+    <h2 class="reveal" id="mapasHeading">Mapas</h2>
     <div class="gold-line"></div>
     <div class="map-caption reveal">
       <h3 id="mapName">Red Forest</h3>
@@ -168,12 +168,12 @@
 <!-- ATUALIZAÇÕES -->
 <section class="section" id="atualizacoes">
   <div class="wrap">
-    <p class="eyebrow reveal">Calendário de Atualizações</p>
-    <h2 class="reveal">Atualizações</h2>
+    <p class="eyebrow reveal" id="atuEyebrow">Calendário de Atualizações</p>
+    <h2 class="reveal" id="atuHeading">Atualizações</h2>
     <div class="gold-line"></div>
-    <p class="sub reveal">Toda sexta-feira, uma atualização. As próximas datas já estão marcadas — o conteúdo de cada uma sai no Discord e na página Novidades.</p>
-    <img class="cal-img reveal" src="assets/calendario.webp" alt="Calendário de Atualizações do AOL" loading="lazy" decoding="async">
-    <div class="timeline reveal">
+    <p class="sub reveal" id="atuIntro">Toda sexta-feira, uma atualização. As próximas datas já estão marcadas — o conteúdo de cada uma sai no Discord e na página Novidades.</p>
+    <img class="cal-img reveal" id="calImg" src="assets/calendario.webp" alt="Calendário de Atualizações do AOL" loading="lazy" decoding="async">
+    <div class="timeline reveal" id="timeline">
       <article><time>18 DE DEZ</time><p>ATUALIZAÇÃO 1</p><span class="soon">Em breve.</span></article>
       <article><time>25 DE DEZ</time><p>ATUALIZAÇÃO 2</p><span class="soon">Em breve.</span></article>
       <article><time>01 DE JAN</time><p>ATUALIZAÇÃO 3</p><span class="soon">Em breve.</span></article>
@@ -187,10 +187,10 @@
 <!-- FAQ -->
 <section class="section" id="faq">
   <div class="wrap">
-    <p class="eyebrow reveal">Dúvidas frequentes</p>
-    <h2 class="reveal">FAQ</h2>
+    <p class="eyebrow reveal" id="faqEyebrow">Dúvidas frequentes</p>
+    <h2 class="reveal" id="faqHeading">FAQ</h2>
     <div class="gold-line"></div>
-    <p class="sub reveal">Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece.</p>
+    <p class="sub reveal" id="faqIntro">Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece.</p>
     <div class="faq-grid" id="faqGrid"></div>
   </div>
 </section>
@@ -201,10 +201,10 @@
   <div class="dl-overlay" aria-hidden="true"></div>
   <div class="frame-line" aria-hidden="true"></div>
   <div class="wrap" style="position:relative;z-index:2">
-    <p class="eyebrow reveal">Download AOL — Versão Alpha</p>
-    <h2 class="reveal">Download</h2>
+    <p class="eyebrow reveal" id="dlEyebrow">Download AOL — Versão Alpha</p>
+    <h2 class="reveal" id="dlHeading">Download</h2>
     <div class="gold-line"></div>
-    <div class="download-grid">
+    <div class="download-grid" id="downloadGrid">
       <article class="dl-card reveal">
         <img src="assets/download-pc.webp" alt="Download do AOL para computador" loading="lazy" decoding="async">
         <div class="dl-body"><h3>Versão Para Computador</h3><a class="btn btn-gold" href="#download">Baixar para PC</a></div>
@@ -222,13 +222,13 @@
   <div class="foot-grid">
     <div>
       <button class="foot-logo" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="AOL — voltar ao topo"><img src="assets/logo-menu.png" alt="AOL"></button>
-      <p style="margin-top:14px;max-width:340px">Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.</p>
-      <p style="margin-top:10px;max-width:340px">É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.</p>
+      <p style="margin-top:14px;max-width:340px" id="footAbout">Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.</p>
+      <p style="margin-top:10px;max-width:340px" id="footTagline">É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.</p>
       <a class="btn btn-discord discord-foot" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Entre no Discord</a>
     </div>
     <div>
       <h4>Acesso rápido</h4>
-      <ul>
+      <ul id="footQuickLinks">
         <li><a href="#inicio">Início</a></li>
         <li><a href="novidades.html">Novidades</a></li>
         <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
@@ -261,15 +261,15 @@
     </div>
   </div>
   <div class="foot-bottom">
-    <span>© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
-    <span>Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL.</span>
+    <span id="footCopyright">© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
+    <span id="footNote">Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL.</span>
   </div>
 </footer>
 
 <!-- BANNER DE COOKIES -->
 <div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Consentimento de cookies">
-  <h3>Sua privacidade, sua escolha</h3>
-  <p>Usamos cookies para manter o site funcionando, lembrar suas preferências e — somente com o seu consentimento — entender como o site é usado. Você pode aceitar todos, manter somente os essenciais ou negar todos. Sua escolha fica registrada e pode ser alterada a qualquer momento em “Gerenciar cookies”, no rodapé, conforme a Lei nº 13.709/2018 (LGPD).</p>
+  <h3 id="cookieTitle">Sua privacidade, sua escolha</h3>
+  <p id="cookieText">Usamos cookies para manter o site funcionando, lembrar suas preferências e — somente com o seu consentimento — entender como o site é usado. Você pode aceitar todos, manter somente os essenciais ou negar todos. Sua escolha fica registrada e pode ser alterada a qualquer momento em “Gerenciar cookies”, no rodapé, conforme a Lei nº 13.709/2018 (LGPD).</p>
   <div class="cookie-actions">
     <button class="btn btn-gold" type="button" data-cookie-choice="all">Aceitar tudo</button>
     <button class="btn btn-ghost" type="button" data-cookie-choice="essential">Somente o Essencial</button>
