@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/favicon.ico",
+      "destination": "/assets/favicon.png"
+    },
+    {
       "destination": "/admin.html",
       "source": "/admin"
     },
