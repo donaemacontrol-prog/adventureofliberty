@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Novidades — AOL Adventure of Liberty</title>
+<meta name="description" content="Novidades do AOL — Adventure of Liberty, em estilo Design Notes, das mais novas para as mais antigas.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="novidades">
+<!-- MENU FLUTUANTE -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="nav-logo" href="index.html" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.jpg" alt="AOL" fetchpriority="high"></a>
+    <nav class="nav-links" aria-label="Menu principal">
+      <a href="index.html">Início</a>
+      <a href="novidades.html" class="active">Novidades</a>
+      <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
+      <a href="index.html#equipe">Equipe</a>
+      <a href="index.html#classes">Classes</a>
+      <a href="index.html#mapas">Mapas</a>
+      <a href="index.html#dungeons">Dungeons</a>
+      <a href="index.html#atualizacoes">Atualizações</a>
+      <a href="index.html#download">Download</a>
+      <a href="index.html#faq">FAQ</a>
+    </nav>
+    <a class="discord-btn" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a>
+    <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  </div>
+</header>
+<nav class="mobile-panel" id="mobilePanel" aria-label="Menu mobile">
+  <a href="index.html">Início</a>
+  <a href="novidades.html">Novidades</a>
+  <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
+  <a href="index.html#equipe">Equipe</a>
+  <a href="index.html#classes">Classes</a>
+  <a href="index.html#mapas">Mapas</a>
+  <a href="index.html#dungeons">Dungeons</a>
+  <a href="index.html#atualizacoes">Atualizações</a>
+  <a href="index.html#download">Download</a>
+  <a href="index.html#faq">FAQ</a>
+  <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a>
+</nav>
+
+<!-- HERO IDÊNTICO AO DA PÁGINA INICIAL -->
+<section class="hero" id="inicio">
+  <div class="hero-bg" id="heroBg" style="background-image:url(assets/hero-mundo.webp)"></div>
+  <div class="embers" id="embers" aria-hidden="true"></div>
+  <div class="hero-content">
+    <img class="hero-logo" src="assets/logo-hero.webp" alt="AOL — Adventure of Liberty" fetchpriority="high">
+    <p class="hero-kicker" id="heroKicker">AOL — Adventure of Liberty</p>
+    <h1 id="heroTitle">Um mundo inteiro esperando por você</h1>
+    <p id="heroText">Explore, lute e escreva a sua lenda em um MMORPG de fantasia épica.</p>
+    <div class="hero-cta">
+      <a class="btn btn-discord" id="heroPrimary" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Participe do Alpha Fechado</a>
+      <a class="btn btn-ghost" href="index.html#classes">Ver Classes</a>
+    </div>
+  </div>
+  <div class="hero-nav">
+    <button class="hero-arrow" id="heroPrev" type="button" aria-label="Imagem anterior do hero">&lt;</button>
+    <div class="hero-thumbs" id="heroThumbs"></div>
+    <button class="hero-arrow" id="heroNext" type="button" aria-label="Próxima imagem do hero">&gt;</button>
+  </div>
+</section>
+
+<!-- NOVIDADES -->
+<section class="section" id="novidades">
+  <div class="wrap">
+    <p class="eyebrow reveal">Design Notes</p>
+    <h2 class="reveal">Novidades</h2>
+    <div class="gold-line"></div>
+    <p class="sub reveal">As atualizações do AOL, das mais novas para as mais antigas. Clique em “Leia o conteúdo completo” para abrir a novidade inteira.</p>
+    <div class="news-list" id="newsList"></div>
+  </div>
+</section>
+
+<!-- RODAPÉ -->
+<footer>
+  <div class="foot-grid">
+    <div>
+      <button class="foot-logo" onclick="window.location.href='index.html'" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.jpg" alt="AOL"></button>
+      <p style="margin-top:14px;max-width:340px">AOL — Adventure of Liberty. Um MMORPG de fantasia épica em Alpha Fechado. Tudo acontece no Discord.</p>
+      <a class="btn btn-discord discord-foot" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Entre no Discord</a>
+    </div>
+    <div>
+      <h4>Acesso rápido</h4>
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="novidades.html">Novidades</a></li>
+        <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
+        <li><a href="index.html#equipe">Equipe</a></li>
+        <li><a href="index.html#classes">Classes</a></li>
+        <li><a href="index.html#mapas">Mapas</a></li>
+        <li><a href="index.html#dungeons">Dungeons</a></li>
+        <li><a href="index.html#atualizacoes">Atualizações</a></li>
+        <li><a href="index.html#download">Download</a></li>
+        <li><a href="index.html#faq">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Comunidade</h4>
+      <ul>
+        <li><a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a></li>
+        <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
+        <li><a href="novidades.html">Novidades</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Institucional</h4>
+      <ul>
+        <li><a href="#" data-legal="privacidade">Política de Privacidade</a></li>
+        <li><a href="#" data-legal="cookies">Política de Cookies</a></li>
+        <li><a href="#" data-legal="termos">Termos de Uso</a></li>
+        <li><a href="#" data-legal="lgpd">LGPD — Seus Direitos</a></li>
+        <li><a href="#" id="manageCookies">Gerenciar cookies</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
+    <span>Alpha Fechado — Versão Alpha 1.0.0 a caminho</span>
+  </div>
+</footer>
+
+<!-- BANNER DE COOKIES -->
+<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Consentimento de cookies">
+  <h3>🍪 Cookies no AOL</h3>
+  <p>Usamos cookies apenas para o site funcionar e lembrar a sua escolha aqui. Você pode aceitar tudo, aceitar somente o essencial ou negar tudo. Veja a <a href="#" data-legal="cookies" style="color:var(--gold-light)">Política de Cookies</a>.</p>
+  <div class="cookie-actions">
+    <button class="btn btn-gold" type="button" data-cookie-choice="all">Aceitar tudo</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="essential">Somente o Essencial</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="none">Negar tudo</button>
+  </div>
+</div>
+
+<!-- POP-UP LEGAL -->
+<div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="legalTitle">Política de Privacidade</h3><button class="modal-close" id="legalClose" type="button" aria-label="Fechar">×</button></div>
+    <div class="modal-tabs">
+      <button type="button" data-legal="privacidade">Privacidade</button>
+      <button type="button" data-legal="cookies">Cookies</button>
+      <button type="button" data-legal="termos">Termos de Uso</button>
+      <button type="button" data-legal="lgpd">LGPD — Seus Direitos</button>
+    </div>
+    <div class="modal-body" id="legalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" id="manageFromLegal">Gerenciar cookies</button>
+      <button class="btn btn-gold" type="button" id="legalOk">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/main.js"></script>
+</body>
+</html>

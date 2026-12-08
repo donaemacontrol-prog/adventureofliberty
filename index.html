@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AOL — Adventure of Liberty | Alpha Fechado</title>
+<meta name="description" content="AOL — Adventure of Liberty. MMORPG de fantasia épica em Alpha Fechado. Classes, mapas, dungeons, equipe e atualizações. Tudo acontece no Discord.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- MENU FLUTUANTE -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="nav-logo" href="#inicio" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.jpg" alt="AOL" fetchpriority="high"></a>
+    <nav class="nav-links" aria-label="Menu principal">
+      <a href="#inicio">Início</a>
+      <a href="novidades.html">Novidades</a>
+      <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
+      <a href="#equipe">Equipe</a>
+      <a href="#classes">Classes</a>
+      <a href="#mapas">Mapas</a>
+      <a href="#dungeons">Dungeons</a>
+      <a href="#atualizacoes">Atualizações</a>
+      <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="discord-btn" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a>
+    <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  </div>
+</header>
+<nav class="mobile-panel" id="mobilePanel" aria-label="Menu mobile">
+  <a href="#inicio">Início</a>
+  <a href="novidades.html">Novidades</a>
+  <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
+  <a href="#equipe">Equipe</a>
+  <a href="#classes">Classes</a>
+  <a href="#mapas">Mapas</a>
+  <a href="#dungeons">Dungeons</a>
+  <a href="#atualizacoes">Atualizações</a>
+  <a href="#download">Download</a>
+  <a href="#faq">FAQ</a>
+  <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="inicio">
+  <div class="hero-bg" id="heroBg" style="background-image:url(assets/hero-mundo.webp)"></div>
+  <div class="embers" id="embers" aria-hidden="true"></div>
+  <div class="hero-content">
+    <img class="hero-logo" src="assets/logo-hero.webp" alt="AOL — Adventure of Liberty" fetchpriority="high">
+    <p class="hero-kicker" id="heroKicker">AOL — Adventure of Liberty</p>
+    <h1 id="heroTitle">Um mundo inteiro esperando por você</h1>
+    <p id="heroText">Explore, lute e escreva a sua lenda em um MMORPG de fantasia épica.</p>
+    <div class="hero-cta">
+      <a class="btn btn-discord" id="heroPrimary" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Participe do Alpha Fechado</a>
+      <a class="btn btn-ghost" href="#classes">Ver Classes</a>
+    </div>
+  </div>
+  <div class="hero-nav">
+    <button class="hero-arrow" id="heroPrev" type="button" aria-label="Imagem anterior do hero">&lt;</button>
+    <div class="hero-thumbs" id="heroThumbs"></div>
+    <button class="hero-arrow" id="heroNext" type="button" aria-label="Próxima imagem do hero">&gt;</button>
+  </div>
+</section>
+
+<!-- CLASSES -->
+<section class="section" id="classes">
+  <div class="wrap">
+    <p class="eyebrow reveal">Escolha o seu destino</p>
+    <h2 class="reveal">Classes</h2>
+    <div class="gold-line"></div>
+    <p class="sub reveal">Cinco classes, cada uma com versão masculina e feminina. Clique em uma para ver a arte e a descrição.</p>
+    <div class="class-stage">
+      <div class="class-art"><img id="classArt" src="assets/classe-mago.webp" alt="Mago — masculino e feminino lado a lado" fetchpriority="high"></div>
+      <div class="class-desc" id="classDescWrap">
+        <span class="class-tag" id="classTag">Dano mágico • Longo alcance</span>
+        <h3 id="className">Mago</h3>
+        <p id="classDesc">Mestre dos arcanos, o Mago canaliza o cristal azul para lançar feitiços devastadores à distância. Dano alto, controle de grupo e magia que muda o rumo da batalha.</p>
+        <a class="btn btn-gold" id="classCta" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Jogar de Mago</a>
+      </div>
+    </div>
+    <div class="class-grid" id="classGrid"></div>
+  </div>
+</section>
+
+<!-- DUNGEONS -->
+<section class="section dark-section" id="dungeons">
+  <div class="wrap">
+    <p class="eyebrow reveal">Desafios para 8 jogadores</p>
+    <h2 class="reveal">Dungeons</h2>
+    <div class="gold-line"></div>
+    <div class="dungeon-grid">
+      <div class="dungeon-img reveal"><img src="assets/ninho-aranha.png" alt="Ninho da Aranha — dungeon verde com a aranha gigante" loading="lazy" decoding="async"></div>
+      <div class="dungeon-text reveal">
+        <h3>Ninho da Aranha</h3>
+        <p>Uma dungeon para 8 jogadores, em desenvolvimento. Teias, ovos verdes brilhantes e a aranha gigante no centro da arena — um grande desafio espera por você e pelo seu grupo.</p>
+        <p>Reúna sua equipe, prepare poções e entre no ninho. Só os mais fortes saem de lá.</p>
+        <a class="btn btn-gold" href="#mapas">Ver no mapa</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EQUIPE -->
+<section class="section" id="equipe">
+  <div class="wrap">
+    <p class="eyebrow reveal">Quem faz o jogo</p>
+    <h2 class="reveal">Equipe</h2>
+    <div class="gold-line"></div>
+    <p class="sub reveal">Por trás de tudo no AOL: quem cria o mundo e quem cuida do site e do online do jogo.</p>
+    <div class="team-grid">
+      <article class="team-card reveal">
+        <img src="assets/equipe-cris.webp" alt="Cris — CEO, modelador e designer do AOL" loading="lazy" decoding="async">
+        <h3>Cris</h3>
+        <p class="team-role">CEO • Modelador • Designer</p>
+        <p>Por trás de tudo no AOL. Cria o mundo, modela os personagens e desenha o jogo.</p>
+      </article>
+      <article class="team-card reveal">
+        <img src="assets/equipe-kaue.webp" alt="Kaue - Ozy — WebDesigner e Designer da Wiki" loading="lazy" decoding="async">
+        <h3>Kaue - Ozy</h3>
+        <p class="team-role">WebDesigner • Designer da Wiki</p>
+        <p>Cuida dessa parte dos sites e do online do jogo — o site que você está vendo e a Wiki do AOL.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- MAPAS -->
+<section class="section dark-section" id="mapas">
+  <div class="wrap">
+    <p class="eyebrow reveal">Explore o mundo</p>
+    <h2 class="reveal">Mapas</h2>
+    <div class="gold-line"></div>
+    <p class="sub reveal">Clique em um mapa para trocar a imagem grande.</p>
+    <div class="map-stage reveal">
+      <img id="mapImg" src="assets/red-forest.png" alt="Red Forest" fetchpriority="high">
+      <div class="map-caption"><h3 id="mapName">Red Forest</h3><p id="mapDesc">A floresta vermelha de cogumelos gigantes, trilhas de terra e luz dourada entre as árvores.</p></div>
+    </div>
+    <div class="map-thumbs" id="mapThumbs"></div>
+  </div>
+</section>
+
+<!-- ATUALIZAÇÕES -->
+<section class="section" id="atualizacoes">
+  <div class="wrap">
+    <p class="eyebrow reveal">Calendário de Atualizações</p>
+    <h2 class="reveal">Atualizações</h2>
+    <div class="gold-line"></div>
+    <p class="sub reveal">Toda sexta-feira, uma atualização. As próximas datas já estão marcadas — o conteúdo de cada uma sai no Discord e na página Novidades.</p>
+    <img class="cal-img reveal" src="assets/calendario.webp" alt="Calendário de Atualizações do AOL" loading="lazy" decoding="async">
+    <div class="timeline reveal">
+      <article><time>18/12/2026</time><p>Sexta-feira</p><span class="soon">Em breve</span></article>
+      <article><time>25/12/2026</time><p>Sexta-feira</p><span class="soon">Em breve</span></article>
+      <article><time>01/01/2027</time><p>Sexta-feira</p><span class="soon">Em breve</span></article>
+      <article><time>08/01/2027</time><p>Sexta-feira</p><span class="soon">Em breve</span></article>
+      <article><time>15/01/2027</time><p>Sexta-feira</p><span class="soon">Em breve</span></article>
+      <article><time>22/01/2027</time><p>Sexta-feira</p><span class="soon">Em breve</span></article>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <p class="eyebrow reveal">Dúvidas frequentes</p>
+    <h2 class="reveal">FAQ</h2>
+    <div class="gold-line"></div>
+    <p class="sub reveal">Clique em uma pergunta para ver a resposta. Abrir uma fecha a outra.</p>
+    <div class="faq-grid" id="faqGrid"></div>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section class="section dark-section" id="download">
+  <div class="wrap">
+    <p class="eyebrow reveal">Download AOL — Versão Alpha</p>
+    <h2 class="reveal">Download</h2>
+    <div class="gold-line"></div>
+    <div class="download-grid">
+      <article class="dl-card reveal">
+        <img src="assets/download-pc.webp" alt="Download do AOL para computador" loading="lazy" decoding="async">
+        <div class="dl-body"><h3>Versão Para Computador</h3><p>Baixe o AOL no computador e jogue o Alpha Fechado em tela grande.</p><a class="btn btn-gold" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Baixar para PC</a></div>
+      </article>
+      <article class="dl-card reveal">
+        <img src="assets/download-mobile.webp" alt="Download do AOL para celular" loading="lazy" decoding="async">
+        <div class="dl-body"><h3>Versão Para Celular</h3><p>Leve o AOL no bolso: a versão mobile do Alpha Fechado.</p><a class="btn btn-gold" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Baixar para Celular</a></div>
+      </article>
+    </div>
+    <p class="sub" style="margin-top:28px">Alpha 1.0.0 a caminho — as novidades e os links de download saem primeiro no Discord.</p>
+  </div>
+</section>
+
+<!-- RODAPÉ -->
+<footer>
+  <div class="foot-grid">
+    <div>
+      <button class="foot-logo" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="AOL — voltar ao topo"><img src="assets/logo-menu.jpg" alt="AOL"></button>
+      <p style="margin-top:14px;max-width:340px">AOL — Adventure of Liberty. Um MMORPG de fantasia épica em Alpha Fechado. Tudo acontece no Discord.</p>
+      <a class="btn btn-discord discord-foot" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Entre no Discord</a>
+    </div>
+    <div>
+      <h4>Acesso rápido</h4>
+      <ul>
+        <li><a href="#inicio">Início</a></li>
+        <li><a href="novidades.html">Novidades</a></li>
+        <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
+        <li><a href="#equipe">Equipe</a></li>
+        <li><a href="#classes">Classes</a></li>
+        <li><a href="#mapas">Mapas</a></li>
+        <li><a href="#dungeons">Dungeons</a></li>
+        <li><a href="#atualizacoes">Atualizações</a></li>
+        <li><a href="#download">Download</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Comunidade</h4>
+      <ul>
+        <li><a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a></li>
+        <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
+        <li><a href="novidades.html">Novidades</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Institucional</h4>
+      <ul>
+        <li><a href="#" data-legal="privacidade">Política de Privacidade</a></li>
+        <li><a href="#" data-legal="cookies">Política de Cookies</a></li>
+        <li><a href="#" data-legal="termos">Termos de Uso</a></li>
+        <li><a href="#" data-legal="lgpd">LGPD — Seus Direitos</a></li>
+        <li><a href="#" id="manageCookies">Gerenciar cookies</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
+    <span>Alpha Fechado — Versão Alpha 1.0.0 a caminho</span>
+  </div>
+</footer>
+
+<!-- BANNER DE COOKIES -->
+<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Consentimento de cookies">
+  <h3>🍪 Cookies no AOL</h3>
+  <p>Usamos cookies apenas para o site funcionar e lembrar a sua escolha aqui. Você pode aceitar tudo, aceitar somente o essencial ou negar tudo. Veja a <a href="#" data-legal="cookies" style="color:var(--gold-light)">Política de Cookies</a>.</p>
+  <div class="cookie-actions">
+    <button class="btn btn-gold" type="button" data-cookie-choice="all">Aceitar tudo</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="essential">Somente o Essencial</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="none">Negar tudo</button>
+  </div>
+</div>
+
+<!-- POP-UP LEGAL -->
+<div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="legalTitle">Política de Privacidade</h3><button class="modal-close" id="legalClose" type="button" aria-label="Fechar">×</button></div>
+    <div class="modal-tabs">
+      <button type="button" data-legal="privacidade">Privacidade</button>
+      <button type="button" data-legal="cookies">Cookies</button>
+      <button type="button" data-legal="termos">Termos de Uso</button>
+      <button type="button" data-legal="lgpd">LGPD — Seus Direitos</button>
+    </div>
+    <div class="modal-body" id="legalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" id="manageFromLegal">Gerenciar cookies</button>
+      <button class="btn btn-gold" type="button" id="legalOk">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/main.js"></script>
+</body>
+</html>
