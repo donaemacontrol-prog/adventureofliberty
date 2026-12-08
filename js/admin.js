@@ -447,6 +447,10 @@ function renderClasses() {
     itemsList("items", d.items || [], (c, i) => listItemHTML(`Classe — ${esc(c.name || "sem nome")}`,
       `<div class="admin-row">${field("ID", "id", c.id || "", { hint: "Identificador interno, sem espaços (ex.: mago)." })}${field("Nome", "name", c.name || "")}</div>` +
       imageField("Imagem (masculino + feminino lado a lado)", "img", c.img || "") +
+      field("Ícone do card (diferente da imagem da classe)", "icon", c.icon || c.id || "mago", { type: "select", options: [
+        { value: "mago", label: "Cajado (Mago)" }, { value: "curandeiro", label: "Cruz de cura (Curandeiro)" },
+        { value: "assassino", label: "Adaga (Assassino)" }, { value: "guerreiro", label: "Escudo (Guerreiro)" },
+        { value: "arcano", label: "Pena angelical (Arcano)" }] }) +
       field("Tag (ex.: Dano mágico • Longo alcance)", "tag", c.tag || "") +
       field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3 }), i)) +
     sectionFoot("classes");
@@ -570,6 +574,7 @@ function parseNewsBlocks(content) {
 }
 function blockPreviewHTML(b) {
   const c = String(b.content || "");
+  if (b.type === "title") return c ? `<h4 class="preview-block-title">${esc(c)}</h4>` : "";
   if (b.type === "image" || b.type === "gif") return c ? `<img src="${escAttr(assetUrl(c))}" alt="">` : "";
   if (b.type === "video") {
     const m = c.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
@@ -585,18 +590,18 @@ function newsPreviewHTML(n) {
     <time>${esc(n.published_at ? String(n.published_at).slice(0, 10).split("-").reverse().join("/") : "")}</time>
     <h3>${esc(n.title || "Título da notícia")}</h3>
     <p class="preview-summary">${esc(n.excerpt || "")}</p>
-    ${blocks.map(blockPreviewHTML).join("") || "<p>Adicione blocos de texto, imagem, vídeo ou gif.</p>"}
+    ${blocks.map(blockPreviewHTML).join("") || "<p>Adicione blocos de título, texto, imagem, vídeo ou gif.</p>"}
   </div>`;
 }
 function blockItemHTML(b, i) {
-  const typeLabel = { text: "Texto", image: "Imagem", video: "Vídeo", gif: "GIF" }[b.type] || "Texto";
+  const typeLabel = { title: "Título", text: "Texto", image: "Imagem", video: "Vídeo", gif: "GIF" }[b.type] || "Texto";
   return listItemHTML(`Bloco ${i + 1} — ${typeLabel}`,
     field("Tipo do bloco", "type", b.type || "text", { type: "select", options: [
-      { value: "text", label: "Texto" }, { value: "image", label: "Imagem" },
+      { value: "title", label: "Título" }, { value: "text", label: "Texto" }, { value: "image", label: "Imagem" },
       { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }] }) +
-    field(b.type === "text" ? "Texto" : "URL da imagem / vídeo / gif", "content", b.content || "",
-      { type: "textarea", rows: b.type === "text" ? 4 : 2,
-        hint: b.type === "video" ? "Cole a URL do YouTube ou o link direto do vídeo (.mp4)." : b.type === "text" ? "" : "Cole a URL ou escolha uma imagem do site na aba Mídia." }), i);
+    field(b.type === "title" ? "Título (destaque dentro da notícia)" : b.type === "text" ? "Texto" : "URL da imagem / vídeo / gif", "content", b.content || "",
+      { type: "textarea", rows: b.type === "title" ? 1 : b.type === "text" ? 4 : 2,
+        hint: b.type === "video" ? "Cole a URL do YouTube ou o link direto do vídeo (.mp4)." : b.type === "title" ? "Aparece como título em destaque no site. Use as setas ↑ ↓ para colocá-lo acima ou abaixo dos outros blocos." : b.type === "text" ? "" : "Cole a URL ou escolha uma imagem do site na aba Mídia." }), i);
 }
 function renderNovidades() {
   if (state.editingNews) return renderNewsEditor();
@@ -617,7 +622,7 @@ function renderNovidades() {
 function renderNewsEditor() {
   const n = state.editingNews;
   return `<div class="admin-card"><h2>${n.id ? "Editar notícia" : "Nova notícia"}</h2>
-    <p>Monte a notícia com blocos: inclua texto, imagem, vídeo ou gif na ordem que quiser e mova os blocos com as setas. A prévia ao lado mostra como fica no site.</p>
+    <p>Monte a notícia com blocos: inclua título, texto, imagem, vídeo ou gif na ordem que quiser e mova os blocos com as setas ↑ ↓ para colocá-los acima ou abaixo dos outros. A prévia ao lado mostra como fica no site.</p>
     <div class="news-editor"><div data-news-form>
       ${field("Título", "title", n.title || "")}
       ${field("Slug (URL)", "slug", n.slug || "", { hint: "Gerado do título se ficar vazio." })}
@@ -630,6 +635,7 @@ function renderNewsEditor() {
       <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Conteúdo da notícia</h3>
       <div data-list="blocks">${(n.blocks || []).map(blockItemHTML).join("")}</div>
       <div class="block-add">
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="text">+ incluir texto</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="image">+ incluir imagem</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="video">+ incluir vídeo</button>

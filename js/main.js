@@ -53,16 +53,26 @@ let NEWS_HERO_SLIDES = [
     text: "DESIGN NOTES — MAPAS", primary: "discord", thumb: "Red Forest", show_button: true },
 ];
 
+/* Ícones dos cards das classes — símbolos dourados, diferentes da imagem da classe.
+   O admin escolhe o ícone de cada classe no painel (campo "Ícone do card"). */
+const CLASS_ICONS = {
+  mago: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="11" r="5"/><path d="M24 16v24"/><path d="M18 44h12"/><path d="M37 5l2-2M11 5l-2-2M41 14h3M4 14h3"/></svg>',
+  curandeiro: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M24 15v18M15 24h18"/></svg>',
+  assassino: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M33 5l9 9-14 14-9-9z"/><path d="M35 9l-8 8"/><path d="M17 29l4 4"/><path d="M14 33l-6 6"/></svg>',
+  guerreiro: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 5l15 5v12c0 10-6.5 17-15 21C15.5 39 9 32 9 22V10z"/><path d="M24 13v22"/><path d="M18 19l6 5 6-5"/></svg>',
+  arcano: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="24" cy="8" rx="8" ry="3"/><path d="M36 13c-10 1-18 8-20 18-.8 5 1.5 8 5.5 7C30 35 36 24 36 13z"/><path d="M21 37l-7 7"/></svg>',
+};
+
 let CLASSES = [
-  { id: "mago", name: "Mago", img: "assets/classe-mago.webp", tag: "Dano mágico • Longo alcance",
+  { id: "mago", name: "Mago", icon: "mago", img: "assets/classe-mago.webp", tag: "Dano mágico • Longo alcance",
     desc: "Domine as artes arcanas com o Mago: cajado de cristal azul, chamas espectrais e feitiços capazes de rasgar o labirinto em luz e fogo." },
-  { id: "curandeiro", name: "Curandeiro", img: "assets/classe-curandeiro.webp", tag: "Cura • Suporte",
+  { id: "curandeiro", name: "Curandeiro", icon: "curandeiro", img: "assets/classe-curandeiro.webp", tag: "Cura • Suporte",
     desc: "Restaure o grupo como Curandeiro: vestes brancas e verdes, cajado de cristal esmeralda e magia de cura que mantém os aliados de pé na batalha." },
-  { id: "assassino", name: "Assassino", img: "assets/classe-assassino.webp", tag: "Dano físico • Agilidade",
+  { id: "assassino", name: "Assassino", icon: "assassino", img: "assets/classe-assassino.webp", tag: "Dano físico • Agilidade",
     desc: "Ataque das sombras como Assassino: couro leve, lâminas rápidas e precisão mortal antes que o inimigo perceba o golpe." },
-  { id: "guerreiro", name: "Guerreiro", img: "assets/classe-guerreiro.webp", tag: "Tanque • Linha de frente",
+  { id: "guerreiro", name: "Guerreiro", icon: "guerreiro", img: "assets/classe-guerreiro.webp", tag: "Tanque • Linha de frente",
     desc: "Seja a muralha do grupo como Guerreiro: armadura prateada e capa vermelha, força bruta para esmagar a linha de frente inimiga." },
-  { id: "arcano", name: "Arcano", img: "assets/classe-arcano.webp", tag: "Magia angelical • Penas de luz",
+  { id: "arcano", name: "Arcano", icon: "arcano", img: "assets/classe-arcano.webp", tag: "Magia angelical • Penas de luz",
     desc: "Desperte o Arcano: magia angelical em branco, azul e ouro, penas de luz ao redor do cajado alado e runas sagradas que protegem e devastam." },
 ];
 
@@ -352,7 +362,7 @@ function initClasses() {
   CLASSES.forEach((c, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.innerHTML = `<img src="${c.img}" alt="${escapeHtml(c.name)}" loading="lazy" decoding="async"><span>${escapeHtml(c.name)}</span>`;
+    b.innerHTML = `<span class="class-icon" aria-hidden="true">${CLASS_ICONS[c.icon || c.id] || ""}</span><span>${escapeHtml(c.name)}</span>`;
     b.addEventListener("click", () => { classPausedUntil = Date.now() + 12000; renderClass(i); });
     classGrid.appendChild(b);
   });
@@ -513,6 +523,9 @@ function youtubeId(url) {
 }
 function blockHTML(b) {
   const content = String(b.content || "");
+  if (b.type === "title") {
+    return `<h4 class="news-block-title">${escapeHtml(content)}</h4>`;
+  }
   if (b.type === "image" || b.type === "gif") {
     return `<img class="news-block-img" src="${escapeHtml(content)}" alt="" loading="lazy" decoding="async">`;
   }
