@@ -196,9 +196,13 @@
 /* ---------- responsivo ---------- */
 @media (max-width:1024px){
   .admin-burger{display:block}
-  .admin-nav{display:none; flex-direction:column; align-items:stretch; flex-wrap:nowrap; padding:8px 10px; max-height:70vh; overflow-y:auto}
-  .admin-nav.open{display:flex}
-  .admin-nav a{padding:12px 14px; border-bottom:1px solid rgba(244,234,210,.12)}
+  /* O menu NÃO fica escondido atrás do hambúrguer: no celular ele aparece
+     como uma faixa horizontal rolável logo após o login. O hambúrguer só
+     serve para recolher/mostrar a faixa (classe .collapsed). */
+  .admin-nav{display:flex; flex-direction:row; flex-wrap:nowrap; overflow-x:auto;
+    padding:6px 8px; max-height:none; overflow-y:hidden; scrollbar-width:thin}
+  .admin-nav.collapsed{display:none}
+  .admin-nav a{flex:0 0 auto; padding:10px 12px; border-bottom:0}
   .admin-nav a::after{display:none}
   .admin-nav a.active{background:rgba(232,179,60,.18)}
   .admin-header-right .admin-view-site{display:none}

@@ -231,9 +231,9 @@ function showApp() {
   $("#viewSiteBtn").hidden = false;
   $("#adminNav").hidden = false;
   $("#adminBurger").hidden = false;
-  /* No celular o menu fica escondido atrás do hambúrguer: abre ele
-     sozinho após o login, para o menu aparecer de cara. */
-  if (window.innerWidth <= 1024) $("#adminNav").classList.add("open");
+  /* O menu é visível por padrão (no celular, como faixa rolável); garante
+     que ele não fique recolhido ao entrar. */
+  $("#adminNav").classList.remove("collapsed");
   const u = $("#adminUser");
   u.textContent = (state.userEmail || "").split("@")[0];
   u.hidden = false;
@@ -1126,7 +1126,7 @@ function renderShell() {
       <p>A tabela <code>site_content</code> ainda não existe no Supabase. As <strong>Novidades</strong> e o <strong>Status do servidor</strong> já funcionam, mas para editar Hero, Classes, Mapas, Dungeons, Equipe, Atualizações, Download, FAQ, Menu, Links, Rodapé e Legal é preciso rodar o arquivo <code>supabase-setup.sql</code> (que está no repositório) no <strong>SQL Editor</strong> do projeto aolonline no painel do Supabase, e depois recarregar esta página.</p>
     </div>
 
-    <section class="admin-login" id="loginView">
+    <section class="admin-login" id="loginView" hidden>
       <div class="login-card">
         <div class="login-forest"><img src="/assets/red-forest.webp" alt="Red Forest"></div>
         <img class="login-logo" src="/assets/logo-hero.png" alt="AOL — Adventure of Liberty">
@@ -1195,7 +1195,7 @@ function wireShellEvents() {
   $("#passForm").addEventListener("submit", async e => { e.preventDefault(); await changePassword(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closePassModal(); });
   $("#adminBurger").addEventListener("click", () => {
-    $("#adminNav").classList.toggle("open");
+    $("#adminNav").classList.toggle("collapsed");
   });
 }
 /* Entra no painel já logado: sem página definida (admin.html) cai direto
