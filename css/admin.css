@@ -14,46 +14,22 @@
   background-size:26px 26px;
 }
 /* O atributo hidden precisa vencer as regras de display do site/painel
-   (.btn, .admin-login, .admin-burger...), senão o quadrado de login e os
-   botões ficam visíveis mesmo quando deveriam estar escondidos. */
+   (.btn, .admin-login...), senão o quadrado de login e os botões ficam
+   visíveis mesmo quando deveriam estar escondidos. */
 .admin-body [hidden]{display:none !important}
 
-/* ---------- topo: cabeçalho + menu (estilo do menu do site) ---------- */
-.admin-topbar{position:sticky; top:0; z-index:50; box-shadow:0 10px 30px rgba(13,43,40,.35)}
-.admin-header{display:flex; align-items:center; justify-content:space-between; gap:16px;
-  padding:12px 22px;
-  background:linear-gradient(180deg, var(--forest-mid), var(--forest-deep));
-  border-bottom:1px solid rgba(232,179,60,.55)}
-.admin-brand{display:flex; align-items:center; gap:14px; min-width:0}
-.admin-brand img{height:46px; width:auto; filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
-.admin-brand h1{font-family:var(--font-title); font-size:22px; color:#f4ead2; letter-spacing:.04em; white-space:nowrap}
-.admin-brand span{font-family:var(--font-rune); font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--gold-light)}
-.admin-header-right{display:flex; align-items:center; gap:10px; flex-shrink:0}
-.admin-user{font-family:var(--font-rune); font-size:12px; font-weight:700; letter-spacing:.08em; color:#cfe3d8}
-.admin-header .btn{padding:10px 18px; font-size:12px}
-.admin-header .btn-ghost{background:rgba(255,255,255,.08); border:2px solid rgba(244,234,210,.65); color:#f4ead2}
-.admin-header .btn-ghost:hover{background:rgba(255,255,255,.18); color:#fff}
-.admin-burger{display:none; background:transparent; border:1px solid rgba(232,179,60,.7);
-  color:var(--gold-light); border-radius:10px; font-size:20px; line-height:1;
-  padding:8px 12px; cursor:pointer}
-.admin-nav{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:2px;
-  padding:6px 14px;
-  background:linear-gradient(90deg, var(--forest-deep), var(--forest), var(--forest-deep));
-  border-top:1px solid rgba(232,179,60,.35)}
-.admin-nav a{position:relative; display:block; padding:10px 14px; border-radius:8px;
-  color:#f4ead2; font-family:var(--font-rune); font-size:12.5px; font-weight:700;
-  letter-spacing:.08em; text-transform:uppercase; text-decoration:none; white-space:nowrap}
-.admin-nav a::after{content:""; position:absolute; left:14px; right:14px; bottom:4px; height:2px;
-  background:var(--red); transform:scaleX(0); transform-origin:left; transition:transform .3s}
-.admin-nav a:hover, .admin-nav a.active{color:var(--gold-light); text-shadow:0 0 14px rgba(255,255,255,.65)}
-.admin-nav a:hover::after, .admin-nav a.active::after{transform:scaleX(1)}
-/* Ações da conta dentro do menu (só aparecem após o login). */
-.admin-nav a.nav-action{color:var(--gold-light); border-left:1px solid rgba(232,179,60,.4); margin-left:6px; padding-left:20px}
-.admin-nav a.nav-logout{color:#fca5a5}
-.admin-nav a.nav-logout:hover{color:#fff}
-.admin-nav[hidden]{display:none}
-
-.admin-main{max-width:1240px; margin:0 auto; padding:28px 20px 60px}
+/* ---------- topo: menu copiado do site público ---------- */
+/* O menu do painel usa as classes do menu do site (style.css): .nav
+   flutuante em vidro, .nav-links, .hamburger e .mobile-panel. Aqui só os
+   ajustes do painel: ações da conta dentro do menu e espaço no topo, pois
+   o menu é fixo como no site. */
+.nav-links a.nav-action{color:var(--gold-light)}
+.nav-links a.nav-logout{color:#fca5a5}
+.nav-links a.nav-logout:hover{color:#fff}
+.mobile-panel a.nav-action{color:var(--gold-light)}
+.mobile-panel a.nav-logout{color:#fca5a5}
+.admin-user{font-family:var(--font-rune); font-size:12px; font-weight:700; letter-spacing:.08em; color:#cfe3d8; white-space:nowrap}
+.admin-main{max-width:1240px; margin:0 auto; padding:132px 20px 60px}
 .admin-setup{background:#fef3c7; border:1px solid #eab308; border-radius:14px;
   padding:18px 20px; margin-bottom:24px}
 .admin-setup h2{font-family:var(--font-title); color:#92400e; font-size:20px; margin-bottom:8px}
@@ -194,25 +170,15 @@
 .access-meta{color:var(--muted); font-size:12px; margin-top:2px}
 
 /* ---------- responsivo ---------- */
-@media (max-width:1024px){
-  .admin-burger{display:block}
-  /* O menu NÃO fica escondido atrás do hambúrguer: no celular ele aparece
-     como uma faixa horizontal rolável logo após o login. O hambúrguer só
-     serve para recolher/mostrar a faixa (classe .collapsed). */
-  .admin-nav{display:flex; flex-direction:row; flex-wrap:nowrap; overflow-x:auto;
-    padding:6px 8px; max-height:none; overflow-y:hidden; scrollbar-width:thin}
-  .admin-nav.collapsed{display:none}
-  .admin-nav a{flex:0 0 auto; padding:10px 12px; border-bottom:0}
-  .admin-nav a::after{display:none}
-  .admin-nav a.active{background:rgba(232,179,60,.18)}
-  .admin-header-right .admin-view-site{display:none}
-}
+/* No celular o menu do site esconde os links e mostra o hambúrguer (regra
+   do style.css); aqui só escondemos o nome do usuário e o botão Ver site,
+   para sobrar só logo + hambúrguer, igual ao site. */
 @media (max-width:900px){
   .news-editor{grid-template-columns:1fr}
   .news-preview{position:static}
   .admin-row{grid-template-columns:1fr}
   .status-options{grid-template-columns:1fr}
-  .admin-brand h1{font-size:17px}
-  .admin-brand span{display:none}
   .admin-user{display:none}
+  .admin-view-site{display:none}
+  .admin-main{padding-top:96px}
 }

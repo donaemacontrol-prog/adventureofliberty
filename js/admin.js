@@ -220,20 +220,14 @@ function doLogout(silent = false) {
 function showLogin() {
   $("#loginView").hidden = false;
   $("#appView").hidden = true;
-  $("#viewSiteBtn").hidden = true;
-  $("#adminUser").hidden = true;
-  $("#adminNav").hidden = true;
-  $("#adminBurger").hidden = true;
+  $("#adminMenuBar").hidden = true;
+  $("#adminMobilePanel").hidden = true;
 }
 function showApp() {
   $("#loginView").hidden = true;
   $("#appView").hidden = false;
-  $("#viewSiteBtn").hidden = false;
-  $("#adminNav").hidden = false;
-  $("#adminBurger").hidden = false;
-  /* O menu é visível por padrão (no celular, como faixa rolável); garante
-     que ele não fique recolhido ao entrar. */
-  $("#adminNav").classList.remove("collapsed");
+  $("#adminMenuBar").hidden = false;
+  $("#adminMobilePanel").hidden = false;
   const u = $("#adminUser");
   u.textContent = (state.userEmail || "").split("@")[0];
   u.hidden = false;
@@ -360,19 +354,22 @@ function visibleTabs() {
     return state.scope.includes("*") || state.scope.includes(t.scope);
   });
 }
-/* O menu do painel (links para as páginas admin/*, filtrado pelo escopo).
-   "Alterar senha" e "Sair" ficam DENTRO do menu e só existem após o login,
-   pois o menu só é montado no renderTab, depois de entrar. */
+/* O menu do painel (links para as páginas admin/*, filtrado pelo escopo),
+   montado nos DOIS lugares do menu do site público: .nav-links (desktop)
+   e .mobile-panel (celular, aberto pelo hambúrguer). "Alterar senha" e
+   "Sair" ficam DENTRO do menu e só existem após o login, pois o menu só é
+   montado no renderTab, depois de entrar. */
 function renderMenu() {
   const tabs = visibleTabs();
   if (!tabs.some(t => t.id === state.tab)) state.tab = tabs.length ? tabs[0].id : "hero";
+  const links = tabs.map(t =>
+    `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`).join("") +
+    `<a href="#" class="nav-action" data-act="open-pass">Alterar senha</a>` +
+    `<a href="#" class="nav-action nav-logout" data-act="logout">Sair</a>`;
   const nav = $("#adminNav");
-  if (nav) {
-    nav.innerHTML = tabs.map(t =>
-      `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`).join("") +
-      `<a href="#" class="nav-action" data-act="open-pass">Alterar senha</a>` +
-      `<a href="#" class="nav-action nav-logout" data-act="logout">Sair</a>`;
-  }
+  if (nav) nav.innerHTML = links;
+  const panel = $("#adminMobilePanel");
+  if (panel) panel.innerHTML = links;
 }
 function contentOf(key) { return state.content[key] || {}; }
 function needSetup() {
@@ -1104,21 +1101,22 @@ function updateNewsPreview() {
    mesmo menu e a mesma tela de login sem duplicar HTML. */
 function renderShell() {
   document.body.classList.add("admin-body");
+  /* Menu copiado do site público (mesma estrutura e classes do menu do
+     site: .nav flutuante em vidro, .nav-inner, .nav-links, .hamburger e
+     .mobile-panel). No desktop, as páginas aparecem no .nav-links; no
+     celular, o hambúrguer abre o .mobile-panel. Antes do login, o menu
+     inteiro fica escondido (hidden) e só aparece a caixa de login. */
   document.body.innerHTML = `
-  <div class="admin-topbar">
-    <header class="admin-header">
-      <div class="admin-brand">
-        <a href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-menu.png" alt="AOL"></a>
-        <div><h1>Painel Administrativo</h1><span>Adventure of Liberty</span></div>
-      </div>
-      <div class="admin-header-right">
-        <span class="admin-user" id="adminUser" hidden></span>
-        <a class="btn btn-ghost admin-view-site" id="viewSiteBtn" href="/index.html" target="_blank" rel="noopener" hidden>Ver site</a>
-        <button class="admin-burger" id="adminBurger" type="button" aria-label="Abrir menu" hidden>☰</button>
-      </div>
-    </header>
-    <nav class="admin-nav" id="adminNav" aria-label="Páginas do painel" hidden></nav>
-  </div>
+  <header class="nav" id="adminMenuBar" hidden>
+    <div class="nav-inner">
+      <a class="nav-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-menu.png" alt="AOL"></a>
+      <nav class="nav-links" id="adminNav" aria-label="Páginas do painel"></nav>
+      <span class="admin-user" id="adminUser" hidden></span>
+      <a class="btn btn-ghost admin-view-site" id="viewSiteBtn" href="/index.html" target="_blank" rel="noopener">Ver site</a>
+      <button class="hamburger" id="adminBurger" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
+  </header>
+  <nav class="mobile-panel" id="adminMobilePanel" aria-label="Menu mobile do painel" hidden></nav>
 
   <main class="admin-main">
     <div class="admin-setup" id="setupWarning" hidden>
@@ -1195,7 +1193,19 @@ function wireShellEvents() {
   $("#passForm").addEventListener("submit", async e => { e.preventDefault(); await changePassword(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closePassModal(); });
   $("#adminBurger").addEventListener("click", () => {
-    $("#adminNav").classList.toggle("collapsed");
+    const panel = $("#adminMobilePanel");
+    const open = panel.classList.toggle("open");
+    $("#adminBurger").setAttribute("aria-expanded", open);
+  });
+  /* Clicar num link do painel mobile fecha o painel (igual ao site). */
+  $("#adminMobilePanel").addEventListener("click", e => {
+    if (e.target.closest("a")) {
+      $("#adminMobilePanel").classList.remove("open");
+      $("#adminBurger").setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") $("#adminMobilePanel").classList.remove("open");
   });
 }
 /* Entra no painel já logado: sem página definida (admin.html) cai direto
