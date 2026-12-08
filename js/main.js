@@ -122,13 +122,13 @@ let FAQ = [
 ];
 
 let NOVIDADES = [
-  { date: "07/12/2026", title: "RUMO AO ALPHA 1.0.0", img: "assets/hero-cta.webp",
+  { date: "07/12/2026", slug: "rumo-ao-alpha-1-0-0", title: "RUMO AO ALPHA 1.0.0", img: "assets/hero-cta.webp",
     summary: "ATUALIZAÇÃO DO PROJETO",
     full: "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.\nNesta fase, a tradução completa EN/PT entra no jogo e o login com conta Google — com nick, e-mail e data de nascimento — fica 100% funcional.\nOs personagens masculino e feminino já estão prontos. Montarias e asas continuam inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento.\nNa fase final do Alpha, o servidor será apenas em inglês. Obrigado a todos que estão acompanhando a jornada de Adventure of Liberty!" },
-  { date: "07/12/2026", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES", img: "assets/ninho-aranha.webp",
+  { date: "07/12/2026", slug: "ninho-da-aranha-a-dungeon-de-8-jogadores", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES", img: "assets/ninho-aranha.webp",
     summary: "DESIGN NOTES — DUNGEONS",
     full: "Design notes do Ninho da Aranha, a dungeon que já aparece no site e no jogo.\nA ideia central: descer às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde, em grupo de até 8 jogadores, até o coração do ninho.\nO cenário foi pensado para leitura rápida em combate: o verde venenoso marca o perigo, as plataformas de pedra marcam o caminho seguro e o chefe espera no centro da arena.\nEm breve, mais detalhes de mecânicas e recompensas." },
-  { date: "07/12/2026", title: "RED FOREST: O PRIMEIRO MAPA", img: "assets/red-forest.webp",
+  { date: "07/12/2026", slug: "red-forest-o-primeiro-mapa", title: "RED FOREST: O PRIMEIRO MAPA", img: "assets/red-forest.webp",
     summary: "DESIGN NOTES — MAPAS",
     full: "Design notes da Red Forest, o primeiro mapa de Adventure of Liberty.\nUma floresta encantada de árvores vermelhas gigantes e cogumelos colossais, banhada pela luz do sol: o contraste entre o vermelho das copas e o verde do chão virou a identidade visual do mapa.\nCada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas." },
 ];
@@ -176,11 +176,43 @@ const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const isNovidadesPage = () => document.body.dataset.page === "novidades";
-const sectionHref = h => {
-  if (!h) return "#";
-  if (isNovidadesPage() && h.startsWith("#")) return "index.html" + h;
+/* URLs limpas: nada de .html nem #secao nos links. Seções da home vivem em
+   /equipe, /classes, /mapas, /dungeons, /atualizacoes, /download e /faq. */
+const SECTION_PATHS = { inicio: "/", equipe: "/equipe", classes: "/classes", mapas: "/mapas", dungeons: "/dungeons", atualizacoes: "/atualizacoes", download: "/download", faq: "/faq" };
+const SECTION_IDS = { "/": "inicio", "/inicio": "inicio", "/equipe": "equipe", "/classes": "classes", "/mapas": "mapas", "/dungeons": "dungeons", "/atualizacoes": "atualizacoes", "/download": "download", "/faq": "faq" };
+const cleanHref = h => {
+  if (!h) return "/";
+  if (h === "novidades.html" || h === "/novidades.html") return "/novidades";
+  if (h === "index.html" || h === "/index.html") return "/";
+  if (h.startsWith("index.html#")) return SECTION_PATHS[h.slice(11)] || "/";
+  if (h.startsWith("#")) return SECTION_PATHS[h.slice(1)] || h;
   return h;
 };
+const sectionHref = h => cleanHref(h);
+/* Palavras com link: [Vídeo](https://...) vira link clicável em qualquer texto. */
+const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
+/* Ao abrir /equipe, /classes... rola até a seção (só uma vez, no carregamento). */
+let pathScrolled = false;
+function scrollToPathSection() {
+  if (pathScrolled) return;
+  const id = SECTION_IDS[location.pathname.replace(/\/$/, "") || "/"];
+  if (!id) return;
+  pathScrolled = true;
+  if (id === "inicio") { scrollTo(0, 0); return; }
+  const el = document.getElementById(id);
+  if (el) setTimeout(() => el.scrollIntoView({ behavior: "auto", block: "start" }), 250);
+}
+/* Na home, clicar num link de seção rola suave sem recarregar a página. */
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="/"]');
+  if (!a) return;
+  const id = SECTION_IDS[a.getAttribute("href")];
+  if (!id || !document.getElementById("inicio")) return;
+  e.preventDefault();
+  if (id === "inicio") scrollTo({ top: 0, behavior: "smooth" });
+  else { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: "smooth" }); }
+  try { history.replaceState(null, "", a.getAttribute("href")); } catch (err) {}
+});
 
 /* ---------- menu (estático no HTML; refeito quando o Supabase traz o menu) ---------- */
 function bindMenu() {
@@ -352,7 +384,7 @@ function renderClass(i) {
   if (classArt) { classArt.src = c.img; classArt.alt = c.name + " — masculino e feminino lado a lado"; }
   if (className) className.textContent = c.name;
   if (classTag) classTag.textContent = c.tag || "";
-  if (classDesc) classDesc.textContent = c.desc || "";
+  if (classDesc) classDesc.innerHTML = linkifyHtml(c.desc || "");
   const classCta = $("#classCta"); if (classCta) classCta.textContent = "Jogar de " + c.name;
   $$("button", classGrid).forEach((b, j) => b.classList.toggle("active", j === classIdx));
 }
@@ -390,7 +422,7 @@ function renderTeam(i) {
     if (teamSideImg && other) { teamSideImg.src = other.img; teamSideImg.alt = other.name + " — " + other.role; }
     if (teamName) teamName.textContent = m.name;
     if (teamRole) teamRole.textContent = m.role;
-    if (teamDesc) teamDesc.textContent = m.desc;
+    if (teamDesc) teamDesc.innerHTML = linkifyHtml(m.desc || "");
   }, 160);
   if (teamDots) $$("span", teamDots).forEach((d, j) => d.classList.toggle("active", j === teamIdx));
 }
@@ -419,8 +451,8 @@ function renderDungeons() {
     <div class="dungeon-img reveal visible"><img class="epic-img visible" src="${escapeHtml(d.img)}" alt="${escapeHtml(d.name)}" loading="lazy" decoding="async"></div>
     <div class="dungeon-text reveal visible">
       <h3>${escapeHtml(d.name)}</h3>
-      <p>${escapeHtml(d.desc || "")}</p>
-      ${d.desc2 ? `<p>${escapeHtml(d.desc2)}</p>` : ""}
+      <p>${linkifyHtml(d.desc || "")}</p>
+      ${d.desc2 ? `<p>${linkifyHtml(d.desc2)}</p>` : ""}
       <a class="btn btn-gold" href="${sectionHref("#mapas")}">Ver no mapa</a>
     </div>`).join("");
 }
@@ -436,13 +468,13 @@ function initMaps() {
     b.innerHTML = `<img src="${m.img}" alt="${escapeHtml(m.name)}" loading="lazy" decoding="async">`;
     b.addEventListener("click", () => {
       mapBgImg.classList.add("fading");
-      setTimeout(() => { mapBgImg.src = m.img; if (mapName) mapName.textContent = m.name; if (mapDesc) mapDesc.textContent = m.desc || ""; mapBgImg.classList.remove("fading"); }, 250);
+      setTimeout(() => { mapBgImg.src = m.img; if (mapName) mapName.textContent = m.name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(m.desc || ""); mapBgImg.classList.remove("fading"); }, 250);
       $$("button", mapThumbs).forEach((x, j) => x.classList.toggle("active", j === i));
     });
     if (i === 0) b.classList.add("active");
     mapThumbs.appendChild(b);
   });
-  if (MAPS.length) { mapBgImg.src = MAPS[0].img; if (mapName) mapName.textContent = MAPS[0].name; if (mapDesc) mapDesc.textContent = MAPS[0].desc || ""; }
+  if (MAPS.length) { mapBgImg.src = MAPS[0].img; if (mapName) mapName.textContent = MAPS[0].name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(MAPS[0].desc || ""); }
 }
 
 /* ---------- atualizações ---------- */
@@ -471,11 +503,19 @@ function initFaq() {
   faqGrid.innerHTML = "";
   FAQ.forEach(f => {
     const card = document.createElement("article"); card.className = "faq-card reveal visible";
-    card.innerHTML = `<button type="button"><span>${escapeHtml(f.q)}</span><span aria-hidden="true">+</span></button><div class="answer"><p>${escapeHtml(f.a)}</p></div>`;
+    card.innerHTML = `<button type="button"><span>${escapeHtml(f.q)}</span><span aria-hidden="true">+</span></button><div class="answer"><p>${linkifyHtml(f.a)}</p></div>`;
     card.querySelector("button").addEventListener("click", () => {
+      /* Igual ao espaço: abre só esta e fecha qualquer outra aberta. */
       const wasOpen = card.classList.contains("open");
-      $$(".faq-card.open", faqGrid).forEach(c => c.classList.remove("open"));
-      if (!wasOpen) card.classList.add("open");
+      $$(".faq-card.open", faqGrid).forEach(c => {
+        c.classList.remove("open");
+        const a = c.querySelector(".answer"); if (a) a.style.maxHeight = "0px";
+      });
+      if (!wasOpen) {
+        card.classList.add("open");
+        const ans = card.querySelector(".answer");
+        if (ans) ans.style.maxHeight = ans.scrollHeight + "px";
+      }
     });
     faqGrid.appendChild(card);
   });
@@ -524,7 +564,7 @@ function youtubeId(url) {
 function blockHTML(b) {
   const content = String(b.content || "");
   if (b.type === "title") {
-    return `<h4 class="news-block-title">${escapeHtml(content)}</h4>`;
+    return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
   }
   if (b.type === "image" || b.type === "gif") {
     return `<img class="news-block-img" src="${escapeHtml(content)}" alt="" loading="lazy" decoding="async">`;
@@ -534,7 +574,7 @@ function blockHTML(b) {
     if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
     return `<video class="news-block-video" src="${escapeHtml(content)}" controls preload="metadata"></video>`;
   }
-  return `<p>${escapeHtml(content)}</p>`;
+  return `<p>${linkifyHtml(content)}</p>`;
 }
 function newsBlocks(full) {
   const text = String(full || "");
@@ -544,35 +584,27 @@ function newsBlocks(full) {
   } catch (e) { /* texto simples */ }
   return text.split("\n").filter(p => p.trim()).map(p => ({ type: "text", content: p }));
 }
+/* Cada notícia abre a sua própria página (/novidades/<slug>). */
 function renderNews(list) {
   if (!newsList) return;
   newsList.innerHTML = "";
   list.forEach(n => {
-    const blocks = newsBlocks(n.full);
+    const href = "/novidades/" + encodeURIComponent(n.slug || "");
     const card = document.createElement("article"); card.className = "news-card reveal visible";
-    const img = n.img ? `<button type="button" class="news-thumb" aria-label="Abrir notícia: ${escapeHtml(n.title)}"><img class="epic-img visible" src="${escapeHtml(n.img)}" alt="${escapeHtml(n.title)}" loading="lazy" decoding="async"></button>` : "";
-    card.innerHTML = `${img}<div class="news-body"><time>${escapeHtml(n.date || "")}</time><h3>${escapeHtml(n.title)}</h3><p>${escapeHtml(n.summary || "")}</p>
-      <div class="full">${blocks.map(blockHTML).join("")}</div>
-      <button type="button" class="link-btn">Leia o conteúdo completo</button></div>`;
-    const toggle = () => {
-      const open = card.classList.toggle("open");
-      card.querySelector(".link-btn").textContent = open ? "Fechar conteúdo" : "Leia o conteúdo completo";
-    };
-    card.querySelector(".link-btn").addEventListener("click", toggle);
-    const thumb = card.querySelector(".news-thumb");
-    if (thumb) thumb.addEventListener("click", toggle);
-    card.querySelector("h3").addEventListener("click", toggle);
+    const img = n.img ? `<a class="news-thumb" href="${href}" aria-label="Abrir notícia: ${escapeHtml(n.title)}"><img class="epic-img visible" src="${escapeHtml(n.img)}" alt="${escapeHtml(n.title)}" loading="lazy" decoding="async"></a>` : "";
+    card.innerHTML = `${img}<div class="news-body"><time>${escapeHtml(n.date || "")}</time><h3><a href="${href}">${escapeHtml(n.title)}</a></h3><p>${linkifyHtml(n.summary || "")}</p>
+      <a class="link-btn" href="${href}">Leia o conteúdo completo</a></div>`;
     newsList.appendChild(card);
   });
 }
 async function loadNews() {
   if (!newsList) return;
   try {
-    const rows = await sbGet("/rest/v1/news_posts?select=title,excerpt,content,published_at,cover_image_url&status=eq.published&order=created_at.desc");
+    const rows = await sbGet("/rest/v1/news_posts?select=slug,title,excerpt,content,published_at,cover_image_url&status=eq.published&order=created_at.desc");
     if (!rows.length) throw new Error("sem novidades publicadas");
     renderNews(rows.map(r => ({
       date: r.published_at ? new Date(r.published_at).toLocaleDateString("pt-BR") : "",
-      title: r.title, summary: r.excerpt || "", full: r.content || "", img: r.cover_image_url || "",
+      slug: r.slug, title: r.title, summary: r.excerpt || "", full: r.content || "", img: r.cover_image_url || "",
     })));
     return JSON.stringify(rows);
   } catch (e) { renderNews(NOVIDADES); return null; }
@@ -739,6 +771,7 @@ function renderAll() {
   applySectionTexts();
   observeEpicImages();
   revealInView();
+  scrollToPathSection();
 }
 async function loadRemote() {
   try {

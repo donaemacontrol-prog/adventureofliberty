@@ -3,66 +3,86 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AOL — Adventure of Liberty | Alpha Fechado</title>
+<title>AOL</title>
 <meta name="description" content="AOL — Adventure of Liberty. MMORPG de fantasia épica em Alpha Fechado. Classes, mapas, dungeons, equipe e atualizações. Tudo acontece no Discord.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon-180.png">
+
 </head>
 <body>
 <!-- MENU FLUTUANTE -->
 <header class="nav">
   <div class="nav-inner">
-    <a class="nav-logo" href="#inicio" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.png" alt="AOL" fetchpriority="high"></a>
+    <a class="nav-logo" href="/" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.png" alt="AOL" fetchpriority="high"></a>
     <nav class="nav-links" id="navLinks" aria-label="Menu principal">
-      <a href="#inicio">Início</a>
-      <a href="novidades.html">Novidades</a>
+      <a href="/">Início</a>
+      <a href="/novidades">Novidades</a>
+      <a href="/eventos">Eventos</a>
       <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
+      <div class="nav-drop">
+        <button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Comunidade <span class="caret">▾</span></button>
+        <div class="nav-drop-menu">
+          <a href="/youtubers">Youtubers</a>
+          <a href="/apoiadores">Apoiadores</a>
+        </div>
+      </div>
       <div class="nav-drop">
         <button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret">▾</span></button>
         <div class="nav-drop-menu">
-          <a href="#equipe">Equipe</a>
-          <a href="#classes">Classes</a>
-          <a href="#mapas">Mapas</a>
-          <a href="#dungeons">Dungeons</a>
-          <a href="#download">Download</a>
+          <a href="/equipe">Equipe</a>
+          <a href="/classes">Classes</a>
+          <a href="/mapas">Mapas</a>
+          <a href="/dungeons">Dungeons</a>
+          <a href="/download">Download</a>
         </div>
       </div>
-      <a href="#atualizacoes">Atualizações</a>
-      <a href="#faq">FAQ</a>
+      <a href="/atualizacoes">Atualizações</a>
+      <a href="/faq">FAQ</a>
     </nav>
     <a class="discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a>
     <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
   </div>
 </header>
 <nav class="mobile-panel" id="mobilePanel" aria-label="Menu mobile">
-  <a href="#inicio">Início</a>
-  <a href="novidades.html">Novidades</a>
+  <a href="/">Início</a>
+  <a href="/novidades">Novidades</a>
+      <a href="/eventos">Eventos</a>
   <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
+  <div class="mobile-drop">
+    <button type="button" class="mobile-drop-btn" aria-expanded="false">Comunidade <span class="caret">▾</span></button>
+    <div class="mobile-drop-menu">
+      <a href="/youtubers">Youtubers</a>
+      <a href="/apoiadores">Apoiadores</a>
+    </div>
+  </div>
   <div class="mobile-drop">
     <button type="button" class="mobile-drop-btn" aria-expanded="false">O jogo <span class="caret">▾</span></button>
     <div class="mobile-drop-menu">
-      <a href="#equipe">Equipe</a>
-      <a href="#classes">Classes</a>
-      <a href="#mapas">Mapas</a>
-      <a href="#dungeons">Dungeons</a>
-      <a href="#download">Download</a>
+      <a href="/equipe">Equipe</a>
+      <a href="/classes">Classes</a>
+      <a href="/mapas">Mapas</a>
+      <a href="/dungeons">Dungeons</a>
+      <a href="/download">Download</a>
     </div>
   </div>
-  <a href="#atualizacoes">Atualizações</a>
-  <a href="#faq">FAQ</a>
+  <a href="/atualizacoes">Atualizações</a>
+  <a href="/faq">FAQ</a>
   <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord — AOL Oficial</a>
 </nav>
 <nav class="side-rail" aria-label="Navegação por seções">
-  <a href="#inicio" data-section="inicio" title="Início" aria-label="Início"></a>
-  <a href="#equipe" data-section="equipe" title="Equipe" aria-label="Equipe"></a>
-  <a href="#classes" data-section="classes" title="Classes" aria-label="Classes"></a>
-  <a href="#mapas" data-section="mapas" title="Mapas" aria-label="Mapas"></a>
-  <a href="#dungeons" data-section="dungeons" title="Dungeons" aria-label="Dungeons"></a>
-  <a href="#atualizacoes" data-section="atualizacoes" title="Atualizações" aria-label="Atualizações"></a>
-  <a href="#download" data-section="download" title="Download" aria-label="Download"></a>
-  <a href="#faq" data-section="faq" title="FAQ" aria-label="FAQ"></a>
+  <a href="/" data-section="inicio" title="Início" aria-label="Início"></a>
+  <a href="/equipe" data-section="equipe" title="Equipe" aria-label="Equipe"></a>
+  <a href="/classes" data-section="classes" title="Classes" aria-label="Classes"></a>
+  <a href="/mapas" data-section="mapas" title="Mapas" aria-label="Mapas"></a>
+  <a href="/dungeons" data-section="dungeons" title="Dungeons" aria-label="Dungeons"></a>
+  <a href="/atualizacoes" data-section="atualizacoes" title="Atualizações" aria-label="Atualizações"></a>
+  <a href="/download" data-section="download" title="Download" aria-label="Download"></a>
+  <a href="/faq" data-section="faq" title="FAQ" aria-label="FAQ"></a>
 </nav>
 
 <!-- HERO -->
@@ -119,7 +139,7 @@
         <h3>Ninho da Aranha</h3>
         <p>Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho.</p>
         <p>Reúna seu grupo e encare as dungeons mais perigosas de Adventure of Liberty: chefes colossais, armadilhas mortais e recompensas lendárias esperam por vocês.</p>
-        <a class="btn btn-gold" href="#mapas">Ver no mapa</a>
+        <a class="btn btn-gold" href="/mapas">Ver no mapa</a>
       </div>
     </div>
   </div>
@@ -207,11 +227,11 @@
     <div class="download-grid" id="downloadGrid">
       <article class="dl-card reveal">
         <img src="assets/download-pc.webp" alt="Download do AOL para computador" loading="lazy" decoding="async">
-        <div class="dl-body"><h3>Versão Para Computador</h3><a class="btn btn-gold" href="#download">Baixar para PC</a></div>
+        <div class="dl-body"><h3>Versão Para Computador</h3><a class="btn btn-gold" href="/download">Baixar para PC</a></div>
       </article>
       <article class="dl-card reveal">
         <img src="assets/download-mobile.webp" alt="Download do AOL para celular" loading="lazy" decoding="async">
-        <div class="dl-body"><h3>Versão Para Celular</h3><a class="btn btn-gold" href="#download">Baixar para Celular</a></div>
+        <div class="dl-body"><h3>Versão Para Celular</h3><a class="btn btn-gold" href="/download">Baixar para Celular</a></div>
       </article>
     </div>
   </div>
@@ -229,16 +249,17 @@
     <div>
       <h4>Acesso rápido</h4>
       <ul id="footQuickLinks">
-        <li><a href="#inicio">Início</a></li>
-        <li><a href="novidades.html">Novidades</a></li>
+        <li><a href="/">Início</a></li>
+        <li><a href="/novidades">Novidades</a>
+      <a href="/eventos">Eventos</a></li>
         <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
-        <li><a href="#equipe">Equipe</a></li>
-        <li><a href="#classes">Classes</a></li>
-        <li><a href="#mapas">Mapas</a></li>
-        <li><a href="#dungeons">Dungeons</a></li>
-        <li><a href="#atualizacoes">Atualizações</a></li>
-        <li><a href="#download">Download</a></li>
-        <li><a href="#faq">FAQ</a></li>
+        <li><a href="/equipe">Equipe</a></li>
+        <li><a href="/classes">Classes</a></li>
+        <li><a href="/mapas">Mapas</a></li>
+        <li><a href="/dungeons">Dungeons</a></li>
+        <li><a href="/atualizacoes">Atualizações</a></li>
+        <li><a href="/download">Download</a></li>
+        <li><a href="/faq">FAQ</a></li>
       </ul>
     </div>
     <div>
@@ -246,7 +267,8 @@
       <ul>
         <li><a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a></li>
         <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
-        <li><a href="novidades.html">Novidades</a></li>
+        <li><a href="/novidades">Novidades</a>
+      <a href="/eventos">Eventos</a></li>
       </ul>
     </div>
     <div>

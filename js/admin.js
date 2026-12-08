@@ -37,11 +37,14 @@ const state = {
   content: {},       // key -> data (site_content)
   contentReady: false,
   news: [],
+  events: [], youtubers: [], youtuberPosts: [], supporters: [],
   settings: null,
   media: [],
   accesses: [],
   tab: "hero",
   editingNews: null, // objeto da notícia em edição (com blocks)
+  editingEvent: null, editingYoutuber: null, editingSupporter: null,
+  editingYtPost: null, ytPostsFor: null, // youtuber cujos vídeos estão sendo editados
 };
 
 /* Escopos que um acesso pode ter (chaves de site_content + especiais). */
@@ -51,7 +54,9 @@ const SCOPE_OPTIONS = [
   { key: "equipe", label: "Equipe" }, { key: "atualizacoes", label: "Atualizações" },
   { key: "download", label: "Download" }, { key: "faq", label: "FAQ" },
   { key: "menu", label: "Menu e Links" }, { key: "footer", label: "Rodapé e Legal" },
-  { key: "novidades", label: "Novidades" }, { key: "servidor", label: "Servidor" },
+  { key: "novidades", label: "Novidades" }, { key: "eventos", label: "Eventos" },
+  { key: "youtubers", label: "Youtubers" }, { key: "apoiadores", label: "Apoiadores" },
+  { key: "servidor", label: "Servidor" },
   { key: "midia", label: "Mídia" },
 ];
 const SCOPE_LABELS = Object.fromEntries(SCOPE_OPTIONS.map(o => [o.key, o.label]));
@@ -248,6 +253,14 @@ async function loadData() {
   }
   try { state.news = await sb("/rest/v1/news_posts?select=*&order=created_at.desc"); }
   catch (e) { state.news = []; }
+  try { state.events = await sb("/rest/v1/events?select=*&order=starts_at.asc.nullsfirst,created_at.desc"); }
+  catch (e) { state.events = []; }
+  try { state.youtubers = await sb("/rest/v1/youtubers?select=*&order=sort.asc,created_at.asc"); }
+  catch (e) { state.youtubers = []; }
+  try { state.youtuberPosts = await sb("/rest/v1/youtuber_posts?select=*&order=published_at.desc"); }
+  catch (e) { state.youtuberPosts = []; }
+  try { state.supporters = await sb("/rest/v1/supporters?select=*&order=sort.asc,created_at.asc"); }
+  catch (e) { state.supporters = []; }
   try {
     const s = await sb("/rest/v1/site_settings?select=*&id=eq.main");
     state.settings = s[0] || null;
@@ -274,6 +287,10 @@ function field(label, name, value, opts = {}) {
   if (type === "date") {
     const v = value ? String(value).slice(0, 10) : "";
     return `<div class="admin-field"><label>${label}</label><input type="date" data-field="${name}" value="${escAttr(v)}">${hint}</div>`;
+  }
+  if (type === "datetime-local") {
+    const v = value ? toLocalInput(value) : "";
+    return `<div class="admin-field"><label>${label}</label><input type="datetime-local" data-field="${name}" value="${escAttr(v)}">${hint}</div>`;
   }
   return `<div class="admin-field"><label>${label}</label><input type="${type}" data-field="${name}" value="${escAttr(value)}" ${opts.placeholder ? `placeholder="${escAttr(opts.placeholder)}"` : ""}>${hint}</div>`;
 }
@@ -330,6 +347,18 @@ function slugify(text) {
   return String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "noticia";
 }
+/* data/hora para <input type="datetime-local"> (horário local do navegador) */
+function toLocalInput(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function fromLocalInput(v) {
+  if (!v) return null;
+  const d = new Date(v);
+  return isNaN(d) ? null : d.toISOString();
+}
 
 /* ---------- abas (filtradas pelo escopo do acesso) ---------- */
 const TABS = [
@@ -344,6 +373,9 @@ const TABS = [
   { id: "menu", label: "Menu e Links", scope: "menu" },
   { id: "footer", label: "Rodapé e Legal", scope: "footer" },
   { id: "novidades", label: "Novidades", scope: "novidades" },
+  { id: "eventos", label: "Eventos", scope: "eventos" },
+  { id: "youtubers", label: "Youtubers", scope: "youtubers" },
+  { id: "apoiadores", label: "Apoiadores", scope: "apoiadores" },
   { id: "servidor", label: "Servidor", scope: "servidor" },
   { id: "midia", label: "Mídia", scope: "midia" },
   { id: "acessos", label: "Acessos", scope: "*", adminOnly: true },
@@ -452,7 +484,7 @@ function renderClasses() {
         { value: "assassino", label: "Adaga (Assassino)" }, { value: "guerreiro", label: "Escudo (Guerreiro)" },
         { value: "arcano", label: "Pena angelical (Arcano)" }] }) +
       field("Tag (ex.: Dano mágico • Longo alcance)", "tag", c.tag || "") +
-      field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3 }), i)) +
+      field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
     sectionFoot("classes");
 }
 function renderMapas() {
@@ -463,7 +495,7 @@ function renderMapas() {
     itemsList("items", d.items || [], (m, i) => listItemHTML(`Mapa — ${esc(m.name || "sem nome")}`,
       `<div class="admin-row">${field("ID", "id", m.id || "")}${field("Nome", "name", m.name || "")}</div>` +
       imageField("Imagem do mapa", "img", m.img || "") +
-      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3 }), i)) +
+      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
     sectionFoot("mapas");
 }
 function renderDungeons() {
@@ -474,7 +506,7 @@ function renderDungeons() {
     itemsList("items", d.items || [], (g, i) => listItemHTML(`Dungeon — ${esc(g.name || "sem nome")}`,
       `<div class="admin-row">${field("ID", "id", g.id || "")}${field("Nome", "name", g.name || "")}</div>` +
       imageField("Imagem da dungeon", "img", g.img || "") +
-      field("Descrição", "desc", g.desc || "", { type: "textarea", rows: 3 }) +
+      field("Descrição", "desc", g.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }) +
       field("Descrição 2 (texto complementar)", "desc2", g.desc2 || "", { type: "textarea", rows: 2 }), i)) +
     sectionFoot("dungeons");
 }
@@ -486,7 +518,7 @@ function renderEquipe() {
     itemsList("members", d.members || [], (m, i) => listItemHTML(`Membro — ${esc(m.name || "sem nome")}`,
       `<div class="admin-row">${field("Nome", "name", m.name || "")}${field("Função", "role", m.role || "")}</div>` +
       imageField("Foto (fundo transparente)", "img", m.img || "") +
-      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3 }), i)) +
+      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
     sectionFoot("equipe");
 }
 function renderAtualizacoes() {
@@ -601,7 +633,7 @@ function blockItemHTML(b, i) {
       { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }] }) +
     field(b.type === "title" ? "Título (destaque dentro da notícia)" : b.type === "text" ? "Texto" : "URL da imagem / vídeo / gif", "content", b.content || "",
       { type: "textarea", rows: b.type === "title" ? 1 : b.type === "text" ? 4 : 2,
-        hint: b.type === "video" ? "Cole a URL do YouTube ou o link direto do vídeo (.mp4)." : b.type === "title" ? "Aparece como título em destaque no site. Use as setas ↑ ↓ para colocá-lo acima ou abaixo dos outros blocos." : b.type === "text" ? "" : "Cole a URL ou escolha uma imagem do site na aba Mídia." }), i);
+        hint: b.type === "video" ? "Cole a URL do YouTube ou o link direto do vídeo (.mp4)." : b.type === "title" ? "Aparece como título em destaque no site. Use as setas ↑ ↓ para colocá-lo acima ou abaixo dos outros blocos." : b.type === "text" ? "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." : "Cole a URL ou escolha uma imagem do site na aba Mídia." }), i);
 }
 function renderNovidades() {
   if (state.editingNews) return renderNewsEditor();
@@ -613,7 +645,8 @@ function renderNovidades() {
         <button type="button" class="icon-btn danger" data-act="del-news" data-id="${n.id}">Excluir</button>
       </span></div>
       <p style="color:#6f6a5e;font-size:13px">${esc(date)} • ${n.status === "published" ? "Publicada" : "Rascunho"}</p>
-      <p style="color:#3a3128;font-size:14px">${esc(n.excerpt || "")}</p></div>`;
+      <p style="color:#3a3128;font-size:14px">${esc(n.excerpt || "")}</p>
+      ${n.slug ? `<p style="font-size:13px"><a href="/novidades/${escAttr(n.slug)}" target="_blank" rel="noopener">Ver página da notícia ↗</a></p>` : ""}</div>`;
   }).join("");
   return `<div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-news">+ Nova notícia</button></div>
@@ -682,6 +715,324 @@ async function saveNews() {
     renderTab();
     toast("Notícia salva e publicada.");
   } catch (e) { toast("Erro ao salvar a notícia: " + e.message, true); }
+}
+
+/* ---------- eventos ---------- */
+function eventStatusLabel(ev) {
+  const now = Date.now();
+  if (ev.ends_at && new Date(ev.ends_at).getTime() < now) return "Encerrado";
+  if (ev.starts_at && new Date(ev.starts_at).getTime() > now) return "Em breve";
+  return ev.status === "active" ? "Ativo" : ev.status === "ended" ? "Encerrado" : "Em breve";
+}
+function parseBlocks(content) {
+  if (content && Array.isArray(content.blocks)) return content.blocks;
+  if (typeof content === "string") {
+    try { const p = JSON.parse(content); if (p && Array.isArray(p.blocks)) return p.blocks; } catch (e) {}
+    return content.split("\n").filter(x => x.trim()).map(x => ({ type: "text", content: x }));
+  }
+  return [{ type: "text", content: "" }];
+}
+function eventPreviewHTML(ev) {
+  return newsPreviewHTML({ cover_image_url: ev.banner_image_url, published_at: ev.starts_at, title: ev.title || "Título do evento", excerpt: ev.excerpt || ev.subtitle || "", blocks: ev.blocks || [] });
+}
+function renderEventos() {
+  if (state.editingEvent) return renderEventEditor();
+  const t = contentOf("eventos");
+  const rows = state.events.map(ev => {
+    const dates = [ev.starts_at, ev.ends_at].filter(Boolean).map(d => new Date(d).toLocaleDateString("pt-BR")).join(" — ");
+    return `<div class="list-item"><div class="list-item-head"><strong>${esc(ev.title)}</strong>
+      <span class="list-item-tools">
+        <a class="icon-btn" href="/eventos/${escAttr(ev.slug)}" target="_blank" rel="noopener">Ver página ↗</a>
+        <button type="button" class="icon-btn" data-act="edit-event" data-id="${ev.id}">Editar</button>
+        <button type="button" class="icon-btn danger" data-act="del-event" data-id="${ev.id}">Excluir</button>
+      </span></div>
+      <p style="color:#6f6a5e;font-size:13px">${esc(eventStatusLabel(ev))}${dates ? " • " + esc(dates) : ""}</p>
+      <p style="color:#3a3128;font-size:14px">${esc(ev.excerpt || ev.subtitle || "")}</p></div>`;
+  }).join("");
+  return `<div class="admin-card" data-section="eventos"><h2>Eventos</h2><p>Textos da página de Eventos. O evento ativo aparece em destaque no site; os futuros aparecem embaçados com “Em breve” e contagem regressiva; os encerrados vão para “Eventos anteriores”.</p>
+    ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
+    ${field("Título da página", "heading", t.heading || "")}
+    ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
+    ${field("Texto quando não há evento", "empty_text", t.empty_text || "", { hint: "Mostrado quando não há nenhum evento ativo nem futuro." })}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="eventos">Salvar textos da página</button></div></div>
+  <div class="admin-card"><h2>Todos os eventos</h2>
+    <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-event">+ Novo evento</button></div>
+    ${rows || '<p class="admin-empty">Nenhum evento ainda.</p>'}</div>`;
+}
+function renderEventEditor() {
+  const ev = state.editingEvent;
+  const poll = (ev.poll_options || []).map(o => ({ label: typeof o === "string" ? o : (o.label || "") }));
+  return `<div class="admin-card"><h2>${ev.id ? "Editar evento" : "Novo evento"}</h2>
+    <p>Monte o evento com banner, textos e blocos, igual às notícias. A votação é opcional: crie a pergunta e as opções e os visitantes votam na página do evento (1 voto por pessoa, com o resultado em % depois de votar).</p>
+    <div class="news-editor"><div data-news-form>
+      ${field("Título", "title", ev.title || "")}
+      ${field("Slug (URL)", "slug", ev.slug || "", { hint: "Gerado do título se ficar vazio. A página fica em /eventos/<slug>." })}
+      ${field("Subtítulo", "subtitle", ev.subtitle || "", { type: "textarea", rows: 2 })}
+      ${field("Resumo (cartão e 'Em breve')", "excerpt", ev.excerpt || "", { type: "textarea", rows: 2 })}
+      ${imageField("Imagem banner", "banner_image_url", ev.banner_image_url || "")}
+      ${field("Status", "status", ev.status || "upcoming", { type: "select", options: [{ value: "active", label: "Ativo" }, { value: "upcoming", label: "Em breve (futuro)" }, { value: "ended", label: "Encerrado" }], hint: "Se as datas estiverem preenchidas, o site usa as datas: antes do início é “Em breve”, depois do fim é “Encerrado”." })}
+      <div class="admin-row">
+        ${field("Início do evento", "starts_at", ev.starts_at || "", { type: "datetime-local" })}
+        ${field("Fim do evento", "ends_at", ev.ends_at || "", { type: "datetime-local" })}
+      </div>
+      <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Votação (opcional)</h3>
+      ${field("Pergunta da votação", "poll_question", ev.poll_question || "", { hint: "Deixe em branco para não ter votação neste evento." })}
+      <div data-list="poll_options">${poll.map((o, i) => listItemHTML(`Opção ${i + 1}`, field("Texto da opção", "label", o.label || ""), i)).join("")}</div>
+      <div class="block-add"><button type="button" class="btn btn-ghost btn-small" data-act="add-poll">+ incluir opção de votação</button></div>
+      <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Conteúdo do evento</h3>
+      <div data-list="blocks">${(ev.blocks || []).map(blockItemHTML).join("")}</div>
+      <div class="block-add">
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="text">+ incluir texto</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="image">+ incluir imagem</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="video">+ incluir vídeo</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
+      </div>
+      <div class="admin-actions">
+        <button class="btn btn-gold" type="button" data-act="save-event">Salvar evento</button>
+        <button class="btn btn-ghost" type="button" data-act="cancel-event">Voltar para a lista</button>
+      </div>
+    </div>
+    <div class="news-preview"><div class="preview-label">Prévia ao vivo — como fica no site</div>
+      <div id="eventPreview">${eventPreviewHTML(ev)}</div>
+    </div></div></div>`;
+}
+function collectEventForm() {
+  const form = $("[data-news-form]");
+  const data = collectForm(form);
+  data.blocks = (data.blocks || []).map(b => ({ type: b.type || "text", content: b.content || "" }))
+    .filter(b => String(b.content).trim());
+  data.poll_options = (data.poll_options || []).map(o => ({ label: (o.label || "").trim() })).filter(o => o.label);
+  return data;
+}
+async function saveEvent() {
+  if (!canEdit("eventos")) { toast("Seu acesso não pode editar Eventos.", true); return; }
+  const ev = state.editingEvent;
+  const d = collectEventForm();
+  if (!d.title.trim()) { toast("O evento precisa de um título.", true); return; }
+  const body = {
+    title: d.title.trim(),
+    slug: d.slug.trim() || slugify(d.title),
+    subtitle: d.subtitle || "",
+    excerpt: d.excerpt || "",
+    banner_image_url: d.banner_image_url || null,
+    content: { blocks: d.blocks },
+    status: d.status || "upcoming",
+    starts_at: fromLocalInput(d.starts_at),
+    ends_at: fromLocalInput(d.ends_at),
+    poll_question: d.poll_question || "",
+    poll_options: d.poll_options || [],
+  };
+  try {
+    if (ev.id) await sb(`/rest/v1/events?id=eq.${ev.id}`, { method: "PATCH", body, prefer: "return=representation" });
+    else await sb("/rest/v1/events", { method: "POST", body, prefer: "return=representation" });
+    state.events = await sb("/rest/v1/events?select=*&order=starts_at.asc.nullsfirst,created_at.desc");
+    state.editingEvent = null;
+    renderTab();
+    toast("Evento salvo e publicado.");
+  } catch (e) { toast("Erro ao salvar o evento: " + e.message, true); }
+}
+
+/* ---------- youtubers ---------- */
+function renderYoutubers() {
+  if (state.editingYtPost) return renderYtPostEditor();
+  if (state.editingYoutuber) return renderYoutuberEditor();
+  if (state.ytPostsFor) return renderYtPosts();
+  const t = contentOf("youtubers");
+  const rows = state.youtubers.map(y => `<div class="list-item"><div class="list-item-head"><strong>${esc(y.name)}</strong>
+    <span class="list-item-tools">
+      <button type="button" class="icon-btn" data-act="yt-posts" data-id="${y.id}">Vídeos</button>
+      <a class="icon-btn" href="/youtubers/${escAttr(y.slug)}" target="_blank" rel="noopener">Ver página ↗</a>
+      <button type="button" class="icon-btn" data-act="edit-youtuber" data-id="${y.id}">Editar</button>
+      <button type="button" class="icon-btn danger" data-act="del-youtuber" data-id="${y.id}">Excluir</button>
+    </span></div>
+    <p style="color:#3a3128;font-size:14px">${esc(y.description || "")}</p>
+    ${y.channel_url ? `<p style="font-size:13px"><a href="${escAttr(y.channel_url)}" target="_blank" rel="noopener">Canal ↗</a></p>` : ""}</div>`).join("");
+  return `<div class="admin-card" data-section="youtubers"><h2>Youtubers</h2><p>Textos da página de Youtubers e os canais parceiros. Cada canal tem a sua página com banner, botão para o canal e a lista de vídeos dele.</p>
+    ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
+    ${field("Título da página", "heading", t.heading || "")}
+    ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="youtubers">Salvar textos da página</button></div></div>
+  <div class="admin-card"><h2>Canais</h2>
+    <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-youtuber">+ Novo youtuber</button></div>
+    ${rows || '<p class="admin-empty">Nenhum youtuber ainda.</p>'}</div>`;
+}
+function renderYoutuberEditor() {
+  const y = state.editingYoutuber;
+  return `<div class="admin-card"><h2>${y.id ? "Editar youtuber" : "Novo youtuber"}</h2>
+    <p>Dados do canal. Depois de salvar, use o botão “Vídeos” na lista para publicar os vídeos dele.</p>
+    <div data-news-form>
+      ${field("Nome do canal", "name", y.name || "")}
+      ${field("Slug (URL)", "slug", y.slug || "", { hint: "Gerado do nome se ficar vazio. A página fica em /youtubers/<slug>." })}
+      ${field("Link do canal (YouTube)", "channel_url", y.channel_url || "")}
+      ${imageField("Banner do canal", "banner_image_url", y.banner_image_url || "")}
+      ${imageField("Foto / avatar do canal", "avatar_image_url", y.avatar_image_url || "")}
+      ${field("Descrição", "description", y.description || "", { type: "textarea", rows: 3 })}
+      ${field("Ordem na lista", "sort", y.sort ?? 0, { type: "number", hint: "Menor aparece primeiro." })}
+      <div class="admin-actions">
+        <button class="btn btn-gold" type="button" data-act="save-youtuber">Salvar youtuber</button>
+        <button class="btn btn-ghost" type="button" data-act="cancel-youtuber">Voltar para a lista</button>
+      </div>
+    </div></div>`;
+}
+async function saveYoutuber() {
+  if (!canEdit("youtubers")) { toast("Seu acesso não pode editar Youtubers.", true); return; }
+  const y = state.editingYoutuber;
+  const d = collectForm($("[data-news-form]"));
+  if (!String(d.name || "").trim()) { toast("O canal precisa de um nome.", true); return; }
+  const body = {
+    name: String(d.name).trim(),
+    slug: String(d.slug || "").trim() || slugify(d.name),
+    channel_url: d.channel_url || "",
+    banner_image_url: d.banner_image_url || null,
+    avatar_image_url: d.avatar_image_url || null,
+    description: d.description || "",
+    sort: Number(d.sort) || 0,
+  };
+  try {
+    if (y.id) await sb(`/rest/v1/youtubers?id=eq.${y.id}`, { method: "PATCH", body, prefer: "return=representation" });
+    else await sb("/rest/v1/youtubers", { method: "POST", body, prefer: "return=representation" });
+    state.youtubers = await sb("/rest/v1/youtubers?select=*&order=sort.asc,created_at.asc");
+    state.editingYoutuber = null;
+    renderTab();
+    toast("Youtuber salvo.");
+  } catch (e) { toast("Erro ao salvar: " + e.message, true); }
+}
+function renderYtPosts() {
+  const y = state.youtubers.find(x => String(x.id) === String(state.ytPostsFor));
+  const posts = state.youtuberPosts.filter(p => String(p.youtuber_id) === String(state.ytPostsFor));
+  const rows = posts.map(p => {
+    const date = p.published_at ? String(p.published_at).slice(0, 10).split("-").reverse().join("/") : "";
+    return `<div class="list-item"><div class="list-item-head"><strong>${esc(p.title)}</strong>
+      <span class="list-item-tools">
+        <a class="icon-btn" href="/youtubers/${escAttr(y ? y.slug : "")}/${escAttr(p.slug)}" target="_blank" rel="noopener">Ver página ↗</a>
+        <button type="button" class="icon-btn" data-act="edit-yt-post" data-id="${p.id}">Editar</button>
+        <button type="button" class="icon-btn danger" data-act="del-yt-post" data-id="${p.id}">Excluir</button>
+      </span></div>
+      <p style="color:#6f6a5e;font-size:13px">${esc(date)} • ${p.status === "published" ? "Publicado" : "Rascunho"}</p>
+      <p style="color:#3a3128;font-size:14px">${esc(p.excerpt || "")}</p></div>`;
+  }).join("");
+  return `<div class="admin-card"><h2>Vídeos — ${esc(y ? y.name : "")}</h2><p>Os vídeos e posts deste canal, no mesmo estilo das Novidades. Publicar aqui aparece na página do canal na hora.</p>
+    <div class="admin-actions" style="margin:0 0 18px">
+      <button class="btn btn-gold" type="button" data-act="new-yt-post">+ Novo vídeo</button>
+      <button class="btn btn-ghost" type="button" data-act="yt-back">Voltar para Youtubers</button>
+    </div>
+    ${rows || '<p class="admin-empty">Nenhum vídeo ainda.</p>'}</div>`;
+}
+function renderYtPostEditor() {
+  const p = state.editingYtPost;
+  return `<div class="admin-card"><h2>${p.id ? "Editar vídeo" : "Novo vídeo"}</h2>
+    <p>Monte o post do vídeo com blocos, igual às notícias. O vídeo do YouTube aparece no topo da página do post.</p>
+    <div class="news-editor"><div data-news-form>
+      ${field("Título", "title", p.title || "")}
+      ${field("Slug (URL)", "slug", p.slug || "", { hint: "Gerado do título se ficar vazio." })}
+      ${field("Resumo", "excerpt", p.excerpt || "", { type: "textarea", rows: 2 })}
+      ${field("Link do vídeo (YouTube)", "video_url", p.video_url || "", { hint: "Cole a URL do vídeo no YouTube." })}
+      ${imageField("Imagem de capa", "cover_image_url", p.cover_image_url || "")}
+      <div class="admin-row">
+        ${field("Status", "status", p.status || "draft", { type: "select", options: [{ value: "published", label: "Publicado" }, { value: "draft", label: "Rascunho" }] })}
+        ${field("Data de publicação", "published_at", p.published_at || "", { type: "date" })}
+      </div>
+      <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Conteúdo do post</h3>
+      <div data-list="blocks">${(p.blocks || []).map(blockItemHTML).join("")}</div>
+      <div class="block-add">
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="text">+ incluir texto</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="image">+ incluir imagem</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="video">+ incluir vídeo</button>
+        <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
+      </div>
+      <div class="admin-actions">
+        <button class="btn btn-gold" type="button" data-act="save-yt-post">Salvar vídeo</button>
+        <button class="btn btn-ghost" type="button" data-act="cancel-yt-post">Voltar para a lista</button>
+      </div>
+    </div></div></div>`;
+}
+async function saveYtPost() {
+  if (!canEdit("youtubers")) { toast("Seu acesso não pode editar vídeos.", true); return; }
+  const p = state.editingYtPost;
+  const form = $("[data-news-form]");
+  const d = collectForm(form);
+  d.blocks = (d.blocks || []).map(b => ({ type: b.type || "text", content: b.content || "" })).filter(b => String(b.content).trim());
+  if (!String(d.title || "").trim()) { toast("O vídeo precisa de um título.", true); return; }
+  const body = {
+    youtuber_id: state.ytPostsFor,
+    title: String(d.title).trim(),
+    slug: String(d.slug || "").trim() || slugify(d.title),
+    excerpt: d.excerpt || "",
+    cover_image_url: d.cover_image_url || null,
+    video_url: d.video_url || null,
+    content: { blocks: d.blocks },
+    status: d.status || "draft",
+    published_at: d.published_at ? `${d.published_at}T12:00:00Z` : new Date().toISOString(),
+  };
+  try {
+    if (p.id) await sb(`/rest/v1/youtuber_posts?id=eq.${p.id}`, { method: "PATCH", body, prefer: "return=representation" });
+    else await sb("/rest/v1/youtuber_posts", { method: "POST", body, prefer: "return=representation" });
+    state.youtuberPosts = await sb("/rest/v1/youtuber_posts?select=*&order=published_at.desc");
+    state.editingYtPost = null;
+    renderTab();
+    toast("Vídeo salvo e publicado.");
+  } catch (e) { toast("Erro ao salvar o vídeo: " + e.message, true); }
+}
+
+/* ---------- apoiadores ---------- */
+function renderApoiadores() {
+  if (state.editingSupporter) return renderSupporterEditor();
+  const t = contentOf("apoiadores");
+  const rows = state.supporters.map(s => `<div class="list-item"><div class="list-item-head"><strong>${esc(s.name)}</strong>
+    <span class="list-item-tools">
+      <button type="button" class="icon-btn" data-act="edit-supporter" data-id="${s.id}">Editar</button>
+      <button type="button" class="icon-btn danger" data-act="del-supporter" data-id="${s.id}">Excluir</button>
+    </span></div>
+    <p style="color:#6f6a5e;font-size:13px">${esc(s.role || "")}</p>
+    ${s.link ? `<p style="font-size:13px"><a href="${escAttr(s.link)}" target="_blank" rel="noopener">Link ↗</a></p>` : ""}</div>`).join("");
+  return `<div class="admin-card" data-section="apoiadores"><h2>Apoiadores</h2><p>Textos da página de Apoiadores e a lista de apoiadores oficiais, no estilo da seção Equipe.</p>
+    ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
+    ${field("Título da página", "heading", t.heading || "")}
+    ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
+    ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="apoiadores">Salvar textos da página</button></div></div>
+  <div class="admin-card"><h2>Apoiadores oficiais</h2>
+    <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-supporter">+ Novo apoiador</button></div>
+    ${rows || '<p class="admin-empty">Nenhum apoiador ainda.</p>'}</div>`;
+}
+function renderSupporterEditor() {
+  const s = state.editingSupporter;
+  return `<div class="admin-card"><h2>${s.id ? "Editar apoiador" : "Novo apoiador"}</h2>
+    <p>Dados do apoiador, mostrados na página de Apoiadores no estilo da Equipe.</p>
+    <div data-news-form>
+      ${field("Nome", "name", s.name || "")}
+      ${field("Cargo / tipo de apoio", "role", s.role || "", { hint: "Ex.: Apoiador Ouro, Apoiador Diamante." })}
+      ${imageField("Foto", "img", s.img || "")}
+      ${field("Link (opcional)", "link", s.link || "", { hint: "Site ou perfil do apoiador. Deixe vazio se não tiver." })}
+      ${field("Ordem na lista", "sort", s.sort ?? 0, { type: "number", hint: "Menor aparece primeiro." })}
+      <div class="admin-actions">
+        <button class="btn btn-gold" type="button" data-act="save-supporter">Salvar apoiador</button>
+        <button class="btn btn-ghost" type="button" data-act="cancel-supporter">Voltar para a lista</button>
+      </div>
+    </div></div>`;
+}
+async function saveSupporter() {
+  if (!canEdit("apoiadores")) { toast("Seu acesso não pode editar Apoiadores.", true); return; }
+  const s = state.editingSupporter;
+  const d = collectForm($("[data-news-form]"));
+  if (!String(d.name || "").trim()) { toast("O apoiador precisa de um nome.", true); return; }
+  const body = {
+    name: String(d.name).trim(),
+    role: d.role || "",
+    img: d.img || null,
+    link: d.link || null,
+    sort: Number(d.sort) || 0,
+  };
+  try {
+    if (s.id) await sb(`/rest/v1/supporters?id=eq.${s.id}`, { method: "PATCH", body, prefer: "return=representation" });
+    else await sb("/rest/v1/supporters", { method: "POST", body, prefer: "return=representation" });
+    state.supporters = await sb("/rest/v1/supporters?select=*&order=sort.asc,created_at.asc");
+    state.editingSupporter = null;
+    renderTab();
+    toast("Apoiador salvo.");
+  } catch (e) { toast("Erro ao salvar: " + e.message, true); }
 }
 
 /* ---------- servidor ---------- */
@@ -856,6 +1207,7 @@ const RENDERERS = {
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
   equipe: renderEquipe, atualizacoes: renderAtualizacoes, download: renderDownload,
   faq: renderFaq, menu: renderMenu, footer: renderFooter, novidades: renderNovidades,
+  eventos: renderEventos, youtubers: renderYoutubers, apoiadores: renderApoiadores,
   servidor: renderServidor, midia: renderMidia, acessos: renderAcessos,
 };
 function renderTab() {
@@ -933,7 +1285,7 @@ document.addEventListener("click", async e => {
     if (act === "item-up") { const p = item.previousElementSibling; if (p) item.parentNode.insertBefore(item, p); }
     if (act === "item-down") { const n = item.nextElementSibling; if (n) item.parentNode.insertBefore(n, item); }
     if (act === "item-del") { if (confirm("Excluir este item?")) item.remove(); }
-    if (state.editingNews) updateNewsPreview();
+    if (state.editingNews || state.editingEvent) updateNewsPreview();
     return;
   }
   if (act === "add-block") {
@@ -972,6 +1324,128 @@ document.addEventListener("click", async e => {
   }
   if (act === "save-news") { await saveNews(); return; }
   if (act === "cancel-news") { state.editingNews = null; renderTab(); return; }
+  /* ---------- eventos ---------- */
+  if (act === "add-poll") {
+    const listEl = $("[data-list='poll_options']");
+    if (!listEl) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = listItemHTML(`Opção ${listEl.children.length + 1}`, field("Texto da opção", "label", ""), listEl.children.length);
+    listEl.appendChild(tmp.firstElementChild);
+    return;
+  }
+  if (act === "new-event") {
+    if (!canEdit("eventos")) { toast("Seu acesso não pode criar eventos.", true); return; }
+    state.editingEvent = { id: null, title: "", slug: "", subtitle: "", excerpt: "", banner_image_url: "", status: "upcoming", starts_at: "", ends_at: "", poll_question: "", poll_options: [{ label: "" }], blocks: [{ type: "text", content: "" }] };
+    renderTab();
+    return;
+  }
+  if (act === "edit-event") {
+    if (!canEdit("eventos")) { toast("Seu acesso não pode editar eventos.", true); return; }
+    const ev = state.events.find(x => String(x.id) === String(btn.dataset.id));
+    if (!ev) return;
+    state.editingEvent = { ...ev, blocks: parseBlocks(ev.content), poll_options: Array.isArray(ev.poll_options) ? ev.poll_options : [] };
+    renderTab();
+    return;
+  }
+  if (act === "del-event") {
+    if (!canEdit("eventos")) { toast("Seu acesso não pode excluir eventos.", true); return; }
+    if (!confirm("Excluir este evento? Ele some do site.")) return;
+    try {
+      await sb(`/rest/v1/events?id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      state.events = state.events.filter(x => String(x.id) !== String(btn.dataset.id));
+      renderTab();
+      toast("Evento excluído.");
+    } catch (err) { toast("Erro ao excluir: " + err.message, true); }
+    return;
+  }
+  if (act === "save-event") { await saveEvent(); return; }
+  if (act === "cancel-event") { state.editingEvent = null; renderTab(); return; }
+  /* ---------- youtubers ---------- */
+  if (act === "new-youtuber") {
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode criar youtubers.", true); return; }
+    state.editingYoutuber = { id: null, name: "", slug: "", channel_url: "", banner_image_url: "", avatar_image_url: "", description: "", sort: 0 };
+    renderTab();
+    return;
+  }
+  if (act === "edit-youtuber") {
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode editar youtubers.", true); return; }
+    const y = state.youtubers.find(x => String(x.id) === String(btn.dataset.id));
+    if (!y) return;
+    state.editingYoutuber = { ...y };
+    renderTab();
+    return;
+  }
+  if (act === "del-youtuber") {
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode excluir youtubers.", true); return; }
+    if (!confirm("Excluir este youtuber e todos os vídeos dele?")) return;
+    try {
+      await sb(`/rest/v1/youtubers?id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      state.youtubers = state.youtubers.filter(x => String(x.id) !== String(btn.dataset.id));
+      state.youtuberPosts = state.youtuberPosts.filter(p => String(p.youtuber_id) !== String(btn.dataset.id));
+      renderTab();
+      toast("Youtuber excluído.");
+    } catch (err) { toast("Erro ao excluir: " + err.message, true); }
+    return;
+  }
+  if (act === "save-youtuber") { await saveYoutuber(); return; }
+  if (act === "cancel-youtuber") { state.editingYoutuber = null; renderTab(); return; }
+  if (act === "yt-posts") { state.ytPostsFor = btn.dataset.id; renderTab(); return; }
+  if (act === "yt-back") { state.ytPostsFor = null; renderTab(); return; }
+  if (act === "new-yt-post") {
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode criar vídeos.", true); return; }
+    state.editingYtPost = { id: null, title: "", slug: "", excerpt: "", cover_image_url: "", video_url: "", status: "draft", published_at: new Date().toISOString().slice(0, 10), blocks: [{ type: "text", content: "" }] };
+    renderTab();
+    return;
+  }
+  if (act === "edit-yt-post") {
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode editar vídeos.", true); return; }
+    const p = state.youtuberPosts.find(x => String(x.id) === String(btn.dataset.id));
+    if (!p) return;
+    state.editingYtPost = { ...p, blocks: parseBlocks(p.content) };
+    renderTab();
+    return;
+  }
+  if (act === "del-yt-post") {
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode excluir vídeos.", true); return; }
+    if (!confirm("Excluir este vídeo?")) return;
+    try {
+      await sb(`/rest/v1/youtuber_posts?id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      state.youtuberPosts = state.youtuberPosts.filter(x => String(x.id) !== String(btn.dataset.id));
+      renderTab();
+      toast("Vídeo excluído.");
+    } catch (err) { toast("Erro ao excluir: " + err.message, true); }
+    return;
+  }
+  if (act === "save-yt-post") { await saveYtPost(); return; }
+  if (act === "cancel-yt-post") { state.editingYtPost = null; renderTab(); return; }
+  /* ---------- apoiadores ---------- */
+  if (act === "new-supporter") {
+    if (!canEdit("apoiadores")) { toast("Seu acesso não pode criar apoiadores.", true); return; }
+    state.editingSupporter = { id: null, name: "", role: "", img: "", link: "", sort: 0 };
+    renderTab();
+    return;
+  }
+  if (act === "edit-supporter") {
+    if (!canEdit("apoiadores")) { toast("Seu acesso não pode editar apoiadores.", true); return; }
+    const s = state.supporters.find(x => String(x.id) === String(btn.dataset.id));
+    if (!s) return;
+    state.editingSupporter = { ...s };
+    renderTab();
+    return;
+  }
+  if (act === "del-supporter") {
+    if (!canEdit("apoiadores")) { toast("Seu acesso não pode excluir apoiadores.", true); return; }
+    if (!confirm("Excluir este apoiador?")) return;
+    try {
+      await sb(`/rest/v1/supporters?id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      state.supporters = state.supporters.filter(x => String(x.id) !== String(btn.dataset.id));
+      renderTab();
+      toast("Apoiador excluído.");
+    } catch (err) { toast("Erro ao excluir: " + err.message, true); }
+    return;
+  }
+  if (act === "save-supporter") { await saveSupporter(); return; }
+  if (act === "cancel-supporter") { state.editingSupporter = null; renderTab(); return; }
   if (act === "save-server") {
     if (!canEdit("servidor")) { toast("Seu acesso não pode mudar o status do servidor.", true); return; }
     const sel = $("#statusOptions .status-opt.active");
@@ -1099,9 +1573,15 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("input", e => {
-  if (state.editingNews && e.target.closest("[data-news-form]")) updateNewsPreview();
+  if ((state.editingNews || state.editingEvent) && e.target.closest("[data-news-form]")) updateNewsPreview();
 });
 function updateNewsPreview() {
+  if (state.editingEvent) {
+    const pv = $("#eventPreview");
+    if (!pv) return;
+    try { pv.innerHTML = eventPreviewHTML({ ...state.editingEvent, ...collectEventForm() }); } catch (err) { /* formulário incompleto */ }
+    return;
+  }
   const pv = $("#newsPreview");
   if (!pv) return;
   try { pv.innerHTML = newsPreviewHTML(collectNewsForm()); } catch (err) { /* formulário incompleto */ }
@@ -1125,7 +1605,7 @@ function renderShell() {
       <a class="nav-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-menu.png" alt="AOL"></a>
       <nav class="nav-links" id="adminNav" aria-label="Páginas do painel"></nav>
       <span class="admin-user" id="adminUser" hidden></span>
-      <a class="btn btn-ghost admin-view-site" id="viewSiteBtn" href="/index.html" target="_blank" rel="noopener">Ver site</a>
+      <a class="btn btn-ghost admin-view-site" id="viewSiteBtn" href="/" target="_blank" rel="noopener">Ver site</a>
       <button class="hamburger" id="adminBurger" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
     </div>
   </header>

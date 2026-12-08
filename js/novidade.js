@@ -1,0 +1,76 @@
+/* Página de uma notícia: /novidades/<slug> */
+(function () {
+  const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+  const $ = (s, c = document) => c.querySelector(s);
+  const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
+  const slug = decodeURIComponent(location.pathname.replace(/^\/novidades\//, "").replace(/\/$/, ""));
+
+  const FALLBACK = {
+    "rumo-ao-alpha-1-0-0": { date: "07/12/2026", title: "RUMO AO ALPHA 1.0.0", img: "assets/hero-cta.webp", excerpt: "ATUALIZAÇÃO DO PROJETO", content: "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.\nNesta fase, a tradução completa EN/PT entra no jogo e o login com conta Google — com nick, e-mail e data de nascimento — fica 100% funcional.\nOs personagens masculino e feminino já estão prontos. Montarias e asas continuam inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento.\nNa fase final do Alpha, o servidor será apenas em inglês. Obrigado a todos que estão acompanhando a jornada de Adventure of Liberty!" },
+    "ninho-da-aranha-a-dungeon-de-8-jogadores": { date: "07/12/2026", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES", img: "assets/ninho-aranha.webp", excerpt: "DESIGN NOTES — DUNGEONS", content: "Design notes do Ninho da Aranha, a dungeon que já aparece no site e no jogo.\nA ideia central: descer às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde, em grupo de até 8 jogadores, até o coração do ninho.\nO cenário foi pensado para leitura rápida em combate: o verde venenoso marca o perigo, as plataformas de pedra marcam o caminho seguro e o chefe espera no centro da arena.\nEm breve, mais detalhes de mecânicas e recompensas." },
+    "red-forest-o-primeiro-mapa": { date: "07/12/2026", title: "RED FOREST: O PRIMEIRO MAPA", img: "assets/red-forest.webp", excerpt: "DESIGN NOTES — MAPAS", content: "Design notes da Red Forest, o primeiro mapa de Adventure of Liberty.\nUma floresta encantada de árvores vermelhas gigantes e cogumelos colossais, banhada pela luz do sol: o contraste entre o vermelho das copas e o verde do chão virou a identidade visual do mapa.\nCada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas." },
+  };
+
+  function youtubeId(url) {
+    const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+    return m ? m[1] : null;
+  }
+  function blockHTML(b) {
+    const content = String(b.content || "");
+    if (b.type === "title") return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
+    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(content)}" alt="" loading="lazy" decoding="async">`;
+    if (b.type === "video") {
+      const yt = youtubeId(content);
+      if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+      return `<video class="news-block-video" src="${escapeHtml(content)}" controls preload="metadata"></video>`;
+    }
+    return `<p>${linkifyHtml(content)}</p>`;
+  }
+  function blocks(full) {
+    const text = String(full || "");
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && Array.isArray(parsed.blocks) && parsed.blocks.length) return parsed.blocks;
+    } catch (e) { /* texto simples */ }
+    return text.split("\n").filter(p => p.trim()).map(p => ({ type: "text", content: p }));
+  }
+  function render(n) {
+    const el = $("#newsDetail");
+    if (!el) return;
+    document.title = "AOL";
+    el.innerHTML = `
+      <time>${escapeHtml(n.date || "")}</time>
+      <h2>${escapeHtml(n.title)}</h2>
+      ${n.excerpt ? `<p class="news-excerpt">${linkifyHtml(n.excerpt)}</p>` : ""}
+      ${n.img ? `<div class="news-cover"><img src="${escapeHtml(n.img)}" alt="${escapeHtml(n.title)}"></div>` : ""}
+      <div class="news-detail-body">${blocks(n.content).map(blockHTML).join("")}</div>`;
+    const nav = $("#newsDetailNav");
+    if (nav) nav.innerHTML = `<a class="btn btn-gold" href="/novidades">Ver todas as novidades</a>`;
+  }
+  function notFound() {
+    const el = $("#newsDetail");
+    if (el) el.innerHTML = `<h2>Notícia não encontrada</h2><p>Essa notícia não existe ou foi removida.</p>`;
+  }
+
+  (async function boot() {
+    if (!slug) { notFound(); return; }
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?select=title,excerpt,content,published_at,cover_image_url&slug=eq.${encodeURIComponent(slug)}&status=eq.published`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const rows = await res.json();
+      if (!rows.length) throw new Error("sem notícia");
+      const r = rows[0];
+      render({
+        date: r.published_at ? new Date(r.published_at).toLocaleDateString("pt-BR") : "",
+        title: r.title, excerpt: r.excerpt || "", content: r.content || "", img: r.cover_image_url || "",
+      });
+    } catch (e) {
+      if (FALLBACK[slug]) render(FALLBACK[slug]);
+      else notFound();
+    }
+  })();
+})();

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AOL</title>
+<meta name="description" content="Youtubers de Adventure of Liberty.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon-180.png">
+
+</head>
+<body>
+<!-- MENU FLUTUANTE -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="nav-logo" href="/" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.png" alt="AOL" fetchpriority="high"></a>
+    <nav class="nav-links" id="navLinks" aria-label="Menu principal">
+      <a href="/">Início</a>
+      <a href="/novidades">Novidades</a>
+      <a href="/eventos">Eventos</a>
+      <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
+      <div class="nav-drop">
+        <button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Comunidade <span class="caret">▾</span></button>
+        <div class="nav-drop-menu">
+          <a href="/youtubers">Youtubers</a>
+          <a href="/apoiadores">Apoiadores</a>
+        </div>
+      </div>
+      <div class="nav-drop">
+        <button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret">▾</span></button>
+        <div class="nav-drop-menu">
+          <a href="/equipe">Equipe</a>
+          <a href="/classes">Classes</a>
+          <a href="/mapas">Mapas</a>
+          <a href="/dungeons">Dungeons</a>
+          <a href="/download">Download</a>
+        </div>
+      </div>
+      <a href="/atualizacoes">Atualizações</a>
+      <a href="/faq">FAQ</a>
+    </nav>
+    <a class="discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a>
+    <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  </div>
+</header>
+<nav class="mobile-panel" id="mobilePanel" aria-label="Menu mobile">
+  <a href="/">Início</a>
+  <a href="/novidades">Novidades</a>
+  <a href="/eventos">Eventos</a>
+  <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
+  <div class="mobile-drop">
+    <button type="button" class="mobile-drop-btn" aria-expanded="false">Comunidade <span class="caret">▾</span></button>
+    <div class="mobile-drop-menu">
+      <a href="/youtubers">Youtubers</a>
+      <a href="/apoiadores">Apoiadores</a>
+    </div>
+  </div>
+  <div class="mobile-drop">
+    <button type="button" class="mobile-drop-btn" aria-expanded="false">O jogo <span class="caret">▾</span></button>
+    <div class="mobile-drop-menu">
+      <a href="/equipe">Equipe</a>
+      <a href="/classes">Classes</a>
+      <a href="/mapas">Mapas</a>
+      <a href="/dungeons">Dungeons</a>
+      <a href="/download">Download</a>
+    </div>
+  </div>
+  <a href="/atualizacoes">Atualizações</a>
+  <a href="/faq">FAQ</a>
+  <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord — AOL Oficial</a>
+</nav>
+
+<!-- YOUTUBERS -->
+<section class="section detail-top" id="youtubers">
+  <div class="wrap">
+    <p class="eyebrow reveal" id="ytEyebrow">Comunidade</p>
+    <h2 class="reveal" id="ytHeading">Youtubers</h2>
+    <div class="gold-line"></div>
+    <p class="sub reveal" id="ytIntro">Os criadores que mostram o AOL para o mundo: conheça os canais, assista aos vídeos e acompanhe as novidades de cada um.</p>
+    <div class="yt-grid" id="ytGrid"><p class="admin-loading">Carregando youtubers…</p></div>
+  </div>
+</section>
+
+
+<!-- RODAPÉ -->
+<footer>
+  <div class="foot-grid">
+    <div>
+      <button class="foot-logo" onclick="window.location.href='/'" aria-label="AOL — voltar ao início"><img src="assets/logo-menu.png" alt="AOL"></button>
+      <p style="margin-top:14px;max-width:340px" id="footAbout">Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.</p>
+      <p style="margin-top:10px;max-width:340px" id="footTagline">É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.</p>
+      <a class="btn btn-discord discord-foot" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Entre no Discord</a>
+    </div>
+    <div>
+      <h4>Acesso rápido</h4>
+      <ul id="footQuickLinks">
+        <li><a href="/">Início</a></li>
+        <li><a href="/novidades">Novidades</a></li>
+        <li><a href="/eventos">Eventos</a></li>
+        <li><a href="/youtubers">Youtubers</a></li>
+        <li><a href="/apoiadores">Apoiadores</a></li>
+        <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
+        <li><a href="/equipe">Equipe</a></li>
+        <li><a href="/classes">Classes</a></li>
+        <li><a href="/mapas">Mapas</a></li>
+        <li><a href="/dungeons">Dungeons</a></li>
+        <li><a href="/atualizacoes">Atualizações</a></li>
+        <li><a href="/download">Download</a></li>
+        <li><a href="/faq">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Comunidade</h4>
+      <ul>
+        <li><a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a></li>
+        <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
+        <li><a href="/novidades">Novidades</a></li>
+        <li><a href="/eventos">Eventos</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Institucional</h4>
+      <ul>
+        <li><a href="#" data-legal="privacidade">Política de Privacidade</a></li>
+        <li><a href="#" data-legal="cookies">Política de Cookies</a></li>
+        <li><a href="#" data-legal="termos">Termos de Uso</a></li>
+        <li><a href="#" data-legal="lgpd">LGPD — Seus Direitos</a></li>
+        <li><a href="#" id="manageCookies">Gerenciar cookies</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span id="footCopyright">© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
+    <span id="footNote">Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL.</span>
+  </div>
+</footer>
+
+<!-- BANNER DE COOKIES -->
+<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Consentimento de cookies">
+  <h3 id="cookieTitle">Sua privacidade, sua escolha</h3>
+  <p id="cookieText">Usamos cookies para manter o site funcionando, lembrar suas preferências e — somente com o seu consentimento — entender como o site é usado. Você pode aceitar todos, manter somente os essenciais ou negar todos. Sua escolha fica registrada e pode ser alterada a qualquer momento em “Gerenciar cookies”, no rodapé, conforme a Lei nº 13.709/2018 (LGPD).</p>
+  <div class="cookie-actions">
+    <button class="btn btn-gold" type="button" data-cookie-choice="all">Aceitar tudo</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="essential">Somente o Essencial</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="none">Negar tudo</button>
+  </div>
+</div>
+
+<!-- POP-UP LEGAL -->
+<div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="legalTitle">Política de Privacidade</h3><button class="modal-close" id="legalClose" type="button" aria-label="Fechar">×</button></div>
+    <div class="modal-tabs">
+      <button type="button" data-legal="privacidade">Privacidade</button>
+      <button type="button" data-legal="cookies">Cookies</button>
+      <button type="button" data-legal="termos">Termos de Uso</button>
+      <button type="button" data-legal="lgpd">LGPD — Seus Direitos</button>
+    </div>
+    <div class="modal-body" id="legalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" id="manageFromLegal">Gerenciar cookies</button>
+      <button class="btn btn-gold" type="button" id="legalOk">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/youtubers.js"></script>
+</body>
+</html>

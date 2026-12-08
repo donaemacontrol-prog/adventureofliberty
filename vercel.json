@@ -1,1 +1,158 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","rewrites":[{"destination":"/admin.html","source":"/admin"},{"destination":"/admin.html","source":"/admin/"},{"destination":"/admin/hero.html","source":"/admin/hero"},{"destination":"/admin/classes.html","source":"/admin/classes"},{"destination":"/admin/mapas.html","source":"/admin/mapas"},{"destination":"/admin/dungeons.html","source":"/admin/dungeons"},{"destination":"/admin/equipe.html","source":"/admin/equipe"},{"destination":"/admin/atualizacoes.html","source":"/admin/atualizacoes"},{"destination":"/admin/download.html","source":"/admin/download"},{"destination":"/admin/faq.html","source":"/admin/faq"},{"destination":"/admin/menu.html","source":"/admin/menu"},{"destination":"/admin/footer.html","source":"/admin/footer"},{"destination":"/admin/novidades.html","source":"/admin/novidades"},{"destination":"/admin/servidor.html","source":"/admin/servidor"},{"destination":"/admin/midia.html","source":"/admin/midia"},{"destination":"/admin/acessos.html","source":"/admin/acessos"}]}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "destination": "/admin.html",
+      "source": "/admin"
+    },
+    {
+      "destination": "/admin.html",
+      "source": "/admin/"
+    },
+    {
+      "destination": "/admin/hero.html",
+      "source": "/admin/hero"
+    },
+    {
+      "destination": "/admin/classes.html",
+      "source": "/admin/classes"
+    },
+    {
+      "destination": "/admin/mapas.html",
+      "source": "/admin/mapas"
+    },
+    {
+      "destination": "/admin/dungeons.html",
+      "source": "/admin/dungeons"
+    },
+    {
+      "destination": "/admin/equipe.html",
+      "source": "/admin/equipe"
+    },
+    {
+      "destination": "/admin/atualizacoes.html",
+      "source": "/admin/atualizacoes"
+    },
+    {
+      "destination": "/admin/download.html",
+      "source": "/admin/download"
+    },
+    {
+      "destination": "/admin/faq.html",
+      "source": "/admin/faq"
+    },
+    {
+      "destination": "/admin/menu.html",
+      "source": "/admin/menu"
+    },
+    {
+      "destination": "/admin/footer.html",
+      "source": "/admin/footer"
+    },
+    {
+      "destination": "/admin/novidades.html",
+      "source": "/admin/novidades"
+    },
+    {
+      "destination": "/admin/servidor.html",
+      "source": "/admin/servidor"
+    },
+    {
+      "destination": "/admin/midia.html",
+      "source": "/admin/midia"
+    },
+    {
+      "destination": "/admin/acessos.html",
+      "source": "/admin/acessos"
+    },
+    {
+      "source": "/novidades/:slug",
+      "destination": "/novidade.html"
+    },
+    {
+      "source": "/novidades",
+      "destination": "/novidades.html"
+    },
+    {
+      "source": "/eventos/:slug",
+      "destination": "/evento.html"
+    },
+    {
+      "source": "/eventos",
+      "destination": "/eventos.html"
+    },
+    {
+      "source": "/youtubers/:slug/:post",
+      "destination": "/youtuber-post.html"
+    },
+    {
+      "source": "/youtubers/:slug",
+      "destination": "/youtuber.html"
+    },
+    {
+      "source": "/youtubers",
+      "destination": "/youtubers.html"
+    },
+    {
+      "source": "/apoiadores",
+      "destination": "/apoiadores.html"
+    },
+    {
+      "source": "/equipe",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/classes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mapas",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dungeons",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/atualizacoes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/download",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/faq",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/eventos",
+      "destination": "/admin/eventos.html"
+    },
+    {
+      "source": "/admin/youtubers",
+      "destination": "/admin/youtubers.html"
+    },
+    {
+      "source": "/admin/apoiadores",
+      "destination": "/admin/apoiadores.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/novidades.html",
+      "destination": "/novidades",
+      "permanent": true
+    },
+    {
+      "source": "/inicio",
+      "destination": "/",
+      "permanent": true
+    }
+  ]
+}
