@@ -13,68 +13,68 @@ const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 
 const HERO_SLIDES = [
   { img: "assets/hero-mundo.webp", kicker: "AOL — Adventure of Liberty",
-    title: "Um mundo inteiro esperando por você",
-    text: "Explore, lute e escreva a sua lenda em um MMORPG de fantasia épica.",
+    title: "ADVENTURE OF LIBERTY",
+    text: "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
     primary: "discord", thumb: "Mundo AOL" },
   { img: "assets/hero-red-forest.webp", kicker: "Mapa — Red Forest",
-    title: "Red Forest",
-    text: "A floresta vermelha guarda segredos, cogumelos gigantes e perigos em cada trilha.",
-    primary: "discord", thumb: "Red Forest" },
+    title: "RED FOREST",
+    text: "Explore a floresta encantada de árvores vermelhas gigantes e cogumelos colossais: cada trilha da Red Forest guarda criaturas, segredos e recompensas.",
+    primary: "mapas", cta: "Explorar o mapa", thumb: "Red Forest" },
   { img: "assets/hero-ninho-aranha.webp", kicker: "Dungeon — Ninho da Aranha",
-    title: "Ninho da Aranha",
-    text: "Uma dungeon para 8 jogadores. Um grande desafio espera por você.",
-    primary: "mapas", thumb: "Ninho da Aranha" },
+    title: "NINHO DA ARANHA",
+    text: "Desça às profundezas da caverna tomada por teias e ovos venenosos: uma dungeon para 8 jogadores espera o seu grupo no coração do ninho.",
+    primary: "dungeons", cta: "Enfrentar a dungeon", thumb: "Ninho da Aranha" },
   { img: "assets/hero-classes.webp", kicker: "Classes",
-    title: "Cinco classes. Um destino.",
-    text: "Mago, Curandeiro, Assassino, Guerreiro e Arcano — masculino e feminino lado a lado.",
-    primary: "classes", thumb: "Classes" },
+    title: "CINCO CLASSES LENDÁRIAS",
+    text: "Mago, Curandeiro, Assassino, Guerreiro ou Arcano: escolha quem você será em Adventure of Liberty, nas versões masculina e feminina.",
+    primary: "classes", cta: "Escolha sua classe", thumb: "Classes" },
   { img: "assets/hero-cta.webp", kicker: "Alpha Fechado",
-    title: "Entre para o Alpha Fechado",
-    text: "Tudo acontece no Discord. Garanta a sua vaga e jogue antes de todo mundo.",
+    title: "SUA LENDA COMEÇA AGORA",
+    text: "O Alpha de Adventure of Liberty está chegando: garanta seu lugar, monte seu grupo e lute pela liberdade.",
     primary: "discord", thumb: "Entrar no Alpha" },
 ];
 
 const CLASSES = [
   { id: "mago", name: "Mago", img: "assets/classe-mago.webp", tag: "Dano mágico • Longo alcance",
-    desc: "Mestre dos arcanos, o Mago canaliza o cristal azul para lançar feitiços devastadores à distância. Dano alto, controle de grupo e magia que muda o rumo da batalha." },
+    desc: "Domine as artes arcanas com o Mago: cajado de cristal azul, chamas espectrais e feitiços capazes de rasgar o labirinto em luz e fogo." },
   { id: "curandeiro", name: "Curandeiro", img: "assets/classe-curandeiro.webp", tag: "Cura • Suporte",
-    desc: "O Curandeiro mantém o grupo vivo com magia verde de cura e proteção. Sem ele, nenhuma dungeon para 8 jogadores chega ao fim." },
-  { id: "assassino", name: "Assassino", img: "assets/classe-assassino.png", tag: "Dano físico • Agilidade",
-    desc: "Silencioso e letal, o Assassino ataca das sombras com lâminas rápidas e precisas. Um golpe certo no momento certo decide o combate." },
-  { id: "guerreiro", name: "Guerreiro", img: "assets/classe-guerreiro.png", tag: "Tanque • Linha de frente",
-    desc: "O Guerreiro segura a linha de frente com armadura vermelha e prata, escudo e coragem. Ele protege o grupo enquanto os aliados atacam." },
+    desc: "Restaure o grupo como Curandeiro: vestes brancas e verdes, cajado de cristal esmeralda e magia de cura que mantém os aliados de pé na batalha." },
+  { id: "assassino", name: "Assassino", img: "assets/classe-assassino.webp", tag: "Dano físico • Agilidade",
+    desc: "Ataque das sombras como Assassino: couro leve, lâminas rápidas e precisão mortal antes que o inimigo perceba o golpe." },
+  { id: "guerreiro", name: "Guerreiro", img: "assets/classe-guerreiro.webp", tag: "Tanque • Linha de frente",
+    desc: "Seja a muralha do grupo como Guerreiro: armadura prateada e capa vermelha, força bruta para esmagar a linha de frente inimiga." },
   { id: "arcano", name: "Arcano", img: "assets/classe-arcano.webp", tag: "Magia angelical • Penas de luz",
-    desc: "O Arcano une a magia do Mago e do Curandeiro em poder angelical: penas de luz, bênçãos douradas e feitiços sagrados que curam aliados e punem inimigos." },
+    desc: "Desperte o Arcano: magia angelical em branco, azul e ouro, penas de luz ao redor do cajado alado e runas sagradas que protegem e devastam." },
 ];
 
 const MAPS = [
-  { id: "red-forest", name: "Red Forest", img: "assets/red-forest.png",
-    desc: "A floresta vermelha de cogumelos gigantes, trilhas de terra e luz dourada entre as árvores." },
-  { id: "ninho", name: "Ninho da Aranha", img: "assets/ninho-aranha.png",
-    desc: "A dungeon verde de teias e ovos brilhantes, lar da aranha gigante. O mesmo local da seção Dungeons." },
+  { id: "red-forest", name: "Red Forest", img: "assets/red-forest.webp",
+    desc: "Uma floresta encantada de árvores vermelhas gigantes e cogumelos colossais banhados pela luz do sol: explore as trilhas da Red Forest, enfrente suas criaturas e descubra os segredos escondidos entre as raízes." },
+  { id: "ninho", name: "Ninho da Aranha", img: "assets/ninho-aranha.webp",
+    desc: "Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho." },
 ];
 
 const FAQ = [
-  { q: "O que é o AOL — Adventure of Liberty?", a: "O AOL é um MMORPG de fantasia em desenvolvimento, com classes, mapas, dungeons para 8 jogadores e uma comunidade que vive no Discord." },
-  { q: "O jogo já está disponível?", a: "O AOL está em Alpha Fechado. As vagas e as novidades saem primeiro no Discord oficial do jogo." },
-  { q: "Como entro no Alpha Fechado?", a: "Entre no Discord pelo link do site, fique de olho no canal de novidades e siga as instruções para garantir a sua vaga." },
-  { q: "Quais são as classes do jogo?", a: "São cinco: Mago, Curandeiro, Assassino, Guerreiro e Arcano. Cada classe tem versão masculina e feminina." },
-  { q: "Posso jogar no celular?", a: "Sim. O AOL terá Versão Para Computador e Versão Para Celular — veja a seção Download do site." },
-  { q: "O que é o Ninho da Aranha?", a: "É uma dungeon para 8 jogadores, com a aranha gigante, teias e ovos brilhantes. Um grande desafio em desenvolvimento." },
-  { q: "O jogo é em português?", a: "Sim. O site é todo em português brasileiro, e o Alpha 1.0.0 traz tradução em inglês e português." },
-  { q: "Onde vejo as novidades do jogo?", a: "Na página Novidades do site e no Discord oficial. As novidades mais novas ficam sempre em cima, em estilo Design Notes." },
+  { q: "O que é Adventure of Liberty?", a: "Adventure of Liberty (AOL) é um MMORPG épico em desenvolvimento pela equipe AOL: explore mapas encantados como a Red Forest, encare dungeons desafiadoras com o seu grupo e lute pela liberdade em um mundo de fantasia." },
+  { q: "Como participo do Alpha Fechado?", a: "É pelo Discord oficial do AOL que tudo acontece: os convites, as novidades do Alpha, a formação de grupos e o suporte passam por lá. Toque em qualquer botão “Entre no Discord” do site, entre no servidor e acompanhe os anúncios da equipe." },
+  { q: "Em quais plataformas dá para jogar?", a: "O AOL terá versão para computador e versão para celular — os dois cards estão na seção Download deste site. Fique de olho no Discord e nas Novidades para saber quando cada versão for liberada." },
+  { q: "Quais classes existem no jogo?", a: "São cinco classes lendárias: Mago, Curandeiro, Assassino, Guerreiro e Arcano — cada uma com versão masculina e feminina. Veja a seção Classes para conhecer o estilo e as habilidades de cada uma." },
+  { q: "Dá para jogar com amigos?", a: "Sim — o AOL foi feito para jogar em grupo. O Ninho da Aranha, por exemplo, é uma dungeon para até 8 jogadores, com um grande desafio no coração do ninho. Monte seu grupo pelo Discord oficial." },
+  { q: "Montarias e asas já estão disponíveis?", a: "Ainda não: montarias e asas continuam inativas nesta fase do projeto. Elas estão nos planos da equipe e serão anunciadas nas Novidades e no Discord quando forem ativadas." },
+  { q: "O jogo terá português?", a: "Sim: a tradução completa EN/PT entra no jogo a caminho do Alpha 1.0.0, e o login com conta Google (nick, e-mail e data de nascimento) fica 100% funcional. Na fase final do Alpha, o servidor será apenas em inglês." },
+  { q: "Onde acompanho as novidades e aprendo a jogar?", a: "Em três lugares: a página Novidades deste site, com as design notes e atualizações; a Wiki oficial do AOL, com guias do jogo; e o Discord, onde a equipe e a comunidade estão todos os dias." },
 ];
 
 const NOVIDADES = [
-  { date: "07/12/2026", title: "Rumo ao Alpha 1.0.0",
-    summary: "O AOL está a caminho do Alpha 1.0.0: tradução EN/PT, login com conta Google 100% funcional, personagens masculino e feminino prontos e uma nova dungeon para 8 jogadores em desenvolvimento.",
-    full: "O AOL está oficialmente a caminho do Alpha 1.0.0. A atualização traz tradução em inglês e português, login com conta Google (apelido, e-mail e data de nascimento) 100% funcional no Alpha 1.0.0 e os personagens masculino e feminino prontos para jogar. Montarias e asas seguem inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento. O servidor em inglês chega só na fase Final Alpha. Fonte: post do Cris no Discord (pasta AOL no Google Drive, INFOS)." },
-  { date: "07/12/2026", title: "Novo site do AOL no ar",
-    summary: "O site oficial do AOL — Adventure of Liberty está no ar, todo em português, com as 5 classes, Mapas, Dungeons, Equipe, Atualizações e FAQ.",
-    full: "O novo site do AOL está no ar, todo em brasileiro: hero épico com as cenas do jogo, as classes Mago, Curandeiro, Assassino, Guerreiro e Arcano (masculino e feminino lado a lado), os mapas Red Forest, a dungeon Ninho da Aranha, a Equipe, o Calendário de Atualizações e o FAQ. O menu tem ainda Wiki e Novidades, e tudo acontece no Discord do AOL: https://discord.gg/CAfmBDkgA" },
-  { date: "07/12/2026", title: "Alpha Fechado: entre pelo Discord",
-    summary: "Quer jogar o Alpha Fechado? Tudo acontece no Discord do AOL — é por lá que saem as novidades, as vagas e as próximas atualizações.",
-    full: "O AOL está em Alpha Fechado e a comunidade vive no Discord. É por lá que saem as novidades, as vagas do Alpha e as próximas atualizações do jogo. Os botões do hero do site já levam direto para o convite: https://discord.gg/CAfmBDkgA — entra lá e fica de olho no canal de novidades." },
+  { date: "07/12/2026", title: "RUMO AO ALPHA 1.0.0",
+    summary: "ATUALIZAÇÃO DO PROJETO",
+    full: "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.\nNesta fase, a tradução completa EN/PT entra no jogo e o login com conta Google — com nick, e-mail e data de nascimento — fica 100% funcional.\nOs personagens masculino e feminino já estão prontos. Montarias e asas continuam inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento.\nNa fase final do Alpha, o servidor será apenas em inglês. Obrigado a todos que estão acompanhando a jornada de Adventure of Liberty!" },
+  { date: "07/12/2026", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES",
+    summary: "DESIGN NOTES — DUNGEONS",
+    full: "Design notes do Ninho da Aranha, a dungeon que já aparece no site e no jogo.\nA ideia central: descer às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde, em grupo de até 8 jogadores, até o coração do ninho.\nO cenário foi pensado para leitura rápida em combate: o verde venenoso marca o perigo, as plataformas de pedra marcam o caminho seguro e o chefe espera no centro da arena.\nEm breve, mais detalhes de mecânicas e recompensas." },
+  { date: "07/12/2026", title: "RED FOREST: O PRIMEIRO MAPA",
+    summary: "DESIGN NOTES — MAPAS",
+    full: "Design notes da Red Forest, o primeiro mapa de Adventure of Liberty.\nUma floresta encantada de árvores vermelhas gigantes e cogumelos colossais, banhada pela luz do sol: o contraste entre o vermelho das copas e o verde do chão virou a identidade visual do mapa.\nCada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas." },
 ];
 
 const LEGAL = {
@@ -113,7 +113,7 @@ function renderSlide(i, restart = true) {
   heroKicker.textContent = s.kicker; heroTitle.textContent = s.title; heroText.textContent = s.text;
   if (s.primary === "discord") { heroPrimary.href = DISCORD_URL; heroPrimary.textContent = "Participe do Alpha Fechado"; }
   else { const base = document.body.dataset.page === "novidades" ? "index.html" : "";
-    heroPrimary.href = base + "#" + s.primary; heroPrimary.textContent = "Ver " + (s.primary === "classes" ? "Classes" : "Mapas"); }
+    heroPrimary.href = base + "#" + s.primary; heroPrimary.textContent = s.cta || ("Ver " + (s.primary === "classes" ? "Classes" : "Mapas")); }
   $$("button", heroThumbs).forEach((b, j) => b.classList.toggle("active", j === slide));
   if (restart) startAuto();
 }
@@ -208,8 +208,9 @@ function renderNews(list) {
   newsList.innerHTML = "";
   list.forEach(n => {
     const card = document.createElement("article"); card.className = "news-card reveal visible";
+    const paras = String(n.full || "").split("\n").filter(p => p.trim()).map(p => `<p>${p}</p>`).join("");
     card.innerHTML = `<time>${n.date}</time><h3>${n.title}</h3><p>${n.summary}</p>
-      <div class="full"><p>${n.full}</p></div>
+      <div class="full">${paras}</div>
       <button type="button" class="link-btn">Leia o conteúdo completo</button>`;
     const btn = card.querySelector(".link-btn");
     btn.addEventListener("click", () => {
@@ -222,7 +223,7 @@ function renderNews(list) {
 async function loadNews() {
   if (!newsList) return;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?select=title,excerpt,content,published_at&status=eq.published&order=published_at.desc`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?select=title,excerpt,content,published_at&status=eq.published&order=created_at.desc`, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
     });
     if (!res.ok) throw new Error("Supabase " + res.status);
