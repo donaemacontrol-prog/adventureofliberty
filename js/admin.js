@@ -2,12 +2,19 @@
    O painel edita o Supabase (site_content, news_posts, site_settings,
    site_media) e o site público passa a mostrar o novo conteúdo.
    Login via Supabase Auth: o usuário digita o login e a senha; o e-mail
-   interno é login + "@admin.aol". NENHUMA credencial fica neste arquivo:
-   o token da sessão vive só no sessionStorage do navegador. */
+   interno é login + "@admin.aol". NENHUMA credencial fica neste arquivo.
+   A sessão é PERMANENTE: access_token + refresh_token ficam no
+   localStorage do navegador e o token é renovado sozinho quando vence,
+   até a pessoa clicar em "Sair".
+   Cada página do painel é um arquivo admin/<pagina>.html e o menu
+   (renderizado aqui) aparece em todas elas após o login. */
 const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 const ADMIN_EMAIL_SUFFIX = "@admin.aol";
-const TOKEN_KEY = "aol-admin-token";
+const SESSION_KEY = "aol-admin-session";
+/* Página atual: definida por cada arquivo admin/*.html (window.ADMIN_PAGE).
+   Sem ela (admin.html), o admin logado cai direto na 1ª página liberada. */
+const PAGE_ID = window.ADMIN_PAGE || "";
 
 const ASSETS = [
   "assets/logo-menu.png", "assets/logo-hero.png", "assets/hero-mundo.webp",
@@ -20,7 +27,9 @@ const ASSETS = [
 ];
 
 const state = {
-  token: sessionStorage.getItem(TOKEN_KEY) || "",
+  token: "",
+  refreshToken: "",
+  tokenExpiresAt: 0,
   userEmail: "",
   userId: "",
   scope: [],          // ex.: ["*"] = tudo; ["novidades"] = só Novidades
@@ -71,6 +80,10 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const escAttr = esc;
+/* Imagens do site são guardadas como "assets/..." — nas páginas admin/*
+   o caminho precisa ser absoluto ("/assets/...") para não resolver
+   para /admin/assets/... O valor guardado no banco não muda. */
+const assetUrl = p => { const s = String(p || ""); return s.startsWith("assets/") ? "/" + s : s; };
 
 /* ---------- API Supabase ---------- */
 function authHeaders() {
@@ -78,15 +91,80 @@ function authHeaders() {
   if (state.token) h.Authorization = `Bearer ${state.token}`;
   return h;
 }
-async function sb(path, { method = "GET", body = null, prefer = null } = {}) {
-  const headers = authHeaders();
-  if (prefer) headers.Prefer = prefer;
-  const res = await fetch(`${SUPABASE_URL}${path}`, {
-    method, headers, body: body ? JSON.stringify(body) : null,
+/* ---------- sessão persistente (localStorage + refresh token) ---------- */
+function loadStoredSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || !s.access_token) return null;
+    return s;
+  } catch (e) { return null; }
+}
+function saveSession(data) {
+  const s = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token || state.refreshToken || "",
+    expires_at: Date.now() + (data.expires_in ? data.expires_in * 1000 : 3600 * 1000),
+    user: data.user || null,
+  };
+  state.token = s.access_token;
+  state.refreshToken = s.refresh_token;
+  state.tokenExpiresAt = s.expires_at;
+  if (s.user) {
+    state.userEmail = s.user.email || state.userEmail;
+    state.userId = s.user.id || state.userId;
+  }
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) { /* sem armazenamento */ }
+}
+function clearSession() {
+  state.token = "";
+  state.refreshToken = "";
+  state.tokenExpiresAt = 0;
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignora */ }
+}
+/* Troca o refresh_token por um access_token novo (o Supabase gira os dois). */
+async function refreshSession() {
+  if (!state.refreshToken) throw new Error("sem refresh token");
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: state.refreshToken }),
   });
-  const text = await res.text();
-  let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+  if (!res.ok) throw new Error("refresh inválido");
+  const data = await res.json();
+  saveSession(data);
+  return data;
+}
+/* Devolve um access_token válido, renovando antes de vencer. */
+async function getValidToken() {
+  if (!state.token) throw new Error("sem sessão");
+  if (state.tokenExpiresAt && Date.now() > state.tokenExpiresAt - 60000) {
+    await refreshSession();
+  }
+  return state.token;
+}
+
+async function sb(path, { method = "GET", body = null, prefer = null } = {}) {
+  const doFetch = async () => {
+    const headers = authHeaders();
+    if (prefer) headers.Prefer = prefer;
+    const res = await fetch(`${SUPABASE_URL}${path}`, {
+      method, headers, body: body ? JSON.stringify(body) : null,
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    return { res, data };
+  };
+  let { res, data } = await doFetch();
+  /* Token venceu no meio do uso: renova uma vez e tenta de novo. */
+  if (res.status === 401 && state.refreshToken) {
+    try {
+      await refreshSession();
+      ({ res, data } = await doFetch());
+    } catch (e) { /* segue com o erro original */ }
+  }
   if (!res.ok) {
     const msg = (data && data.message) || data?.msg || `HTTP ${res.status}`;
     throw new Error(msg);
@@ -122,10 +200,9 @@ async function doLogin(login, password) {
   });
   if (!res.ok) throw new Error("Login ou senha inválidos.");
   const data = await res.json();
-  state.token = data.access_token;
+  saveSession(data);
   state.userEmail = data.user?.email || email;
   state.userId = data.user?.id || "";
-  sessionStorage.setItem(TOKEN_KEY, state.token);
   await discoverScope(data.user);
   if (!state.scope.length) {
     doLogout(true);
@@ -133,12 +210,11 @@ async function doLogin(login, password) {
   }
 }
 function doLogout(silent = false) {
-  state.token = "";
+  clearSession();
   state.userEmail = "";
   state.userId = "";
   state.scope = [];
   state.isAdmin = false;
-  sessionStorage.removeItem(TOKEN_KEY);
   if (!silent) location.reload();
 }
 function showLogin() {
@@ -147,14 +223,18 @@ function showLogin() {
   $("#logoutBtn").hidden = true;
   $("#changePassBtn").hidden = true;
   $("#adminUser").hidden = true;
+  $("#adminNav").hidden = true;
+  $("#adminBurger").hidden = true;
 }
 function showApp() {
   $("#loginView").hidden = true;
   $("#appView").hidden = false;
   $("#logoutBtn").hidden = false;
   $("#changePassBtn").hidden = false;
+  $("#adminNav").hidden = false;
+  $("#adminBurger").hidden = false;
   const u = $("#adminUser");
-  u.textContent = state.userEmail || "";
+  u.textContent = (state.userEmail || "").split("@")[0];
   u.hidden = false;
 }
 
@@ -208,7 +288,7 @@ function imageField(label, name, value) {
   return `<div class="admin-field"><label>${label}</label>
     <input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="assets/... ou https://...">
     <select data-asset-select="${name}" style="margin-top:8px">${opts}</select>
-    ${value ? `<img class="admin-img-preview" src="${escAttr(value)}" alt="prévia">` : ""}
+    ${value ? `<img class="admin-img-preview" src="${escAttr(assetUrl(value))}" alt="prévia">` : ""}
     <p class="hint">Cole a URL da imagem ou escolha uma que já existe no site. Também dá para enviar imagens novas pela aba Mídia.</p></div>`;
 }
 function checkField(label, name, checked) {
@@ -279,11 +359,15 @@ function visibleTabs() {
     return state.scope.includes("*") || state.scope.includes(t.scope);
   });
 }
-function renderTabs() {
+/* O menu do painel (links para as páginas admin/*, filtrado pelo escopo). */
+function renderMenu() {
   const tabs = visibleTabs();
   if (!tabs.some(t => t.id === state.tab)) state.tab = tabs.length ? tabs[0].id : "hero";
-  $("#adminTabs").innerHTML = tabs.map(t =>
-    `<button type="button" data-tab="${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</button>`).join("");
+  const nav = $("#adminNav");
+  if (nav) {
+    nav.innerHTML = tabs.map(t =>
+      `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`).join("");
+  }
 }
 function contentOf(key) { return state.content[key] || {}; }
 function needSetup() {
@@ -480,7 +564,7 @@ function parseNewsBlocks(content) {
 }
 function blockPreviewHTML(b) {
   const c = String(b.content || "");
-  if (b.type === "image" || b.type === "gif") return c ? `<img src="${escAttr(c)}" alt="">` : "";
+  if (b.type === "image" || b.type === "gif") return c ? `<img src="${escAttr(assetUrl(c))}" alt="">` : "";
   if (b.type === "video") {
     const m = c.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
     if (m) return `<iframe src="https://www.youtube.com/embed/${m[1]}" frameborder="0" allowfullscreen></iframe>`;
@@ -491,7 +575,7 @@ function blockPreviewHTML(b) {
 function newsPreviewHTML(n) {
   const blocks = n.blocks || [];
   return `<div class="news-preview-card">
-    ${n.cover_image_url ? `<img src="${escAttr(n.cover_image_url)}" alt="">` : ""}
+    ${n.cover_image_url ? `<img src="${escAttr(assetUrl(n.cover_image_url))}" alt="">` : ""}
     <time>${esc(n.published_at ? String(n.published_at).slice(0, 10).split("-").reverse().join("/") : "")}</time>
     <h3>${esc(n.title || "Título da notícia")}</h3>
     <p class="preview-summary">${esc(n.excerpt || "")}</p>
@@ -517,8 +601,8 @@ function renderNovidades() {
         <button type="button" class="icon-btn" data-act="edit-news" data-id="${n.id}">Editar</button>
         <button type="button" class="icon-btn danger" data-act="del-news" data-id="${n.id}">Excluir</button>
       </span></div>
-      <p style="color:#c9b896;font-size:13px">${esc(date)} • ${n.status === "published" ? "Publicada" : "Rascunho"}</p>
-      <p style="color:#e7dfc8;font-size:14px">${esc(n.excerpt || "")}</p></div>`;
+      <p style="color:#6f6a5e;font-size:13px">${esc(date)} • ${n.status === "published" ? "Publicada" : "Rascunho"}</p>
+      <p style="color:#3a3128;font-size:14px">${esc(n.excerpt || "")}</p></div>`;
   }).join("");
   return `<div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-news">+ Nova notícia</button></div>
@@ -612,10 +696,10 @@ function renderMidia() {
   const items = state.media.map(m =>
     `<div class="list-item"><div class="list-item-head"><strong>${esc(m.name || m.url)}</strong>
       <span class="list-item-tools"><button type="button" class="icon-btn danger" data-act="del-media" data-id="${m.id}">Excluir</button></span></div>
-      <p style="color:#c9b896;font-size:13px;word-break:break-all">${esc(m.url || "")} • ${esc(m.kind || "image")}</p></div>`).join("");
+      <p style="color:#6f6a5e;font-size:13px;word-break:break-all">${esc(m.url || "")} • ${esc(m.kind || "image")}</p></div>`).join("");
   return `<div class="admin-card"><h2>Mídia</h2>
     <p>Imagens do site (pasta <code>assets/</code>). Clique numa imagem para copiar o caminho e usar no painel. Para subir uma imagem nova, envie o arquivo pelo GitHub (pasta <code>assets/</code>) — o upload direto para o Storage ainda não tem bucket configurado.</p>
-    <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(a)}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}</div></div>
+    <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}</div></div>
   <div class="admin-card"><h2>Registro de mídia (site_media)</h2><p>Links de imagem, vídeo ou gif cadastrados para uso nas notícias.</p>
     <div class="admin-row">
       ${field("Nome", "media_name", "", { placeholder: "Ex.: arte do evento" })}
@@ -654,7 +738,7 @@ function renderAcessos() {
   }).join("");
   return `<div class="admin-card"><h2>Criar acesso de moderador</h2>
     <p>Defina o login e a senha da pessoa e marque o que ela poderá mudar. A senha vai direto do formulário para o Supabase — ela não fica salva em nenhum arquivo.</p>
-    <div class="admin-note">Atenção: o projeto está com confirmação de e-mail ligada. A conta nasce aguardando confirmação e a pessoa só consegue entrar depois de confirmada no Supabase (Authentication &gt; Users &gt; usuário &gt; Confirm email) — ou de desativar a confirmação em Authentication &gt; Configuration. O painel avisa na hora se a conta ficou pendente.</div>
+    <div class="admin-note">A confirmação de e-mail está desligada no projeto: o acesso criado já nasce pronto para entrar, sem precisar confirmar nada.</div>
     <div class="admin-row">
       ${field("Login do moderador", "new_login", "", { placeholder: "ex.: marcos" })}
       ${field("Senha do moderador", "new_password", "", { type: "password", placeholder: "mínimo 6 caracteres" })}
@@ -739,8 +823,7 @@ async function changePassword() {
     });
     if (!res.ok) throw new Error("Senha atual incorreta.");
     const data = await res.json();
-    state.token = data.access_token;
-    sessionStorage.setItem(TOKEN_KEY, state.token);
+    saveSession(data);
     const upd = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
       method: "PUT",
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${state.token}`, "Content-Type": "application/json" },
@@ -764,15 +847,21 @@ const RENDERERS = {
   servidor: renderServidor, midia: renderMidia, acessos: renderAcessos,
 };
 function renderTab() {
-  renderTabs();
+  renderMenu();
+  const tabs = visibleTabs();
+  const current = tabs.find(t => t.id === state.tab);
+  if (!current) {
+    document.title = "Sem permissão — Painel Administrativo AOL";
+    $("#adminContent").innerHTML = '<div class="admin-card"><h2>Sem permissão</h2><p>Este acesso não pode editar esta página. Use o menu acima para ir a uma página liberada para você.</p></div>';
+    return;
+  }
+  document.title = `${current.label} — Painel Administrativo AOL`;
   const fn = RENDERERS[state.tab];
   $("#adminContent").innerHTML = fn ? fn() : '<p class="admin-empty">Seção indisponível para este acesso.</p>';
 }
 
 /* ---------- eventos ---------- */
 document.addEventListener("click", async e => {
-  const tabBtn = e.target.closest("[data-tab]");
-  if (tabBtn) { state.tab = tabBtn.dataset.tab; state.editingNews = null; renderTab(); return; }
   const btn = e.target.closest("[data-act]");
   if (!btn) return;
   const act = btn.dataset.act;
@@ -974,7 +1063,7 @@ document.addEventListener("change", e => {
       input.value = sel.value;
       let img = sel.parentElement.querySelector("img.admin-img-preview");
       if (!img) { img = document.createElement("img"); img.className = "admin-img-preview"; sel.after(img); }
-      img.src = sel.value;
+      img.src = assetUrl(sel.value);
     }
     return;
   }
@@ -1003,39 +1092,145 @@ function updateNewsPreview() {
   try { pv.innerHTML = newsPreviewHTML(collectNewsForm()); } catch (err) { /* formulário incompleto */ }
 }
 
-/* ---------- login / logout / senha ---------- */
-$("#loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const err = $("#loginError");
-  err.hidden = true;
-  const login = $("#loginInput").value;
-  const password = $("#passwordInput").value;
-  const btn = $("#loginBtn");
-  btn.disabled = true; btn.textContent = "Entrando…";
-  try {
-    await doLogin(login, password);
-    await loadData();
-    showApp();
-    renderTab();
-  } catch (err2) {
-    err.textContent = err2.message;
-    err.hidden = false;
-  } finally { btn.disabled = false; btn.textContent = "Entrar"; }
-});
-$("#logoutBtn").addEventListener("click", () => doLogout());
-$("#changePassBtn").addEventListener("click", openPassModal);
-$("#passCancelBtn").addEventListener("click", closePassModal);
-$("#passModal").addEventListener("click", e => { if (e.target === e.currentTarget) closePassModal(); });
-$("#passForm").addEventListener("submit", async e => { e.preventDefault(); await changePassword(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePassModal(); });
+/* ---------- shell do painel (topo com menu, login, modal de senha) ----------
+   O shell é montado aqui para que as 14 páginas admin/* compartilhem o
+   mesmo menu e a mesma tela de login sem duplicar HTML. */
+function renderShell() {
+  document.body.classList.add("admin-body");
+  document.body.innerHTML = `
+  <div class="admin-topbar">
+    <header class="admin-header">
+      <div class="admin-brand">
+        <a href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-menu.png" alt="AOL"></a>
+        <div><h1>Painel Administrativo</h1><span>Adventure of Liberty</span></div>
+      </div>
+      <div class="admin-header-right">
+        <span class="admin-user" id="adminUser" hidden></span>
+        <a class="btn btn-ghost admin-view-site" href="/index.html" target="_blank" rel="noopener">Ver site</a>
+        <button class="btn btn-ghost" id="changePassBtn" type="button" hidden>Alterar senha</button>
+        <button class="btn btn-gold" id="logoutBtn" type="button" hidden>Sair</button>
+        <button class="admin-burger" id="adminBurger" type="button" aria-label="Abrir menu" hidden>☰</button>
+      </div>
+    </header>
+    <nav class="admin-nav" id="adminNav" aria-label="Páginas do painel" hidden></nav>
+  </div>
 
-/* ---------- boot: restaura a sessão se houver token ---------- */
+  <main class="admin-main">
+    <div class="admin-setup" id="setupWarning" hidden>
+      <h2>Falta um passo para editar as seções</h2>
+      <p>A tabela <code>site_content</code> ainda não existe no Supabase. As <strong>Novidades</strong> e o <strong>Status do servidor</strong> já funcionam, mas para editar Hero, Classes, Mapas, Dungeons, Equipe, Atualizações, Download, FAQ, Menu, Links, Rodapé e Legal é preciso rodar o arquivo <code>supabase-setup.sql</code> (que está no repositório) no <strong>SQL Editor</strong> do projeto aolonline no painel do Supabase, e depois recarregar esta página.</p>
+    </div>
+
+    <section class="admin-login" id="loginView">
+      <div class="login-card">
+        <div class="login-forest"><img src="/assets/red-forest.webp" alt="Red Forest"></div>
+        <img class="login-logo" src="/assets/logo-hero.png" alt="AOL — Adventure of Liberty">
+        <h2>Área do administrador</h2>
+        <p>Entre com as credenciais de administrador do AOL.</p>
+        <form id="loginForm" autocomplete="off">
+          <label for="loginInput">Login</label>
+          <input id="loginInput" name="login" type="text" autocomplete="username" placeholder="Digite seu login" value="">
+          <label for="passwordInput">Senha</label>
+          <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" value="">
+          <p class="login-error" id="loginError" hidden></p>
+          <button class="btn btn-gold" type="submit" id="loginBtn">Entrar</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="admin-app" id="appView" hidden>
+      <div class="admin-content" id="adminContent">
+        <p class="admin-loading">Carregando conteúdo do site…</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
+
+  <div class="admin-modal" id="passModal" hidden>
+    <div class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="passModalTitle">
+      <h2 id="passModalTitle">Alterar senha</h2>
+      <p>Digite a senha atual e a nova senha. Nenhuma senha é mostrada em lugar nenhum.</p>
+      <form id="passForm" autocomplete="off">
+        <div class="admin-field"><label for="currentPass">Senha atual</label>
+          <input id="currentPass" type="password" autocomplete="current-password" value=""></div>
+        <div class="admin-field"><label for="newPass">Nova senha</label>
+          <input id="newPass" type="password" autocomplete="new-password" value=""></div>
+        <div class="admin-field"><label for="newPass2">Confirmar nova senha</label>
+          <input id="newPass2" type="password" autocomplete="new-password" value=""></div>
+        <p class="login-error" id="passError" hidden></p>
+        <div class="admin-actions">
+          <button class="btn btn-gold" type="submit" id="passSaveBtn">Salvar nova senha</button>
+          <button class="btn btn-ghost" type="button" id="passCancelBtn">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+}
+function wireShellEvents() {
+  $("#loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const err = $("#loginError");
+    err.hidden = true;
+    const login = $("#loginInput").value;
+    const password = $("#passwordInput").value;
+    const btn = $("#loginBtn");
+    btn.disabled = true; btn.textContent = "Entrando…";
+    try {
+      await doLogin(login, password);
+      await loadData();
+      enterApp();
+    } catch (err2) {
+      err.textContent = err2.message;
+      err.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = "Entrar"; }
+  });
+  $("#logoutBtn").addEventListener("click", () => doLogout());
+  $("#changePassBtn").addEventListener("click", openPassModal);
+  $("#passCancelBtn").addEventListener("click", closePassModal);
+  $("#passModal").addEventListener("click", e => { if (e.target === e.currentTarget) closePassModal(); });
+  $("#passForm").addEventListener("submit", async e => { e.preventDefault(); await changePassword(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closePassModal(); });
+  $("#adminBurger").addEventListener("click", () => {
+    $("#adminNav").classList.toggle("open");
+  });
+}
+/* Entra no painel já logado: sem página definida (admin.html) cai direto
+   na 1ª página liberada para o acesso; numa página admin/* fica nela. */
+function enterApp() {
+  showApp();
+  if (!PAGE_ID) {
+    const first = visibleTabs()[0];
+    if (first) { location.replace(`/admin/${first.id}`); return; }
+  }
+  state.tab = PAGE_ID || visibleTabs()[0]?.id || "hero";
+  renderTab();
+}
+
+/* ---------- boot: restaura a sessão permanente ---------- */
 (async function boot() {
-  if (!state.token) { showLogin(); return; }
+  renderShell();
+  wireShellEvents();
+  const stored = loadStoredSession();
+  if (!stored) { showLogin(); return; }
+  state.token = stored.access_token || "";
+  state.refreshToken = stored.refresh_token || "";
+  state.tokenExpiresAt = stored.expires_at || 0;
+  if (stored.user) {
+    state.userEmail = stored.user.email || "";
+    state.userId = stored.user.id || "";
+  }
   try {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    await getValidToken();
+    let res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${state.token}` },
     });
+    if (res.status === 401) {
+      await refreshSession();
+      res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${state.token}` },
+      });
+    }
     if (!res.ok) throw new Error("sessão inválida");
     const user = await res.json();
     state.userEmail = user.email || "";
@@ -1043,8 +1238,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closePassMod
     await discoverScope(user);
     if (!state.scope.length) throw new Error("sem permissão");
     await loadData();
-    showApp();
-    renderTab();
+    enterApp();
   } catch (e) {
     doLogout(true);
     showLogin();
