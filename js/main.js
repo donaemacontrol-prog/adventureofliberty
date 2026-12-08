@@ -4,6 +4,13 @@
 const DISCORD_URL = "https://discord.gg/CAfmBDkgA";
 const WIKI_URL = "https://aolwiki.vercel.app";
 
+/* Supabase — chave pública (publishable), feita para ir no navegador.
+   A chave secreta nunca vai para o site. As novidades vêm da tabela
+   news_posts do projeto aolonline; se a leitura falhar, o site usa
+   a lista local NOVIDADES abaixo, sem quebrar a página. */
+const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+
 const HERO_SLIDES = [
   { img: "assets/hero-mundo.webp", kicker: "AOL — Adventure of Liberty",
     title: "Um mundo inteiro esperando por você",
@@ -195,20 +202,39 @@ if (faqGrid) FAQ.forEach(f => {
   faqGrid.appendChild(card);
 });
 
-/* ---------- novidades ---------- */
+/* ---------- novidades (do Supabase, com fallback local) ---------- */
 const newsList = $("#newsList");
-if (newsList) NOVIDADES.forEach(n => {
-  const card = document.createElement("article"); card.className = "news-card reveal";
-  card.innerHTML = `<time>${n.date}</time><h3>${n.title}</h3><p>${n.summary}</p>
-    <div class="full"><p>${n.full}</p></div>
-    <button type="button" class="link-btn">Leia o conteúdo completo</button>`;
-  const btn = card.querySelector(".link-btn");
-  btn.addEventListener("click", () => {
-    const open = card.classList.toggle("open");
-    btn.textContent = open ? "Fechar conteúdo" : "Leia o conteúdo completo";
+function renderNews(list) {
+  newsList.innerHTML = "";
+  list.forEach(n => {
+    const card = document.createElement("article"); card.className = "news-card reveal visible";
+    card.innerHTML = `<time>${n.date}</time><h3>${n.title}</h3><p>${n.summary}</p>
+      <div class="full"><p>${n.full}</p></div>
+      <button type="button" class="link-btn">Leia o conteúdo completo</button>`;
+    const btn = card.querySelector(".link-btn");
+    btn.addEventListener("click", () => {
+      const open = card.classList.toggle("open");
+      btn.textContent = open ? "Fechar conteúdo" : "Leia o conteúdo completo";
+    });
+    newsList.appendChild(card);
   });
-  newsList.appendChild(card);
-});
+}
+async function loadNews() {
+  if (!newsList) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?select=title,excerpt,content,published_at&status=eq.published&order=published_at.desc`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    });
+    if (!res.ok) throw new Error("Supabase " + res.status);
+    const rows = await res.json();
+    if (!rows.length) throw new Error("sem novidades publicadas");
+    renderNews(rows.map(r => ({
+      date: new Date(r.published_at).toLocaleDateString("pt-BR"),
+      title: r.title, summary: r.excerpt || "", full: r.content || "",
+    })));
+  } catch (e) { renderNews(NOVIDADES); }
+}
+if (newsList) loadNews();
 
 /* ---------- reveal on scroll + parallax (rAF, transform/opacity) ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } }), { threshold: .12 });
