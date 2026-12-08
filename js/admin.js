@@ -877,6 +877,7 @@ document.addEventListener("click", async e => {
   const btn = e.target.closest("[data-act]");
   if (!btn) return;
   const act = btn.dataset.act;
+  if (act === "retry-boot") { boot(); return; }
   if (act === "open-pass") { e.preventDefault(); openPassModal(); return; }
   if (act === "logout") { e.preventDefault(); doLogout(); return; }
   if (act === "save-section") {
@@ -1107,10 +1108,12 @@ function updateNewsPreview() {
 }
 
 /* ---------- shell do painel (topo com menu, login, modal de senha) ----------
-   O shell é montado aqui para que as 14 páginas admin/* compartilhem o
-   mesmo menu e a mesma tela de login sem duplicar HTML. */
+   O shell já vem pronto no HTML de cada página admin/* (primeira pintura
+   imediata, sem tela branca). Esta função só injeta o shell como fallback,
+   caso o HTML não o traga, e nunca apaga o conteúdo da página. */
 function renderShell() {
   document.body.classList.add("admin-body");
+  if (document.getElementById("adminMenuBar")) return;
   /* Menu copiado do site público (mesma estrutura e classes do menu do
      site: .nav flutuante em vidro, .nav-inner, .nav-links, .hamburger e
      .mobile-panel). No desktop, as páginas aparecem no .nav-links; no
@@ -1181,6 +1184,10 @@ function renderShell() {
   </div>`;
 }
 function wireShellEvents() {
+  /* O shell agora é estático no HTML: ligar os eventos uma única vez
+     (o boot pode rodar de novo no "Tentar novamente" sem duplicar). */
+  if (wireShellEvents.done) return;
+  wireShellEvents.done = true;
   $("#loginForm").addEventListener("submit", async e => {
     e.preventDefault();
     const err = $("#loginError");
@@ -1219,19 +1226,29 @@ function wireShellEvents() {
   });
 }
 /* Entra no painel já logado: sem página definida (admin.html) cai direto
-   na 1ª página liberada para o acesso; numa página admin/* fica nela. */
+   na 1ª página liberada para o acesso; numa página admin/* fica nela.
+   A URL é ajustada sem recarregar a página (nada de tela branca 2x). */
 function enterApp() {
   showApp();
   if (!PAGE_ID) {
     const first = visibleTabs()[0];
-    if (first) { location.replace(`/admin/${first.id}`); return; }
+    if (first) {
+      try { history.replaceState(null, "", `/admin/${first.id}`); } catch (e) {}
+      state.tab = first.id;
+      renderTab();
+      return;
+    }
   }
   state.tab = PAGE_ID || visibleTabs()[0]?.id || "hero";
   renderTab();
 }
 
-/* ---------- boot: restaura a sessão permanente ---------- */
-(async function boot() {
+/* ---------- boot: restaura a sessão permanente ----------
+   Carrega uma única vez: mostra o painel na hora (com "Carregando…") e só
+   depois busca os dados. Erro de rede NÃO desloga ninguém — mostra um
+   botão "Tentar novamente". Só sessão inválida ou sem permissão volta
+   para o login. */
+async function boot() {
   renderShell();
   wireShellEvents();
   const stored = loadStoredSession();
@@ -1243,6 +1260,8 @@ function enterApp() {
     state.userEmail = stored.user.email || "";
     state.userId = stored.user.id || "";
   }
+  /* Mostra o painel imediatamente, antes da rede: nada de tela branca. */
+  showApp();
   try {
     await getValidToken();
     let res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
@@ -1263,7 +1282,15 @@ function enterApp() {
     await loadData();
     enterApp();
   } catch (e) {
-    doLogout(true);
-    showLogin();
+    if (e.message === "sessão inválida" || e.message === "sem permissão") {
+      doLogout(true);
+      showLogin();
+      return;
+    }
+    showApp();
+    $("#adminContent").innerHTML = `<div class="admin-card"><h2>Não consegui carregar o painel</h2>
+      <p>A conexão com o servidor falhou. Sua sessão continua válida — tente novamente.</p>
+      <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="retry-boot">Tentar novamente</button></div></div>`;
   }
-})();
+}
+boot();
