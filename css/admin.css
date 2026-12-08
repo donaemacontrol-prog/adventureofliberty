@@ -26,6 +26,16 @@
 .nav-links a.nav-action{color:var(--gold-light)}
 .nav-links a.nav-logout{color:#fca5a5}
 .nav-links a.nav-logout:hover{color:#fff}
+/* Grupo do menu com a página atual: botão dourado com a linha animada,
+   igual ao link ativo do site; item ativo dentro do dropdown destacado. */
+.nav-drop-btn.active{color:var(--gold-light);text-shadow:0 0 14px rgba(255,255,255,.65)}
+.nav-drop-btn.active::after{transform:scaleX(1)}
+.nav-drop-menu a.active{color:var(--gold-light);background:rgba(212,164,55,.18)}
+.mobile-drop-menu a.active{color:var(--gold-light)}
+/* Painel mobile do admin: com 17 páginas ele passava da altura da tela e
+   as últimas (Eventos, Youtubers, Apoiadores, Sair) ficavam inalcançáveis,
+   pois o painel é fixo e não rolava. Agora ele rola por dentro. */
+.mobile-panel{max-height:calc(100dvh - 96px);max-height:calc(100svh - 96px);overflow-y:auto;overscroll-behavior:contain}
 .mobile-panel a.nav-action{color:var(--gold-light)}
 .mobile-panel a.nav-logout{color:#fca5a5}
 .admin-user{font-family:var(--font-rune); font-size:12px; font-weight:700; letter-spacing:.08em; color:#cfe3d8; white-space:nowrap}

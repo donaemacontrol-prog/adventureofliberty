@@ -395,17 +395,38 @@ function visibleTabs() {
    renderMenu() neste arquivo (a página editora de "Menu e Links") e, em
    JavaScript, a última declaração com o mesmo nome vence, o que deixava
    o menu superior sempre vazio. */
+/* Menu do painel em grupos (igual ao menu do site: "O jogo", "Comunidade"):
+   17 páginas numa linha só ficavam cortadas, principalmente no celular.
+   Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
+const MENU_GROUPS = [
+  { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "apoiadores"] },
+  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "atualizacoes", "download", "faq"] },
+  { label: "Site", ids: ["menu", "footer", "servidor", "midia", "acessos"] },
+];
+function closeAdminDrops() {
+  document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
+    d.classList.remove("open");
+    d.querySelector(".nav-drop-btn")?.setAttribute("aria-expanded", "false");
+  });
+}
 function renderTopMenu() {
   const tabs = visibleTabs();
   if (!tabs.some(t => t.id === state.tab)) state.tab = tabs.length ? tabs[0].id : "hero";
-  const links = tabs.map(t =>
-    `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`).join("") +
-    `<a href="#" class="nav-action" data-act="open-pass">Alterar senha</a>` +
+  const byId = Object.fromEntries(tabs.map(t => [t.id, t]));
+  const tabLink = t => `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`;
+  const groups = MENU_GROUPS.map(g => ({ label: g.label, items: g.ids.map(id => byId[id]).filter(Boolean) })).filter(g => g.items.length);
+  const account = `<a href="#" class="nav-action" data-act="open-pass">Alterar senha</a>` +
     `<a href="#" class="nav-action nav-logout" data-act="logout">Sair</a>`;
   const nav = $("#adminNav");
-  if (nav) nav.innerHTML = links;
+  if (nav) nav.innerHTML = groups.map(g => {
+    const active = g.items.some(t => t.id === state.tab);
+    return `<div class="nav-drop"><button type="button" class="nav-drop-btn${active ? " active" : ""}" aria-haspopup="true" aria-expanded="false">${g.label} <span class="caret">▾</span></button><div class="nav-drop-menu">${g.items.map(tabLink).join("")}</div></div>`;
+  }).join("") + account;
   const panel = $("#adminMobilePanel");
-  if (panel) panel.innerHTML = links;
+  if (panel) panel.innerHTML = groups.map(g => {
+    const open = g.items.some(t => t.id === state.tab);
+    return `<div class="mobile-drop${open ? " open" : ""}"><button type="button" class="mobile-drop-btn" aria-expanded="${open}">${g.label} <span class="caret">▾</span></button><div class="mobile-drop-menu">${g.items.map(tabLink).join("")}</div></div>`;
+  }).join("") + `<a href="/" target="_blank" rel="noopener">Ver site</a>` + account;
 }
 function contentOf(key) { return state.content[key] || {}; }
 function needSetup() {
@@ -1696,6 +1717,26 @@ function wireShellEvents() {
     const open = panel.classList.toggle("open");
     $("#adminBurger").setAttribute("aria-expanded", open);
   });
+  /* Menu em grupos: no desktop o botão do grupo abre/fecha o dropdown;
+     no celular o botão da seção abre/fecha a lista dentro do painel. */
+  $("#adminNav").addEventListener("click", e => {
+    const btn = e.target.closest(".nav-drop-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    const drop = btn.parentElement;
+    const wasOpen = drop.classList.contains("open");
+    closeAdminDrops();
+    if (!wasOpen) { drop.classList.add("open"); btn.setAttribute("aria-expanded", "true"); }
+  });
+  $("#adminMobilePanel").addEventListener("click", e => {
+    const btn = e.target.closest(".mobile-drop-btn");
+    if (!btn) return;
+    const open = btn.parentElement.classList.toggle("open");
+    btn.setAttribute("aria-expanded", open);
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#adminNav .nav-drop")) closeAdminDrops();
+  });
   /* Clicar num link do painel mobile fecha o painel (igual ao site). */
   $("#adminMobilePanel").addEventListener("click", e => {
     if (e.target.closest("a")) {
@@ -1704,7 +1745,7 @@ function wireShellEvents() {
     }
   });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") $("#adminMobilePanel").classList.remove("open");
+    if (e.key === "Escape") { $("#adminMobilePanel").classList.remove("open"); closeAdminDrops(); }
   });
 }
 /* Entra no painel já logado: sem página definida (admin.html) cai direto
