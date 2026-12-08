@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AOL — Adventure of Liberty | Alpha Fechado</title>
 <meta name="description" content="AOL — Adventure of Liberty. MMORPG de fantasia épica em Alpha Fechado. Classes, mapas, dungeons, equipe e atualizações. Tudo acontece no Discord.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -16,15 +19,20 @@
       <a href="#inicio">Início</a>
       <a href="novidades.html">Novidades</a>
       <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
-      <a href="#equipe">Equipe</a>
-      <a href="#classes">Classes</a>
-      <a href="#mapas">Mapas</a>
-      <a href="#dungeons">Dungeons</a>
+      <div class="nav-drop">
+        <button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret">▾</span></button>
+        <div class="nav-drop-menu">
+          <a href="#equipe">Equipe</a>
+          <a href="#classes">Classes</a>
+          <a href="#mapas">Mapas</a>
+          <a href="#dungeons">Dungeons</a>
+          <a href="#download">Download</a>
+        </div>
+      </div>
       <a href="#atualizacoes">Atualizações</a>
-      <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="discord-btn" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a>
+    <a class="discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a>
     <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
   </div>
 </header>
@@ -32,19 +40,35 @@
   <a href="#inicio">Início</a>
   <a href="novidades.html">Novidades</a>
   <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a>
-  <a href="#equipe">Equipe</a>
-  <a href="#classes">Classes</a>
-  <a href="#mapas">Mapas</a>
-  <a href="#dungeons">Dungeons</a>
+  <div class="mobile-drop">
+    <button type="button" class="mobile-drop-btn" aria-expanded="false">O jogo <span class="caret">▾</span></button>
+    <div class="mobile-drop-menu">
+      <a href="#equipe">Equipe</a>
+      <a href="#classes">Classes</a>
+      <a href="#mapas">Mapas</a>
+      <a href="#dungeons">Dungeons</a>
+      <a href="#download">Download</a>
+    </div>
+  </div>
   <a href="#atualizacoes">Atualizações</a>
-  <a href="#download">Download</a>
   <a href="#faq">FAQ</a>
-  <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a>
+  <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord — AOL Oficial</a>
+</nav>
+<nav class="side-rail" aria-label="Navegação por seções">
+  <a href="#inicio" data-section="inicio" title="Início" aria-label="Início"></a>
+  <a href="#equipe" data-section="equipe" title="Equipe" aria-label="Equipe"></a>
+  <a href="#classes" data-section="classes" title="Classes" aria-label="Classes"></a>
+  <a href="#mapas" data-section="mapas" title="Mapas" aria-label="Mapas"></a>
+  <a href="#dungeons" data-section="dungeons" title="Dungeons" aria-label="Dungeons"></a>
+  <a href="#atualizacoes" data-section="atualizacoes" title="Atualizações" aria-label="Atualizações"></a>
+  <a href="#download" data-section="download" title="Download" aria-label="Download"></a>
+  <a href="#faq" data-section="faq" title="FAQ" aria-label="FAQ"></a>
 </nav>
 
 <!-- HERO -->
 <section class="hero" id="inicio">
   <div class="hero-bg" id="heroBg" style="background-image:url(assets/hero-mundo.webp)"></div>
+  <div class="frame-line" aria-hidden="true"></div>
   <div class="embers" id="embers" aria-hidden="true"></div>
   <div class="hero-content">
     <img class="hero-logo" src="assets/logo-hero.png" alt="AOL — Adventure of Liberty" fetchpriority="high">
@@ -52,8 +76,7 @@
     <h1 id="heroTitle">ADVENTURE OF LIBERTY</h1>
     <p id="heroText">Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.</p>
     <div class="hero-cta">
-      <a class="btn btn-discord" id="heroPrimary" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Participe do Alpha Fechado</a>
-      <a class="btn btn-ghost" href="#classes">Ver Classes</a>
+      <a class="btn btn-hero" id="heroPrimary" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener"><i class="dia dia-l" aria-hidden="true"></i><svg class="hero-discord-ico" id="heroPrimaryIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span id="heroPrimaryText">Participe do Alpha Fechado</span><i class="dia dia-r" aria-hidden="true"></i></a>
     </div>
   </div>
   <div class="hero-nav">
@@ -85,7 +108,7 @@
 </section>
 
 <!-- DUNGEONS -->
-<section class="section dark-section" id="dungeons">
+<section class="section" id="dungeons">
   <div class="wrap">
     <p class="eyebrow reveal">Desafios para 8 jogadores</p>
     <h2 class="reveal">Dungeons</h2>
@@ -109,33 +132,34 @@
     <h2 class="reveal">Equipe</h2>
     <div class="gold-line"></div>
     <p class="sub reveal">Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia.</p>
-    <div class="team-grid">
-      <article class="team-card reveal">
-        <img src="assets/equipe-cris.webp" alt="Cris — CEO, modelador e designer do AOL" loading="lazy" decoding="async">
-        <h3>Cris</h3>
-        <p class="team-role">CEO • Modelador • Designer</p>
-        <p>O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes.</p>
-      </article>
-      <article class="team-card reveal">
-        <img src="assets/equipe-kaue.webp" alt="Kaue - Ozy — WebDesigner e Designer da Wiki" loading="lazy" decoding="async">
-        <h3>Kaue - Ozy</h3>
-        <p class="team-role">WebDesigner • Designer da Wiki</p>
-        <p>O Kaue é o WebDesigner e o Designer da Wiki do AOL: cuida dos sites, da wiki e de toda a parte online do jogo, mantendo a comunidade conectada com o mundo de Adventure of Liberty.</p>
-      </article>
+    <div class="team-stage reveal" id="teamStage">
+      <div class="team-desc fade-swap" id="teamDescWrap"><p id="teamDesc">O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes.</p></div>
+      <div class="team-portrait fade-swap" id="teamPortraitWrap"><img id="teamImg" src="assets/equipe-cris.webp" alt="CRIS — CEO, modelador e designer do AOL" loading="lazy" decoding="async"></div>
+      <button class="team-side" id="teamSide" type="button" aria-label="Ver o outro membro da equipe"><img id="teamSideImg" src="assets/equipe-kaue.webp" alt="KAUE - OZY — WebDesigner e Designer da Wiki"></button>
     </div>
+    <div class="team-nav">
+      <button class="team-arrow" id="teamPrev" type="button" aria-label="Membro anterior">&lt;</button>
+      <div class="team-name fade-swap" id="teamNameWrap">
+        <span class="team-name-big" id="teamName">CRIS</span>
+        <span class="team-role" id="teamRole">CEO • MODELADOR • DESIGNER</span>
+      </div>
+      <button class="team-arrow" id="teamNext" type="button" aria-label="Próximo membro">&gt;</button>
+    </div>
+    <div class="team-dots" id="teamDots"><span class="active"></span><span></span></div>
   </div>
 </section>
 
 <!-- MAPAS -->
-<section class="section dark-section" id="mapas">
-  <div class="wrap">
+<section class="section mapas-section" id="mapas">
+  <div class="map-bg plx-bg" id="mapBg"><img id="mapBgImg" src="assets/red-forest.webp" alt="" aria-hidden="true" fetchpriority="high"></div>
+  <div class="map-overlay" aria-hidden="true"></div>
+  <div class="wrap map-content">
     <p class="eyebrow reveal">Explore o mundo</p>
     <h2 class="reveal">Mapas</h2>
     <div class="gold-line"></div>
-    <p class="sub reveal">Clique em um mapa para trocar a imagem grande.</p>
-    <div class="map-stage reveal">
-      <img id="mapImg" src="assets/red-forest.webp" alt="Red Forest" fetchpriority="high">
-      <div class="map-caption"><h3 id="mapName">Red Forest</h3><p id="mapDesc">Uma floresta encantada de árvores vermelhas gigantes e cogumelos colossais banhados pela luz do sol: explore as trilhas da Red Forest, enfrente suas criaturas e descubra os segredos escondidos entre as raízes.</p></div>
+    <div class="map-caption reveal">
+      <h3 id="mapName">Red Forest</h3>
+      <p id="mapDesc">Uma floresta encantada de árvores vermelhas gigantes e cogumelos colossais banhados pela luz do sol: explore as trilhas da Red Forest, enfrente suas criaturas e descubra os segredos escondidos entre as raízes.</p>
     </div>
     <div class="map-thumbs" id="mapThumbs"></div>
   </div>
@@ -172,8 +196,11 @@
 </section>
 
 <!-- DOWNLOAD -->
-<section class="section dark-section" id="download">
-  <div class="wrap">
+<section class="section download-section" id="download">
+  <div class="dl-bg plx-bg" aria-hidden="true"><img src="assets/ninho-aranha.webp" alt=""></div>
+  <div class="dl-overlay" aria-hidden="true"></div>
+  <div class="frame-line" aria-hidden="true"></div>
+  <div class="wrap" style="position:relative;z-index:2">
     <p class="eyebrow reveal">Download AOL — Versão Alpha</p>
     <h2 class="reveal">Download</h2>
     <div class="gold-line"></div>

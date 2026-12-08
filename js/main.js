@@ -19,7 +19,7 @@ const HERO_SLIDES = [
   { img: "assets/hero-red-forest.webp", kicker: "Mapa — Red Forest",
     title: "RED FOREST",
     text: "Explore a floresta encantada de árvores vermelhas gigantes e cogumelos colossais: cada trilha da Red Forest guarda criaturas, segredos e recompensas.",
-    primary: "mapas", cta: "Explorar o mapa", thumb: "Red Forest" },
+    primary: "discord", cta: "Entre no Discord", thumb: "Red Forest" },
   { img: "assets/hero-ninho-aranha.webp", kicker: "Dungeon — Ninho da Aranha",
     title: "NINHO DA ARANHA",
     text: "Desça às profundezas da caverna tomada por teias e ovos venenosos: uma dungeon para 8 jogadores espera o seu grupo no coração do ninho.",
@@ -31,7 +31,17 @@ const HERO_SLIDES = [
   { img: "assets/hero-cta.webp", kicker: "Alpha Fechado",
     title: "SUA LENDA COMEÇA AGORA",
     text: "O Alpha de Adventure of Liberty está chegando: garanta seu lugar, monte seu grupo e lute pela liberdade.",
-    primary: "discord", thumb: "Entrar no Alpha" },
+    primary: "download", cta: "Participe do Alpha Fechado", thumb: "Entrar no Alpha" },
+];
+
+/* hero da página Novidades: as capas das notícias, como no espaço */
+const NEWS_HERO_SLIDES = [
+  { img: "assets/hero-cta.webp", kicker: "Novidades", title: "RUMO AO ALPHA 1.0.0",
+    text: "ATUALIZAÇÃO DO PROJETO", primary: "discord", thumb: "Rumo ao Alpha 1.0.0" },
+  { img: "assets/ninho-aranha.webp", kicker: "Novidades", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES",
+    text: "DESIGN NOTES — DUNGEONS", primary: "discord", thumb: "Ninho da Aranha" },
+  { img: "assets/red-forest.webp", kicker: "Novidades", title: "RED FOREST: O PRIMEIRO MAPA",
+    text: "DESIGN NOTES — MAPAS", primary: "discord", thumb: "Red Forest" },
 ];
 
 const CLASSES = [
@@ -66,13 +76,13 @@ const FAQ = [
 ];
 
 const NOVIDADES = [
-  { date: "07/12/2026", title: "RUMO AO ALPHA 1.0.0",
+  { date: "07/12/2026", title: "RUMO AO ALPHA 1.0.0", img: "assets/hero-cta.webp",
     summary: "ATUALIZAÇÃO DO PROJETO",
     full: "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.\nNesta fase, a tradução completa EN/PT entra no jogo e o login com conta Google — com nick, e-mail e data de nascimento — fica 100% funcional.\nOs personagens masculino e feminino já estão prontos. Montarias e asas continuam inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento.\nNa fase final do Alpha, o servidor será apenas em inglês. Obrigado a todos que estão acompanhando a jornada de Adventure of Liberty!" },
-  { date: "07/12/2026", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES",
+  { date: "07/12/2026", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES", img: "assets/ninho-aranha.webp",
     summary: "DESIGN NOTES — DUNGEONS",
     full: "Design notes do Ninho da Aranha, a dungeon que já aparece no site e no jogo.\nA ideia central: descer às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde, em grupo de até 8 jogadores, até o coração do ninho.\nO cenário foi pensado para leitura rápida em combate: o verde venenoso marca o perigo, as plataformas de pedra marcam o caminho seguro e o chefe espera no centro da arena.\nEm breve, mais detalhes de mecânicas e recompensas." },
-  { date: "07/12/2026", title: "RED FOREST: O PRIMEIRO MAPA",
+  { date: "07/12/2026", title: "RED FOREST: O PRIMEIRO MAPA", img: "assets/red-forest.webp",
     summary: "DESIGN NOTES — MAPAS",
     full: "Design notes da Red Forest, o primeiro mapa de Adventure of Liberty.\nUma floresta encantada de árvores vermelhas gigantes e cogumelos colossais, banhada pela luz do sol: o contraste entre o vermelho das copas e o verde do chão virou a identidade visual do mapa.\nCada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas." },
 ];
@@ -93,27 +103,52 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- menu mobile + link ativo ---------- */
+/* ---------- menu mobile + drop-down "O jogo" ---------- */
 const burger = $("#hamburger"), panel = $("#mobilePanel");
 if (burger) burger.addEventListener("click", () => {
   const open = panel.classList.toggle("open");
   burger.setAttribute("aria-expanded", open);
 });
 $$("#mobilePanel a").forEach(a => a.addEventListener("click", () => panel.classList.remove("open")));
+const navDropBtn = $(".nav-drop-btn"), navDrop = $(".nav-drop");
+if (navDropBtn) navDropBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  const open = navDrop.classList.toggle("open");
+  navDropBtn.setAttribute("aria-expanded", open);
+});
+document.addEventListener("click", e => {
+  if (navDrop && !navDrop.contains(e.target)) { navDrop.classList.remove("open"); navDropBtn.setAttribute("aria-expanded", "false"); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && navDrop) { navDrop.classList.remove("open"); navDropBtn.setAttribute("aria-expanded", "false"); }
+});
+$$(".mobile-drop-btn").forEach(b => b.addEventListener("click", () => {
+  const open = b.parentElement.classList.toggle("open");
+  b.setAttribute("aria-expanded", open);
+}));
 
 /* ---------- hero slideshow ---------- */
 const heroBg = $("#heroBg"), heroKicker = $("#heroKicker"), heroTitle = $("#heroTitle"),
-      heroText = $("#heroText"), heroPrimary = $("#heroPrimary"), heroThumbs = $("#heroThumbs");
+      heroText = $("#heroText"), heroPrimary = $("#heroPrimary"), heroThumbs = $("#heroThumbs"),
+      heroPrimaryText = $("#heroPrimaryText"), heroPrimaryIcon = $("#heroPrimaryIcon");
+const SLIDES = document.body.dataset.page === "novidades" ? NEWS_HERO_SLIDES : HERO_SLIDES;
 let slide = 0, timer = null, pausedUntil = 0;
 function renderSlide(i, restart = true) {
-  slide = (i + HERO_SLIDES.length) % HERO_SLIDES.length;
-  const s = HERO_SLIDES[slide];
+  slide = (i + SLIDES.length) % SLIDES.length;
+  const s = SLIDES[slide];
   heroBg.classList.add("fading");
   setTimeout(() => { heroBg.style.backgroundImage = `url(${s.img})`; heroBg.classList.remove("fading"); }, 250);
   heroKicker.textContent = s.kicker; heroTitle.textContent = s.title; heroText.textContent = s.text;
-  if (s.primary === "discord") { heroPrimary.href = DISCORD_URL; heroPrimary.textContent = "Participe do Alpha Fechado"; }
-  else { const base = document.body.dataset.page === "novidades" ? "index.html" : "";
-    heroPrimary.href = base + "#" + s.primary; heroPrimary.textContent = s.cta || ("Ver " + (s.primary === "classes" ? "Classes" : "Mapas")); }
+  if (s.primary === "discord") {
+    heroPrimary.href = DISCORD_URL; heroPrimary.target = "_blank"; heroPrimary.rel = "noopener";
+    heroPrimaryText.textContent = s.cta || "Participe do Alpha Fechado";
+    if (heroPrimaryIcon) heroPrimaryIcon.style.display = "";
+  } else {
+    const base = document.body.dataset.page === "novidades" ? "index.html" : "";
+    heroPrimary.href = base + "#" + s.primary; heroPrimary.removeAttribute("target"); heroPrimary.removeAttribute("rel");
+    heroPrimaryText.textContent = s.cta || "Ver";
+    if (heroPrimaryIcon) heroPrimaryIcon.style.display = "none";
+  }
   $$("button", heroThumbs).forEach((b, j) => b.classList.toggle("active", j === slide));
   if (restart) startAuto();
 }
@@ -124,7 +159,7 @@ function startAuto() {
 }
 function pauseAuto(ms = 12000) { pausedUntil = Date.now() + ms; }
 if (heroBg) {
-  HERO_SLIDES.forEach((s, i) => {
+  SLIDES.forEach((s, i) => {
     const b = document.createElement("button");
     b.type = "button"; b.setAttribute("aria-label", "Ver destaque " + s.thumb);
     b.innerHTML = `<img src="${s.img}" alt="${s.thumb}" loading="lazy" decoding="async">`;
@@ -172,16 +207,51 @@ if (classGrid) {
   }, 4200);
 }
 
+/* ---------- equipe (um membro por vez, setas < >, como no espaço) ---------- */
+const TEAM = [
+  { name: "CRIS", role: "CEO • MODELADOR • DESIGNER", img: "assets/equipe-cris.webp",
+    desc: "O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes." },
+  { name: "KAUE - OZY", role: "WEBDESIGNER • DESIGNER DA WIKI", img: "assets/equipe-kaue.webp",
+    desc: "O Kaue é o WebDesigner e o Designer da Wiki do AOL: cuida dos sites, da wiki e de toda a parte online do jogo, mantendo a comunidade conectada com o mundo de Adventure of Liberty." },
+];
+const teamImg = $("#teamImg"), teamSideImg = $("#teamSideImg"), teamName = $("#teamName"),
+      teamRole = $("#teamRole"), teamDesc = $("#teamDesc"), teamDots = $("#teamDots");
+let teamIdx = 0, teamTimer = null, teamPausedUntil = 0;
+function renderTeam(i) {
+  teamIdx = (i + TEAM.length) % TEAM.length;
+  const m = TEAM[teamIdx], other = TEAM[(teamIdx + 1) % TEAM.length];
+  ["teamDescWrap", "teamPortraitWrap", "teamNameWrap"].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.add("swapping");
+    setTimeout(() => el.classList.remove("swapping"), 300);
+  });
+  setTimeout(() => {
+    teamImg.src = m.img; teamImg.alt = m.name + " — " + m.role;
+    teamSideImg.src = other.img; teamSideImg.alt = other.name + " — " + other.role;
+    teamName.textContent = m.name; teamRole.textContent = m.role; teamDesc.textContent = m.desc;
+  }, 160);
+  $$("span", teamDots).forEach((d, j) => d.classList.toggle("active", j === teamIdx));
+}
+function teamPause() { teamPausedUntil = Date.now() + 12000; }
+if (teamImg) {
+  $("#teamPrev").addEventListener("click", () => { teamPause(); renderTeam(teamIdx - 1); });
+  $("#teamNext").addEventListener("click", () => { teamPause(); renderTeam(teamIdx + 1); });
+  $("#teamSide").addEventListener("click", () => { teamPause(); renderTeam(teamIdx + 1); });
+  if (!reducedMotion) teamTimer = setInterval(() => {
+    if (Date.now() < teamPausedUntil) return; renderTeam(teamIdx + 1);
+  }, 5000);
+}
+
 /* ---------- mapas ---------- */
-const mapImg = $("#mapImg"), mapName = $("#mapName"), mapDesc = $("#mapDesc"), mapThumbs = $("#mapThumbs");
-if (mapImg) {
+const mapBgImg = $("#mapBgImg"), mapName = $("#mapName"), mapDesc = $("#mapDesc"), mapThumbs = $("#mapThumbs");
+if (mapBgImg) {
   MAPS.forEach((m, i) => {
     const b = document.createElement("button");
     b.type = "button";
     b.innerHTML = `<img src="${m.img}" alt="${m.name}" loading="lazy" decoding="async">`;
     b.addEventListener("click", () => {
-      mapImg.classList.add("fading");
-      setTimeout(() => { mapImg.src = m.img; mapImg.alt = m.name; mapName.textContent = m.name; mapDesc.textContent = m.desc; mapImg.classList.remove("fading"); }, 250);
+      mapBgImg.classList.add("fading");
+      setTimeout(() => { mapBgImg.src = m.img; mapName.textContent = m.name; mapDesc.textContent = m.desc; mapBgImg.classList.remove("fading"); }, 250);
       $$("button", mapThumbs).forEach((x, j) => x.classList.toggle("active", j === i));
     });
     if (i === 0) b.classList.add("active");
@@ -209,21 +279,26 @@ function renderNews(list) {
   list.forEach(n => {
     const card = document.createElement("article"); card.className = "news-card reveal visible";
     const paras = String(n.full || "").split("\n").filter(p => p.trim()).map(p => `<p>${p}</p>`).join("");
-    card.innerHTML = `<time>${n.date}</time><h3>${n.title}</h3><p>${n.summary}</p>
+    const img = n.img ? `<button type="button" class="news-thumb" aria-label="Abrir notícia: ${n.title}"><img class="epic-img" src="${n.img}" alt="${n.title}" loading="lazy" decoding="async"></button>` : "";
+    card.innerHTML = `${img}<div class="news-body"><time>${n.date}</time><h3>${n.title}</h3><p>${n.summary}</p>
       <div class="full">${paras}</div>
-      <button type="button" class="link-btn">Leia o conteúdo completo</button>`;
-    const btn = card.querySelector(".link-btn");
-    btn.addEventListener("click", () => {
+      <button type="button" class="link-btn">Leia o conteúdo completo</button></div>`;
+    const toggle = () => {
       const open = card.classList.toggle("open");
-      btn.textContent = open ? "Fechar conteúdo" : "Leia o conteúdo completo";
-    });
+      card.querySelector(".link-btn").textContent = open ? "Fechar conteúdo" : "Leia o conteúdo completo";
+    };
+    card.querySelector(".link-btn").addEventListener("click", toggle);
+    const thumb = card.querySelector(".news-thumb");
+    if (thumb) thumb.addEventListener("click", toggle);
+    card.querySelector("h3").addEventListener("click", toggle);
     newsList.appendChild(card);
   });
+  $$(".news-thumb img", newsList).forEach(img => epicIO.observe(img));
 }
 async function loadNews() {
   if (!newsList) return;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?select=title,excerpt,content,published_at&status=eq.published&order=created_at.desc`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?select=title,excerpt,content,published_at,cover_image_url&status=eq.published&order=created_at.desc`, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
     });
     if (!res.ok) throw new Error("Supabase " + res.status);
@@ -231,7 +306,7 @@ async function loadNews() {
     if (!rows.length) throw new Error("sem novidades publicadas");
     renderNews(rows.map(r => ({
       date: new Date(r.published_at).toLocaleDateString("pt-BR"),
-      title: r.title, summary: r.excerpt || "", full: r.content || "",
+      title: r.title, summary: r.excerpt || "", full: r.content || "", img: r.cover_image_url || "",
     })));
   } catch (e) { renderNews(NOVIDADES); }
 }
@@ -240,12 +315,31 @@ if (newsList) loadNews();
 /* ---------- reveal on scroll + parallax (rAF, transform/opacity) ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } }), { threshold: .12 });
 $$(".reveal").forEach(el => io.observe(el));
+/* surgimento épico esquerda → direita com blur, em todas as imagens exceto as do hero */
+const epicIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); epicIO.unobserve(e.target); } }), { threshold: .15 });
+$$("section:not(.hero) img, footer img").forEach(img => {
+  if (img.id === "classArt" || img.id === "mapBgImg" || img.closest(".plx-bg")) return;
+  img.classList.add("epic-img"); epicIO.observe(img);
+});
+const railLinks = $$(".side-rail a");
+const railSections = ["inicio", "equipe", "classes", "mapas", "dungeons", "atualizacoes", "download", "faq"]
+  .map(id => document.getElementById(id)).filter(Boolean);
 let ticking = false;
 function onScroll() {
   if (ticking || reducedMotion) return; ticking = true;
   requestAnimationFrame(() => {
     const y = scrollY;
     if (heroBg) heroBg.style.backgroundPosition = `center ${y * .25}px`;
+    $$(".plx-bg img").forEach(img => {
+      const r = img.getBoundingClientRect();
+      const off = (r.top + r.height / 2 - innerHeight / 2) * -0.12;
+      img.style.transform = `translateY(${off.toFixed(1)}px)`;
+    });
+    if (railLinks.length && railSections.length) {
+      let current = railSections[0];
+      railSections.forEach(s => { if (s.getBoundingClientRect().top <= innerHeight * 0.4) current = s; });
+      railLinks.forEach(a => a.classList.toggle("active", a.dataset.section === current.id));
+    }
     ticking = false;
   });
 }
