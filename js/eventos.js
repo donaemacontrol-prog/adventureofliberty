@@ -68,6 +68,10 @@
       if (texts.eyebrow) $("#evEyebrow").textContent = texts.eyebrow;
       if (texts.heading) $("#evHeading").textContent = texts.heading;
       if (texts.intro) $("#evIntro").textContent = texts.intro;
+      if (texts.banner_image_url) {
+        $("#evHeroImg").src = aolImg(texts.banner_image_url);
+        $("#evHero").hidden = false;
+      }
       const evs = rows.map(ev => ({ ...ev, _st: effStatus(ev) }));
       const active = evs.filter(e => e._st === "active");
       const upcoming = evs.filter(e => e._st === "upcoming");

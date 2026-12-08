@@ -16,6 +16,10 @@
       if (texts.eyebrow) $("#ytEyebrow").textContent = texts.eyebrow;
       if (texts.heading) $("#ytHeading").textContent = texts.heading;
       if (texts.intro) $("#ytIntro").textContent = texts.intro;
+      if (texts.banner_image_url) {
+        $("#ytHeroImg").src = aolImg(texts.banner_image_url);
+        $("#ytHero").hidden = false;
+      }
       if (!rows.length) { grid.innerHTML = `<p class="event-empty">Nenhum youtuber cadastrado ainda.</p>`; return; }
       grid.innerHTML = rows.map(y => {
         const href = "/youtubers/" + encodeURIComponent(y.slug);

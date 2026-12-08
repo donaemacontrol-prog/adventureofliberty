@@ -753,6 +753,7 @@ function renderEventos() {
     ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
     ${field("Título da página", "heading", t.heading || "")}
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
+    ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
     ${field("Texto quando não há evento", "empty_text", t.empty_text || "", { hint: "Mostrado quando não há nenhum evento ativo nem futuro." })}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="eventos">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Todos os eventos</h2>
@@ -852,6 +853,7 @@ function renderYoutubers() {
     ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
     ${field("Título da página", "heading", t.heading || "")}
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
+    ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="youtubers">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Canais</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-youtuber">+ Novo youtuber</button></div>
