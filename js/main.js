@@ -612,17 +612,38 @@ if (modal) {
 }
 
 /* ---------- reveal on scroll + parallax (rAF, transform/opacity) ---------- */
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } }), { threshold: .12 });
-$$(".reveal").forEach(el => io.observe(el));
+/* Sem IntersectionObserver, tudo aparece direto (nunca deixar imagens invisíveis). */
+const hasIO = typeof IntersectionObserver !== "undefined";
+const io = hasIO ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } }), { threshold: .12 }) : null;
+if (io) $$(".reveal").forEach(el => io.observe(el));
 /* surgimento épico esquerda → direita com blur, em todas as imagens exceto as do hero */
-const epicIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); epicIO.unobserve(e.target); } }), { threshold: .15 });
+const epicIO = hasIO ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); epicIO.unobserve(e.target); } }), { threshold: .15 }) : null;
 function observeEpicImages() {
   $$("section:not(.hero) img, footer img").forEach(img => {
     if (img.classList.contains("epic-img") || img.id === "classArt" || img.id === "mapBgImg" || img.closest(".plx-bg")) return;
-    img.classList.add("epic-img"); epicIO.observe(img);
+    img.classList.add("epic-img");
+    if (epicIO) epicIO.observe(img); else img.classList.add("visible");
   });
 }
 observeEpicImages();
+/* Fallback de segurança: se o IntersectionObserver não disparar, revela na
+   rolagem tudo que já está na tela — nenhuma imagem pode ficar invisível. */
+let revealFallbackScheduled = false;
+function revealInView() {
+  $$(".reveal:not(.visible), .epic-img:not(.visible)").forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.top < innerHeight * 0.92 && r.bottom > 0) el.classList.add("visible");
+  });
+}
+function scheduleRevealInView() {
+  if (revealFallbackScheduled) return; revealFallbackScheduled = true;
+  requestAnimationFrame(() => { revealFallbackScheduled = false; revealInView(); });
+}
+addEventListener("scroll", scheduleRevealInView, { passive: true });
+addEventListener("resize", scheduleRevealInView);
+setTimeout(revealInView, 600);
+setTimeout(revealInView, 2000);
+if (!hasIO) revealInView();
 const railLinks = $$(".side-rail a");
 const railSections = ["inicio", "equipe", "classes", "mapas", "dungeons", "atualizacoes", "download", "faq"]
   .map(id => document.getElementById(id)).filter(Boolean);
@@ -717,6 +738,7 @@ function renderAll() {
   initFaq();
   applySectionTexts();
   observeEpicImages();
+  revealInView();
 }
 async function loadRemote() {
   try {
