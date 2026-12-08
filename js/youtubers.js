@@ -4,6 +4,7 @@
   const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
   const $ = (s, c = document) => c.querySelector(s);
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
   const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
   (async function boot() {
     const grid = $("#ytGrid");
@@ -19,7 +20,7 @@
       grid.innerHTML = rows.map(y => {
         const href = "/youtubers/" + encodeURIComponent(y.slug);
         return `<article class="yt-card">
-          <a class="yt-banner" href="${href}">${y.banner_image_url ? `<img src="${escapeHtml(y.banner_image_url)}" alt="${escapeHtml(y.name)}" loading="lazy" decoding="async">` : ""}</a>
+          <a class="yt-banner" href="${href}">${y.banner_image_url ? `<img src="${escapeHtml(aolImg(y.banner_image_url))}" alt="${escapeHtml(y.name)}" loading="lazy" decoding="async">` : ""}</a>
           <div class="yt-card-body">
             <h3><a href="${href}" style="color:inherit;text-decoration:none">${escapeHtml(y.name)}</a></h3>
             <p>${linkifyHtml(y.description || "")}</p>

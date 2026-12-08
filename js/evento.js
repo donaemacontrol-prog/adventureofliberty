@@ -4,6 +4,7 @@
   const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
   const $ = (s, c = document) => c.querySelector(s);
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
   const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
   const slug = decodeURIComponent(location.pathname.replace(/^\/eventos\//, "").replace(/\/$/, ""));
 
@@ -14,11 +15,11 @@
   function blockHTML(b) {
     const content = String(b.content || "");
     if (b.type === "title") return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
-    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(content)}" alt="" loading="lazy" decoding="async">`;
+    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(aolImg(content))}" alt="" loading="lazy" decoding="async">`;
     if (b.type === "video") {
       const yt = youtubeId(content);
       if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-      return `<video class="news-block-video" src="${escapeHtml(content)}" controls preload="metadata"></video>`;
+      return `<video class="news-block-video" src="${escapeHtml(aolImg(content))}" controls preload="metadata"></video>`;
     }
     return `<p>${linkifyHtml(content)}</p>`;
   }
@@ -153,7 +154,7 @@
         <time>${escapeHtml(fmtRange(ev))}</time>
         <h2>${escapeHtml(ev.title)}</h2>
         ${ev.subtitle ? `<p class="news-excerpt">${linkifyHtml(ev.subtitle)}</p>` : ""}
-        ${ev.banner_image_url ? `<div class="news-cover"><img src="${escapeHtml(ev.banner_image_url)}" alt="${escapeHtml(ev.title)}"></div>` : ""}
+        ${ev.banner_image_url ? `<div class="news-cover"><img src="${escapeHtml(aolImg(ev.banner_image_url))}" alt="${escapeHtml(ev.title)}"></div>` : ""}
         <p><span class="event-badge" style="position:static">${escapeHtml(badge)}</span></p>
         ${cdTarget && cdLabel ? `<p class="countdown-label">${escapeHtml(cdLabel)}</p>
           <div class="countdown" data-countdown="${escapeHtml(cdTarget)}">

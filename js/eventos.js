@@ -4,6 +4,7 @@
   const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
   const $ = (s, c = document) => c.querySelector(s);
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
   const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
 
   async function sbGet(path) {
@@ -50,7 +51,7 @@
   }
   function eventCard(ev) {
     const href = "/eventos/" + encodeURIComponent(ev.slug);
-    const img = ev.banner_image_url ? `<a class="news-thumb" href="${href}"><img class="epic-img visible" src="${escapeHtml(ev.banner_image_url)}" alt="${escapeHtml(ev.title)}" loading="lazy" decoding="async"></a>` : "";
+    const img = ev.banner_image_url ? `<a class="news-thumb" href="${href}"><img class="epic-img visible" src="${escapeHtml(aolImg(ev.banner_image_url))}" alt="${escapeHtml(ev.title)}" loading="lazy" decoding="async"></a>` : "";
     return `<article class="news-card reveal visible">${img}<div class="news-body">
       <time>${escapeHtml(fmtRange(ev))}</time>
       <h3><a href="${href}">${escapeHtml(ev.title)}</a></h3>
@@ -76,7 +77,7 @@
         const ev = active[0];
         const href = "/eventos/" + encodeURIComponent(ev.slug);
         activeEl.innerHTML = `<article class="event-feature">
-          <div class="event-banner">${ev.banner_image_url ? `<img src="${escapeHtml(ev.banner_image_url)}" alt="${escapeHtml(ev.title)}">` : ""}<span class="event-badge">Evento ativo</span></div>
+          <div class="event-banner">${ev.banner_image_url ? `<img src="${escapeHtml(aolImg(ev.banner_image_url))}" alt="${escapeHtml(ev.title)}">` : ""}<span class="event-badge">Evento ativo</span></div>
           <div class="event-body">
             <h3>${escapeHtml(ev.title)}</h3>
             ${ev.subtitle ? `<p class="event-sub">${linkifyHtml(ev.subtitle)}</p>` : ""}
@@ -93,7 +94,7 @@
           const href = "/eventos/" + encodeURIComponent(ev.slug);
           return `<article class="event-upcoming">
             <div class="event-blur">
-              <div class="event-banner">${ev.banner_image_url ? `<img src="${escapeHtml(ev.banner_image_url)}" alt="">` : ""}</div>
+              <div class="event-banner">${ev.banner_image_url ? `<img src="${escapeHtml(aolImg(ev.banner_image_url))}" alt="">` : ""}</div>
               <div class="event-body"><h3>${escapeHtml(ev.title)}</h3><p class="event-sub">${linkifyHtml(ev.excerpt || ev.subtitle || "")}</p></div>
             </div>
             <div class="event-soon">

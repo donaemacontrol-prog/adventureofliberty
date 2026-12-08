@@ -175,6 +175,8 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Imagens do banco podem vir como "assets/..." — em URLs de detalhe (/novidades/<slug> etc.) o caminho relativo quebraria, então sempre absolutiza. */
+function aolImg(u) { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; }
 const isNovidadesPage = () => document.body.dataset.page === "novidades";
 /* URLs limpas: nada de .html nem #secao nos links. Seções da home vivem em
    /equipe, /classes, /mapas, /dungeons, /atualizacoes, /download e /faq. */
@@ -317,7 +319,7 @@ function renderSlide(i, restart = true) {
   slide = (i + SLIDES.length) % SLIDES.length;
   const s = SLIDES[slide];
   heroBg.classList.add("fading");
-  setTimeout(() => { heroBg.style.backgroundImage = `url(${s.img})`; heroBg.classList.remove("fading"); }, 250);
+  setTimeout(() => { heroBg.style.backgroundImage = `url(${aolImg(s.img)})`; heroBg.classList.remove("fading"); }, 250);
   if (heroKicker) heroKicker.textContent = s.kicker || "";
   if (heroTitle) heroTitle.textContent = s.title || "";
   if (heroText) heroText.textContent = s.text || "";
@@ -381,7 +383,7 @@ function renderClass(i) {
   classIdx = (i + CLASSES.length) % CLASSES.length;
   const c = CLASSES[classIdx];
   [classArt, classDesc].forEach(el => { if (!el) return; el.classList.remove("epic-ltr"); void el.offsetWidth; el.classList.add("epic-ltr"); });
-  if (classArt) { classArt.src = c.img; classArt.alt = c.name + " — masculino e feminino lado a lado"; }
+  if (classArt) { classArt.src = aolImg(c.img); classArt.alt = c.name + " — masculino e feminino lado a lado"; }
   if (className) className.textContent = c.name;
   if (classTag) classTag.textContent = c.tag || "";
   if (classDesc) classDesc.innerHTML = linkifyHtml(c.desc || "");
@@ -418,8 +420,8 @@ function renderTeam(i) {
     setTimeout(() => el.classList.remove("swapping"), 300);
   });
   setTimeout(() => {
-    teamImg.src = m.img; teamImg.alt = m.name + " — " + m.role;
-    if (teamSideImg && other) { teamSideImg.src = other.img; teamSideImg.alt = other.name + " — " + other.role; }
+    teamImg.src = aolImg(m.img); teamImg.alt = m.name + " — " + m.role;
+    if (teamSideImg && other) { teamSideImg.src = aolImg(other.img); teamSideImg.alt = other.name + " — " + other.role; }
     if (teamName) teamName.textContent = m.name;
     if (teamRole) teamRole.textContent = m.role;
     if (teamDesc) teamDesc.innerHTML = linkifyHtml(m.desc || "");
@@ -448,7 +450,7 @@ function renderDungeons() {
   const grid = $("#dungeonGrid");
   if (!grid || !DUNGEONS.length) return;
   grid.innerHTML = DUNGEONS.map(d => `
-    <div class="dungeon-img reveal visible"><img class="epic-img visible" src="${escapeHtml(d.img)}" alt="${escapeHtml(d.name)}" loading="lazy" decoding="async"></div>
+    <div class="dungeon-img reveal visible"><img class="epic-img visible" src="${escapeHtml(aolImg(d.img))}" alt="${escapeHtml(d.name)}" loading="lazy" decoding="async"></div>
     <div class="dungeon-text reveal visible">
       <h3>${escapeHtml(d.name)}</h3>
       <p>${linkifyHtml(d.desc || "")}</p>
@@ -468,13 +470,13 @@ function initMaps() {
     b.innerHTML = `<img src="${m.img}" alt="${escapeHtml(m.name)}" loading="lazy" decoding="async">`;
     b.addEventListener("click", () => {
       mapBgImg.classList.add("fading");
-      setTimeout(() => { mapBgImg.src = m.img; if (mapName) mapName.textContent = m.name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(m.desc || ""); mapBgImg.classList.remove("fading"); }, 250);
+      setTimeout(() => { mapBgImg.src = aolImg(m.img); if (mapName) mapName.textContent = m.name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(m.desc || ""); mapBgImg.classList.remove("fading"); }, 250);
       $$("button", mapThumbs).forEach((x, j) => x.classList.toggle("active", j === i));
     });
     if (i === 0) b.classList.add("active");
     mapThumbs.appendChild(b);
   });
-  if (MAPS.length) { mapBgImg.src = MAPS[0].img; if (mapName) mapName.textContent = MAPS[0].name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(MAPS[0].desc || ""); }
+  if (MAPS.length) { mapBgImg.src = aolImg(MAPS[0].img); if (mapName) mapName.textContent = MAPS[0].name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(MAPS[0].desc || ""); }
 }
 
 /* ---------- atualizações ---------- */
@@ -482,7 +484,7 @@ function renderUpdates() {
   const tl = $("#timeline");
   if (tl) tl.innerHTML = UPDATES.map(u => `<article><time>${escapeHtml(u.date)}</time><p>${escapeHtml(u.title)}</p><span class="soon">${escapeHtml(u.note || "Em breve.")}</span></article>`).join("");
   const cal = $("#calImg");
-  if (cal && SECTION_TEXTS.atualizacoes.calendar_img) cal.src = SECTION_TEXTS.atualizacoes.calendar_img;
+  if (cal && SECTION_TEXTS.atualizacoes.calendar_img) cal.src = aolImg(SECTION_TEXTS.atualizacoes.calendar_img);
 }
 
 /* ---------- download ---------- */
@@ -491,7 +493,7 @@ function renderDownloads() {
   if (!grid) return;
   grid.innerHTML = DOWNLOADS.map(c => `
     <article class="dl-card reveal visible">
-      <img src="${escapeHtml(c.img)}" alt="${escapeHtml(c.title)}" loading="lazy" decoding="async">
+      <img src="${escapeHtml(aolImg(c.img))}" alt="${escapeHtml(c.title)}" loading="lazy" decoding="async">
       <div class="dl-body"><h3>${escapeHtml(c.title)}</h3><a class="btn btn-gold" href="${escapeHtml(c.btn_link || "#download")}">${escapeHtml(c.btn_label || "Baixar")}</a></div>
     </article>`).join("");
 }
@@ -567,12 +569,12 @@ function blockHTML(b) {
     return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
   }
   if (b.type === "image" || b.type === "gif") {
-    return `<img class="news-block-img" src="${escapeHtml(content)}" alt="" loading="lazy" decoding="async">`;
+    return `<img class="news-block-img" src="${escapeHtml(aolImg(content))}" alt="" loading="lazy" decoding="async">`;
   }
   if (b.type === "video") {
     const yt = youtubeId(content);
     if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-    return `<video class="news-block-video" src="${escapeHtml(content)}" controls preload="metadata"></video>`;
+    return `<video class="news-block-video" src="${escapeHtml(aolImg(content))}" controls preload="metadata"></video>`;
   }
   return `<p>${linkifyHtml(content)}</p>`;
 }
@@ -591,7 +593,7 @@ function renderNews(list) {
   list.forEach(n => {
     const href = "/novidades/" + encodeURIComponent(n.slug || "");
     const card = document.createElement("article"); card.className = "news-card reveal visible";
-    const img = n.img ? `<a class="news-thumb" href="${href}" aria-label="Abrir notícia: ${escapeHtml(n.title)}"><img class="epic-img visible" src="${escapeHtml(n.img)}" alt="${escapeHtml(n.title)}" loading="lazy" decoding="async"></a>` : "";
+    const img = n.img ? `<a class="news-thumb" href="${href}" aria-label="Abrir notícia: ${escapeHtml(n.title)}"><img class="epic-img visible" src="${escapeHtml(aolImg(n.img))}" alt="${escapeHtml(n.title)}" loading="lazy" decoding="async"></a>` : "";
     card.innerHTML = `${img}<div class="news-body"><time>${escapeHtml(n.date || "")}</time><h3><a href="${href}">${escapeHtml(n.title)}</a></h3><p>${linkifyHtml(n.summary || "")}</p>
       <a class="link-btn" href="${href}">Leia o conteúdo completo</a></div>`;
     newsList.appendChild(card);
@@ -708,7 +710,7 @@ function applySiteContent(rows) {
   const d = byKey;
   if (d.hero) {
     if (Array.isArray(d.hero.slides) && d.hero.slides.length) HERO_SLIDES = d.hero.slides;
-    if (d.hero.logo && heroLogo) heroLogo.src = d.hero.logo;
+    if (d.hero.logo && heroLogo) heroLogo.src = aolImg(d.hero.logo);
   }
   if (d.news_hero && Array.isArray(d.news_hero.slides) && d.news_hero.slides.length) NEWS_HERO_SLIDES = d.news_hero.slides;
   if (d.classes) {

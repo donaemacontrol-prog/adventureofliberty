@@ -4,6 +4,7 @@
   const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
   const $ = (s, c = document) => c.querySelector(s);
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
   const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
   const slug = decodeURIComponent(location.pathname.replace(/^\/novidades\//, "").replace(/\/$/, ""));
 
@@ -20,11 +21,11 @@
   function blockHTML(b) {
     const content = String(b.content || "");
     if (b.type === "title") return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
-    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(content)}" alt="" loading="lazy" decoding="async">`;
+    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(aolImg(content))}" alt="" loading="lazy" decoding="async">`;
     if (b.type === "video") {
       const yt = youtubeId(content);
       if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-      return `<video class="news-block-video" src="${escapeHtml(content)}" controls preload="metadata"></video>`;
+      return `<video class="news-block-video" src="${escapeHtml(aolImg(content))}" controls preload="metadata"></video>`;
     }
     return `<p>${linkifyHtml(content)}</p>`;
   }
@@ -44,7 +45,7 @@
       <time>${escapeHtml(n.date || "")}</time>
       <h2>${escapeHtml(n.title)}</h2>
       ${n.excerpt ? `<p class="news-excerpt">${linkifyHtml(n.excerpt)}</p>` : ""}
-      ${n.img ? `<div class="news-cover"><img src="${escapeHtml(n.img)}" alt="${escapeHtml(n.title)}"></div>` : ""}
+      ${n.img ? `<div class="news-cover"><img src="${escapeHtml(aolImg(n.img))}" alt="${escapeHtml(n.title)}"></div>` : ""}
       <div class="news-detail-body">${blocks(n.content).map(blockHTML).join("")}</div>`;
     const nav = $("#newsDetailNav");
     if (nav) nav.innerHTML = `<a class="btn btn-gold" href="/novidades">Ver todas as novidades</a>`;

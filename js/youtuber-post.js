@@ -4,6 +4,7 @@
   const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
   const $ = (s, c = document) => c.querySelector(s);
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
   const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
   const parts = location.pathname.replace(/^\/youtubers\//, "").replace(/\/$/, "").split("/");
   const yslug = decodeURIComponent(parts[0] || ""), pslug = decodeURIComponent(parts[1] || "");
@@ -14,11 +15,11 @@
   function blockHTML(b) {
     const content = String(b.content || "");
     if (b.type === "title") return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
-    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(content)}" alt="" loading="lazy" decoding="async">`;
+    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(aolImg(content))}" alt="" loading="lazy" decoding="async">`;
     if (b.type === "video") {
       const yt = youtubeId(content);
       if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-      return `<video class="news-block-video" src="${escapeHtml(content)}" controls preload="metadata"></video>`;
+      return `<video class="news-block-video" src="${escapeHtml(aolImg(content))}" controls preload="metadata"></video>`;
     }
     return `<p>${linkifyHtml(content)}</p>`;
   }
@@ -48,13 +49,13 @@
       const videoTop = p.video_url ? (() => {
         const yt = youtubeId(p.video_url);
         if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-        return `<video class="news-block-video" src="${escapeHtml(p.video_url)}" controls preload="metadata"></video>`;
+        return `<video class="news-block-video" src="${escapeHtml(aolImg(p.video_url))}" controls preload="metadata"></video>`;
       })() : "";
       el.innerHTML = `
         <time>${p.published_at ? new Date(p.published_at).toLocaleDateString("pt-BR") : ""}</time>
         <h2>${escapeHtml(p.title)}</h2>
         ${p.excerpt ? `<p class="news-excerpt">${linkifyHtml(p.excerpt)}</p>` : ""}
-        ${p.cover_image_url ? `<div class="news-cover"><img src="${escapeHtml(p.cover_image_url)}" alt="${escapeHtml(p.title)}"></div>` : ""}
+        ${p.cover_image_url ? `<div class="news-cover"><img src="${escapeHtml(aolImg(p.cover_image_url))}" alt="${escapeHtml(p.title)}"></div>` : ""}
         ${videoTop}
         <div class="news-detail-body">${blocks(p.content).map(blockHTML).join("")}</div>
         <div class="news-detail-nav"><a class="btn btn-gold" href="/youtubers/${encodeURIComponent(y.slug)}">Ver mais de ${escapeHtml(y.name)}</a></div>`;
