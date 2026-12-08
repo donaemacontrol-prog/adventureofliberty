@@ -358,8 +358,12 @@ function visibleTabs() {
    montado nos DOIS lugares do menu do site público: .nav-links (desktop)
    e .mobile-panel (celular, aberto pelo hambúrguer). "Alterar senha" e
    "Sair" ficam DENTRO do menu e só existem após o login, pois o menu só é
-   montado no renderTab, depois de entrar. */
-function renderMenu() {
+   montado no renderTab, depois de entrar.
+   ATENÇÃO: o nome desta função NÃO pode ser renderMenu — já existe outra
+   renderMenu() neste arquivo (a página editora de "Menu e Links") e, em
+   JavaScript, a última declaração com o mesmo nome vence, o que deixava
+   o menu superior sempre vazio. */
+function renderTopMenu() {
   const tabs = visibleTabs();
   if (!tabs.some(t => t.id === state.tab)) state.tab = tabs.length ? tabs[0].id : "hero";
   const links = tabs.map(t =>
@@ -849,7 +853,7 @@ const RENDERERS = {
   servidor: renderServidor, midia: renderMidia, acessos: renderAcessos,
 };
 function renderTab() {
-  renderMenu();
+  renderTopMenu();
   const tabs = visibleTabs();
   const current = tabs.find(t => t.id === state.tab);
   if (!current) {
