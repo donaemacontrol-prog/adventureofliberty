@@ -22,7 +22,7 @@ const ASSETS = [
   "assets/hero-cta.webp", "assets/red-forest.webp", "assets/ninho-aranha.webp",
   "assets/classe-mago.webp", "assets/classe-curandeiro.webp", "assets/classe-assassino.webp",
   "assets/classe-guerreiro.webp", "assets/classe-arcano.webp", "assets/equipe-cris.webp",
-  "assets/equipe-kaue.webp", "assets/calendario.webp", "assets/download-pc.webp",
+  "assets/equipe-kaue.webp", "assets/download-pc.webp",
   "assets/download-mobile.webp",
 ];
 
