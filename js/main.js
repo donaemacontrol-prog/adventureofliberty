@@ -23,7 +23,7 @@ let LINKS = { discord: DISCORD_URL_DEFAULT, wiki: WIKI_URL_DEFAULT };
 /* O hero agora tem um único slide (a primeira imagem): sem setas "<" ">" nem
    miniaturas. O botão é "Jogar agora" e leva direto ao Download. */
 let HERO_SLIDES = [
-  { img: "assets/hero-mundo.webp", kicker: "AOL — Adventure of Liberty",
+  { img: "assets/hero-video.mp4", kicker: "AOL — Adventure of Liberty",
     title: "ADVENTURE OF LIBERTY",
     text: "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
     primary: "download", cta: "Jogar agora", thumb: "Mundo AOL", show_button: true },
@@ -168,7 +168,14 @@ const cleanHref = h => {
 };
 const sectionHref = h => cleanHref(h);
 /* Palavras com link: [Vídeo](https://...) vira link clicável em qualquer texto. */
-const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
+/* Texto rico: [palavra](url) vira link, quebra de linha vira linha nova,
+   **negrito** e *itálico* formatam. O escape vem antes de tudo, então
+   nenhuma tag colada pelo usuário vira HTML de verdade. */
+const linkifyHtml = s => escapeHtml(s)
+  .replace(/\n/g, "<br>")
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+  .replace(/\*([^*]+)\*/g, "<em>$1</em>");
 /* Ao abrir /equipe, /classes... rola até a seção (só uma vez, no carregamento). */
 let pathScrolled = false;
 function scrollToPathSection() {
@@ -308,7 +315,8 @@ function renderSlide(i, restart = true) {
       heroBg.style.backgroundImage = "none";
       if (heroVideo) { heroVideo.pause(); heroVideo.style.display = "none"; }
     } else if (isVid && heroVideo) {
-      heroBg.style.backgroundImage = "none";
+      /* O fundo fica como pôster até o primeiro quadro do vídeo (o vídeo
+         é mudo, em loop e cobre o hero; se falhar, a imagem continua lá). */
       heroVideo.style.display = "";
       if (heroVideo.getAttribute("src") !== aolImg(normalizeMediaUrl(s.img))) heroVideo.src = aolImg(normalizeMediaUrl(s.img));
       heroVideo.play().catch(() => {});

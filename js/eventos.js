@@ -37,7 +37,11 @@
     el.id = imgEl.id;
     imgEl.replaceWith(el);
   }
-  const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
+  const linkifyHtml = s => escapeHtml(s)
+    .replace(/\n/g, "<br>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
 
   async function sbGet(path) {
     const res = await fetch(`${SUPABASE_URL}${path}`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }, cache: "no-store" });
@@ -138,6 +142,7 @@
               <span class="soon-title">${escapeHtml(ev.title)}</span>
               ${ev.excerpt ? `<p class="soon-excerpt">${linkifyHtml(ev.excerpt)}</p>` : ""}
               ${ev.starts_at ? countdownHTML(ev.starts_at, "Começa em") : ""}
+              ${ev.starts_at ? `<p class="soon-date">${escapeHtml(fmtDate(ev.starts_at))}</p>` : ""}
               <a class="btn btn-gold" href="${href}">Ver evento</a>
             </div></article>`;
         }).join("");

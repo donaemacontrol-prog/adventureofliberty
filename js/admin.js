@@ -293,7 +293,7 @@ function field(label, name, value, opts = {}) {
   const type = opts.type || "text";
   const hint = opts.hint ? `<p class="hint">${opts.hint}</p>` : "";
   if (type === "textarea") {
-    return `<div class="admin-field"><label>${label}</label><textarea data-field="${name}" rows="${opts.rows || 3}">${esc(value)}</textarea>${hint}</div>`;
+    return `<div class="admin-field"><label>${label}</label><div class="fmt-toolbar"><button type="button" class="btn btn-ghost btn-small" data-act="fmt-bold" title="Negrito — envolve o texto selecionado com **">B</button><button type="button" class="btn btn-ghost btn-small" data-act="fmt-italic" title="Itálico — envolve o texto selecionado com *">I</button></div><textarea data-field="${name}" rows="${opts.rows || 3}">${esc(value)}</textarea>${hint}</div>`;
   }
   if (type === "select") {
     const options = opts.options.map(o => `<option value="${escAttr(o.value)}" ${String(o.value) === String(value) ? "selected" : ""}>${esc(o.label)}</option>`).join("");
@@ -807,7 +807,7 @@ function blockItemHTML(b, i) {
       { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }] }) +
     field(b.type === "title" ? "Título (destaque dentro da notícia)" : b.type === "text" ? "Texto" : "URL da imagem / vídeo / gif", "content", b.content || "",
       { type: "textarea", rows: b.type === "title" ? 1 : b.type === "text" ? 4 : 2,
-        hint: b.type === "video" ? "Cole a URL do YouTube, o link de compartilhamento (YouTube, Vimeo, Google Drive), o código <iframe> de incorporação ou o link direto do vídeo (.mp4) — ou envie o arquivo abaixo." : b.type === "title" ? "Aparece como título em destaque no site. Use as setas ↑ ↓ para colocá-lo acima ou abaixo dos outros blocos." : b.type === "text" ? "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." : b.type === "gif" ? "Cole a URL direta do gif, o link da página do Giphy ou envie o arquivo abaixo." : "Cole a URL ou envie o arquivo abaixo." }) + uploadRow, i);
+        hint: b.type === "video" ? "Cole a URL do YouTube, o link de compartilhamento (YouTube, Vimeo, Google Drive), o código <iframe> de incorporação ou o link direto do vídeo (.mp4) — ou envie o arquivo abaixo." : b.type === "title" ? "Aparece como título em destaque no site. Use as setas ↑ ↓ para colocá-lo acima ou abaixo dos outros blocos." : b.type === "text" ? "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável. Cada quebra de linha vira uma linha separada no site — escreva uma regra por linha. Use **negrito** e *itálico* (ou os botões B e I acima)." : b.type === "gif" ? "Cole a URL direta do gif, o link da página do Giphy ou envie o arquivo abaixo." : "Cole a URL ou envie o arquivo abaixo." }) + uploadRow, i);
 }
 function renderNovidades() {
   if (state.editingNews) return renderNewsEditor();
@@ -1689,6 +1689,21 @@ document.addEventListener("click", async e => {
     const url = btn.dataset.url;
     try { await navigator.clipboard.writeText(url); toast("URL copiada: " + url); }
     catch (err) { toast("URL: " + url); }
+    return;
+  }
+  if (act === "fmt-bold" || act === "fmt-italic") {
+    /* Botões B / I dos campos de texto: envolvem o trecho selecionado
+       com ** (negrito) ou * (itálico). O site formata na hora de exibir. */
+    const fieldEl = btn.closest(".admin-field")?.querySelector("textarea[data-field], input[data-field]");
+    if (!fieldEl) return;
+    const marker = act === "fmt-bold" ? "**" : "*";
+    const start = fieldEl.selectionStart ?? fieldEl.value.length;
+    const end = fieldEl.selectionEnd ?? fieldEl.value.length;
+    const sel = fieldEl.value.slice(start, end) || "texto";
+    fieldEl.value = fieldEl.value.slice(0, start) + marker + sel + marker + fieldEl.value.slice(end);
+    fieldEl.focus();
+    fieldEl.setSelectionRange(start + marker.length, start + marker.length + sel.length);
+    fieldEl.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
   if (act === "clear-field") {

@@ -37,7 +37,11 @@
     el.id = imgEl.id;
     imgEl.replaceWith(el);
   }
-  const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
+  const linkifyHtml = s => escapeHtml(s)
+    .replace(/\n/g, "<br>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
   (async function boot() {
     const grid = $("#ytGrid");
     try {
