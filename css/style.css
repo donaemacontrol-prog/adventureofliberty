@@ -325,7 +325,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .countdown .cd-box span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6f6a5e;font-weight:700}
 .countdown-label{font-family:var(--font-title);color:var(--gold-dark);font-size:15px;letter-spacing:.05em;margin-bottom:4px}
 /* evento futuro: conteúdo embaçado, só título e resumo visíveis */
-.event-upcoming{position:relative;border:1px solid rgba(138,100,32,.35);border-radius:18px;overflow:hidden;background:#fffdf6;margin-bottom:34px;min-height:460px}
+.event-upcoming{position:relative;border:1px solid rgba(138,100,32,.35);border-radius:18px;overflow:hidden;background:#fffdf6;margin-bottom:34px;min-height:500px}
 .event-upcoming .event-blur{filter:blur(7px);pointer-events:none;user-select:none}
 .event-soon{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(20,14,6,.28);text-align:center;padding:24px 20px;overflow-y:auto}
 .event-soon .soon-inner{display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto;width:100%}
