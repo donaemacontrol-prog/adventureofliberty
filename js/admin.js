@@ -1213,6 +1213,20 @@ function renderServidor() {
 }
 
 /* ---------- mídia ---------- */
+/* Prévia visual de um item enviado, conforme o tipo: imagem/gif mostra a
+   imagem, vídeo mostra o primeiro quadro, áudio mostra o player. */
+const MEDIA_KIND_LABEL = { image: "Imagem", gif: "GIF", video: "Vídeo", audio: "Áudio" };
+function galleryItemHTML(m) {
+  const kind = m.kind || "image";
+  const url = m.url || "";
+  const label = `${m.name || m.url} • ${MEDIA_KIND_LABEL[kind] || kind}`;
+  const preview = kind === "video"
+    ? `<video src="${escAttr(url)}" muted loop playsinline preload="metadata"></video>`
+    : kind === "audio"
+    ? `<audio src="${escAttr(url)}" controls preload="metadata"></audio>`
+    : `<img src="${escAttr(url)}" alt="" loading="lazy">`;
+  return `<div class="media-item" data-act="copy-media" data-url="${escAttr(url)}" title="Clique para copiar a URL">${preview}<span>${esc(label)}</span></div>`;
+}
 function renderMidia() {
   const items = state.media.map(m =>
     `<div class="list-item"><div class="list-item-head"><strong>${esc(m.name || m.url)}</strong>
@@ -1223,8 +1237,8 @@ function renderMidia() {
     <div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
     <p class="hint">Tamanho máximo por arquivo: 100 MB. Para vídeos grandes, prefira colar o link do YouTube.</p></div>
   <div class="admin-card"><h2>Mídia</h2>
-    <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados para o Storage. Clique numa imagem para copiar o caminho e usar no painel.</p>
-    <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}</div></div>
+    <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados para o Storage. Clique num item para copiar o caminho ou a URL e usar no painel.</p>
+    <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}${state.media.map(galleryItemHTML).join("")}</div></div>
   <div class="admin-card"><h2>Registro de mídia (site_media)</h2><p>Links de imagem, vídeo ou gif cadastrados para uso nas notícias.</p>
     <div class="admin-row">
       ${field("Nome", "media_name", "", { placeholder: "Ex.: arte do evento" })}
@@ -1640,6 +1654,14 @@ document.addEventListener("click", async e => {
     const path = btn.dataset.asset;
     try { await navigator.clipboard.writeText(path); toast("Caminho copiado: " + path); }
     catch (err) { toast("Caminho: " + path); }
+    return;
+  }
+  if (act === "copy-media") {
+    /* Clique no player de áudio/vídeo da galeria só usa o player. */
+    if (e.target.closest("audio,video")) return;
+    const url = btn.dataset.url;
+    try { await navigator.clipboard.writeText(url); toast("URL copiada: " + url); }
+    catch (err) { toast("URL: " + url); }
     return;
   }
   if (act === "add-media") {
