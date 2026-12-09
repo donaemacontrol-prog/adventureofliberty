@@ -154,13 +154,19 @@ async function sb(path, { method = "GET", body = null, prefer = null } = {}) {
   const doFetch = async () => {
     const headers = authHeaders();
     if (prefer) headers.Prefer = prefer;
-    const res = await fetch(`${SUPABASE_URL}${path}`, {
-      method, headers, body: body ? JSON.stringify(body) : null,
-    });
-    const text = await res.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
-    return { res, data };
+    /* Sem travar para sempre: se a rede travar, falha em 20s e quem
+       chamou decide o que mostrar, em vez de deixar o painel parado. */
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const res = await fetch(`${SUPABASE_URL}${path}`, {
+        method, headers, body: body ? JSON.stringify(body) : null, signal: ctrl.signal,
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+      return { res, data };
+    } finally { clearTimeout(timer); }
   };
   let { res, data } = await doFetch();
   /* Token venceu no meio do uso: renova uma vez e tenta de novo. */
@@ -252,38 +258,34 @@ function showApp() {
 }
 
 /* ---------- carregamento dos dados ---------- */
+/* Tudo em paralelo: antes era uma busca atrás da outra, e uma rede lenta
+   deixava o painel minutos sem carregar (ou travado para sempre). Cada
+   busca tem seu próprio erro tratado, então uma que falha não derruba
+   as outras. */
 async function loadData() {
-  try {
-    const rows = await sb("/rest/v1/site_content?select=key,data");
-    state.content = {};
-    rows.forEach(r => { state.content[r.key] = r.data || {}; });
-    state.contentReady = true;
-    $("#setupWarning").hidden = true;
-  } catch (e) {
-    state.content = {};
-    state.contentReady = false;
-    $("#setupWarning").hidden = false;
-  }
-  try { state.news = await sb("/rest/v1/news_posts?select=*&order=created_at.desc"); }
-  catch (e) { state.news = []; }
-  try { state.events = await sb("/rest/v1/events?select=*&order=starts_at.asc.nullsfirst,created_at.desc"); }
-  catch (e) { state.events = []; }
-  try { state.youtubers = await sb("/rest/v1/youtubers?select=*&order=sort.asc,created_at.asc"); }
-  catch (e) { state.youtubers = []; }
-  try { state.youtuberPosts = await sb("/rest/v1/youtuber_posts?select=*&order=published_at.desc"); }
-  catch (e) { state.youtuberPosts = []; }
-  try { state.supporters = await sb("/rest/v1/supporters?select=*&order=sort.asc,created_at.asc"); }
-  catch (e) { state.supporters = []; }
-  try {
-    const s = await sb("/rest/v1/site_settings?select=*&id=eq.main");
-    state.settings = s[0] || null;
-  } catch (e) { state.settings = null; }
-  try { state.media = await sb("/rest/v1/site_media?select=*&order=created_at.desc"); }
-  catch (e) { state.media = []; }
+  const jobs = [
+    sb("/rest/v1/site_content?select=key,data").then(rows => {
+      state.content = {};
+      rows.forEach(r => { state.content[r.key] = r.data || {}; });
+      state.contentReady = true;
+      $("#setupWarning").hidden = true;
+    }).catch(() => {
+      state.content = {};
+      state.contentReady = false;
+      $("#setupWarning").hidden = false;
+    }),
+    sb("/rest/v1/news_posts?select=*&order=created_at.desc").then(r => { state.news = r; }).catch(() => { state.news = []; }),
+    sb("/rest/v1/events?select=*&order=starts_at.asc.nullsfirst,created_at.desc").then(r => { state.events = r; }).catch(() => { state.events = []; }),
+    sb("/rest/v1/youtubers?select=*&order=sort.asc,created_at.asc").then(r => { state.youtubers = r; }).catch(() => { state.youtubers = []; }),
+    sb("/rest/v1/youtuber_posts?select=*&order=published_at.desc").then(r => { state.youtuberPosts = r; }).catch(() => { state.youtuberPosts = []; }),
+    sb("/rest/v1/supporters?select=*&order=sort.asc,created_at.asc").then(r => { state.supporters = r; }).catch(() => { state.supporters = []; }),
+    sb("/rest/v1/site_settings?select=*&id=eq.main").then(s => { state.settings = s[0] || null; }).catch(() => { state.settings = null; }),
+    sb("/rest/v1/site_media?select=*&order=created_at.desc").then(r => { state.media = r; }).catch(() => { state.media = []; }),
+  ];
   if (state.isAdmin) {
-    try { state.accesses = await sb("/rest/v1/admin_permissions?select=user_id,role,login,created_at&order=created_at.asc"); }
-    catch (e) { state.accesses = []; }
+    jobs.push(sb("/rest/v1/admin_permissions?select=user_id,role,login,created_at&order=created_at.asc").then(r => { state.accesses = r; }).catch(() => { state.accesses = []; }));
   }
+  await Promise.all(jobs);
 }
 
 /* ---------- helpers de formulário ---------- */
@@ -1423,6 +1425,10 @@ document.addEventListener("click", async e => {
   if (act === "logout") { e.preventDefault(); doLogout(); return; }
   if (act === "save-section") {
     const key = btn.dataset.key;
+    /* Trava de segurança: se os dados da página ainda não carregaram,
+       salvar agora publicaria a página vazia e apagaria o conteúdo
+       ao vivo. */
+    if (!state.contentReady) { toast("Os dados desta página ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
     const card = btn.closest("[data-section]");
     const data = collectForm(card);
     if (key === "menu") {
@@ -1442,6 +1448,9 @@ document.addEventListener("click", async e => {
   }
   if (act === "save-legal") {
     const key = btn.dataset.key;
+    /* Mesma trava de segurança do save-section: sem os dados carregados,
+       salvar publicaria o texto legal vazio. */
+    if (!state.contentReady) { toast("Os dados desta página ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
     const card = btn.closest("[data-section]");
     const data = collectForm(card);
     const legal = { ...(contentOf("legal") || {}) };
