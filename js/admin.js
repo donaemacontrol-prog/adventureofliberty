@@ -338,10 +338,10 @@ async function uploadMediaFile(file) {
   return storagePublicUrl(path);
 }
 async function registerMedia(name, url, kind) {
-  try {
-    await sb("/rest/v1/site_media", { method: "POST", body: { name: name || url, url, kind, uploaded_by: state.userId || null }, prefer: "return=representation" });
-    state.media = await sb("/rest/v1/site_media?select=*&order=created_at.desc");
-  } catch (e) { /* o upload já deu certo; o registro na Mídia é só organização */ }
+  /* Não engole o erro: quem chama decide o que avisar. Um registro falho
+     (ex.: tipo não aceito pela tabela) não pode passar por sucesso. */
+  await sb("/rest/v1/site_media", { method: "POST", body: { name: name || url, url, kind, uploaded_by: state.userId || null }, prefer: "return=representation" });
+  state.media = await sb("/rest/v1/site_media?select=*&order=created_at.desc");
 }
 function checkField(label, name, checked) {
   return `<label class="admin-check"><input type="checkbox" data-field="${name}" ${checked ? "checked" : ""}> ${label}</label>`;
@@ -1685,9 +1685,6 @@ document.addEventListener("change", async e => {
         if (nameInput && !nameInput.value) nameInput.value = file.name;
         if (urlInput) urlInput.value = url;
         if (kindSel) kindSel.value = kind;
-        await registerMedia(file.name, url, kind);
-        renderTab();
-        toast("Arquivo enviado e registrado na Mídia.");
       } else {
         let fieldEl = up.closest(".admin-field")?.querySelector("input[data-field], textarea[data-field]");
         if (!fieldEl && target !== "block") fieldEl = document.querySelector(`[data-field="${target}"]`);
@@ -1697,10 +1694,18 @@ document.addEventListener("change", async e => {
         let img = wrap?.querySelector("img.admin-img-preview");
         if (!img && wrap && kind === "image") { img = document.createElement("img"); img.className = "admin-img-preview"; wrap.appendChild(img); }
         if (img && kind !== "video") img.src = url;
+      }
+      /* O envio já deu certo; o registro na Mídia é um passo separado e
+         avisa a verdade se falhar, em vez de prometer o que não aconteceu. */
+      try {
         await registerMedia(file.name, url, kind);
         setStatus("Enviado ✓");
-        toast("Arquivo enviado.");
+        toast(target === "midia" ? "Arquivo enviado e registrado na Mídia." : "Arquivo enviado.");
+      } catch (regErr) {
+        setStatus("Enviado, mas não registrado na Mídia: " + regErr.message);
+        toast("Arquivo enviado, mas não foi registrado na Mídia: " + regErr.message, true);
       }
+      if (target === "midia") renderTab();
     } catch (err) {
       setStatus("Falha no envio: " + err.message);
       toast("Falha no envio: " + err.message, true);
