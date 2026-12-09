@@ -137,14 +137,14 @@
               <div class="event-banner">${ev.banner_image_url ? mediaHTMLLocal(ev.banner_image_url, "", "", true) : ""}</div>
               <div class="event-body"><h3>${escapeHtml(ev.title)}</h3><p class="event-sub">${linkifyHtml(ev.excerpt || ev.subtitle || "")}</p></div>
             </div>
-            <div class="event-soon">
+            <div class="event-soon"><div class="soon-inner">
               <span class="soon-big">Em breve</span>
               <span class="soon-title">${escapeHtml(ev.title)}</span>
               ${ev.excerpt ? `<p class="soon-excerpt">${linkifyHtml(ev.excerpt)}</p>` : ""}
               ${ev.starts_at ? countdownHTML(ev.starts_at, "Começa em") : ""}
               ${ev.starts_at ? `<p class="soon-date">${escapeHtml(fmtDate(ev.starts_at))}</p>` : ""}
               <a class="btn btn-gold" href="${href}">Ver evento</a>
-            </div></article>`;
+            </div></div></article>`;
         }).join("");
       }
       if (!active.length && !upcoming.length) {
