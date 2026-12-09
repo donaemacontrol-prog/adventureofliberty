@@ -95,7 +95,7 @@ let FAQ = [
   { q: "Dá para jogar com amigos?", a: "Sim — o AOL foi feito para jogar em grupo. O Ninho da Aranha, por exemplo, é uma dungeon para até 8 jogadores, com um grande desafio no coração do ninho. Monte seu grupo pelo Discord oficial." },
   { q: "Montarias e asas já estão disponíveis?", a: "Ainda não: montarias e asas continuam inativas nesta fase do projeto. Elas estão nos planos da equipe e serão anunciadas nas Novidades e no Discord quando forem ativadas." },
   { q: "O jogo terá português?", a: "Sim: a tradução completa EN/PT entra no jogo a caminho do Alpha 1.0.0, e o login com conta Google (nick, e-mail e data de nascimento) fica 100% funcional. Na fase final do Alpha, o servidor será apenas em inglês." },
-  { q: "Onde acompanho as novidades e aprendo a jogar?", a: "Em três lugares: a página Novidades deste site, com as design notes e atualizações; a Wiki oficial do AOL, com guias do jogo; e o Discord, onde a equipe e a comunidade estão todos os dias." },
+  { q: "Onde acompanho as novidades e aprendo a jogar?", a: "Em três lugares: a página Novidades deste site, com as design notes; a Wiki oficial do AOL, com guias do jogo; e o Discord, onde a equipe e a comunidade estão todos os dias." },
 ];
 
 let NOVIDADES = [
@@ -776,7 +776,7 @@ setTimeout(revealInView, 600);
 setTimeout(revealInView, 2000);
 if (!hasIO) revealInView();
 const railLinks = $$(".side-rail a");
-const railSections = ["inicio", "equipe", "classes", "mapas", "dungeons", "atualizacoes", "download", "faq"]
+const railSections = ["inicio", "equipe", "classes", "mapas", "dungeons", "download", "faq"]
   .map(id => document.getElementById(id)).filter(Boolean);
 let ticking = false;
 function onScroll() {

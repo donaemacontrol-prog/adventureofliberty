@@ -305,7 +305,11 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .news-detail .news-cover audio{width:100%;margin:12px 0}
 .news-detail-body p{margin-bottom:14px;line-height:1.75;color:#3d3222}
 .news-detail-nav{max-width:860px;margin:34px auto 0;text-align:center}
-@media(max-width:640px){.detail-top{padding-top:120px}}
+@media(max-width:640px){.detail-top{padding-top:120px}
+  /* 5 botões de classe numa linha só cabem em telas largas; no celular
+     viram 3 por linha para o nome (ex.: CURANDEIRO) aparecer inteiro. */
+  .class-grid{grid-template-columns:repeat(3,1fr);gap:10px}
+}
 /* ---------- eventos ---------- */
 .event-feature{position:relative;border:1px solid rgba(138,100,32,.35);border-radius:18px;overflow:hidden;background:#fffdf6;margin-bottom:34px}
 .event-feature .event-banner{position:relative}
