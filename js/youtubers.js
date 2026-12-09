@@ -5,6 +5,36 @@
   const $ = (s, c = document) => c.querySelector(s);
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
+
+  /* Mídia por tipo (imagem/gif/vídeo/áudio): usa js/main.js quando carregou,
+     senão o fallback local (por extensão e link do Giphy). */
+  function mediaHTMLLocal(url, cls, alt, decorative) {
+    if (window.aolMediaHTML) return window.aolMediaHTML(url, cls, alt, decorative);
+    const raw = String(url || "").trim();
+    if (!raw) return "";
+    const u = raw.toLowerCase().split(/[?#]/)[0];
+    const c = cls ? ` class="${cls}"` : "";
+    const a = alt ? ` alt="${escapeHtml(alt)}"` : ` alt=""`;
+    if (/\.(mp4|webm|mov|mkv)$/.test(u)) {
+      const src = escapeHtml(aolImg(raw));
+      return decorative ? `<video${c} src="${src}" autoplay muted loop playsinline preload="metadata"${a}></video>` : `<video${c} src="${src}" controls preload="metadata"${a}></video>`;
+    }
+    if (/\.(mp3|wav|ogg|m4a)$/.test(u)) return `<audio${c} src="${escapeHtml(aolImg(raw))}" controls preload="metadata"></audio>`;
+    const gm = raw.match(/giphy\.com\/gifs\/(?:[^\/?#]*-)?([a-zA-Z0-9]+)/);
+    const imgSrc = gm ? `https://media.giphy.com/media/${gm[1]}/giphy.gif` : raw;
+    return `<img${c} src="${escapeHtml(aolImg(imgSrc))}"${a} loading="lazy" decoding="async">`;
+  }
+
+  /* Troca a <img> do banner da página pela mídia certa (vídeo/gif/áudio). */
+  function setHeroMedia(imgEl, url) {
+    if (!imgEl || !url) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = mediaHTMLLocal(url, "", imgEl.alt || "", true);
+    const el = tmp.firstElementChild;
+    if (!el) return;
+    el.id = imgEl.id;
+    imgEl.replaceWith(el);
+  }
   const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
   (async function boot() {
     const grid = $("#ytGrid");
@@ -17,14 +47,14 @@
       if (texts.heading) $("#ytHeading").textContent = texts.heading;
       if (texts.intro) $("#ytIntro").textContent = texts.intro;
       if (texts.banner_image_url) {
-        $("#ytHeroImg").src = aolImg(texts.banner_image_url);
+        setHeroMedia($("#ytHeroImg"), texts.banner_image_url);
         $("#ytHero").hidden = false;
       }
       if (!rows.length) { grid.innerHTML = `<p class="event-empty">Nenhum youtuber cadastrado ainda.</p>`; return; }
       grid.innerHTML = rows.map(y => {
         const href = "/youtubers/" + encodeURIComponent(y.slug);
         return `<article class="yt-card">
-          <a class="yt-banner" href="${href}">${y.banner_image_url ? `<img src="${escapeHtml(aolImg(y.banner_image_url))}" alt="${escapeHtml(y.name)}" loading="lazy" decoding="async">` : ""}</a>
+          <a class="yt-banner" href="${href}">${y.banner_image_url ? mediaHTMLLocal(y.banner_image_url, "", y.name, true) : ""}</a>
           <div class="yt-card-body">
             <h3><a href="${href}" style="color:inherit;text-decoration:none">${escapeHtml(y.name)}</a></h3>
             <p>${linkifyHtml(y.description || "")}</p>

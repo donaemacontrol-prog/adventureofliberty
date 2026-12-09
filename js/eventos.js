@@ -5,6 +5,36 @@
   const $ = (s, c = document) => c.querySelector(s);
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
+
+  /* Mídia por tipo (imagem/gif/vídeo/áudio): usa js/main.js quando carregou,
+     senão o fallback local (por extensão e link do Giphy). */
+  function mediaHTMLLocal(url, cls, alt, decorative) {
+    if (window.aolMediaHTML) return window.aolMediaHTML(url, cls, alt, decorative);
+    const raw = String(url || "").trim();
+    if (!raw) return "";
+    const u = raw.toLowerCase().split(/[?#]/)[0];
+    const c = cls ? ` class="${cls}"` : "";
+    const a = alt ? ` alt="${escapeHtml(alt)}"` : ` alt=""`;
+    if (/\.(mp4|webm|mov|mkv)$/.test(u)) {
+      const src = escapeHtml(aolImg(raw));
+      return decorative ? `<video${c} src="${src}" autoplay muted loop playsinline preload="metadata"${a}></video>` : `<video${c} src="${src}" controls preload="metadata"${a}></video>`;
+    }
+    if (/\.(mp3|wav|ogg|m4a)$/.test(u)) return `<audio${c} src="${escapeHtml(aolImg(raw))}" controls preload="metadata"></audio>`;
+    const gm = raw.match(/giphy\.com\/gifs\/(?:[^\/?#]*-)?([a-zA-Z0-9]+)/);
+    const imgSrc = gm ? `https://media.giphy.com/media/${gm[1]}/giphy.gif` : raw;
+    return `<img${c} src="${escapeHtml(aolImg(imgSrc))}"${a} loading="lazy" decoding="async">`;
+  }
+
+  /* Troca a <img> do banner da página pela mídia certa (vídeo/gif/áudio). */
+  function setHeroMedia(imgEl, url) {
+    if (!imgEl || !url) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = mediaHTMLLocal(url, "", imgEl.alt || "", true);
+    const el = tmp.firstElementChild;
+    if (!el) return;
+    el.id = imgEl.id;
+    imgEl.replaceWith(el);
+  }
   const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
 
   async function sbGet(path) {
@@ -51,7 +81,7 @@
   }
   function eventCard(ev) {
     const href = "/eventos/" + encodeURIComponent(ev.slug);
-    const img = ev.banner_image_url ? `<a class="news-thumb" href="${href}"><img class="epic-img visible" src="${escapeHtml(aolImg(ev.banner_image_url))}" alt="${escapeHtml(ev.title)}" loading="lazy" decoding="async"></a>` : "";
+    const img = ev.banner_image_url ? `<a class="news-thumb" href="${href}">${mediaHTMLLocal(ev.banner_image_url, "epic-img visible", ev.title, true)}</a>` : "";
     return `<article class="news-card reveal visible">${img}<div class="news-body">
       <time>${escapeHtml(fmtRange(ev))}</time>
       <h3><a href="${href}">${escapeHtml(ev.title)}</a></h3>
@@ -69,7 +99,7 @@
       if (texts.heading) $("#evHeading").textContent = texts.heading;
       if (texts.intro) $("#evIntro").textContent = texts.intro;
       if (texts.banner_image_url) {
-        $("#evHeroImg").src = aolImg(texts.banner_image_url);
+        setHeroMedia($("#evHeroImg"), texts.banner_image_url);
         $("#evHero").hidden = false;
       }
       const evs = rows.map(ev => ({ ...ev, _st: effStatus(ev) }));
@@ -81,7 +111,7 @@
         const ev = active[0];
         const href = "/eventos/" + encodeURIComponent(ev.slug);
         activeEl.innerHTML = `<article class="event-feature">
-          <div class="event-banner">${ev.banner_image_url ? `<img src="${escapeHtml(aolImg(ev.banner_image_url))}" alt="${escapeHtml(ev.title)}">` : ""}<span class="event-badge">Evento ativo</span></div>
+          <div class="event-banner">${ev.banner_image_url ? mediaHTMLLocal(ev.banner_image_url, "", ev.title, true) : ""}<span class="event-badge">Evento ativo</span></div>
           <div class="event-body">
             <h3>${escapeHtml(ev.title)}</h3>
             ${ev.subtitle ? `<p class="event-sub">${linkifyHtml(ev.subtitle)}</p>` : ""}
@@ -98,7 +128,7 @@
           const href = "/eventos/" + encodeURIComponent(ev.slug);
           return `<article class="event-upcoming">
             <div class="event-blur">
-              <div class="event-banner">${ev.banner_image_url ? `<img src="${escapeHtml(aolImg(ev.banner_image_url))}" alt="">` : ""}</div>
+              <div class="event-banner">${ev.banner_image_url ? mediaHTMLLocal(ev.banner_image_url, "", "", true) : ""}</div>
               <div class="event-body"><h3>${escapeHtml(ev.title)}</h3><p class="event-sub">${linkifyHtml(ev.excerpt || ev.subtitle || "")}</p></div>
             </div>
             <div class="event-soon">

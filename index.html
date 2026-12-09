@@ -41,7 +41,6 @@
           <a href="/download">Download</a>
         </div>
       </div>
-      <a href="/atualizacoes">Atualizações</a>
       <a href="/faq">FAQ</a>
     </nav>
     <a class="discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a>
@@ -70,7 +69,6 @@
       <a href="/download">Download</a>
     </div>
   </div>
-  <a href="/atualizacoes">Atualizações</a>
   <a href="/faq">FAQ</a>
   <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord — AOL Oficial</a>
 </nav>
@@ -80,14 +78,13 @@
   <a href="/classes" data-section="classes" title="Classes" aria-label="Classes"></a>
   <a href="/mapas" data-section="mapas" title="Mapas" aria-label="Mapas"></a>
   <a href="/dungeons" data-section="dungeons" title="Dungeons" aria-label="Dungeons"></a>
-  <a href="/atualizacoes" data-section="atualizacoes" title="Atualizações" aria-label="Atualizações"></a>
   <a href="/download" data-section="download" title="Download" aria-label="Download"></a>
   <a href="/faq" data-section="faq" title="FAQ" aria-label="FAQ"></a>
 </nav>
 
 <!-- HERO -->
 <section class="hero" id="inicio">
-  <div class="hero-bg" id="heroBg" style="background-image:url(/assets/hero-mundo.webp)"></div>
+  <div class="hero-bg" id="heroBg" style="background-image:url(/assets/hero-mundo.webp)"><video id="heroVideo" muted loop playsinline preload="metadata" aria-hidden="true" style="display:none"></video></div>
   <div class="frame-line" aria-hidden="true"></div>
   <div class="embers" id="embers" aria-hidden="true"></div>
   <div class="hero-content">
@@ -103,6 +100,28 @@
     <button class="hero-arrow" id="heroPrev" type="button" aria-label="Imagem anterior do hero">&lt;</button>
     <div class="hero-thumbs" id="heroThumbs"></div>
     <button class="hero-arrow" id="heroNext" type="button" aria-label="Próxima imagem do hero">&gt;</button>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section class="section download-section" id="download">
+  <div class="dl-bg plx-bg" aria-hidden="true"><img src="/assets/ninho-aranha.webp" alt=""></div>
+  <div class="dl-overlay" aria-hidden="true"></div>
+  <div class="frame-line" aria-hidden="true"></div>
+  <div class="wrap" style="position:relative;z-index:2">
+    <p class="eyebrow reveal" id="dlEyebrow">Download AOL — Versão Alpha</p>
+    <h2 class="reveal" id="dlHeading">Download</h2>
+    <div class="gold-line"></div>
+    <div class="download-grid" id="downloadGrid">
+      <article class="dl-card reveal">
+        <img src="/assets/download-pc.webp" alt="Download do AOL para computador" loading="lazy" decoding="async">
+        <div class="dl-body"><h3>Versão Para Computador</h3><a class="btn btn-gold" href="/download">Baixar para PC</a></div>
+      </article>
+      <article class="dl-card reveal">
+        <img src="/assets/download-mobile.webp" alt="Download do AOL para celular" loading="lazy" decoding="async">
+        <div class="dl-body"><h3>Versão Para Celular</h3><a class="btn btn-gold" href="/download">Baixar para Celular</a></div>
+      </article>
+    </div>
   </div>
 </section>
 
@@ -170,7 +189,7 @@
 
 <!-- MAPAS -->
 <section class="section mapas-section" id="mapas">
-  <div class="map-bg plx-bg" id="mapBg"><img id="mapBgImg" src="/assets/red-forest.webp" alt="" aria-hidden="true" fetchpriority="high"></div>
+  <div class="map-bg plx-bg" id="mapBg"><img id="mapBgImg" src="/assets/red-forest.webp" alt="" aria-hidden="true" fetchpriority="high"><video id="mapBgVideo" muted loop playsinline preload="metadata" aria-hidden="true" style="display:none"></video></div>
   <div class="map-overlay" aria-hidden="true"></div>
   <div class="wrap map-content">
     <p class="eyebrow reveal" id="mapasEyebrow">Explore o mundo</p>
@@ -184,24 +203,6 @@
   </div>
 </section>
 
-<!-- ATUALIZAÇÕES -->
-<section class="section" id="atualizacoes">
-  <div class="wrap">
-    <p class="eyebrow reveal" id="atuEyebrow">Calendário de Atualizações</p>
-    <h2 class="reveal" id="atuHeading">Atualizações</h2>
-    <div class="gold-line"></div>
-    <p class="sub reveal" id="atuIntro">Toda sexta-feira, uma atualização. As próximas datas já estão marcadas — o conteúdo de cada uma sai no Discord e na página Novidades.</p>
-    <img class="cal-img reveal" id="calImg" src="/assets/calendario.webp" alt="Calendário de Atualizações do AOL" loading="lazy" decoding="async">
-    <div class="timeline reveal" id="timeline">
-      <article><time>18 DE DEZ</time><p>ATUALIZAÇÃO 1</p><span class="soon">Em breve.</span></article>
-      <article><time>25 DE DEZ</time><p>ATUALIZAÇÃO 2</p><span class="soon">Em breve.</span></article>
-      <article><time>01 DE JAN</time><p>ATUALIZAÇÃO 3</p><span class="soon">Em breve.</span></article>
-      <article><time>08 DE JAN</time><p>ATUALIZAÇÃO 4</p><span class="soon">Em breve.</span></article>
-      <article><time>15 DE JAN</time><p>ATUALIZAÇÃO 5</p><span class="soon">Em breve.</span></article>
-      <article><time>22 DE JAN</time><p>ATUALIZAÇÃO 6</p><span class="soon">Em breve.</span></article>
-    </div>
-  </div>
-</section>
 
 <!-- FAQ -->
 <section class="section" id="faq">
@@ -214,27 +215,6 @@
   </div>
 </section>
 
-<!-- DOWNLOAD -->
-<section class="section download-section" id="download">
-  <div class="dl-bg plx-bg" aria-hidden="true"><img src="/assets/ninho-aranha.webp" alt=""></div>
-  <div class="dl-overlay" aria-hidden="true"></div>
-  <div class="frame-line" aria-hidden="true"></div>
-  <div class="wrap" style="position:relative;z-index:2">
-    <p class="eyebrow reveal" id="dlEyebrow">Download AOL — Versão Alpha</p>
-    <h2 class="reveal" id="dlHeading">Download</h2>
-    <div class="gold-line"></div>
-    <div class="download-grid" id="downloadGrid">
-      <article class="dl-card reveal">
-        <img src="/assets/download-pc.webp" alt="Download do AOL para computador" loading="lazy" decoding="async">
-        <div class="dl-body"><h3>Versão Para Computador</h3><a class="btn btn-gold" href="/download">Baixar para PC</a></div>
-      </article>
-      <article class="dl-card reveal">
-        <img src="/assets/download-mobile.webp" alt="Download do AOL para celular" loading="lazy" decoding="async">
-        <div class="dl-body"><h3>Versão Para Celular</h3><a class="btn btn-gold" href="/download">Baixar para Celular</a></div>
-      </article>
-    </div>
-  </div>
-</section>
 
 <!-- RODAPÉ -->
 <footer>
@@ -256,7 +236,6 @@
         <li><a href="/classes">Classes</a></li>
         <li><a href="/mapas">Mapas</a></li>
         <li><a href="/dungeons">Dungeons</a></li>
-        <li><a href="/atualizacoes">Atualizações</a></li>
         <li><a href="/download">Download</a></li>
         <li><a href="/faq">FAQ</a></li>
       </ul>

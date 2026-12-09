@@ -51,7 +51,7 @@ const state = {
 const SCOPE_OPTIONS = [
   { key: "hero", label: "Hero" }, { key: "classes", label: "Classes" },
   { key: "mapas", label: "Mapas" }, { key: "dungeons", label: "Dungeons" },
-  { key: "equipe", label: "Equipe" }, { key: "atualizacoes", label: "Atualizações" },
+  { key: "equipe", label: "Equipe" },
   { key: "download", label: "Download" }, { key: "faq", label: "FAQ" },
   { key: "menu", label: "Menu e Links" }, { key: "footer", label: "Rodapé e Legal" },
   { key: "novidades", label: "Novidades" }, { key: "eventos", label: "Eventos" },
@@ -300,9 +300,9 @@ function imageField(label, name, value) {
   return `<div class="admin-field"><label>${label}</label>
     <input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="assets/... ou https://...">
     <select data-asset-select="${name}" style="margin-top:8px">${opts}</select>
-    <div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="${name}" accept="image/*" hidden></label><span class="upload-status"></span></div>
-    ${value ? `<img class="admin-img-preview" src="${escAttr(assetUrl(value))}" alt="prévia">` : ""}
-    <p class="hint">Cole a URL, escolha uma imagem do site ou envie um arquivo novo — ele vai para o Storage do AOL e já fica registrado na aba Mídia.</p></div>`;
+    <div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="${name}" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
+    ${value ? mediaPreviewHTML(value, "admin-img-preview") : ""}
+    <p class="hint">Cole a URL (imagem, gif, vídeo ou áudio — link direto, página do Giphy ou arquivo do Drive), escolha uma mídia do site ou envie um arquivo novo — ele vai para o Storage do AOL e já fica registrado na aba Mídia.</p></div>`;
 }
 /* ---------- upload direto para o Supabase Storage (bucket site-media) ----------
    O arquivo vai do navegador do admin direto para o Storage; a URL pública
@@ -313,8 +313,44 @@ const storagePublicUrl = path => `${SUPABASE_URL}/storage/v1/object/public/${STO
 function mediaKindForFile(file) {
   const t = String(file.type || "");
   if (t.startsWith("video/")) return "video";
+  if (t.startsWith("audio/")) return "audio";
   if (t === "image/gif" || /\.gif$/i.test(file.name || "")) return "gif";
+  if (/\.(mp4|webm|mov|mkv)$/i.test(file.name || "")) return "video";
+  if (/\.(mp3|wav|ogg|oga|m4a|flac)$/i.test(file.name || "")) return "audio";
   return "image";
+}
+/* Tipo de mídia pela URL colada (imagem/gif/vídeo/áudio) e normalização de
+   links (página do Giphy vira o gif direto; arquivo do Drive vira download
+   direto). Igual ao js/main.js, para a prévia do painel e o site lerem os
+   mesmos links. */
+function mediaKindForUrl(url) {
+  const raw = String(url || "");
+  const u = raw.trim().toLowerCase().split(/[?#]/)[0];
+  if (/\.(mp4|webm|mov|mkv|avi)$/.test(u)) return "video";
+  if (/\.(mp3|wav|ogg|oga|m4a|flac)$/.test(u)) return "audio";
+  if (/\.gif$/.test(u) || /giphy\.com\/gifs\//.test(raw)) return "gif";
+  return "image";
+}
+function normalizeMediaUrl(url) {
+  const u = String(url || "").trim();
+  if (!u) return u;
+  const g = gifUrl(u);
+  if (g !== u) return g;
+  const dm = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  if (dm) return `https://drive.google.com/uc?export=download&id=${dm[1]}`;
+  return u;
+}
+/* Prévia da mídia no painel conforme o tipo: <video> com controles para
+   mp4, <audio> para wav/mp3, <img> para imagem/gif. */
+function mediaPreviewHTML(url, cls) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  const kind = mediaKindForUrl(raw);
+  const src = escAttr(assetUrl(normalizeMediaUrl(raw)));
+  const c = cls ? ` class="${cls}"` : "";
+  if (kind === "video") return `<video${c} src="${src}" controls preload="metadata"></video>`;
+  if (kind === "audio") return `<audio${c} src="${src}" controls preload="metadata"></audio>`;
+  return `<img${c} src="${src}" alt="">`;
 }
 function sanitizeUploadName(name) {
   const base = String(name || "arquivo").replace(/\.[^.]+$/, "").toLowerCase()
@@ -407,7 +443,6 @@ const TABS = [
   { id: "mapas", label: "Mapas", scope: "mapas" },
   { id: "dungeons", label: "Dungeons", scope: "dungeons" },
   { id: "equipe", label: "Equipe", scope: "equipe" },
-  { id: "atualizacoes", label: "Atualizações", scope: "atualizacoes" },
   { id: "download", label: "Download", scope: "download" },
   { id: "faq", label: "FAQ", scope: "faq" },
   { id: "menu", label: "Menu e Links", scope: "menu" },
@@ -440,7 +475,7 @@ function visibleTabs() {
    Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
 const MENU_GROUPS = [
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "apoiadores"] },
-  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "atualizacoes", "download", "faq"] },
+  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "faq"] },
   { label: "Site", ids: ["menu", "footer", "servidor", "midia", "acessos"] },
 ];
 function closeAdminDrops() {
@@ -506,15 +541,21 @@ async function discoverScope(user) {
 function sectionFields(d, defs) {
   return defs.map(([label, name, opts]) => field(label, name, d[name] ?? "", opts || {})).join("");
 }
+/* A lista traz um <template> com um item em branco: é ele que o botão
+   "+ Adicionar item" copia. Antes, o botão clonava o último item da lista
+   e, com a lista vazia, não deixava adicionar nada ("A lista está vazia").
+   O template fica fora do <div data-list>, então não entra na hora de
+   salvar. */
 function itemsList(listName, items, itemHTML) {
   return `<div data-list="${listName}">${items.map((it, i) => itemHTML(it, i)).join("")}</div>
+  <template class="list-blank" data-for="${listName}">${itemHTML({}, items.length)}</template>
   <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-list="${listName}">+ Adicionar item</button></div>`;
 }
 const PRIMARY_OPTIONS = [
   { value: "discord", label: "Discord" }, { value: "classes", label: "Classes" },
   { value: "dungeons", label: "Dungeons" }, { value: "mapas", label: "Mapas" },
   { value: "download", label: "Download" }, { value: "equipe", label: "Equipe" },
-  { value: "atualizacoes", label: "Atualizações" }, { value: "faq", label: "FAQ" },
+  { value: "faq", label: "FAQ" },
 ];
 
 function renderHero() {
@@ -582,17 +623,6 @@ function renderEquipe() {
       field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
     sectionFoot("equipe");
 }
-function renderAtualizacoes() {
-  const d = contentOf("atualizacoes");
-  return sectionHead("Atualizações", "O calendário de atualizações: as 6 sextas-feiras e o conteúdo de cada uma.", "atualizacoes") +
-    (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
-    imageField("Imagem do calendário", "calendar_img", d.calendar_img || "") +
-    itemsList("items", d.items || [], (u, i) => listItemHTML(`Atualização — ${esc(u.date || "")}`,
-      `<div class="admin-row">${field("Data (ex.: 18 DE DEZ)", "date", u.date || "")}${field("Título", "title", u.title || "")}</div>` +
-      field("Nota", "note", u.note || "", { type: "textarea", rows: 2 }), i)) +
-    sectionFoot("atualizacoes");
-}
 function renderDownload() {
   const d = contentOf("download");
   return sectionHead("Download", "Os cards de download do Alpha. Atenção: os botões hoje levam ao Discord; só troque o link quando houver um link real de download.", "download") +
@@ -606,7 +636,7 @@ function renderDownload() {
 }
 function renderFaq() {
   const d = contentOf("faq");
-  return sectionHead("FAQ", "As perguntas e respostas que aparecem acima do Download.", "faq") +
+  return sectionHead("FAQ", "As perguntas e respostas do site.", "faq") +
     (state.contentReady ? "" : needSetup()) +
     sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
     itemsList("items", d.items || [], (f, i) => listItemHTML(`Pergunta — ${esc(f.q || "sem pergunta")}`,
@@ -614,16 +644,37 @@ function renderFaq() {
       field("Resposta", "a", f.a || "", { type: "textarea", rows: 3 }), i)) +
     sectionFoot("faq");
 }
+/* Seções do site que podem virar item de menu: escolher aqui preenche o
+   link automaticamente (âncora da seção). */
+const MENU_SECTION_OPTIONS = [
+  { value: "", label: "— escolher uma seção —" },
+  { value: "/", label: "Início" },
+  { value: "/novidades", label: "Novidades" },
+  { value: "/eventos", label: "Eventos" },
+  { value: "/youtubers", label: "Youtubers" },
+  { value: "/apoiadores", label: "Apoiadores" },
+  { value: "/equipe", label: "Equipe" },
+  { value: "/classes", label: "Classes" },
+  { value: "/mapas", label: "Mapas" },
+  { value: "/dungeons", label: "Dungeons" },
+  { value: "/download", label: "Download" },
+  { value: "/faq", label: "FAQ" },
+  { value: "https://aolwiki.vercel.app", label: "Wiki (site externo)" },
+];
 function renderMenu() {
   const d = contentOf("menu");
   const l = contentOf("links");
-  return sectionHead("Menu e Links", "Os itens do menu do site (incluindo o grupo “O jogo”) e os links principais.", "menu") +
+  return sectionHead("Menu e Links", "Os itens do menu do site (incluindo o grupo “O jogo”) e os links principais. Para incluir um item, use “+ Adicionar item” no fim da lista; para remover, o ✕ do item e depois “Salvar e publicar”.", "menu") +
     (state.contentReady ? "" : needSetup()) +
-    itemsList("items", d.items || [], (m, i) => listItemHTML(`Item — ${esc(m.label || "sem rótulo")}`,
-      `<div class="admin-row">${field("Rótulo", "label", m.label || "")}${field("Link (href)", "href", m.href || "", { hint: "#secao para uma seção, ou URL completa." })}</div>` +
-      field("Abrir em", "target", m.target || "", { type: "select", options: [{ value: "", label: "Mesma aba" }, { value: "_blank", label: "Nova aba" }] }) +
-      field("Subitens (um por linha, formato: Rótulo | #secao)", "children_text",
-        (m.children || []).map(c => `${c.label} | ${c.href}`).join("\n"), { type: "textarea", rows: 3 }), i)) +
+    itemsList("items", d.items || [], (m, i) => {
+      const secVal = MENU_SECTION_OPTIONS.some(o => o.value && o.value === (m.href || "")) ? m.href : "";
+      return listItemHTML(`Item — ${esc(m.label || "sem rótulo")}`,
+        `<div class="admin-row">${field("Rótulo", "label", m.label || "")}${field("Seção (âncora)", "section_select", secVal, { type: "select", options: MENU_SECTION_OPTIONS, hint: "Escolhe a seção e preenche o link — ou deixe em branco e digite um link próprio abaixo." })}</div>` +
+        field("Link (href)", "href", m.href || "", { hint: "Ex.: /novidades, /download ou uma URL completa." }) +
+        field("Abrir em", "target", m.target || "", { type: "select", options: [{ value: "", label: "Mesma aba" }, { value: "_blank", label: "Nova aba" }] }) +
+        field("Subitens (um por linha, formato: Rótulo | /secao)", "children_text",
+          (m.children || []).map(c => `${c.label} | ${c.href}`).join("\n"), { type: "textarea", rows: 3, hint: "Seções que podem ser subitem: /novidades, /eventos, /youtubers, /apoiadores, /equipe, /classes, /mapas, /dungeons, /download, /faq." }), i);
+    }) +
     sectionFoot("menu") +
     `<div class="admin-card" data-section="links"><h2>Links principais</h2><p>Usados nos botões do site e no rodapé.</p>` +
     field("Convite do Discord", "discord", l.discord || "") +
@@ -696,6 +747,7 @@ function gifUrl(url) {
 function videoPreviewHTML(raw) {
   const c = String(raw || "").trim();
   if (!c) return "";
+  if (mediaKindForUrl(c) === "audio") return `<audio src="${escAttr(assetUrl(normalizeMediaUrl(c)))}" controls></audio>`;
   const yt = youtubeIdA(c);
   if (yt) return `<iframe src="https://www.youtube.com/embed/${yt}" frameborder="0" allowfullscreen></iframe>`;
   const vm = vimeoIdA(c);
@@ -704,12 +756,12 @@ function videoPreviewHTML(raw) {
   if (drive) return `<iframe src="${escAttr(drive)}" frameborder="0" allowfullscreen></iframe>`;
   const src = extractIframeSrc(c);
   if (src && /^(https:\/\/)?(www\.youtube\.com|www\.youtube-nocookie\.com|player\.vimeo\.com|drive\.google\.com)\//.test(src)) return `<iframe src="${escAttr(src)}" frameborder="0" allowfullscreen></iframe>`;
-  return `<video src="${escAttr(c)}" controls></video>`;
+  return `<video src="${escAttr(assetUrl(normalizeMediaUrl(c)))}" controls></video>`;
 }
 function blockPreviewHTML(b) {
   const c = String(b.content || "");
   if (b.type === "title") return c ? `<h4 class="preview-block-title">${esc(c)}</h4>` : "";
-  if (b.type === "image" || b.type === "gif") return c ? `<img src="${escAttr(assetUrl(b.type === "gif" ? gifUrl(c) : c))}" alt="">` : "";
+  if (b.type === "image" || b.type === "gif") return c ? mediaPreviewHTML(b.type === "gif" ? gifUrl(c) : c, "") : "";
   if (b.type === "video") {
     return c ? videoPreviewHTML(c) : "";
   }
@@ -718,7 +770,7 @@ function blockPreviewHTML(b) {
 function newsPreviewHTML(n) {
   const blocks = n.blocks || [];
   return `<div class="news-preview-card">
-    ${n.cover_image_url ? `<img src="${escAttr(assetUrl(n.cover_image_url))}" alt="">` : ""}
+    ${n.cover_image_url ? mediaPreviewHTML(n.cover_image_url, "") : ""}
     <time>${esc(n.published_at ? String(n.published_at).slice(0, 10).split("-").reverse().join("/") : "")}</time>
     <h3>${esc(n.title || "Título da notícia")}</h3>
     <p class="preview-summary">${esc(n.excerpt || "")}</p>
@@ -727,7 +779,7 @@ function newsPreviewHTML(n) {
 }
 function blockItemHTML(b, i) {
   const typeLabel = { title: "Título", text: "Texto", image: "Imagem", video: "Vídeo", gif: "GIF" }[b.type] || "Texto";
-  const uploadAccept = b.type === "video" ? "video/*" : b.type === "gif" ? "image/gif" : "image/*";
+  const uploadAccept = b.type === "video" ? "video/*,audio/*" : b.type === "gif" ? "image/gif,video/*" : "image/*,video/*,audio/*";
   const uploadRow = (b.type === "image" || b.type === "gif" || b.type === "video")
     ? `<div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="block" accept="${uploadAccept}" hidden></label><span class="upload-status"></span></div>` : "";
   return listItemHTML(`Bloco ${i + 1} — ${typeLabel}`,
@@ -1033,7 +1085,7 @@ function renderYtPostEditor() {
       ${field("Slug (URL)", "slug", p.slug || "", { hint: "Gerado do título se ficar vazio." })}
       ${field("Resumo", "excerpt", p.excerpt || "", { type: "textarea", rows: 2 })}
       ${field("Link do vídeo (YouTube)", "video_url", p.video_url || "", { hint: "Cole a URL do YouTube, o link de compartilhamento (YouTube, Vimeo, Google Drive), o código <iframe> ou o link direto do vídeo." })}
-      <div class="upload-row"><label class="btn btn-ghost btn-small">Ou enviar arquivo de vídeo<input type="file" data-upload-target="video_url" accept="video/*" hidden></label><span class="upload-status"></span></div>
+      <div class="upload-row"><label class="btn btn-ghost btn-small">Ou enviar arquivo de vídeo<input type="file" data-upload-target="video_url" accept="video/*,audio/*" hidden></label><span class="upload-status"></span></div>
       ${imageField("Imagem de capa", "cover_image_url", p.cover_image_url || "")}
       <div class="admin-row">
         ${field("Status", "status", p.status || "draft", { type: "select", options: [{ value: "published", label: "Publicado" }, { value: "draft", label: "Rascunho" }] })}
@@ -1167,8 +1219,8 @@ function renderMidia() {
       <span class="list-item-tools"><button type="button" class="icon-btn danger" data-act="del-media" data-id="${m.id}">Excluir</button></span></div>
       <p style="color:#6f6a5e;font-size:13px;word-break:break-all">${esc(m.url || "")} • ${esc(m.kind || "image")}</p></div>`).join("");
   return `<div class="admin-card"><h2>Enviar arquivo</h2>
-    <p>Envie uma imagem, vídeo ou gif do seu computador ou celular. O arquivo vai para o Storage do AOL e já fica registrado abaixo, pronto para usar em qualquer campo de mídia do painel.</p>
-    <div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*" hidden></label><span class="upload-status"></span></div>
+    <p>Envie uma imagem, vídeo, gif ou áudio do seu computador ou celular. O arquivo vai para o Storage do AOL e já fica registrado abaixo, pronto para usar em qualquer campo de mídia do painel.</p>
+    <div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
     <p class="hint">Tamanho máximo por arquivo: 100 MB. Para vídeos grandes, prefira colar o link do YouTube.</p></div>
   <div class="admin-card"><h2>Mídia</h2>
     <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados para o Storage. Clique numa imagem para copiar o caminho e usar no painel.</p>
@@ -1176,7 +1228,7 @@ function renderMidia() {
   <div class="admin-card"><h2>Registro de mídia (site_media)</h2><p>Links de imagem, vídeo ou gif cadastrados para uso nas notícias.</p>
     <div class="admin-row">
       ${field("Nome", "media_name", "", { placeholder: "Ex.: arte do evento" })}
-      ${field("Tipo", "media_kind", "image", { type: "select", options: [{ value: "image", label: "Imagem" }, { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }] })}
+      ${field("Tipo", "media_kind", "image", { type: "select", options: [{ value: "image", label: "Imagem" }, { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }, { value: "audio", label: "Áudio" }] })}
     </div>
     ${field("URL", "media_url", "", { placeholder: "https://... ou assets/..." })}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="add-media">Adicionar à mídia</button></div>
@@ -1315,7 +1367,7 @@ async function changePassword() {
 /* ---------- dispatcher de abas ---------- */
 const RENDERERS = {
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
-  equipe: renderEquipe, atualizacoes: renderAtualizacoes, download: renderDownload,
+  equipe: renderEquipe, download: renderDownload,
   faq: renderFaq, menu: renderMenu, footer: renderFooter, novidades: renderNovidades,
   eventos: renderEventos, youtubers: renderYoutubers, apoiadores: renderApoiadores,
   servidor: renderServidor, midia: renderMidia, acessos: renderAcessos,
@@ -1351,7 +1403,7 @@ document.addEventListener("click", async e => {
         const children = String(it.children_text || "").split("\n").map(l => l.trim()).filter(Boolean)
           .map(l => { const parts = l.split("|").map(s => s.trim()); return { label: parts[0], href: parts[1] || "#" }; })
           .filter(c => c.label);
-        const { children_text, ...rest } = it;
+        const { children_text, section_select, ...rest } = it;
         return { ...rest, children };
       });
     }
@@ -1376,15 +1428,24 @@ document.addEventListener("click", async e => {
   if (act === "item-add") {
     const section = btn.closest("[data-section], [data-news-form]") || $("#adminContent");
     const listEl = section.querySelector(`[data-list="${btn.dataset.list}"]`);
-    const items = listEl ? listEl.querySelectorAll(":scope > .list-item") : [];
-    if (!items.length) { toast("A lista está vazia — recarregue a página para trazer os itens atuais.", true); return; }
-    const clone = items[items.length - 1].cloneNode(true);
-    clone.querySelectorAll("input, textarea, select").forEach(el => {
-      if (el.type === "checkbox") el.checked = false;
-      else if (el.tagName === "SELECT") el.selectedIndex = 0;
-      else el.value = "";
-    });
-    clone.querySelectorAll("img.admin-img-preview").forEach(img => img.remove());
+    if (!listEl) return;
+    /* Copia o item em branco do template (funciona até com a lista vazia).
+       Sem template, cai no comportamento antigo de clonar o último item. */
+    const tpl = section.querySelector(`template.list-blank[data-for="${btn.dataset.list}"]`);
+    let clone = null;
+    if (tpl && tpl.content.firstElementChild) {
+      clone = tpl.content.firstElementChild.cloneNode(true);
+    } else {
+      const items = listEl.querySelectorAll(":scope > .list-item");
+      if (!items.length) { toast("A lista está vazia — recarregue a página para trazer os itens atuais.", true); return; }
+      clone = items[items.length - 1].cloneNode(true);
+      clone.querySelectorAll("input, textarea, select").forEach(el => {
+        if (el.type === "checkbox") el.checked = false;
+        else if (el.tagName === "SELECT") el.selectedIndex = 0;
+        else el.value = "";
+      });
+      clone.querySelectorAll("img.admin-img-preview").forEach(img => img.remove());
+    }
     listEl.appendChild(clone);
     clone.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
@@ -1666,6 +1727,13 @@ document.addEventListener("click", async e => {
 });
 /* seleção de imagem existente / status do servidor / prévia da notícia */
 document.addEventListener("change", async e => {
+  /* Escolher a seção no editor de menu preenche o link do item. */
+  const secSel = e.target.closest('[data-field="section_select"]');
+  if (secSel) {
+    const hrefInput = secSel.closest(".list-item")?.querySelector('input[data-field="href"]');
+    if (hrefInput && secSel.value) hrefInput.value = secSel.value;
+    return;
+  }
   /* Upload direto de mídia: o arquivo vai para o Storage e a URL pública
      preenche o campo de destino (ou registra na Mídia, no caso da aba). */
   const up = e.target.closest("[data-upload-target]");
@@ -1691,9 +1759,14 @@ document.addEventListener("change", async e => {
         if (target === "block") fieldEl = up.closest(".list-item")?.querySelector('[data-field="content"]');
         if (fieldEl) { fieldEl.value = url; fieldEl.dispatchEvent(new Event("input", { bubbles: true })); }
         const wrap = up.closest(".admin-field");
-        let img = wrap?.querySelector("img.admin-img-preview");
-        if (!img && wrap && kind === "image") { img = document.createElement("img"); img.className = "admin-img-preview"; wrap.appendChild(img); }
-        if (img && kind !== "video") img.src = url;
+        if (wrap) {
+          /* Prévia conforme o tipo do arquivo (imagem, gif, vídeo ou áudio):
+             tira a prévia antiga e mostra a nova no formato certo. */
+          wrap.querySelectorAll(".admin-img-preview").forEach(el => el.remove());
+          const tmp = document.createElement("div");
+          tmp.innerHTML = mediaPreviewHTML(url, "admin-img-preview");
+          if (tmp.firstElementChild) wrap.appendChild(tmp.firstElementChild);
+        }
       }
       /* O envio já deu certo; o registro na Mídia é um passo separado e
          avisa a verdade se falhar, em vez de prometer o que não aconteceu. */

@@ -34,10 +34,6 @@
       "source": "/admin/equipe"
     },
     {
-      "destination": "/admin/atualizacoes.html",
-      "source": "/admin/atualizacoes"
-    },
-    {
       "destination": "/admin/download.html",
       "source": "/admin/download"
     },
@@ -118,10 +114,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/atualizacoes",
-      "destination": "/index.html"
-    },
-    {
       "source": "/download",
       "destination": "/index.html"
     },
@@ -155,6 +147,11 @@
     },
     {
       "source": "/inicio",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/atualizacoes",
       "destination": "/",
       "permanent": true
     }

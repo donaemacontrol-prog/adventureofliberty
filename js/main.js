@@ -20,37 +20,23 @@ async function sbGet(path) {
 
 /* ---------- conteúdo local (fallback) ---------- */
 let LINKS = { discord: DISCORD_URL_DEFAULT, wiki: WIKI_URL_DEFAULT };
+/* O hero agora tem um único slide (a primeira imagem): sem setas "<" ">" nem
+   miniaturas. O botão é "Jogar agora" e leva direto ao Download. */
 let HERO_SLIDES = [
   { img: "assets/hero-mundo.webp", kicker: "AOL — Adventure of Liberty",
     title: "ADVENTURE OF LIBERTY",
     text: "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
-    primary: "discord", thumb: "Mundo AOL", show_button: true },
-  { img: "assets/hero-red-forest.webp", kicker: "Mapa — Red Forest",
-    title: "RED FOREST",
-    text: "Explore a floresta encantada de árvores vermelhas gigantes e cogumelos colossais: cada trilha da Red Forest guarda criaturas, segredos e recompensas.",
-    primary: "discord", cta: "Entre no Discord", thumb: "Red Forest", show_button: true },
-  { img: "assets/hero-ninho-aranha.webp", kicker: "Dungeon — Ninho da Aranha",
-    title: "NINHO DA ARANHA",
-    text: "Desça às profundezas da caverna tomada por teias e ovos venenosos: uma dungeon para 8 jogadores espera o seu grupo no coração do ninho.",
-    primary: "dungeons", cta: "Enfrentar a dungeon", thumb: "Ninho da Aranha", show_button: true },
-  { img: "assets/hero-classes.webp", kicker: "Classes",
-    title: "CINCO CLASSES LENDÁRIAS",
-    text: "Mago, Curandeiro, Assassino, Guerreiro ou Arcano: escolha quem você será em Adventure of Liberty, nas versões masculina e feminina.",
-    primary: "classes", cta: "Escolha sua classe", thumb: "Classes", show_button: true },
-  { img: "assets/hero-cta.webp", kicker: "Alpha Fechado",
-    title: "SUA LENDA COMEÇA AGORA",
-    text: "O Alpha de Adventure of Liberty está chegando: garanta seu lugar, monte seu grupo e lute pela liberdade.",
-    primary: "download", cta: "Participe do Alpha Fechado", thumb: "Entrar no Alpha", show_button: true },
+    primary: "download", cta: "Jogar agora", thumb: "Mundo AOL", show_button: true },
 ];
 
 /* hero da página Novidades: as capas das notícias, como no espaço */
 let NEWS_HERO_SLIDES = [
   { img: "assets/hero-cta.webp", kicker: "Novidades", title: "RUMO AO ALPHA 1.0.0",
-    text: "ATUALIZAÇÃO DO PROJETO", primary: "discord", thumb: "Rumo ao Alpha 1.0.0", show_button: true },
+    text: "ATUALIZAÇÃO DO PROJETO", primary: "download", cta: "Jogar agora", thumb: "Rumo ao Alpha 1.0.0", show_button: true },
   { img: "assets/ninho-aranha.webp", kicker: "Novidades", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES",
-    text: "DESIGN NOTES — DUNGEONS", primary: "discord", thumb: "Ninho da Aranha", show_button: true },
+    text: "DESIGN NOTES — DUNGEONS", primary: "download", cta: "Jogar agora", thumb: "Ninho da Aranha", show_button: true },
   { img: "assets/red-forest.webp", kicker: "Novidades", title: "RED FOREST: O PRIMEIRO MAPA",
-    text: "DESIGN NOTES — MAPAS", primary: "discord", thumb: "Red Forest", show_button: true },
+    text: "DESIGN NOTES — MAPAS", primary: "download", cta: "Jogar agora", thumb: "Red Forest", show_button: true },
 ];
 
 /* Ícones dos cards das classes — símbolos dourados, diferentes da imagem da classe.
@@ -94,15 +80,6 @@ let TEAM = [
     desc: "O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes." },
   { name: "KAUE - OZY", role: "WEBDESIGNER • DESIGNER DA WIKI", img: "assets/equipe-kaue.webp",
     desc: "O Kaue é o WebDesigner e o Designer da Wiki do AOL: cuida dos sites, da wiki e de toda a parte online do jogo, mantendo a comunidade conectada com o mundo de Adventure of Liberty." },
-];
-
-let UPDATES = [
-  { date: "18 DE DEZ", title: "ATUALIZAÇÃO 1", note: "Em breve." },
-  { date: "25 DE DEZ", title: "ATUALIZAÇÃO 2", note: "Em breve." },
-  { date: "01 DE JAN", title: "ATUALIZAÇÃO 3", note: "Em breve." },
-  { date: "08 DE JAN", title: "ATUALIZAÇÃO 4", note: "Em breve." },
-  { date: "15 DE JAN", title: "ATUALIZAÇÃO 5", note: "Em breve." },
-  { date: "22 DE JAN", title: "ATUALIZAÇÃO 6", note: "Em breve." },
 ];
 
 let DOWNLOADS = [
@@ -149,7 +126,6 @@ let SECTION_TEXTS = {
   dungeons: { eyebrow: "Desafios para 8 jogadores", heading: "Dungeons" },
   equipe: { eyebrow: "Quem faz o jogo", heading: "Equipe", intro: "Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia." },
   mapas: { eyebrow: "Explore o mundo", heading: "Mapas" },
-  atualizacoes: { eyebrow: "Calendário de Atualizações", heading: "Atualizações", intro: "Toda sexta-feira, uma atualização. As próximas datas já estão marcadas — o conteúdo de cada uma sai no Discord e na página Novidades.", calendar_img: "assets/calendario.webp" },
   download: { eyebrow: "Download AOL — Versão Alpha", heading: "Download" },
   faq: { eyebrow: "Dúvidas frequentes", heading: "FAQ", intro: "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece." },
   novidades: { eyebrow: "Design Notes", heading: "Novidades", intro: "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL." },
@@ -179,9 +155,9 @@ const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","
 function aolImg(u) { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; }
 const isNovidadesPage = () => document.body.dataset.page === "novidades";
 /* URLs limpas: nada de .html nem #secao nos links. Seções da home vivem em
-   /equipe, /classes, /mapas, /dungeons, /atualizacoes, /download e /faq. */
-const SECTION_PATHS = { inicio: "/", equipe: "/equipe", classes: "/classes", mapas: "/mapas", dungeons: "/dungeons", atualizacoes: "/atualizacoes", download: "/download", faq: "/faq" };
-const SECTION_IDS = { "/": "inicio", "/inicio": "inicio", "/equipe": "equipe", "/classes": "classes", "/mapas": "mapas", "/dungeons": "dungeons", "/atualizacoes": "atualizacoes", "/download": "download", "/faq": "faq" };
+   /equipe, /classes, /mapas, /dungeons, /download e /faq. */
+const SECTION_PATHS = { inicio: "/", equipe: "/equipe", classes: "/classes", mapas: "/mapas", dungeons: "/dungeons", download: "/download", faq: "/faq" };
+const SECTION_IDS = { "/": "inicio", "/inicio": "inicio", "/equipe": "equipe", "/classes": "classes", "/mapas": "mapas", "/dungeons": "dungeons", "/download": "download", "/faq": "faq" };
 const cleanHref = h => {
   if (!h) return "/";
   if (h === "novidades.html" || h === "/novidades.html") return "/novidades";
@@ -324,8 +300,21 @@ function renderSlide(i, restart = true) {
   if (!heroBg || !SLIDES.length) return;
   slide = (i + SLIDES.length) % SLIDES.length;
   const s = SLIDES[slide];
+  const heroVideo = $("#heroVideo");
+  const isVid = mediaKind(s.img) === "video";
   heroBg.classList.add("fading");
-  setTimeout(() => { heroBg.style.backgroundImage = `url(${aolImg(s.img)})`; heroBg.classList.remove("fading"); }, 250);
+  setTimeout(() => {
+    if (isVid && heroVideo) {
+      heroBg.style.backgroundImage = "none";
+      heroVideo.style.display = "";
+      if (heroVideo.getAttribute("src") !== aolImg(normalizeMediaUrl(s.img))) heroVideo.src = aolImg(normalizeMediaUrl(s.img));
+      heroVideo.play().catch(() => {});
+    } else {
+      if (heroVideo) { heroVideo.pause(); heroVideo.style.display = "none"; }
+      heroBg.style.backgroundImage = `url(${aolImg(normalizeMediaUrl(s.img))})`;
+    }
+    heroBg.classList.remove("fading");
+  }, 250);
   if (heroKicker) heroKicker.textContent = s.kicker || "";
   if (heroTitle) heroTitle.textContent = s.title || "";
   if (heroText) heroText.textContent = s.text || "";
@@ -345,11 +334,15 @@ function renderSlide(i, restart = true) {
     }
   }
   $$("button", heroThumbs).forEach((b, j) => b.classList.toggle("active", j === slide));
+  /* Com um único slide não há para onde navegar: as setas "<" ">" e as
+     miniaturas ficam escondidas. */
+  const heroNav = $(".hero-nav");
+  if (heroNav) heroNav.style.display = SLIDES.length > 1 ? "" : "none";
   if (restart) startAuto();
 }
 function startAuto() {
   clearInterval(timer);
-  if (reducedMotion) return;
+  if (reducedMotion || SLIDES.length <= 1) return;
   timer = setInterval(() => { if (Date.now() < pausedUntil) return; renderSlide(slide + 1, false); }, 6000);
 }
 function pauseAuto(ms = 12000) { pausedUntil = Date.now() + ms; }
@@ -388,8 +381,13 @@ function renderClass(i) {
   if (!classGrid || !CLASSES.length) return;
   classIdx = (i + CLASSES.length) % CLASSES.length;
   const c = CLASSES[classIdx];
-  [classArt, classDesc].forEach(el => { if (!el) return; el.classList.remove("epic-ltr"); void el.offsetWidth; el.classList.add("epic-ltr"); });
-  if (classArt) { classArt.src = aolImg(c.img); classArt.alt = c.name + " — masculino e feminino lado a lado"; }
+  const artWrap = $(".class-art");
+  if (artWrap) {
+    artWrap.innerHTML = mediaHTML(c.img, "", c.name + " — masculino e feminino lado a lado", true);
+    const art = artWrap.firstElementChild;
+    if (art) { art.id = "classArt"; art.classList.remove("epic-ltr"); void art.offsetWidth; art.classList.add("epic-ltr"); }
+  }
+  if (classDesc) { classDesc.classList.remove("epic-ltr"); void classDesc.offsetWidth; classDesc.classList.add("epic-ltr"); }
   if (className) className.textContent = c.name;
   if (classTag) classTag.textContent = c.tag || "";
   if (classDesc) classDesc.innerHTML = linkifyHtml(c.desc || "");
@@ -425,8 +423,10 @@ function renderTeam(i) {
     setTimeout(() => el.classList.remove("swapping"), 300);
   });
   setTimeout(() => {
-    teamImg.src = aolImg(m.img); teamImg.alt = m.name + " — " + m.role;
-    if (teamSideImg && other) { teamSideImg.src = aolImg(other.img); teamSideImg.alt = other.name + " — " + other.role; }
+    const pw = $("#teamPortraitWrap");
+    if (pw) pw.innerHTML = mediaHTML(m.img, "", m.name + " — " + m.role, true);
+    const side = $("#teamSide");
+    if (side && other) side.innerHTML = mediaHTML(other.img, "", other.name + " — " + other.role, true);
     if (teamName) teamName.textContent = m.name;
     if (teamRole) teamRole.textContent = m.role;
     if (teamDesc) teamDesc.innerHTML = linkifyHtml(m.desc || "");
@@ -455,7 +455,7 @@ function renderDungeons() {
   const grid = $("#dungeonGrid");
   if (!grid || !DUNGEONS.length) return;
   grid.innerHTML = DUNGEONS.map(d => `
-    <div class="dungeon-img reveal visible"><img class="epic-img visible" src="${escapeHtml(aolImg(d.img))}" alt="${escapeHtml(d.name)}" loading="lazy" decoding="async"></div>
+    <div class="dungeon-img reveal visible">${mediaHTML(d.img, "epic-img visible", d.name, true)}</div>
     <div class="dungeon-text reveal visible">
       <h3>${escapeHtml(d.name)}</h3>
       <p>${linkifyHtml(d.desc || "")}</p>
@@ -465,31 +465,35 @@ function renderDungeons() {
 }
 
 /* ---------- mapas ---------- */
-const mapBgImg = $("#mapBgImg"), mapName = $("#mapName"), mapDesc = $("#mapDesc"), mapThumbs = $("#mapThumbs");
+const mapBgImg = $("#mapBgImg"), mapBgVideo = $("#mapBgVideo"), mapName = $("#mapName"), mapDesc = $("#mapDesc"), mapThumbs = $("#mapThumbs");
+function setMapMedia(url) {
+  if (mediaKind(url) === "video" && mapBgVideo) {
+    mapBgImg.style.display = "none";
+    mapBgVideo.style.display = "";
+    if (mapBgVideo.getAttribute("src") !== aolImg(normalizeMediaUrl(url))) mapBgVideo.src = aolImg(normalizeMediaUrl(url));
+    mapBgVideo.play().catch(() => {});
+  } else {
+    if (mapBgVideo) { mapBgVideo.pause(); mapBgVideo.style.display = "none"; }
+    mapBgImg.style.display = "";
+    mapBgImg.src = aolImg(normalizeMediaUrl(url));
+  }
+}
 function initMaps() {
   if (!mapBgImg || !mapThumbs) return;
   mapThumbs.innerHTML = "";
   MAPS.forEach((m, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.innerHTML = `<img src="${m.img}" alt="${escapeHtml(m.name)}" loading="lazy" decoding="async">`;
+    b.innerHTML = mediaHTML(m.img, "", m.name, true);
     b.addEventListener("click", () => {
       mapBgImg.classList.add("fading");
-      setTimeout(() => { mapBgImg.src = aolImg(m.img); if (mapName) mapName.textContent = m.name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(m.desc || ""); mapBgImg.classList.remove("fading"); }, 250);
+      setTimeout(() => { setMapMedia(m.img); if (mapName) mapName.textContent = m.name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(m.desc || ""); mapBgImg.classList.remove("fading"); }, 250);
       $$("button", mapThumbs).forEach((x, j) => x.classList.toggle("active", j === i));
     });
     if (i === 0) b.classList.add("active");
     mapThumbs.appendChild(b);
   });
-  if (MAPS.length) { mapBgImg.src = aolImg(MAPS[0].img); if (mapName) mapName.textContent = MAPS[0].name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(MAPS[0].desc || ""); }
-}
-
-/* ---------- atualizações ---------- */
-function renderUpdates() {
-  const tl = $("#timeline");
-  if (tl) tl.innerHTML = UPDATES.map(u => `<article><time>${escapeHtml(u.date)}</time><p>${escapeHtml(u.title)}</p><span class="soon">${escapeHtml(u.note || "Em breve.")}</span></article>`).join("");
-  const cal = $("#calImg");
-  if (cal && SECTION_TEXTS.atualizacoes.calendar_img) cal.src = aolImg(SECTION_TEXTS.atualizacoes.calendar_img);
+  if (MAPS.length) { setMapMedia(MAPS[0].img); if (mapName) mapName.textContent = MAPS[0].name; if (mapDesc) mapDesc.innerHTML = linkifyHtml(MAPS[0].desc || ""); }
 }
 
 /* ---------- download ---------- */
@@ -498,7 +502,7 @@ function renderDownloads() {
   if (!grid) return;
   grid.innerHTML = DOWNLOADS.map(c => `
     <article class="dl-card reveal visible">
-      <img src="${escapeHtml(aolImg(c.img))}" alt="${escapeHtml(c.title)}" loading="lazy" decoding="async">
+      ${mediaHTML(c.img, "", c.title, true)}
       <div class="dl-body"><h3>${escapeHtml(c.title)}</h3><a class="btn btn-gold" href="${escapeHtml(c.btn_link || "#download")}">${escapeHtml(c.btn_label || "Baixar")}</a></div>
     </article>`).join("");
 }
@@ -538,8 +542,6 @@ function applySectionTexts() {
   setText("equipeEyebrow", t.equipe.eyebrow); setText("equipeHeading", t.equipe.heading);
   setText("equipeIntro", t.equipe.intro);
   setText("mapasEyebrow", t.mapas.eyebrow); setText("mapasHeading", t.mapas.heading);
-  setText("atuEyebrow", t.atualizacoes.eyebrow); setText("atuHeading", t.atualizacoes.heading);
-  setText("atuIntro", t.atualizacoes.intro);
   setText("dlEyebrow", t.download.eyebrow); setText("dlHeading", t.download.heading);
   setText("faqEyebrow", t.faq.eyebrow); setText("faqHeading", t.faq.heading);
   setText("faqIntro", t.faq.intro);
@@ -597,10 +599,57 @@ function gifUrl(url) {
   if (m) return `https://media.giphy.com/media/${m[1]}/giphy.gif`;
   return u;
 }
+/* Tipo de mídia pela extensão ou pelo endereço: imagem, gif, vídeo
+   (.mp4/.webm/.mov) ou áudio (.mp3/.wav/.ogg/.m4a). Um campo de mídia aceita
+   qualquer um deles — o site escolhe a tag certa (<img>, <video> ou
+   <audio>) em vez de tratar tudo como imagem, que era o que fazia gif,
+   mp4 e wav não aparecerem nas páginas. */
+function mediaKind(url) {
+  const raw = String(url || "");
+  const u = raw.trim().toLowerCase().split(/[?#]/)[0];
+  if (/\.(mp4|webm|mov|mkv|avi)$/.test(u)) return "video";
+  if (/\.(mp3|wav|ogg|oga|m4a|flac)$/.test(u)) return "audio";
+  if (/\.gif$/.test(u) || /giphy\.com\/gifs\//.test(raw)) return "gif";
+  if (youtubeId(raw) || vimeoId(raw) || drivePreviewUrl(raw)) return "video";
+  return "image";
+}
+/* Normaliza um link colado da internet para a URL direta da mídia: página
+   do Giphy vira media.giphy.com; link de arquivo do Google Drive vira
+   download direto (funciona em <img> e <video>); o resto passa como está. */
+function normalizeMediaUrl(url) {
+  const u = String(url || "").trim();
+  if (!u) return u;
+  const g = gifUrl(u);
+  if (g !== u) return g;
+  const dm = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  if (dm) return `https://drive.google.com/uc?export=download&id=${dm[1]}`;
+  return u;
+}
+/* HTML da mídia conforme o tipo. `decorative` = sem controles, tocando em
+   loop e sem som (fundo de hero, mapa, arte de classe, capa de notícia). */
+function mediaHTML(url, cls, alt, decorative) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  const kind = mediaKind(raw);
+  const src = escapeHtml(aolImg(normalizeMediaUrl(raw)));
+  const c = cls ? ` class="${cls}"` : "";
+  const a = alt ? ` alt="${escapeHtml(alt)}"` : ` alt=""`;
+  if (kind === "video") {
+    return decorative
+      ? `<video${c} src="${src}" autoplay muted loop playsinline preload="metadata"${a}></video>`
+      : `<video${c} src="${src}" controls preload="metadata"${a}></video>`;
+  }
+  if (kind === "audio") return `<audio${c} src="${src}" controls preload="metadata"></audio>`;
+  return `<img${c} src="${src}"${a} loading="lazy" decoding="async">`;
+}
+window.aolMediaHTML = mediaHTML;
+window.aolMediaKind = mediaKind;
+window.aolNormalizeMediaURL = normalizeMediaUrl;
 const ALLOWED_EMBED_HOSTS = /^(https:\/\/)?(www\.youtube\.com|www\.youtube-nocookie\.com|player\.vimeo\.com|drive\.google\.com)\//;
 function videoHTML(url) {
   const raw = String(url || "").trim();
   if (!raw) return "";
+  if (mediaKind(raw) === "audio") return `<audio class="news-block-audio" src="${escapeHtml(aolImg(normalizeMediaUrl(raw)))}" controls preload="metadata"></audio>`;
   const yt = youtubeId(raw);
   if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
   const vm = vimeoId(raw);
@@ -609,7 +658,7 @@ function videoHTML(url) {
   if (drive) return `<div class="news-block-video"><iframe src="${escapeHtml(drive)}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
   const src = extractIframeSrc(raw);
   if (src && ALLOWED_EMBED_HOSTS.test(src)) return `<div class="news-block-video"><iframe src="${escapeHtml(src)}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-  return `<video class="news-block-video" src="${escapeHtml(aolImg(raw))}" controls preload="metadata"></video>`;
+  return `<video class="news-block-video" src="${escapeHtml(aolImg(normalizeMediaUrl(raw)))}" controls preload="metadata"></video>`;
 }
 window.aolVideoHTML = videoHTML;
 window.aolGifURL = gifUrl;
@@ -619,7 +668,7 @@ function blockHTML(b) {
     return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
   }
   if (b.type === "image" || b.type === "gif") {
-    return `<img class="news-block-img" src="${escapeHtml(aolImg(b.type === "gif" ? gifUrl(content) : content))}" alt="" loading="lazy" decoding="async">`;
+    return mediaHTML(b.type === "gif" ? gifUrl(content) : content, "news-block-img", "");
   }
   if (b.type === "video") {
     return videoHTML(content);
@@ -641,7 +690,7 @@ function renderNews(list) {
   list.forEach(n => {
     const href = "/novidades/" + encodeURIComponent(n.slug || "");
     const card = document.createElement("article"); card.className = "news-card reveal visible";
-    const img = n.img ? `<a class="news-thumb" href="${href}" aria-label="Abrir notícia: ${escapeHtml(n.title)}"><img class="epic-img visible" src="${escapeHtml(aolImg(n.img))}" alt="${escapeHtml(n.title)}" loading="lazy" decoding="async"></a>` : "";
+    const img = n.img ? `<a class="news-thumb" href="${href}" aria-label="Abrir notícia: ${escapeHtml(n.title)}">${mediaHTML(n.img, "epic-img visible", n.title, true)}</a>` : "";
     card.innerHTML = `${img}<div class="news-body"><time>${escapeHtml(n.date || "")}</time><h3><a href="${href}">${escapeHtml(n.title)}</a></h3><p>${linkifyHtml(n.summary || "")}</p>
       <a class="link-btn" href="${href}">Leia o conteúdo completo</a></div>`;
     newsList.appendChild(card);
@@ -777,10 +826,6 @@ function applySiteContent(rows) {
     if (Array.isArray(d.mapas.items) && d.mapas.items.length) MAPS = d.mapas.items;
     SECTION_TEXTS.mapas = { ...SECTION_TEXTS.mapas, eyebrow: d.mapas.eyebrow, heading: d.mapas.heading };
   }
-  if (d.atualizacoes) {
-    if (Array.isArray(d.atualizacoes.items) && d.atualizacoes.items.length) UPDATES = d.atualizacoes.items;
-    SECTION_TEXTS.atualizacoes = { ...SECTION_TEXTS.atualizacoes, eyebrow: d.atualizacoes.eyebrow, heading: d.atualizacoes.heading, intro: d.atualizacoes.intro, calendar_img: d.atualizacoes.calendar_img };
-  }
   if (d.download) {
     if (Array.isArray(d.download.cards) && d.download.cards.length) DOWNLOADS = d.download.cards;
     SECTION_TEXTS.download = { ...SECTION_TEXTS.download, eyebrow: d.download.eyebrow, heading: d.download.heading };
@@ -815,7 +860,6 @@ function renderAll() {
   initTeam();
   renderDungeons();
   initMaps();
-  renderUpdates();
   renderDownloads();
   initFaq();
   applySectionTexts();

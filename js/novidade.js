@@ -5,6 +5,25 @@
   const $ = (s, c = document) => c.querySelector(s);
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
+
+  /* Mídia por tipo (imagem/gif/vídeo/áudio): usa js/main.js quando carregou,
+     senão o fallback local (por extensão e link do Giphy). */
+  function mediaHTMLLocal(url, cls, alt, decorative) {
+    if (window.aolMediaHTML) return window.aolMediaHTML(url, cls, alt, decorative);
+    const raw = String(url || "").trim();
+    if (!raw) return "";
+    const u = raw.toLowerCase().split(/[?#]/)[0];
+    const c = cls ? ` class="${cls}"` : "";
+    const a = alt ? ` alt="${escapeHtml(alt)}"` : ` alt=""`;
+    if (/\.(mp4|webm|mov|mkv)$/.test(u)) {
+      const src = escapeHtml(aolImg(raw));
+      return decorative ? `<video${c} src="${src}" autoplay muted loop playsinline preload="metadata"${a}></video>` : `<video${c} src="${src}" controls preload="metadata"${a}></video>`;
+    }
+    if (/\.(mp3|wav|ogg|m4a)$/.test(u)) return `<audio${c} src="${escapeHtml(aolImg(raw))}" controls preload="metadata"></audio>`;
+    const gm = raw.match(/giphy\.com\/gifs\/(?:[^\/?#]*-)?([a-zA-Z0-9]+)/);
+    const imgSrc = gm ? `https://media.giphy.com/media/${gm[1]}/giphy.gif` : raw;
+    return `<img${c} src="${escapeHtml(aolImg(imgSrc))}"${a} loading="lazy" decoding="async">`;
+  }
   const linkifyHtml = s => escapeHtml(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>');
   const slug = decodeURIComponent(location.pathname.replace(/^\/novidades\//, "").replace(/\/$/, ""));
 
@@ -24,7 +43,7 @@
     if (window.aolVideoHTML) return window.aolVideoHTML(url);
     const yt = youtubeId(url);
     if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-    return `<video class="news-block-video" src="${escapeHtml(aolImg(url))}" controls preload="metadata"></video>`;
+    return mediaHTMLLocal(url, "news-block-video", "", false);
   }
   function gifSrc(url) {
     return window.aolGifURL ? window.aolGifURL(url) : url;
@@ -32,7 +51,7 @@
   function blockHTML(b) {
     const content = String(b.content || "");
     if (b.type === "title") return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
-    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(aolImg(b.type === "gif" ? gifSrc(content) : content))}" alt="" loading="lazy" decoding="async">`;
+    if (b.type === "image" || b.type === "gif") return mediaHTMLLocal(b.type === "gif" ? gifSrc(content) : content, "news-block-img", "", false);
     if (b.type === "video") {
       return videoHTML(content);
     }
@@ -54,7 +73,7 @@
       <time>${escapeHtml(n.date || "")}</time>
       <h2>${escapeHtml(n.title)}</h2>
       ${n.excerpt ? `<p class="news-excerpt">${linkifyHtml(n.excerpt)}</p>` : ""}
-      ${n.img ? `<div class="news-cover"><img src="${escapeHtml(aolImg(n.img))}" alt="${escapeHtml(n.title)}"></div>` : ""}
+      ${n.img ? `<div class="news-cover">${mediaHTMLLocal(n.img, "", n.title, false)}</div>` : ""}
       <div class="news-detail-body">${blocks(n.content).map(blockHTML).join("")}</div>`;
     const nav = $("#newsDetailNav");
     if (nav) nav.innerHTML = `<a class="btn btn-gold" href="/novidades">Ver todas as novidades</a>`;
