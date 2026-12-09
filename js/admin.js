@@ -413,7 +413,11 @@ function collectForm(root) {
     if (el.closest(".list-item")) return;
     data[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value;
   });
-  root.querySelectorAll("[data-list]").forEach(listEl => {
+  root.querySelectorAll("div[data-list]").forEach(listEl => {
+    /* Só <div data-list> é lista de verdade: o botão "+ Adicionar item"
+       também carrega data-list e, com o seletor antigo ("[data-list]"),
+       zerava a lista coletada logo depois de lê-la — salvar o hero (ou
+       classes, mapas etc.) apagava todos os itens do banco. */
     data[listEl.dataset.list] = [...listEl.querySelectorAll(":scope > .list-item")].map(item => {
       const obj = {};
       item.querySelectorAll("[data-field]").forEach(el => {
@@ -564,7 +568,7 @@ function sectionFields(d, defs) {
 function itemsList(listName, items, itemHTML) {
   return `<div data-list="${listName}">${items.map((it, i) => itemHTML(it, i)).join("")}</div>
   <template class="list-blank" data-for="${listName}">${itemHTML({}, items.length)}</template>
-  <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-list="${listName}">+ Adicionar item</button></div>`;
+  <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="${listName}">+ Adicionar item</button></div>`;
 }
 const PRIMARY_OPTIONS = [
   { value: "discord", label: "Discord" }, { value: "classes", label: "Classes" },
@@ -1463,11 +1467,12 @@ document.addEventListener("click", async e => {
   }
   if (act === "item-add") {
     const section = btn.closest("[data-section], [data-news-form]") || $("#adminContent");
-    const listEl = section.querySelector(`[data-list="${btn.dataset.list}"]`);
+    const listName = btn.dataset.addList;
+    const listEl = section.querySelector(`[data-list="${listName}"]`);
     if (!listEl) return;
     /* Copia o item em branco do template (funciona até com a lista vazia).
        Sem template, cai no comportamento antigo de clonar o último item. */
-    const tpl = section.querySelector(`template.list-blank[data-for="${btn.dataset.list}"]`);
+    const tpl = section.querySelector(`template.list-blank[data-for="${listName}"]`);
     let clone = null;
     if (tpl && tpl.content.firstElementChild) {
       clone = tpl.content.firstElementChild.cloneNode(true);
