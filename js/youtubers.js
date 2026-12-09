@@ -27,7 +27,9 @@
 
   /* Troca a <img> do banner da página pela mídia certa (vídeo/gif/áudio). */
   function setHeroMedia(imgEl, url) {
-    if (!imgEl || !url) return;
+    if (!imgEl) return;
+    if (!url) { imgEl.style.display = "none"; return; }
+    imgEl.style.display = "";
     const tmp = document.createElement("div");
     tmp.innerHTML = mediaHTMLLocal(url, "", imgEl.alt || "", true);
     const el = tmp.firstElementChild;

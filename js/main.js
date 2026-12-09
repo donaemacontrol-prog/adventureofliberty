@@ -13,7 +13,7 @@ const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 const sbHeaders = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
 async function sbGet(path) {
-  const res = await fetch(`${SUPABASE_URL}${path}`, { headers: sbHeaders });
+  const res = await fetch(`${SUPABASE_URL}${path}`, { headers: sbHeaders, cache: "no-store" });
   if (!res.ok) throw new Error("Supabase " + res.status);
   return res.json();
 }
@@ -304,7 +304,10 @@ function renderSlide(i, restart = true) {
   const isVid = mediaKind(s.img) === "video";
   heroBg.classList.add("fading");
   setTimeout(() => {
-    if (isVid && heroVideo) {
+    if (!s.img) {
+      heroBg.style.backgroundImage = "none";
+      if (heroVideo) { heroVideo.pause(); heroVideo.style.display = "none"; }
+    } else if (isVid && heroVideo) {
       heroBg.style.backgroundImage = "none";
       heroVideo.style.display = "";
       if (heroVideo.getAttribute("src") !== aolImg(normalizeMediaUrl(s.img))) heroVideo.src = aolImg(normalizeMediaUrl(s.img));
@@ -352,7 +355,7 @@ function initHero() {
   SLIDES.forEach((s, i) => {
     const b = document.createElement("button");
     b.type = "button"; b.setAttribute("aria-label", "Ver destaque " + (s.thumb || s.title || ""));
-    b.innerHTML = `<img src="${s.img}" alt="${escapeHtml(s.thumb || s.title || "")}" loading="lazy" decoding="async">`;
+    b.innerHTML = s.img ? `<img src="${aolImg(normalizeMediaUrl(s.img))}" alt="${escapeHtml(s.thumb || s.title || "")}" loading="lazy" decoding="async">` : "";
     b.addEventListener("click", () => { pauseAuto(); renderSlide(i); });
     heroThumbs.appendChild(b);
   });
@@ -467,6 +470,11 @@ function renderDungeons() {
 /* ---------- mapas ---------- */
 const mapBgImg = $("#mapBgImg"), mapBgVideo = $("#mapBgVideo"), mapName = $("#mapName"), mapDesc = $("#mapDesc"), mapThumbs = $("#mapThumbs");
 function setMapMedia(url) {
+  if (!url) {
+    if (mapBgVideo) { mapBgVideo.pause(); mapBgVideo.style.display = "none"; }
+    if (mapBgImg) { mapBgImg.style.display = "none"; }
+    return;
+  }
   if (mediaKind(url) === "video" && mapBgVideo) {
     mapBgImg.style.display = "none";
     mapBgVideo.style.display = "";
@@ -807,7 +815,10 @@ function applySiteContent(rows) {
   const d = byKey;
   if (d.hero) {
     if (Array.isArray(d.hero.slides) && d.hero.slides.length) HERO_SLIDES = d.hero.slides;
-    if (d.hero.logo && heroLogo) heroLogo.src = aolImg(d.hero.logo);
+    if (heroLogo) {
+      if (d.hero.logo) { heroLogo.style.display = ""; heroLogo.src = aolImg(d.hero.logo); }
+      else heroLogo.style.display = "none";
+    }
   }
   if (d.news_hero && Array.isArray(d.news_hero.slides) && d.news_hero.slides.length) NEWS_HERO_SLIDES = d.news_hero.slides;
   if (d.classes) {
@@ -887,7 +898,19 @@ async function loadRemote() {
 renderAll();
 loadNews();
 loadRemote().then(() => loadNews());
-if (!reducedMotion) setInterval(async () => {
+async function refreshRemote() {
   const changed = await loadRemote();
   if (changed) loadNews();
-}, 60000);
+}
+setInterval(refreshRemote, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshRemote(); });
+window.addEventListener("focus", refreshRemote);
+window.addEventListener("pageshow", refreshRemote);
+/* O painel avisa na hora que salvou algo: as abas do site abertas
+   atualizam sem esperar a próxima checagem de 5s. */
+if ("BroadcastChannel" in window) {
+  try {
+    const aolChannel = new BroadcastChannel("aol-site");
+    aolChannel.onmessage = () => refreshRemote();
+  } catch (e) { /* navegador sem BroadcastChannel: vale a checagem de 5s */ }
+}

@@ -174,7 +174,20 @@ async function sb(path, { method = "GET", body = null, prefer = null } = {}) {
     const msg = (data && data.message) || data?.msg || `HTTP ${res.status}`;
     throw new Error(msg);
   }
+  /* Salvou algo: avisa as abas do site abertas para atualizarem na hora. */
+  if (method !== "GET") notifySiteUpdated();
   return data;
+}
+/* Avisa as abas do site abertas que algo mudou, para atualizarem na hora
+   (o site também confere sozinho a cada 5s, caso a aba esteja noutro
+   navegador ou aparelho). */
+let aolChannel = null;
+function notifySiteUpdated() {
+  try {
+    if (!("BroadcastChannel" in window)) return;
+    if (!aolChannel) aolChannel = new BroadcastChannel("aol-site");
+    aolChannel.postMessage({ type: "aol-updated", at: Date.now() });
+  } catch (e) { /* sem BroadcastChannel: vale a checagem de 5s do site */ }
 }
 async function sbPublic(path) {
   const res = await fetch(`${SUPABASE_URL}${path}`, {
@@ -300,7 +313,7 @@ function imageField(label, name, value) {
   return `<div class="admin-field"><label>${label}</label>
     <input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="assets/... ou https://...">
     <select data-asset-select="${name}" style="margin-top:8px">${opts}</select>
-    <div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="${name}" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
+    <div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="${name}" accept="image/*,video/*,audio/*" hidden></label><button type="button" class="btn btn-ghost btn-small" data-act="clear-field" data-target="${name}" title="Remover a mídia atual e deixar sem">✕ Remover</button><span class="upload-status"></span></div>
     ${value ? mediaPreviewHTML(value, "admin-img-preview") : ""}
     <p class="hint">Cole a URL (imagem, gif, vídeo ou áudio — link direto, página do Giphy ou arquivo do Drive), escolha uma mídia do site ou envie um arquivo novo — ele vai para o Storage do AOL e já fica registrado na aba Mídia.</p></div>`;
 }
@@ -781,7 +794,7 @@ function blockItemHTML(b, i) {
   const typeLabel = { title: "Título", text: "Texto", image: "Imagem", video: "Vídeo", gif: "GIF" }[b.type] || "Texto";
   const uploadAccept = b.type === "video" ? "video/*,audio/*" : b.type === "gif" ? "image/gif,video/*" : "image/*,video/*,audio/*";
   const uploadRow = (b.type === "image" || b.type === "gif" || b.type === "video")
-    ? `<div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="block" accept="${uploadAccept}" hidden></label><span class="upload-status"></span></div>` : "";
+    ? `<div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="block" accept="${uploadAccept}" hidden></label><button type="button" class="btn btn-ghost btn-small" data-act="clear-field" data-target="content" title="Remover a mídia atual e deixar sem">✕ Remover</button><span class="upload-status"></span></div>` : "";
   return listItemHTML(`Bloco ${i + 1} — ${typeLabel}`,
     field("Tipo do bloco", "type", b.type || "text", { type: "select", options: [
       { value: "title", label: "Título" }, { value: "text", label: "Texto" }, { value: "image", label: "Imagem" },
@@ -1085,7 +1098,7 @@ function renderYtPostEditor() {
       ${field("Slug (URL)", "slug", p.slug || "", { hint: "Gerado do título se ficar vazio." })}
       ${field("Resumo", "excerpt", p.excerpt || "", { type: "textarea", rows: 2 })}
       ${field("Link do vídeo (YouTube)", "video_url", p.video_url || "", { hint: "Cole a URL do YouTube, o link de compartilhamento (YouTube, Vimeo, Google Drive), o código <iframe> ou o link direto do vídeo." })}
-      <div class="upload-row"><label class="btn btn-ghost btn-small">Ou enviar arquivo de vídeo<input type="file" data-upload-target="video_url" accept="video/*,audio/*" hidden></label><span class="upload-status"></span></div>
+      <div class="upload-row"><label class="btn btn-ghost btn-small">Ou enviar arquivo de vídeo<input type="file" data-upload-target="video_url" accept="video/*,audio/*" hidden></label><button type="button" class="btn btn-ghost btn-small" data-act="clear-field" data-target="video_url" title="Remover o vídeo atual e deixar sem">✕ Remover</button><span class="upload-status"></span></div>
       ${imageField("Imagem de capa", "cover_image_url", p.cover_image_url || "")}
       <div class="admin-row">
         ${field("Status", "status", p.status || "draft", { type: "select", options: [{ value: "published", label: "Publicado" }, { value: "draft", label: "Rascunho" }] })}
@@ -1662,6 +1675,19 @@ document.addEventListener("click", async e => {
     const url = btn.dataset.url;
     try { await navigator.clipboard.writeText(url); toast("URL copiada: " + url); }
     catch (err) { toast("URL: " + url); }
+    return;
+  }
+  if (act === "clear-field") {
+    /* ✕ Remover mídia: limpa o campo, a prévia e o seletor de assets.
+       Salve a página para valer no site — o campo fica vazio e o site
+       mostra o lugar sem imagem, sem ícone quebrado. */
+    const target = btn.dataset.target;
+    const scope = btn.closest(".admin-field") || btn.closest(".list-item") || btn.closest(".admin-card") || document;
+    const input = scope.querySelector(`[data-field="${target}"]`);
+    if (input) { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); }
+    const sel = scope.querySelector(`select[data-asset-select="${target}"]`);
+    if (sel) sel.selectedIndex = 0;
+    scope.querySelectorAll(".admin-img-preview").forEach(el => el.remove());
     return;
   }
   if (act === "add-media") {
