@@ -1,13 +1,12 @@
--- AOL — correção do registro de mídia (site_media) + limpeza dos testes
+-- AOL — correção do registro de mídia (site_media)
 -- Rodar no SQL Editor do projeto aolonline (Supabase).
--- 1. O check constraint site_media_kind_check só aceitava 'image' e 'video':
---    uploads de GIF falhavam no INSERT e o painel anunciava o registro sem
---    ele ter acontecido. Agora 'gif' também é aceito.
--- 2. Remove os 3 arquivos de teste enviados durante a verificação do upload.
+-- A constraint antiga só aceitava 'image', 'logo', 'background' e 'gallery':
+-- uploads de GIF (e de vídeo) falhavam no INSERT e o painel anunciava o
+-- registro sem ele ter acontecido. A nova lista mantém os tipos antigos e
+-- inclui 'video' e 'gif', que são os tipos que o painel usa.
+-- (A limpeza dos arquivos de teste é feita pela interface do Storage, pois
+-- o Supabase bloqueia DELETE direto na tabela storage.objects.)
 
 alter table public.site_media drop constraint if exists site_media_kind_check;
 alter table public.site_media add constraint site_media_kind_check
-  check (kind in ('image', 'video', 'gif'));
-
-delete from storage.objects
-  where bucket_id = 'site-media' and name like '%test-upload-oz%';
+  check (kind in ('image', 'video', 'gif', 'logo', 'background', 'gallery'));
