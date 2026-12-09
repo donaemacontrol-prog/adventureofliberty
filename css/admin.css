@@ -37,6 +37,10 @@
    pois o painel é fixo e não rolava. Agora ele rola por dentro. */
 .mobile-panel{max-height:calc(100dvh - 96px);max-height:calc(100svh - 96px);overflow-y:auto;overscroll-behavior:contain}
 .mobile-panel a.nav-action{color:var(--gold-light)}
+/* Upload de mídia: botão "Enviar arquivo" ao lado do status do envio. */
+.upload-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.upload-row .btn{margin:0}
+.upload-status{font-size:12px;color:var(--muted)}
 .mobile-panel a.nav-logout{color:#fca5a5}
 .admin-user{font-family:var(--font-rune); font-size:12px; font-weight:700; letter-spacing:.08em; color:#cfe3d8; white-space:nowrap}
 .admin-main{max-width:1240px; margin:0 auto; padding:132px 20px 60px}

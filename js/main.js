@@ -564,22 +564,65 @@ function applySectionTexts() {
 
 /* ---------- novidades (do Supabase, com fallback local) ---------- */
 const newsList = $("#newsList");
-function youtubeId(url) {
-  const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+/* ---------- mídia: links compartilhados, código embed ou upload direto ----------
+   O painel aceita colar o link de compartilhamento (YouTube, Vimeo, Drive,
+   Giphy) ou o código <iframe> de incorporação, e também enviar o arquivo
+   direto para o Storage. Estas funções normalizam tudo para o formato que
+   o site sabe exibir; as páginas de notícia/evento/post usam as mesmas
+   funções globais (window.aolVideoHTML / window.aolGifURL). */
+function extractIframeSrc(raw) {
+  const m = String(raw || "").match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
   return m ? m[1] : null;
 }
+function youtubeId(url) {
+  const src = extractIframeSrc(url) || String(url || "");
+  const m = src.match(/(?:youtube\.com\/(?:watch\?[^#]*?v=|embed\/|shorts\/|live\/)|music\.youtube\.com\/watch\?[^#]*?v=|youtu\.be\/)([\w-]{6,})/)
+    || src.match(/youtube\.com\/attribution_link\?[^#]*?v%3D([\w-]{6,})/)
+    || src.match(/youtube\.com\/attribution_link\?[^#]*?u=(?:%2F|\/)watch\?v=([\w-]{6,})/);
+  return m ? m[1] : null;
+}
+function vimeoId(url) {
+  const src = extractIframeSrc(url) || String(url || "");
+  const m = src.match(/vimeo\.com\/(?:video\/|channels\/[^\/]+\/|groups\/[^\/]+\/videos\/)?(\d{6,})/);
+  return m ? m[1] : null;
+}
+function drivePreviewUrl(url) {
+  const m = String(url || "").match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  return m ? `https://drive.google.com/file/d/${m[1]}/preview` : null;
+}
+/* Link de página do Giphy (giphy.com/gifs/...) vira a URL direta do gif. */
+function gifUrl(url) {
+  const u = String(url || "").trim();
+  const m = u.match(/giphy\.com\/gifs\/(?:[^\/?#]*-)?([a-zA-Z0-9]+)\/?(?:[?#]|$)/);
+  if (m) return `https://media.giphy.com/media/${m[1]}/giphy.gif`;
+  return u;
+}
+const ALLOWED_EMBED_HOSTS = /^(https:\/\/)?(www\.youtube\.com|www\.youtube-nocookie\.com|player\.vimeo\.com|drive\.google\.com)\//;
+function videoHTML(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  const yt = youtubeId(raw);
+  if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+  const vm = vimeoId(raw);
+  if (vm) return `<div class="news-block-video"><iframe src="https://player.vimeo.com/video/${vm}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+  const drive = drivePreviewUrl(raw);
+  if (drive) return `<div class="news-block-video"><iframe src="${escapeHtml(drive)}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+  const src = extractIframeSrc(raw);
+  if (src && ALLOWED_EMBED_HOSTS.test(src)) return `<div class="news-block-video"><iframe src="${escapeHtml(src)}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+  return `<video class="news-block-video" src="${escapeHtml(aolImg(raw))}" controls preload="metadata"></video>`;
+}
+window.aolVideoHTML = videoHTML;
+window.aolGifURL = gifUrl;
 function blockHTML(b) {
   const content = String(b.content || "");
   if (b.type === "title") {
     return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
   }
   if (b.type === "image" || b.type === "gif") {
-    return `<img class="news-block-img" src="${escapeHtml(aolImg(content))}" alt="" loading="lazy" decoding="async">`;
+    return `<img class="news-block-img" src="${escapeHtml(aolImg(b.type === "gif" ? gifUrl(content) : content))}" alt="" loading="lazy" decoding="async">`;
   }
   if (b.type === "video") {
-    const yt = youtubeId(content);
-    if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-    return `<video class="news-block-video" src="${escapeHtml(aolImg(content))}" controls preload="metadata"></video>`;
+    return videoHTML(content);
   }
   return `<p>${linkifyHtml(content)}</p>`;
 }

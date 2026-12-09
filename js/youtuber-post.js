@@ -12,14 +12,23 @@
     const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
     return m ? m[1] : null;
   }
+  /* Normalização de mídia (embed, link compartilhado, upload): o código
+     principal está em js/main.js; aqui só o fallback caso ele não carregue. */
+  function videoHTML(url) {
+    if (window.aolVideoHTML) return window.aolVideoHTML(url);
+    const yt = youtubeId(url);
+    if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+    return `<video class="news-block-video" src="${escapeHtml(aolImg(url))}" controls preload="metadata"></video>`;
+  }
+  function gifSrc(url) {
+    return window.aolGifURL ? window.aolGifURL(url) : url;
+  }
   function blockHTML(b) {
     const content = String(b.content || "");
     if (b.type === "title") return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
-    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(aolImg(content))}" alt="" loading="lazy" decoding="async">`;
+    if (b.type === "image" || b.type === "gif") return `<img class="news-block-img" src="${escapeHtml(aolImg(b.type === "gif" ? gifSrc(content) : content))}" alt="" loading="lazy" decoding="async">`;
     if (b.type === "video") {
-      const yt = youtubeId(content);
-      if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-      return `<video class="news-block-video" src="${escapeHtml(aolImg(content))}" controls preload="metadata"></video>`;
+      return videoHTML(content);
     }
     return `<p>${linkifyHtml(content)}</p>`;
   }
@@ -46,11 +55,7 @@
       const prows = await pres.json();
       if (!prows.length) throw new Error("sem post");
       const p = prows[0];
-      const videoTop = p.video_url ? (() => {
-        const yt = youtubeId(p.video_url);
-        if (yt) return `<div class="news-block-video"><iframe src="https://www.youtube.com/embed/${yt}" title="Vídeo" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
-        return `<video class="news-block-video" src="${escapeHtml(aolImg(p.video_url))}" controls preload="metadata"></video>`;
-      })() : "";
+      const videoTop = p.video_url ? videoHTML(p.video_url) : "";
       el.innerHTML = `
         <time>${p.published_at ? new Date(p.published_at).toLocaleDateString("pt-BR") : ""}</time>
         <h2>${escapeHtml(p.title)}</h2>

@@ -300,8 +300,48 @@ function imageField(label, name, value) {
   return `<div class="admin-field"><label>${label}</label>
     <input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="assets/... ou https://...">
     <select data-asset-select="${name}" style="margin-top:8px">${opts}</select>
+    <div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="${name}" accept="image/*" hidden></label><span class="upload-status"></span></div>
     ${value ? `<img class="admin-img-preview" src="${escAttr(assetUrl(value))}" alt="prévia">` : ""}
-    <p class="hint">Cole a URL da imagem ou escolha uma que já existe no site. Também dá para enviar imagens novas pela aba Mídia.</p></div>`;
+    <p class="hint">Cole a URL, escolha uma imagem do site ou envie um arquivo novo — ele vai para o Storage do AOL e já fica registrado na aba Mídia.</p></div>`;
+}
+/* ---------- upload direto para o Supabase Storage (bucket site-media) ----------
+   O arquivo vai do navegador do admin direto para o Storage; a URL pública
+   volta e preenche o campo. Só quem está logado consegue enviar (a política
+   do bucket exige auth.uid()); a leitura é pública para o site mostrar. */
+const STORAGE_BUCKET = "site-media";
+const storagePublicUrl = path => `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
+function mediaKindForFile(file) {
+  const t = String(file.type || "");
+  if (t.startsWith("video/")) return "video";
+  if (t === "image/gif" || /\.gif$/i.test(file.name || "")) return "gif";
+  return "image";
+}
+function sanitizeUploadName(name) {
+  const base = String(name || "arquivo").replace(/\.[^.]+$/, "").toLowerCase()
+    .normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  const ext = String(name || "").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+  return { base: base || "arquivo", ext };
+}
+async function uploadMediaFile(file) {
+  const { base, ext } = sanitizeUploadName(file.name);
+  const path = `uploads/${Date.now()}-${base}.${ext}`;
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${await getValidToken()}`, "Content-Type": file.type || "application/octet-stream", "x-upsert": "true" },
+    body: file,
+  });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try { const j = await res.json(); if (j && (j.message || j.msg)) msg = j.message || j.msg; } catch (e) { /* resposta sem JSON */ }
+    throw new Error(msg);
+  }
+  return storagePublicUrl(path);
+}
+async function registerMedia(name, url, kind) {
+  try {
+    await sb("/rest/v1/site_media", { method: "POST", body: { name: name || url, url, kind, uploaded_by: state.userId || null }, prefer: "return=representation" });
+    state.media = await sb("/rest/v1/site_media?select=*&order=created_at.desc");
+  } catch (e) { /* o upload já deu certo; o registro na Mídia é só organização */ }
 }
 function checkField(label, name, checked) {
   return `<label class="admin-check"><input type="checkbox" data-field="${name}" ${checked ? "checked" : ""}> ${label}</label>`;
@@ -625,14 +665,53 @@ function parseNewsBlocks(content) {
   } catch (e) { /* texto simples */ }
   return text.split("\n").filter(p => p.trim()).map(p => ({ type: "text", content: p }));
 }
+/* Links compartilhados e código embed nos blocos de vídeo/gif: aceita o link
+   de compartilhamento (YouTube, Vimeo, Drive, Giphy) ou o <iframe> colado,
+   e normaliza para o formato que o site exibe. */
+function extractIframeSrc(raw) {
+  const m = String(raw || "").match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
+  return m ? m[1] : null;
+}
+function youtubeIdA(url) {
+  const src = extractIframeSrc(url) || String(url || "");
+  const m = src.match(/(?:youtube\.com\/(?:watch\?[^#]*?v=|embed\/|shorts\/|live\/)|music\.youtube\.com\/watch\?[^#]*?v=|youtu\.be\/)([\w-]{6,})/)
+    || src.match(/youtube\.com\/attribution_link\?[^#]*?v%3D([\w-]{6,})/);
+  return m ? m[1] : null;
+}
+function vimeoIdA(url) {
+  const src = extractIframeSrc(url) || String(url || "");
+  const m = src.match(/vimeo\.com\/(?:video\/|channels\/[^\/]+\/|groups\/[^\/]+\/videos\/)?(\d{6,})/);
+  return m ? m[1] : null;
+}
+function drivePreviewUrlA(url) {
+  const m = String(url || "").match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  return m ? `https://drive.google.com/file/d/${m[1]}/preview` : null;
+}
+function gifUrl(url) {
+  const u = String(url || "").trim();
+  const m = u.match(/giphy\.com\/gifs\/(?:[^\/?#]*-)?([a-zA-Z0-9]+)\/?(?:[?#]|$)/);
+  if (m) return `https://media.giphy.com/media/${m[1]}/giphy.gif`;
+  return u;
+}
+function videoPreviewHTML(raw) {
+  const c = String(raw || "").trim();
+  if (!c) return "";
+  const yt = youtubeIdA(c);
+  if (yt) return `<iframe src="https://www.youtube.com/embed/${yt}" frameborder="0" allowfullscreen></iframe>`;
+  const vm = vimeoIdA(c);
+  if (vm) return `<iframe src="https://player.vimeo.com/video/${vm}" frameborder="0" allowfullscreen></iframe>`;
+  const drive = drivePreviewUrlA(c);
+  if (drive) return `<iframe src="${escAttr(drive)}" frameborder="0" allowfullscreen></iframe>`;
+  const src = extractIframeSrc(c);
+  if (src && /^(https:\/\/)?(www\.youtube\.com|www\.youtube-nocookie\.com|player\.vimeo\.com|drive\.google\.com)\//.test(src)) return `<iframe src="${escAttr(src)}" frameborder="0" allowfullscreen></iframe>`;
+  return `<video src="${escAttr(c)}" controls></video>`;
+}
 function blockPreviewHTML(b) {
   const c = String(b.content || "");
   if (b.type === "title") return c ? `<h4 class="preview-block-title">${esc(c)}</h4>` : "";
-  if (b.type === "image" || b.type === "gif") return c ? `<img src="${escAttr(assetUrl(c))}" alt="">` : "";
+  if (b.type === "image" || b.type === "gif") return c ? `<img src="${escAttr(assetUrl(b.type === "gif" ? gifUrl(c) : c))}" alt="">` : "";
   if (b.type === "video") {
-    const m = c.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
-    if (m) return `<iframe src="https://www.youtube.com/embed/${m[1]}" frameborder="0" allowfullscreen></iframe>`;
-    return c ? `<video src="${escAttr(c)}" controls></video>` : "";
+    return c ? videoPreviewHTML(c) : "";
   }
   return `<p>${esc(c)}</p>`;
 }
@@ -648,13 +727,16 @@ function newsPreviewHTML(n) {
 }
 function blockItemHTML(b, i) {
   const typeLabel = { title: "Título", text: "Texto", image: "Imagem", video: "Vídeo", gif: "GIF" }[b.type] || "Texto";
+  const uploadAccept = b.type === "video" ? "video/*" : b.type === "gif" ? "image/gif" : "image/*";
+  const uploadRow = (b.type === "image" || b.type === "gif" || b.type === "video")
+    ? `<div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="block" accept="${uploadAccept}" hidden></label><span class="upload-status"></span></div>` : "";
   return listItemHTML(`Bloco ${i + 1} — ${typeLabel}`,
     field("Tipo do bloco", "type", b.type || "text", { type: "select", options: [
       { value: "title", label: "Título" }, { value: "text", label: "Texto" }, { value: "image", label: "Imagem" },
       { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }] }) +
     field(b.type === "title" ? "Título (destaque dentro da notícia)" : b.type === "text" ? "Texto" : "URL da imagem / vídeo / gif", "content", b.content || "",
       { type: "textarea", rows: b.type === "title" ? 1 : b.type === "text" ? 4 : 2,
-        hint: b.type === "video" ? "Cole a URL do YouTube ou o link direto do vídeo (.mp4)." : b.type === "title" ? "Aparece como título em destaque no site. Use as setas ↑ ↓ para colocá-lo acima ou abaixo dos outros blocos." : b.type === "text" ? "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." : "Cole a URL ou escolha uma imagem do site na aba Mídia." }), i);
+        hint: b.type === "video" ? "Cole a URL do YouTube, o link de compartilhamento (YouTube, Vimeo, Google Drive), o código <iframe> de incorporação ou o link direto do vídeo (.mp4) — ou envie o arquivo abaixo." : b.type === "title" ? "Aparece como título em destaque no site. Use as setas ↑ ↓ para colocá-lo acima ou abaixo dos outros blocos." : b.type === "text" ? "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." : b.type === "gif" ? "Cole a URL direta do gif, o link da página do Giphy ou envie o arquivo abaixo." : "Cole a URL ou envie o arquivo abaixo." }) + uploadRow, i);
 }
 function renderNovidades() {
   if (state.editingNews) return renderNewsEditor();
@@ -950,7 +1032,8 @@ function renderYtPostEditor() {
       ${field("Título", "title", p.title || "")}
       ${field("Slug (URL)", "slug", p.slug || "", { hint: "Gerado do título se ficar vazio." })}
       ${field("Resumo", "excerpt", p.excerpt || "", { type: "textarea", rows: 2 })}
-      ${field("Link do vídeo (YouTube)", "video_url", p.video_url || "", { hint: "Cole a URL do vídeo no YouTube." })}
+      ${field("Link do vídeo (YouTube)", "video_url", p.video_url || "", { hint: "Cole a URL do YouTube, o link de compartilhamento (YouTube, Vimeo, Google Drive), o código <iframe> ou o link direto do vídeo." })}
+      <div class="upload-row"><label class="btn btn-ghost btn-small">Ou enviar arquivo de vídeo<input type="file" data-upload-target="video_url" accept="video/*" hidden></label><span class="upload-status"></span></div>
       ${imageField("Imagem de capa", "cover_image_url", p.cover_image_url || "")}
       <div class="admin-row">
         ${field("Status", "status", p.status || "draft", { type: "select", options: [{ value: "published", label: "Publicado" }, { value: "draft", label: "Rascunho" }] })}
@@ -1083,8 +1166,12 @@ function renderMidia() {
     `<div class="list-item"><div class="list-item-head"><strong>${esc(m.name || m.url)}</strong>
       <span class="list-item-tools"><button type="button" class="icon-btn danger" data-act="del-media" data-id="${m.id}">Excluir</button></span></div>
       <p style="color:#6f6a5e;font-size:13px;word-break:break-all">${esc(m.url || "")} • ${esc(m.kind || "image")}</p></div>`).join("");
-  return `<div class="admin-card"><h2>Mídia</h2>
-    <p>Imagens do site (pasta <code>assets/</code>). Clique numa imagem para copiar o caminho e usar no painel. Para subir uma imagem nova, envie o arquivo pelo GitHub (pasta <code>assets/</code>) — o upload direto para o Storage ainda não tem bucket configurado.</p>
+  return `<div class="admin-card"><h2>Enviar arquivo</h2>
+    <p>Envie uma imagem, vídeo ou gif do seu computador ou celular. O arquivo vai para o Storage do AOL e já fica registrado abaixo, pronto para usar em qualquer campo de mídia do painel.</p>
+    <div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*" hidden></label><span class="upload-status"></span></div>
+    <p class="hint">Tamanho máximo por arquivo: 100 MB. Para vídeos grandes, prefira colar o link do YouTube.</p></div>
+  <div class="admin-card"><h2>Mídia</h2>
+    <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados para o Storage. Clique numa imagem para copiar o caminho e usar no painel.</p>
     <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}</div></div>
   <div class="admin-card"><h2>Registro de mídia (site_media)</h2><p>Links de imagem, vídeo ou gif cadastrados para uso nas notícias.</p>
     <div class="admin-row">
@@ -1512,7 +1599,18 @@ document.addEventListener("click", async e => {
     if (!canEdit("midia")) { toast("Seu acesso não pode excluir mídia.", true); return; }
     if (!confirm("Excluir este item de mídia?")) return;
     try {
+      const row = state.media.find(x => String(x.id) === String(btn.dataset.id));
       await sb(`/rest/v1/site_media?id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      /* Se o arquivo está no Storage do AOL, apaga o arquivo também. */
+      const m = String(row?.url || "").match(/\/storage\/v1\/object\/public\/site-media\/(.+)$/);
+      if (m) {
+        try {
+          await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${m[1]}`, {
+            method: "DELETE",
+            headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${await getValidToken()}` },
+          });
+        } catch (e) { /* o registro já foi excluído; o arquivo pode ser removido depois */ }
+      }
       state.media = state.media.filter(x => String(x.id) !== String(btn.dataset.id));
       renderTab();
       toast("Mídia excluída.");
@@ -1567,7 +1665,49 @@ document.addEventListener("click", async e => {
   }
 });
 /* seleção de imagem existente / status do servidor / prévia da notícia */
-document.addEventListener("change", e => {
+document.addEventListener("change", async e => {
+  /* Upload direto de mídia: o arquivo vai para o Storage e a URL pública
+     preenche o campo de destino (ou registra na Mídia, no caso da aba). */
+  const up = e.target.closest("[data-upload-target]");
+  if (up && up.files && up.files.length) {
+    const file = up.files[0];
+    const status = up.closest(".upload-row")?.querySelector(".upload-status") || up.closest(".admin-field")?.querySelector(".upload-status");
+    const setStatus = t => { if (status) status.textContent = t; };
+    try {
+      setStatus("Enviando…");
+      const url = await uploadMediaFile(file);
+      const kind = mediaKindForFile(file);
+      const target = up.dataset.uploadTarget;
+      if (target === "midia") {
+        const nameInput = document.querySelector('[data-field="media_name"]');
+        const urlInput = document.querySelector('[data-field="media_url"]');
+        const kindSel = document.querySelector('[data-field="media_kind"]');
+        if (nameInput && !nameInput.value) nameInput.value = file.name;
+        if (urlInput) urlInput.value = url;
+        if (kindSel) kindSel.value = kind;
+        await registerMedia(file.name, url, kind);
+        renderTab();
+        toast("Arquivo enviado e registrado na Mídia.");
+      } else {
+        let fieldEl = up.closest(".admin-field")?.querySelector("input[data-field], textarea[data-field]");
+        if (!fieldEl && target !== "block") fieldEl = document.querySelector(`[data-field="${target}"]`);
+        if (target === "block") fieldEl = up.closest(".list-item")?.querySelector('[data-field="content"]');
+        if (fieldEl) { fieldEl.value = url; fieldEl.dispatchEvent(new Event("input", { bubbles: true })); }
+        const wrap = up.closest(".admin-field");
+        let img = wrap?.querySelector("img.admin-img-preview");
+        if (!img && wrap && kind === "image") { img = document.createElement("img"); img.className = "admin-img-preview"; wrap.appendChild(img); }
+        if (img && kind !== "video") img.src = url;
+        await registerMedia(file.name, url, kind);
+        setStatus("Enviado ✓");
+        toast("Arquivo enviado.");
+      }
+    } catch (err) {
+      setStatus("Falha no envio: " + err.message);
+      toast("Falha no envio: " + err.message, true);
+    }
+    up.value = "";
+    return;
+  }
   const sel = e.target.closest("[data-asset-select]");
   if (sel) {
     const input = sel.closest(".admin-field")?.querySelector("input[data-field]");
