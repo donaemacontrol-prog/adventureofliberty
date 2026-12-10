@@ -3,6 +3,7 @@
   const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
   const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
 
@@ -53,8 +54,80 @@
     if (st.background_image) el.style.backgroundImage = `url(${aolImg(st.background_image)})`;
     if (st.text_color) el.style.color = st.text_color;
   }
+  /* ---------- coverflow de apoiadores (nome em cima, imagem vertical,
+     título embaixo — sem outros textos no card) ---------- */
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const monogram = name => {
+    const words = String(name || "").trim().split(/\s+/).filter(w => /[A-Za-zÀ-ÿ0-9]/.test(w));
+    if (!words.length) return "A";
+    const first = words[0][0], last = words.length > 1 ? words[words.length - 1][0] : "";
+    return (first + last).toUpperCase();
+  };
+  const cardMedia = s => {
+    const html = s.img ? mediaHTMLLocal(s.img, "", s.name, true) : "";
+    if (html) return html;
+    return `<div class="cf-ph" aria-hidden="true"><span class="cf-mono">${escapeHtml(monogram(s.name))}</span><span class="cf-diamond"></span></div>`;
+  };
+  let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0;
+  function supRender(i) {
+    const stage = $("#supStage"); if (!stage || !supCount) return;
+    supIdx = ((i % supCount) + supCount) % supCount;
+    $$(".cf-card", stage).forEach(card => {
+      const d = +card.dataset.idx - supIdx;
+      const cls = d === 0 ? "cf-pos-0" : d === 1 ? "cf-pos-1" : d === -1 ? "cf-pos-n1"
+        : d === 2 ? "cf-pos-2" : d === -2 ? "cf-pos-n2" : d >= 3 ? "cf-pos-3" : d <= -3 ? "cf-pos-n3" : "cf-hidden";
+      card.className = "cf-card " + cls;
+    });
+    $$(".cf-dot", $("#supDots")).forEach((d, j) => d.classList.toggle("active", j === supIdx));
+  }
+  function supPause() { supPausedUntil = Date.now() + 12000; }
+  function initSupFlow(rows) {
+    const stage = $("#supStage"), dots = $("#supDots"), flow = $("#supFlow");
+    supCount = rows.length;
+    stage.innerHTML = rows.map((s, i) => {
+      const inner = `<div class="cf-name">${escapeHtml(s.name)}</div>`
+        + `<div class="cf-media">${cardMedia(s)}</div>`
+        + (s.role ? `<div class="cf-title">${escapeHtml(s.role)}</div>` : "");
+      const tag = s.link ? "a" : "article";
+      const href = s.link ? ` href="${escapeHtml(s.link)}" target="_blank" rel="noopener"` : "";
+      return `<${tag} class="cf-card" data-idx="${i}"${href} role="button" aria-label="${escapeHtml(s.name)}">${inner}</${tag}>`;
+    }).join("");
+    dots.innerHTML = rows.map(() => `<button type="button" class="cf-dot" aria-label="Ir para o card"></button>`).join("");
+    flow.classList.toggle("cf-single", rows.length <= 1);
+    flow.hidden = false;
+    $$(".cf-card", stage).forEach(card => card.addEventListener("click", e => {
+      const idx = +card.dataset.idx;
+      if (idx !== supIdx) { e.preventDefault(); supPause(); supRender(idx); }
+    }));
+    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => { supPause(); supRender(j); }));
+    const prev = $("#supPrev"), next = $("#supNext");
+    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { supPause(); supRender(supIdx - 1); }); }
+    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { supPause(); supRender(supIdx + 1); }); }
+    stage.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") { supPause(); supRender(supIdx - 1); }
+      if (e.key === "ArrowRight") { supPause(); supRender(supIdx + 1); }
+    });
+    document.addEventListener("keydown", e => {
+      if (supCount <= 1) return;
+      const r = stage.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      if (e.key === "ArrowLeft") { supPause(); supRender(supIdx - 1); }
+      if (e.key === "ArrowRight") { supPause(); supRender(supIdx + 1); }
+    });
+    let tx = null;
+    stage.addEventListener("touchstart", e => { tx = e.changedTouches[0].clientX; }, { passive: true });
+    stage.addEventListener("touchend", e => {
+      if (tx === null) return;
+      const dx = e.changedTouches[0].clientX - tx; tx = null;
+      if (Math.abs(dx) > 40) { supPause(); supRender(supIdx + (dx < 0 ? 1 : -1)); }
+    }, { passive: true });
+    supRender(0);
+    if (!supTimer && !reducedMotion && rows.length > 1) supTimer = setInterval(() => {
+      if (Date.now() < supPausedUntil) return; supRender(supIdx + 1);
+    }, 6000);
+  }
   (async function boot() {
-    const grid = $("#supGrid");
+    const loading = $("#supLoading"), empty = $("#supEmpty");
     try {
       const headers = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
       const [texts, rows] = await Promise.all([
@@ -69,15 +142,12 @@
         setHeroMedia($("#supHeroImg"), texts.banner_image_url);
         $("#supHero").hidden = false;
       }
-      if (!rows.length) { grid.innerHTML = `<p class="event-empty">Nenhum apoiador cadastrado ainda.</p>`; return; }
-      grid.innerHTML = rows.map(s => {
-        const inner = `${s.img ? mediaHTMLLocal(s.img, "", s.name, true) : ""}
-          <h3>${escapeHtml(s.name)}</h3>
-          ${s.role ? `<p class="sup-role">${escapeHtml(s.role)}</p>` : ""}`;
-        return `<article class="supporter-card">${s.link ? `<a href="${escapeHtml(s.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${inner}</a>` : inner}</article>`;
-      }).join("");
+      if (loading) loading.hidden = true;
+      if (!rows.length) { if (empty) empty.hidden = false; return; }
+      initSupFlow(rows);
     } catch (e) {
-      if (grid) grid.innerHTML = `<p class="event-empty">Nenhum apoiador cadastrado ainda.</p>`;
+      if (loading) loading.hidden = true;
+      if (empty) empty.hidden = false;
     }
   })();
 })();

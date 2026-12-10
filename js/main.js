@@ -521,52 +521,117 @@ function initClasses() {
   }, 11000);
 }
 
-/* ---------- equipe (um membro por vez, setas < >, como no espaço) ---------- */
-const teamName = $("#teamName"),
-      teamRole = $("#teamRole"), teamDesc = $("#teamDesc"), teamDots = $("#teamDots");
-let teamIdx = 0, teamTimer = null, teamPausedUntil = 0;
-function renderTeam(i) {
-  if (!teamName || !TEAM.length) return;
-  teamIdx = (i + TEAM.length) % TEAM.length;
-  const m = TEAM[teamIdx], other = TEAM[(teamIdx + 1) % TEAM.length];
-  ["teamDescWrap", "teamPortraitWrap", "teamNameWrap"].forEach(id => {
-    const el = document.getElementById(id); if (!el) return;
-    el.classList.add("swapping");
-    setTimeout(() => el.classList.remove("swapping"), 300);
-  });
-  setTimeout(() => {
-    const pw = $("#teamPortraitWrap");
-    /* Sem foto não há o que mostrar: esconde o retrato em vez de renderizar
-       uma imagem vazia/quebrada (as fotos da equipe são vazias no banco). */
-    if (pw) {
-      pw.innerHTML = mediaHTML(m.img, "", m.name + " — " + m.role, true);
-      pw.style.display = m.img ? "" : "none";
-    }
-    const side = $("#teamSide");
-    if (side && other) {
-      side.innerHTML = mediaHTML(other.img, "", other.name + " — " + other.role, true);
-      side.style.display = other.img ? "" : "none";
-    }
-    if (teamName) teamName.textContent = m.name;
-    if (teamRole) teamRole.textContent = m.role;
-    if (teamDesc) teamDesc.innerHTML = linkifyHtml(m.desc || "");
-  }, 160);
-  if (teamDots) $$("span", teamDots).forEach((d, j) => d.classList.toggle("active", j === teamIdx));
+/* ---------- equipe (coverflow 3D: nome em cima, imagem vertical,
+   título embaixo — sem descrição no card) ---------- */
+const teamStage = $("#teamStage"), teamDots = $("#teamDots");
+let teamIdx = 0, teamTimer = null, teamPausedUntil = 0, teamBuiltSig = "", teamPaused = false;
+function teamMonogram(name) {
+  const words = String(name || "").trim().split(/\s+/).filter(w => /[A-Za-zÀ-ÿ0-9]/.test(w));
+  if (!words.length) return "A";
+  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
 }
-function teamPause() { teamPausedUntil = Date.now() + 12000; }
+function teamCardMedia(m) {
+  const html = m.img ? mediaHTML(m.img, "", m.name + " — " + m.role, true) : "";
+  if (html) return html;
+  return `<div class="cf-ph" aria-hidden="true"><span class="cf-mono">${escapeHtml(teamMonogram(m.name))}</span><span class="cf-diamond"></span></div>`;
+}
+function renderTeam(i) {
+  if (!teamStage || !TEAM.length) return;
+  teamIdx = ((i % TEAM.length) + TEAM.length) % TEAM.length;
+  $$(".cf-card", teamStage).forEach(card => {
+    const d = +card.dataset.idx - teamIdx;
+    const cls = d === 0 ? "cf-pos-0" : d === 1 ? "cf-pos-1" : d === -1 ? "cf-pos-n1"
+      : d === 2 ? "cf-pos-2" : d === -2 ? "cf-pos-n2" : d >= 3 ? "cf-pos-3" : d <= -3 ? "cf-pos-n3" : "cf-hidden";
+    card.className = "cf-card cf-flip " + cls;
+  });
+  if (teamDots) $$("span,button", teamDots).forEach((d, j) => d.classList.toggle("active", j === teamIdx));
+}
+/* Pausa o avanço automático enquanto a descrição está aberta (clique ou
+   hover no card). Navegar (setas/dots/outro card) fecha a descrição e
+   retoma o avanço para a direita. */
+function teamResume(delay) { teamPaused = false; teamPausedUntil = Date.now() + (delay || 5000); }
+function teamUnflip() { if (teamStage) $$(".cf-card", teamStage).forEach(c => c.classList.remove("flipped")); }
+function teamGo(i) { teamUnflip(); teamResume(5000); renderTeam(i); }
+function teamFlipCard(card, flip) {
+  if (!card) return;
+  card.classList.toggle("flipped", flip);
+  teamPaused = flip;
+  if (!flip) teamResume(5000);
+}
+function buildTeamCards() {
+  const sig = JSON.stringify(TEAM.map(m => [m.name, m.role, m.img || "", m.desc || ""]));
+  if (sig === teamBuiltSig) return;
+  teamBuiltSig = sig;
+  teamPaused = false;
+  teamStage.innerHTML = TEAM.map((m, i) => {
+    const desc = String(m.desc || "").trim();
+    const back = desc ? linkifyHtml(desc) : escapeHtml(m.role || "");
+    return `<article class="cf-card cf-flip" data-idx="${i}" role="button" aria-label="${escapeHtml(m.name)}">`
+      + `<div class="cf-inner"><div class="cf-face cf-front">`
+      + `<div class="cf-name">${escapeHtml(m.name)}</div>`
+      + `<div class="cf-media">${teamCardMedia(m)}</div>`
+      + (m.role ? `<div class="cf-title">${escapeHtml(m.role)}</div>` : "")
+      + `</div><div class="cf-face cf-back">`
+      + `<div class="cf-back-eyebrow">O que faz</div>`
+      + `<div class="cf-back-name">${escapeHtml(m.name)}</div>`
+      + `<div class="cf-back-desc">${back}</div>`
+      + `<div class="cf-back-hint">Clique para voltar</div>`
+      + `</div></div></article>`;
+  }).join("");
+  if (teamDots) teamDots.innerHTML = TEAM.map(() => `<button type="button" class="cf-dot" aria-label="Ir para o card"></button>`).join("");
+  const hoverable = window.matchMedia("(hover:hover)").matches;
+  $$(".cf-card", teamStage).forEach(card => {
+    card.addEventListener("click", () => {
+      const idx = +card.dataset.idx;
+      if (idx !== teamIdx) { teamGo(idx); return; }
+      teamFlipCard(card, !card.classList.contains("flipped"));
+    });
+    if (hoverable) {
+      card.addEventListener("mouseenter", () => {
+        if (!card.classList.contains("cf-pos-0")) return;
+        teamFlipCard(card, true);
+      });
+      card.addEventListener("mouseleave", () => {
+        if (!card.classList.contains("flipped")) return;
+        teamFlipCard(card, false);
+      });
+    }
+  });
+  $$(".cf-dot", teamDots).forEach((d, j) => d.addEventListener("click", () => teamGo(j)));
+  const flow = $("#teamFlow");
+  if (flow) flow.classList.toggle("cf-single", TEAM.length <= 1);
+}
 function initTeam() {
-  if (!teamName) return;
-  if (teamDots) {
-    teamDots.innerHTML = "";
-    TEAM.forEach(() => { const s = document.createElement("span"); teamDots.appendChild(s); });
+  if (!teamStage) return;
+  buildTeamCards();
+  if (teamIdx >= TEAM.length) teamIdx = 0;
+  const prev = $("#teamPrev"), next = $("#teamNext");
+  if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => teamGo(teamIdx - 1)); }
+  if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => teamGo(teamIdx + 1)); }
+  if (!teamStage.dataset.keybound) {
+    teamStage.dataset.keybound = "1";
+    teamStage.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") teamGo(teamIdx - 1);
+      if (e.key === "ArrowRight") teamGo(teamIdx + 1);
+    });
+    document.addEventListener("keydown", e => {
+      if (TEAM.length <= 1) return;
+      const r = teamStage.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      if (e.key === "ArrowLeft") teamGo(teamIdx - 1);
+      if (e.key === "ArrowRight") teamGo(teamIdx + 1);
+    });
+    let tx = null;
+    teamStage.addEventListener("touchstart", e => { tx = e.changedTouches[0].clientX; }, { passive: true });
+    teamStage.addEventListener("touchend", e => {
+      if (tx === null) return;
+      const dx = e.changedTouches[0].clientX - tx; tx = null;
+      if (Math.abs(dx) > 40) teamGo(teamIdx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
   }
-  const prev = $("#teamPrev"), next = $("#teamNext"), side = $("#teamSide");
-  if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { teamPause(); renderTeam(teamIdx - 1); }); }
-  if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { teamPause(); renderTeam(teamIdx + 1); }); }
-  if (side && !side.dataset.bound) { side.dataset.bound = "1"; side.addEventListener("click", () => { teamPause(); renderTeam(teamIdx + 1); }); }
   renderTeam(teamIdx);
-  if (!teamTimer && !reducedMotion) teamTimer = setInterval(() => {
-    if (Date.now() < teamPausedUntil) return; renderTeam(teamIdx + 1);
+  if (!teamTimer && !reducedMotion && TEAM.length > 1) teamTimer = setInterval(() => {
+    if (teamPaused || Date.now() < teamPausedUntil) return; renderTeam(teamIdx + 1);
   }, 5000);
 }
 

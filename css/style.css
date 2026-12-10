@@ -251,29 +251,100 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .map-thumbs button.active{border-color:var(--gold);box-shadow:0 0 14px rgba(212,164,55,.6)}
 .map-thumbs button:hover{transform:translateY(-4px)}
 
-/* ---------- Equipe (um membro por vez, setas < > embaixo, como no espaço) ---------- */
-.team-stage{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:32px;align-items:center;min-height:340px}
-.team-desc p{color:var(--muted);font-size:17px}
-.team-portrait img{width:100%;max-height:62dvh;object-fit:contain;margin:0 auto}
-.team-portrait video{width:100%;max-height:62dvh;object-fit:contain;margin:0 auto}
-.team-portrait audio{width:100%;margin:16px 0}
-.team-side{background:none;border:0;padding:0;cursor:pointer;transition:transform .25s,opacity .25s}
-.team-side img{width:100%;max-height:44dvh;object-fit:contain;opacity:.85}
-.team-side video{width:100%;max-height:44dvh;object-fit:contain;opacity:.85}
-.team-side:hover{transform:scale(1.04)}
-.team-side:hover img{opacity:1}
-.team-nav{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:26px}
-.team-arrow{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(20,18,14,.3);background:transparent;
-  color:var(--ink);font-size:22px;line-height:1;cursor:pointer;transition:transform .2s,background .2s,color .2s}
-.team-arrow:hover{transform:scale(1.1);background:var(--accent);border-color:var(--accent);color:#fff}
-.team-name{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:220px}
-.team-name-big{font-family:var(--font-title);font-size:30px;font-weight:900;text-transform:uppercase;color:var(--ink);letter-spacing:.04em}
-.team-role{font-family:var(--font-rune);color:var(--accent);font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-size:11px;margin-top:4px}
-.team-dots{display:flex;justify-content:center;gap:8px;margin-top:16px}
-.team-dots span{width:36px;height:3px;background:rgba(20,18,14,.2);transition:background .25s,transform .25s}
-.team-dots span.active{background:var(--accent);transform:scaleX(1.1)}
-.fade-swap{transition:opacity .3s ease,transform .3s ease}
-.fade-swap.swapping{opacity:0;transform:translateY(8px)}
+/* ---------- Coverflow AOL (Equipe e Apoiadores) ----------
+   Palco 3D com perspectiva: o card ativo fica de frente com brilho e anel
+   dourado; os vizinhos giram (~42-48°) e recuam em Z, menores e mais
+   apagados conforme a distância. Só a animação é coverflow — as cores,
+   fontes e o visual são os do AOL (dourado, pergaminho, escuro).
+   Card, de cima para baixo: NOME grande em Cinzel, IMAGEM vertical e
+   TÍTULO embaixo. Sem outros textos no card. */
+.aol-coverflow{position:relative;max-width:1180px;margin:0 auto}
+.cf-stage{position:relative;height:520px;perspective:1600px;transform-style:preserve-3d}
+.cf-card{position:absolute;top:50%;left:50%;width:290px;height:440px;margin-left:-145px;margin-top:-220px;
+  border-radius:20px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;
+  background:linear-gradient(180deg,#1c1409,#0d0a08 70%);
+  border:1px solid rgba(212,164,55,.55);
+  box-shadow:0 30px 70px -28px rgba(0,0,0,.85);
+  transition:transform .55s cubic-bezier(.22,.61,.36,1),opacity .55s ease,filter .55s ease;
+  will-change:transform;text-decoration:none;color:inherit}
+.cf-card:not(.cf-flip)::after,.cf-face.cf-front::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 70% at 30% 12%,rgba(255,255,255,.09),transparent 55%)}
+.cf-pos-0{transform:translate3d(0,0,140px) rotateY(0) scale(1);opacity:1;z-index:50;
+  box-shadow:0 40px 90px -30px rgba(232,179,60,.45),0 0 0 1px rgba(232,179,60,.6),0 0 44px rgba(232,179,60,.22)}
+.cf-pos-1{transform:translate3d(175px,0,-40px) rotateY(-42deg) scale(.86);opacity:.92;z-index:40}
+.cf-pos-n1{transform:translate3d(-175px,0,-40px) rotateY(42deg) scale(.86);opacity:.92;z-index:40}
+.cf-pos-2{transform:translate3d(320px,0,-200px) rotateY(-46deg) scale(.7);opacity:.55;z-index:30}
+.cf-pos-n2{transform:translate3d(-320px,0,-200px) rotateY(46deg) scale(.7);opacity:.55;z-index:30}
+.cf-pos-3{transform:translate3d(430px,0,-360px) rotateY(-48deg) scale(.56);opacity:.22;z-index:20}
+.cf-pos-n3{transform:translate3d(-430px,0,-360px) rotateY(48deg) scale(.56);opacity:.22;z-index:20}
+.cf-hidden{transform:translate3d(0,0,-520px) scale(.4);opacity:0;z-index:10;pointer-events:none}
+.cf-name{font-family:var(--font-title);font-size:25px;font-weight:900;text-transform:uppercase;
+  letter-spacing:.04em;color:var(--gold-light);text-align:center;line-height:1.15;
+  padding:18px 14px 12px;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.cf-name::after{content:"";display:block;width:56px;height:2px;margin:10px auto 0;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.cf-media{position:relative;flex:1;min-height:0;overflow:hidden;border-top:1px solid rgba(212,164,55,.35);border-bottom:1px solid rgba(212,164,55,.35)}
+.cf-media img,.cf-media video{width:100%;height:100%;object-fit:cover;display:block}
+.cf-media::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(13,10,8,0) 62%,rgba(13,10,8,.45))}
+.cf-ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:radial-gradient(90% 70% at 50% 30%,#2b1f0e,#0d0a08 75%)}
+.cf-ph .cf-mono{font-family:var(--font-title);font-size:76px;font-weight:900;color:var(--gold);line-height:1;
+  text-shadow:0 0 26px rgba(232,179,60,.45)}
+.cf-ph .cf-diamond{width:12px;height:12px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 14px rgba(232,179,60,.7)}
+.cf-title{font-family:var(--font-rune);font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--gold-light);text-align:center;padding:13px 14px 15px;line-height:1.5}
+/* Flip do card da Equipe: a frente mostra nome/imagem/título; o verso
+   mostra o que a pessoa faz. O giro é no .cf-inner para não brigar com
+   o transform de posição do coverflow no .cf-card. */
+.cf-card.cf-flip{display:block}
+.cf-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;
+  transition:transform .6s cubic-bezier(.22,.61,.36,1)}
+.cf-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cf-face.cf-front{position:relative;display:flex;flex-direction:column}
+.cf-face.cf-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;padding:24px 20px;text-align:center;border-radius:20px;
+  background:radial-gradient(100% 80% at 50% 18%,#2b1f0e,#0d0a08 78%)}
+.cf-card.flipped .cf-inner{transform:rotateY(180deg)}
+.cf-back-eyebrow{font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.cf-back-name{font-family:var(--font-title);font-size:22px;font-weight:900;text-transform:uppercase;color:var(--gold-light);line-height:1.2}
+.cf-back-desc{font-size:15px;line-height:1.65;color:#e8ddc2}
+.cf-back-desc a{color:var(--gold-light);text-decoration:underline}
+.cf-back-hint{font-family:var(--font-rune);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(232,179,60,.65);margin-top:4px}
+.cf-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:26px}
+.cf-arrow{width:48px;height:48px;flex:none;border-radius:50%;border:1px solid rgba(138,100,32,.85);
+  background:linear-gradient(180deg,#f0c75e,#c9a227);color:#14120e;font-family:var(--font-title);font-size:26px;font-weight:700;line-height:1;cursor:pointer;
+  display:grid;place-items:center;
+  box-shadow:0 0 0 3px rgba(232,179,60,.18),0 10px 22px rgba(0,0,0,.35);
+  transition:transform .25s,box-shadow .25s,filter .25s}
+.cf-arrow:hover{transform:scale(1.12) translateY(-2px);filter:brightness(1.08);
+  box-shadow:0 0 0 4px rgba(232,179,60,.32),0 0 26px rgba(232,179,60,.55),0 12px 26px rgba(0,0,0,.4)}
+.cf-arrow:active{transform:scale(1.04)}
+.cf-dots{display:flex;align-items:center;gap:8px}
+.cf-dot{width:8px;height:8px;border-radius:9999px;background:rgba(20,18,14,.28);cursor:pointer;border:0;padding:0;
+  transition:all .35s ease}
+.cf-dot.active{width:26px;background:linear-gradient(90deg,var(--gold),var(--gold-light));box-shadow:0 0 12px rgba(232,179,60,.65)}
+.aol-coverflow.cf-single .cf-controls{display:none}
+@media (max-width:860px){
+  .cf-stage{height:470px}
+  .cf-card{width:240px;height:380px;margin-left:-120px;margin-top:-190px}
+  .cf-pos-1{transform:translate3d(145px,0,-40px) rotateY(-42deg) scale(.84)}
+  .cf-pos-n1{transform:translate3d(-145px,0,-40px) rotateY(42deg) scale(.84)}
+  .cf-pos-2{transform:translate3d(255px,0,-200px) rotateY(-46deg) scale(.66)}
+  .cf-pos-n2{transform:translate3d(-255px,0,-200px) rotateY(46deg) scale(.66)}
+  .cf-pos-3,.cf-pos-n3{opacity:0}
+  .cf-name{font-size:21px}
+}
+@media (max-width:480px){
+  .cf-stage{height:430px}
+  .cf-card{width:210px;height:340px;margin-left:-105px;margin-top:-170px}
+  .cf-pos-1{transform:translate3d(112px,0,-60px) rotateY(-40deg) scale(.78);opacity:.7}
+  .cf-pos-n1{transform:translate3d(-112px,0,-60px) rotateY(40deg) scale(.78);opacity:.7}
+  .cf-pos-2,.cf-pos-n2,.cf-pos-3,.cf-pos-n3{opacity:0}
+  .cf-name{font-size:19px;padding-top:14px}
+  .cf-ph .cf-mono{font-size:60px}
+}
+@media (prefers-reduced-motion:reduce){.cf-card{transition:none}}
 
 /* ---------- Atualizações ---------- */
 .timeline{display:flex;gap:14px;overflow-x:auto;padding:10px 4px 20px;scroll-snap-type:x mandatory}
@@ -412,12 +483,6 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 video.yt-avatar{width:84px;height:84px}
 .yt-hero-body h2{font-family:var(--font-title);font-size:clamp(24px,3.5vw,34px)}
 .yt-hero-body p{color:var(--muted);line-height:1.5;flex:1;min-width:220px}
-.supporter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
-.supporter-card{border:1px solid rgba(138,100,32,.35);border-radius:16px;overflow:hidden;background:#fffdf6;text-align:center;padding:22px 16px}
-.supporter-card img{width:150px;height:150px;object-fit:cover;border-radius:50%;margin:0 auto 14px;border:3px solid var(--gold);display:block}
-.supporter-card video{width:150px;height:150px;object-fit:cover;border-radius:50%;margin:0 auto 14px;border:3px solid var(--gold);display:block}
-.supporter-card h3{font-family:var(--font-title);font-size:20px}
-.supporter-card .sup-role{color:var(--gold-dark);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
 .apoiadores-hero{border-radius:18px;overflow:hidden;margin-bottom:26px;border:1px solid rgba(138,100,32,.35)}
 /* Banner mostra a imagem inteira, sem corte: altura acompanha a proporção original (2:1 / 16:9) */
 .apoiadores-hero img{width:100%;height:auto;display:block}
@@ -489,12 +554,6 @@ footer a:hover{color:var(--gold-light)}
   .class-grid button .class-icon{height:72px}
   .class-grid button .class-icon svg{width:44px;height:44px}
   .class-grid button span{font-size:10px}
-  .team-stage{grid-template-columns:1fr;min-height:0;gap:16px}
-  .team-side{display:none}
-  .team-portrait img{max-height:52dvh}
-  .team-portrait img{max-height:52dvh}
-  .team-portrait video{max-height:52dvh}
-  .team-name{min-width:0}
   .download-grid{grid-template-columns:1fr}
   .faq-grid{grid-template-columns:repeat(2,1fr)}
   .foot-grid{grid-template-columns:1fr 1fr}

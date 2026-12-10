@@ -87,7 +87,16 @@
 </section>
 <section class="section" id="apoiadores" style="--prev:#0d0a08">
   <div class="wrap">
-    <div class="supporter-grid" id="supGrid"><p class="admin-loading">Carregando apoiadores…</p></div>
+    <p class="admin-loading" id="supLoading">Carregando apoiadores…</p>
+    <p class="event-empty" id="supEmpty" hidden>Nenhum apoiador cadastrado ainda.</p>
+    <div class="aol-coverflow" id="supFlow" hidden>
+      <div class="cf-stage" id="supStage"></div>
+      <div class="cf-controls">
+        <button class="cf-arrow" id="supPrev" type="button" aria-label="Apoiador anterior">‹</button>
+        <div class="cf-dots" id="supDots"></div>
+        <button class="cf-arrow" id="supNext" type="button" aria-label="Próximo apoiador">›</button>
+      </div>
+    </div>
   </div>
 </section>
 
