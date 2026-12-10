@@ -73,7 +73,7 @@
      um setTimeout que se reagenda sozinho; quando pausado, re-checa no
      fim do cooldown, então o próximo avanço é 5s após a última
      interação e o intervalo parado é estável em 5s. */
-  let ytIdx = 0, ytTimer = null, ytPausedUntil = 0, ytCount = 0, ytHoverIdx = -1, ytFlipTimer = null;
+  let ytIdx = 0, ytTimer = null, ytPausedUntil = 0, ytCount = 0, ytHoverIdx = -1, ytSideMoveAt = 0;
   function ytRender(i) {
     const stage = $("#ytStage"); if (!stage || !ytCount) return;
     ytIdx = ((i % ytCount) + ytCount) % ytCount;
@@ -119,18 +119,22 @@
       ytArm(wait);
       return;
     }
-    ytRender(ytIdx + 1);
-    ytArm(5000);
+    /* Mesmo caminho do clique na seta ">": atualiza o índice ativo e
+       deixa a transição CSS do coverflow deslizar os cards — sem recriar
+       nenhum elemento, então a animação é idêntica à da seta. */
+    ytGo(ytIdx + 1);
   }
   /* Próximo avanço 5s após a última interação (e 5s limpos quando parado). */
   function ytResume(delay) { ytPausedUntil = Date.now() + (delay || 5000); ytArm(delay || 5000); }
+  /* Mesmo caminho do clique na seta ">", usado pelo avanço automático e
+     por setas/dots/teclas/swipe: desfaz o flip, rearma 5s e troca o card. */
+  function ytGo(i) { ytUnflip(); ytResume(5000); ytRender(i); }
   /* Flip por hover (só o hover vira; o clique navega). Virar pausa o avanço;
      desvirar retoma após 5s. */
   function ytUnflip() {
     const stage = $("#ytStage");
     if (stage) $$(".cf-card", stage).forEach(c => c.classList.remove("flipped"));
     ytHoverIdx = -1;
-    if (ytFlipTimer) { clearTimeout(ytFlipTimer); ytFlipTimer = null; }
   }
   function ytFlipCard(card, flip) {
     if (!card) return;
@@ -145,25 +149,23 @@
       if (ytHoverIdx < 0) ytResume(5000);
     }
   }
-  /* Flip por hover com pequeno atraso (intenção): um passe rápido do mouse
-     até o botão "Ver Canal" não vira o card. Só vira se o ponteiro
-     continuar sobre o card — e FORA do botão — no momento do flip. */
+  /* Flip por hover IMEDIATO (sem atraso): exatamente a mesma animação de
+     virar do clique, só que sem clicar. Entrar pelo botão "Ver Canal"
+     (rodapé estático fora do flip) não vira o card — o botão continua
+     clicável; entrar pela área da imagem/nome vira na hora. Card lateral:
+     vem para o centro e vira; o movimento dispara um mouseleave espúrio
+     (o card sai debaixo do ponteiro), ignorado pelo carimbo abaixo. */
   function ytHoverFlip(card) {
-    if (ytFlipTimer) clearTimeout(ytFlipTimer);
+    const btn = card.querySelector(".cf-ver-canal");
+    if (btn && btn.matches(":hover")) return;
     const idx = +card.dataset.idx;
-    ytFlipTimer = setTimeout(() => {
-      ytFlipTimer = null;
-      if (!card.isConnected || !card.matches(":hover")) return;
-      const cta = card.querySelector(".cf-ver-canal");
-      if (cta && cta.matches(":hover")) return;
-      if (idx !== ytIdx) ytRender(idx);
-      if (!card.classList.contains("flipped")) ytFlipCard(card, true);
-      ytHoverIdx = idx;
-    }, 250);
+    if (idx !== ytIdx) { ytSideMoveAt = Date.now(); ytRender(idx); }
+    if (!card.classList.contains("flipped")) ytFlipCard(card, true);
+    ytHoverIdx = idx;
   }
   function ytHoverUnflip(card) {
-    if (ytFlipTimer) { clearTimeout(ytFlipTimer); ytFlipTimer = null; }
     const idx = +card.dataset.idx;
+    if (Date.now() - ytSideMoveAt < 300) return;
     if (ytHoverIdx === idx && card.classList.contains("flipped")) ytFlipCard(card, false);
   }
   function initYtFlow(rows) {
@@ -201,7 +203,7 @@
          mostra a frente de novo e retoma o avanço (em vez de navegar).
          Card ativo na frente: vai para a página do canal (o clique NÃO
          vira o card — só o hover vira). */
-      if (idx !== ytIdx) { ytUnflip(); ytResume(5000); ytRender(idx); return; }
+      if (idx !== ytIdx) { ytGo(idx); return; }
       if (card.classList.contains("flipped")) { ytUnflip(); ytResume(5000); return; }
       location.href = card.dataset.href;
     }));
@@ -209,20 +211,15 @@
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       const idx = +card.dataset.idx;
-      if (idx !== ytIdx) { ytUnflip(); ytResume(5000); ytRender(idx); return; }
+      if (idx !== ytIdx) { ytGo(idx); return; }
       if (card.classList.contains("flipped")) { ytUnflip(); ytResume(5000); return; }
       location.href = card.dataset.href;
     }));
     /* "Ver Canal" abre o YouTube em nova aba e NÃO dispara a navegação
        do card (o clique não sobe para o article). O botão fica no rodapé
-       estático fora do flip, então nunca some debaixo do verso; passar o
-       mouse sobre ele ainda cancela um flip por hover pendente, para ir
-       direto ao botão sem virar o card no caminho. */
+       estático fora do flip, então nunca some debaixo do verso. */
     $$(".cf-ver-canal", stage).forEach(a => {
       a.addEventListener("click", e => { e.stopPropagation(); });
-      a.addEventListener("mouseenter", () => {
-        if (ytFlipTimer) { clearTimeout(ytFlipTimer); ytFlipTimer = null; }
-      });
     });
     /* Hover vira QUALQUER card (ativo ou lateral) mostrando a descrição
        no verso e pausa o avanço. Lateral: vem para o centro e vira. */
@@ -247,27 +244,27 @@
         if (c) ytFlipCard(c, false);
       }
     });
-    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => { ytUnflip(); ytResume(5000); ytRender(j); }));
+    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => ytGo(j)));
     const prev = $("#ytPrev"), next = $("#ytNext");
-    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { ytUnflip(); ytResume(5000); ytRender(ytIdx - 1); }); }
-    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { ytUnflip(); ytResume(5000); ytRender(ytIdx + 1); }); }
+    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => ytGo(ytIdx - 1)); }
+    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => ytGo(ytIdx + 1)); }
     stage.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft") { ytUnflip(); ytResume(5000); ytRender(ytIdx - 1); }
-      if (e.key === "ArrowRight") { ytUnflip(); ytResume(5000); ytRender(ytIdx + 1); }
+      if (e.key === "ArrowLeft") ytGo(ytIdx - 1);
+      if (e.key === "ArrowRight") ytGo(ytIdx + 1);
     });
     document.addEventListener("keydown", e => {
       if (ytCount <= 1) return;
       const r = stage.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
-      if (e.key === "ArrowLeft") { ytUnflip(); ytResume(5000); ytRender(ytIdx - 1); }
-      if (e.key === "ArrowRight") { ytUnflip(); ytResume(5000); ytRender(ytIdx + 1); }
+      if (e.key === "ArrowLeft") ytGo(ytIdx - 1);
+      if (e.key === "ArrowRight") ytGo(ytIdx + 1);
     });
     let tx = null;
     stage.addEventListener("touchstart", e => { tx = e.changedTouches[0].clientX; }, { passive: true });
     stage.addEventListener("touchend", e => {
       if (tx === null) return;
       const dx = e.changedTouches[0].clientX - tx; tx = null;
-      if (Math.abs(dx) > 40) { ytUnflip(); ytResume(5000); ytRender(ytIdx + (dx < 0 ? 1 : -1)); }
+      if (Math.abs(dx) > 40) ytGo(ytIdx + (dx < 0 ? 1 : -1));
     }, { passive: true });
     ytRender(0);
     if (!reducedMotion && rows.length > 1) ytArm(5000);

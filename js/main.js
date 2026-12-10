@@ -530,7 +530,7 @@ let teamIdx = 0, teamTimer = null, teamPausedUntil = 0, teamBuiltSig = "";
    por clique. A pausa do avanço NÃO vive numa flag: ela é derivada no
    tick (ponteiro sobre o carrossel, card virado no DOM ou cooldown após
    a última interação) — flag travada travava o avanço para sempre. */
-let teamFlippedIdx = -1, teamClickFlip = false, teamHoverIdx = -1, teamFlipTimer = null;
+let teamFlippedIdx = -1, teamClickFlip = false, teamHoverIdx = -1, teamSideMoveAt = 0;
 function teamCardMedia(m) {
   const html = m.img ? mediaHTML(m.img, "", m.name + " — " + m.role, true) : "";
   if (html) return html;
@@ -554,9 +554,12 @@ function renderTeam(i) {
    retoma o avanço para a direita. O timer é um setTimeout que se
    reagenda sozinho: parado (sem mouse, sem clique), o card troca a cada
    5s limpos; cada interação rearma o relógio para 5s depois dela. */
+/* Pausa derivada só do que o usuário está fazendo: um card virado
+   (lendo a descrição, por clique ou hover) ou o cooldown de 5s após
+   a última interação. O ponteiro parado sobre o carrossel NÃO pausa
+   (igual aos Youtubers): com o mouse parado sobre o palco, o avanço
+   travava por tempo indeterminado e o usuário nunca via o deslize. */
 function teamIsPaused() {
-  const flow = $("#teamFlow");
-  if (flow && flow.matches(":hover")) return true;
   if (teamStage && teamStage.querySelector(".cf-card.flipped")) return true;
   return Date.now() < teamPausedUntil;
 }
@@ -574,15 +577,16 @@ function teamTick() {
     if (c) teamFlipCard(c, false);
   }
   if (teamIsPaused()) { teamArm(1000); return; }
-  renderTeam(teamIdx + 1);
-  teamArm(5000);
+  /* Mesmo caminho do clique na seta ">": atualiza o índice ativo e
+     deixa a transição CSS do coverflow deslizar os cards — sem recriar
+     nenhum elemento, então a animação é idêntica à da seta. */
+  teamGo(teamIdx + 1);
 }
 function teamResume(delay) { teamPausedUntil = Date.now() + (delay || 5000); teamArm(delay || 5000); }
 function teamUnflip() {
   if (teamStage) $$(".cf-card", teamStage).forEach(c => c.classList.remove("flipped"));
   teamFlippedIdx = -1; teamClickFlip = false;
   teamHoverIdx = -1;
-  if (teamFlipTimer) { clearTimeout(teamFlipTimer); teamFlipTimer = null; }
 }
 function teamGo(i) { teamUnflip(); teamResume(5000); renderTeam(i); }
 /* Flip único, usado por clique e hover: virar pausa o avanço; desvirar
@@ -641,32 +645,32 @@ function buildTeamCards() {
     card.addEventListener("click", () => {
       const idx = +card.dataset.idx;
       if (idx !== teamIdx) { teamGo(idx); return; }
-      /* Clique no card ativo virado (por clique ou por hover): mostra a
-         frente de novo e retoma o avanço. Card na frente: vira o verso
-         como flip "sticky". */
-      if (teamFlippedIdx === idx) teamFlipCard(card, false);
-      else teamFlipCard(card, true, true);
+      /* Card virado por hover + clique = vira flip "sticky" (fica virado
+         ao tirar o mouse, para ler a descrição). Card virado por clique
+         + clique = desvira e retoma o avanço. Card na frente: vira o
+         verso como flip "sticky". */
+      if (teamFlippedIdx === idx) {
+        if (teamClickFlip) teamFlipCard(card, false);
+        else teamFlipCard(card, true, true);
+      } else teamFlipCard(card, true, true);
     });
     if (hoverable) {
       card.addEventListener("mouseenter", () => {
         if (teamClickFlip) return;
-        /* Flip por hover com pequeno atraso (intenção): um passe rápido
-           do mouse não vira o card. Só vira se o ponteiro continuar
-           sobre o card no momento do flip. */
-        if (teamFlipTimer) clearTimeout(teamFlipTimer);
+        /* Flip por hover IMEDIATO (sem atraso): exatamente a mesma
+           animação de virar do clique, só que sem clicar. Card lateral:
+           vem para o centro e vira. O movimento dispara um mouseleave
+           espúrio (o card sai debaixo do ponteiro); o carimbo de tempo
+           abaixo faz o mouseleave ignorar esse primeiro disparo. */
         const idx = +card.dataset.idx;
-        teamFlipTimer = setTimeout(() => {
-          teamFlipTimer = null;
-          if (!card.isConnected || !card.matches(":hover")) return;
-          if (idx !== teamIdx) renderTeam(idx);
-          if (!card.classList.contains("flipped")) teamFlipCard(card, true, false);
-          teamHoverIdx = idx;
-        }, 250);
+        if (idx !== teamIdx) { teamSideMoveAt = Date.now(); renderTeam(idx); }
+        if (!card.classList.contains("flipped")) teamFlipCard(card, true, false);
+        teamHoverIdx = idx;
       });
       card.addEventListener("mouseleave", () => {
         if (teamClickFlip) return;
-        if (teamFlipTimer) { clearTimeout(teamFlipTimer); teamFlipTimer = null; }
         const idx = +card.dataset.idx;
+        if (Date.now() - teamSideMoveAt < 300) return;
         if (teamHoverIdx === idx && card.classList.contains("flipped")) teamFlipCard(card, false);
       });
     }

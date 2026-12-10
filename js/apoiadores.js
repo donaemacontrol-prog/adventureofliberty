@@ -67,7 +67,7 @@
     if (html) return html;
     return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
   };
-  let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0, supFlippedIdx = -1, supClickFlip = false, supHoverIdx = -1, supFlipTimer = null;
+  let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0, supFlippedIdx = -1, supClickFlip = false, supHoverIdx = -1, supSideMoveAt = 0;
   function supRender(i) {
     const stage = $("#supStage"); if (!stage || !supCount) return;
     supIdx = ((i % supCount) + supCount) % supCount;
@@ -80,9 +80,12 @@
     });
     $$(".cf-dot", $("#supDots")).forEach((d, j) => d.classList.toggle("active", j === supIdx));
   }
+  /* Pausa derivada só do que o usuário está fazendo: um card virado
+     (lendo a descrição, por clique ou hover) ou o cooldown de 5s após
+     a última interação. O ponteiro parado sobre o carrossel NÃO pausa
+     (igual aos Youtubers): com o mouse parado sobre o palco, o avanço
+     travava por tempo indeterminado e o usuário nunca via o deslize. */
   function supIsPaused() {
-    const flow = $("#supFlow");
-    if (flow && flow.matches(":hover")) return true;
     const stage = $("#supStage");
     if (stage && stage.querySelector(".cf-card.flipped")) return true;
     return Date.now() < supPausedUntil;
@@ -102,16 +105,20 @@
       if (c) supFlipCard(c, false);
     }
     if (supIsPaused()) { supArm(1000); return; }
-    supRender(supIdx + 1);
-    supArm(5000);
+    /* Mesmo caminho do clique na seta ">": atualiza o índice ativo e
+       deixa a transição CSS do coverflow deslizar os cards — sem recriar
+       nenhum elemento, então a animação é idêntica à da seta. */
+    supGo(supIdx + 1);
   }
   /* Próximo avanço 5s após a última interação (e 5s limpos quando parado). */
   function supResume(delay) { supPausedUntil = Date.now() + (delay || 5000); supArm(delay || 5000); }
+  /* Mesmo caminho do clique na seta ">", usado pelo avanço automático e
+     por setas/dots/teclas/swipe: desfaz o flip, rearma 5s e troca o card. */
+  function supGo(i) { supUnflip(); supResume(5000); supRender(i); }
   function supUnflip() {
     const stage = $("#supStage");
     if (stage) $$(".cf-card", stage).forEach(c => c.classList.remove("flipped"));
     supFlippedIdx = -1; supClickFlip = false; supHoverIdx = -1;
-    if (supFlipTimer) { clearTimeout(supFlipTimer); supFlipTimer = null; }
   }
   function supFlipCard(card, flip, sticky) {
     if (!card) return;
@@ -129,23 +136,19 @@
       if (supFlippedIdx < 0) supResume(5000);
     }
   }
-  /* Flip por hover com pequeno atraso (intenção): um passe rápido do
-     mouse não vira o card. Só vira se o ponteiro continuar sobre o card
-     no momento do flip. */
+  /* Flip por hover IMEDIATO (sem atraso): exatamente a mesma animação de
+     virar do clique, só que sem clicar. Card lateral: vem para o centro
+     e vira; o movimento dispara um mouseleave espúrio (o card sai
+     debaixo do ponteiro), ignorado pelo carimbo de tempo abaixo. */
   function supHoverFlip(card) {
-    if (supFlipTimer) clearTimeout(supFlipTimer);
     const idx = +card.dataset.idx;
-    supFlipTimer = setTimeout(() => {
-      supFlipTimer = null;
-      if (!card.isConnected || !card.matches(":hover")) return;
-      if (idx !== supIdx) supRender(idx);
-      if (!card.classList.contains("flipped")) supFlipCard(card, true, false);
-      supHoverIdx = idx;
-    }, 250);
+    if (idx !== supIdx) { supSideMoveAt = Date.now(); supRender(idx); }
+    if (!card.classList.contains("flipped")) supFlipCard(card, true, false);
+    supHoverIdx = idx;
   }
   function supHoverUnflip(card) {
-    if (supFlipTimer) { clearTimeout(supFlipTimer); supFlipTimer = null; }
     const idx = +card.dataset.idx;
+    if (Date.now() - supSideMoveAt < 300) return;
     if (supHoverIdx === idx && card.classList.contains("flipped")) supFlipCard(card, false);
   }
   function initSupFlow(rows) {
@@ -177,11 +180,16 @@
       /* Link do verso: segue normal, sem desvirar o card. */
       if (e.target.closest("a")) return;
       const idx = +card.dataset.idx;
-      if (idx !== supIdx) { supUnflip(); supResume(5000); supRender(idx); return; }
+      if (idx !== supIdx) { supGo(idx); return; }
       /* Card ativo virado: o clique mostra a frente de novo e retoma o
-         avanço. Com link, o clique segue o link; sem link, vira o card
-         (flip fixo, como na Equipe). */
-      if (card.classList.contains("flipped")) { supUnflip(); supResume(5000); return; }
+         avanço. Card virado por hover + clique = vira flip "sticky"
+         (fica virado ao tirar o mouse, para ler). Com link, o clique
+         segue o link; sem link, vira o card (flip fixo, como na Equipe). */
+      if (card.classList.contains("flipped")) {
+        if (supClickFlip) { supUnflip(); supResume(5000); return; }
+        supFlipCard(card, true, true);
+        return;
+      }
       const s = rows[idx];
       if (s && s.link) { window.open(s.link, "_blank", "noopener"); return; }
       supFlipCard(card, true, true);
@@ -205,27 +213,27 @@
         card.addEventListener("mouseleave", () => { if (!supClickFlip) supHoverUnflip(card); });
       });
     }
-    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => { supUnflip(); supResume(5000); supRender(j); }));
+    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => supGo(j)));
     const prev = $("#supPrev"), next = $("#supNext");
-    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { supUnflip(); supResume(5000); supRender(supIdx - 1); }); }
-    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { supUnflip(); supResume(5000); supRender(supIdx + 1); }); }
+    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => supGo(supIdx - 1)); }
+    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => supGo(supIdx + 1)); }
     stage.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft") { supUnflip(); supResume(5000); supRender(supIdx - 1); }
-      if (e.key === "ArrowRight") { supUnflip(); supResume(5000); supRender(supIdx + 1); }
+      if (e.key === "ArrowLeft") supGo(supIdx - 1);
+      if (e.key === "ArrowRight") supGo(supIdx + 1);
     });
     document.addEventListener("keydown", e => {
       if (supCount <= 1) return;
       const r = stage.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
-      if (e.key === "ArrowLeft") { supUnflip(); supResume(5000); supRender(supIdx - 1); }
-      if (e.key === "ArrowRight") { supUnflip(); supResume(5000); supRender(supIdx + 1); }
+      if (e.key === "ArrowLeft") supGo(supIdx - 1);
+      if (e.key === "ArrowRight") supGo(supIdx + 1);
     });
     let tx = null;
     stage.addEventListener("touchstart", e => { tx = e.changedTouches[0].clientX; }, { passive: true });
     stage.addEventListener("touchend", e => {
       if (tx === null) return;
       const dx = e.changedTouches[0].clientX - tx; tx = null;
-      if (Math.abs(dx) > 40) { supUnflip(); supResume(5000); supRender(supIdx + (dx < 0 ? 1 : -1)); }
+      if (Math.abs(dx) > 40) supGo(supIdx + (dx < 0 ? 1 : -1));
     }, { passive: true });
     /* Sair do carrossel desvira um flip por hover e retoma o avanço.
        Ponteiro fora da janela: o mesmo, para o flip nunca ficar preso. */
