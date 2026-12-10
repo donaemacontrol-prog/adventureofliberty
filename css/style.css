@@ -30,6 +30,10 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .section{padding:96px 20px;position:relative;--bg:var(--parchment);
   background:linear-gradient(180deg,var(--prev,var(--bg)) 0,var(--bg) 150px,var(--bg) 100%)}
 .shade-alt{--bg:var(--parchment-dark)}
+/* Seção logo após um hero: o degrade é mais curto (90px) e a introdução é
+   mais escura, para o texto não ficar cinza sobre a zona do degrade. */
+.section.blend-short{background:linear-gradient(180deg,var(--prev,var(--bg)) 0,var(--bg) 90px,var(--bg) 100%)}
+.blend-short .sub{color:#4a3d2c}
 .wrap{max-width:1180px;margin:0 auto}
 .eyebrow{font-family:var(--font-rune);color:var(--gold-dark);letter-spacing:.35em;font-size:12px;text-transform:uppercase;font-weight:700;text-align:center}
 .section h2{font-size:clamp(30px,4.5vw,52px);text-align:center;color:var(--ink);margin:10px 0 8px}
@@ -158,8 +162,8 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   min-height:340px;height:clamp(320px,44vh,420px);display:flex;align-items:flex-end;justify-content:center}
 .page-hero-media{position:absolute;inset:0;overflow:hidden}
 .page-hero-media img,.page-hero-media video{width:100%;height:100%;object-fit:cover;display:block;
-  animation:pageHeroPan 26s ease-in-out infinite alternate;will-change:transform}
-@keyframes pageHeroPan{from{transform:scale(1.03) translateX(-1.2%)}to{transform:scale(1.1) translateX(1.2%)}}
+  animation:pageHeroPan 20s ease-in-out infinite alternate;will-change:transform}
+@keyframes pageHeroPan{from{transform:scale(1.04) translateX(-2%)}to{transform:scale(1.12) translateX(2%)}}
 .page-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.12) 45%,rgba(0,0,0,.78));pointer-events:none}
 .page-hero-content{position:relative;z-index:2;text-align:center;padding:118px 20px 46px;width:100%;max-width:920px;margin:0 auto}
 .page-hero-content .eyebrow{color:var(--gold-light)}
