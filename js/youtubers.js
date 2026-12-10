@@ -65,7 +65,7 @@
     if (html) return html;
     return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
   };
-  let ytIdx = 0, ytTimer = null, ytPausedUntil = 0, ytCount = 0;
+  let ytIdx = 0, ytTimer = null, ytPausedUntil = 0, ytCount = 0, ytPaused = false, ytHover = false, ytHoverIdx = -1, ytHoverFromSide = false;
   function ytRender(i) {
     const stage = $("#ytStage"); if (!stage || !ytCount) return;
     ytIdx = ((i % ytCount) + ytCount) % ytCount;
@@ -73,56 +73,137 @@
       const d = +card.dataset.idx - ytIdx;
       const cls = d === 0 ? "cf-pos-0" : d === 1 ? "cf-pos-1" : d === -1 ? "cf-pos-n1"
         : d === 2 ? "cf-pos-2" : d === -2 ? "cf-pos-n2" : d >= 3 ? "cf-pos-3" : d <= -3 ? "cf-pos-n3" : "cf-hidden";
-      card.className = "cf-card " + cls;
+      /* Preserva o verso aberto ao reescrever o className. */
+      card.className = "cf-card cf-flip " + cls + (+card.dataset.idx === ytHoverIdx ? " flipped" : "");
     });
     $$(".cf-dot", $("#ytDots")).forEach((d, j) => d.classList.toggle("active", j === ytIdx));
   }
   function ytPause() { ytPausedUntil = Date.now() + 12000; }
+  /* Flip por hover (só o hover vira; o clique navega). Virar pausa o avanço;
+     desvirar retoma após 5s. */
+  function ytUnflip() {
+    const stage = $("#ytStage");
+    if (stage) $$(".cf-card", stage).forEach(c => c.classList.remove("flipped"));
+    ytHoverIdx = -1; ytHoverFromSide = false; ytPaused = false;
+  }
+  function ytFlipCard(card, flip) {
+    if (!card) return;
+    const idx = +card.dataset.idx;
+    if (flip) {
+      ytUnflip();
+      card.classList.add("flipped");
+      ytHoverIdx = idx;
+      ytPaused = true;
+    } else {
+      card.classList.remove("flipped");
+      if (ytHoverIdx === idx) ytHoverIdx = -1;
+      ytPaused = ytHoverIdx >= 0;
+      if (!ytPaused) ytPausedUntil = Date.now() + 5000;
+    }
+  }
   function initYtFlow(rows) {
     const stage = $("#ytStage"), dots = $("#ytDots"), flow = $("#ytFlow");
     ytCount = rows.length;
     stage.innerHTML = rows.map((y, i) => {
       const href = "/youtubers/" + encodeURIComponent(y.slug);
-      const inner = `<div class="cf-name">${escapeHtml(y.name)}</div>`
+      const desc = String(y.description || "").trim();
+      const back = desc ? linkifyHtml(desc) : escapeHtml(y.name);
+      /* Frente: nome, imagem e o botão "Ver Canal" no rodapé (onde estava
+         o texto "Youtuber"); sem URL do canal, volta o texto "Youtuber". */
+      const cta = y.channel_url
+        ? `<div class="cf-cta"><a class="btn btn-hero cf-ver-canal" href="${escapeHtml(y.channel_url)}" target="_blank" rel="noopener">Ver Canal</a></div>`
+        : `<div class="cf-title">Youtuber</div>`;
+      const inner = `<div class="cf-inner"><div class="cf-face cf-front">`
+        + `<div class="cf-name">${escapeHtml(y.name)}</div>`
         + `<div class="cf-media">${cardMedia(y)}</div>`
-        + `<div class="cf-title">Youtuber</div>`;
-      return `<a class="cf-card" data-idx="${i}" href="${escapeHtml(href)}" role="button" aria-label="${escapeHtml(y.name)}">${inner}</a>`;
+        + cta
+        + `</div><div class="cf-face cf-back">`
+        + `<div class="cf-back-eyebrow">Sobre o canal</div>`
+        + `<div class="cf-back-name">${escapeHtml(y.name)}</div>`
+        + `<div class="cf-back-desc">${back}</div>`
+        + `</div></div>`;
+      return `<article class="cf-card cf-flip" data-idx="${i}" data-href="${escapeHtml(href)}" role="button" tabindex="0" aria-label="${escapeHtml(y.name)}">${inner}</article>`;
     }).join("");
     dots.innerHTML = rows.map(() => `<button type="button" class="cf-dot" aria-label="Ir para o card"></button>`).join("");
     flow.classList.toggle("cf-single", rows.length <= 1);
     flow.hidden = false;
-    $$(".cf-card", stage).forEach(card => card.addEventListener("click", e => {
+    $$(".cf-card", stage).forEach(card => card.addEventListener("click", () => {
       const idx = +card.dataset.idx;
-      /* Card lateral: só vem para frente. Card ativo: segue o link para
-         a página do canal (comportamento atual). */
-      if (idx !== ytIdx) { e.preventDefault(); ytPause(); ytRender(idx); }
+      /* Card lateral: só vem para frente. Card ativo: vai para a página
+         do canal (o clique NÃO vira o card — só o hover vira). */
+      if (idx !== ytIdx) { ytUnflip(); ytPause(); ytRender(idx); return; }
+      location.href = card.dataset.href;
     }));
-    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => { ytPause(); ytRender(j); }));
+    $$(".cf-card", stage).forEach(card => card.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      const idx = +card.dataset.idx;
+      if (idx !== ytIdx) { ytUnflip(); ytPause(); ytRender(idx); return; }
+      location.href = card.dataset.href;
+    }));
+    /* "Ver Canal" abre o YouTube em nova aba e NÃO dispara a navegação
+       do card (o clique não sobe para o article). */
+    $$(".cf-ver-canal", stage).forEach(a => a.addEventListener("click", e => { e.stopPropagation(); }));
+    /* Hover vira QUALQUER card (ativo ou lateral) mostrando a descrição
+       no verso e pausa o avanço. Lateral: vem para o centro e vira; o
+       mouseleave imediato (o card se moveu) é ignorado uma vez. */
+    const hoverable = window.matchMedia("(hover:hover)").matches;
+    if (hoverable) {
+      $$(".cf-card", stage).forEach(card => {
+        card.addEventListener("mouseenter", () => {
+          const idx = +card.dataset.idx;
+          if (idx !== ytIdx) {
+            ytRender(idx);
+            ytFlipCard(card, true);
+            ytHoverFromSide = true;
+          } else {
+            if (!card.classList.contains("flipped")) ytFlipCard(card, true);
+            ytHoverFromSide = false;
+          }
+        });
+        card.addEventListener("mouseleave", () => {
+          const idx = +card.dataset.idx;
+          if (ytHoverFromSide && ytHoverIdx === idx) { ytHoverFromSide = false; return; }
+          if (ytHoverIdx === idx) ytFlipCard(card, false);
+        });
+      });
+    }
+    /* Mouse por cima do carrossel (mesmo fora do card) pausa o avanço;
+       sair do carrossel desvira um flip por hover e retoma. */
+    flow.addEventListener("mouseenter", () => { ytHover = true; });
+    flow.addEventListener("mouseleave", () => {
+      ytHover = false;
+      if (ytHoverIdx >= 0) {
+        const c = stage.querySelector(`.cf-card[data-idx="${ytHoverIdx}"]`);
+        if (c) ytFlipCard(c, false);
+      } else ytPausedUntil = Date.now() + 5000;
+    });
+    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => { ytUnflip(); ytPause(); ytRender(j); }));
     const prev = $("#ytPrev"), next = $("#ytNext");
-    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { ytPause(); ytRender(ytIdx - 1); }); }
-    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { ytPause(); ytRender(ytIdx + 1); }); }
+    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { ytUnflip(); ytPause(); ytRender(ytIdx - 1); }); }
+    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { ytUnflip(); ytPause(); ytRender(ytIdx + 1); }); }
     stage.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft") { ytPause(); ytRender(ytIdx - 1); }
-      if (e.key === "ArrowRight") { ytPause(); ytRender(ytIdx + 1); }
+      if (e.key === "ArrowLeft") { ytUnflip(); ytPause(); ytRender(ytIdx - 1); }
+      if (e.key === "ArrowRight") { ytUnflip(); ytPause(); ytRender(ytIdx + 1); }
     });
     document.addEventListener("keydown", e => {
       if (ytCount <= 1) return;
       const r = stage.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
-      if (e.key === "ArrowLeft") { ytPause(); ytRender(ytIdx - 1); }
-      if (e.key === "ArrowRight") { ytPause(); ytRender(ytIdx + 1); }
+      if (e.key === "ArrowLeft") { ytUnflip(); ytPause(); ytRender(ytIdx - 1); }
+      if (e.key === "ArrowRight") { ytUnflip(); ytPause(); ytRender(ytIdx + 1); }
     });
     let tx = null;
     stage.addEventListener("touchstart", e => { tx = e.changedTouches[0].clientX; }, { passive: true });
     stage.addEventListener("touchend", e => {
       if (tx === null) return;
       const dx = e.changedTouches[0].clientX - tx; tx = null;
-      if (Math.abs(dx) > 40) { ytPause(); ytRender(ytIdx + (dx < 0 ? 1 : -1)); }
+      if (Math.abs(dx) > 40) { ytUnflip(); ytPause(); ytRender(ytIdx + (dx < 0 ? 1 : -1)); }
     }, { passive: true });
     ytRender(0);
     if (!ytTimer && !reducedMotion && rows.length > 1) ytTimer = setInterval(() => {
-      if (Date.now() < ytPausedUntil) return; ytRender(ytIdx + 1);
-    }, 6000);
+      if (ytPaused || ytHover || Date.now() < ytPausedUntil) return; ytRender(ytIdx + 1);
+    }, 5000);
   }
   (async function boot() {
     const loading = $("#ytLoading"), empty = $("#ytEmpty");

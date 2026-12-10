@@ -62,7 +62,7 @@
     if (html) return html;
     return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
   };
-  let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0;
+  let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0, supHover = false;
   function supRender(i) {
     const stage = $("#supStage"); if (!stage || !supCount) return;
     supIdx = ((i % supCount) + supCount) % supCount;
@@ -115,10 +115,14 @@
       const dx = e.changedTouches[0].clientX - tx; tx = null;
       if (Math.abs(dx) > 40) { supPause(); supRender(supIdx + (dx < 0 ? 1 : -1)); }
     }, { passive: true });
+    /* Hover pausa o avanço (o mouse por cima do carrossel segura a troca);
+       ao sair, retoma após 5s. */
+    flow.addEventListener("mouseenter", () => { supHover = true; });
+    flow.addEventListener("mouseleave", () => { supHover = false; supPausedUntil = Date.now() + 5000; });
     supRender(0);
     if (!supTimer && !reducedMotion && rows.length > 1) supTimer = setInterval(() => {
-      if (Date.now() < supPausedUntil) return; supRender(supIdx + 1);
-    }, 6000);
+      if (supHover || Date.now() < supPausedUntil) return; supRender(supIdx + 1);
+    }, 5000);
   }
   (async function boot() {
     const loading = $("#supLoading"), empty = $("#supEmpty");

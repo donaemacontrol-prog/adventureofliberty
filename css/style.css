@@ -164,9 +164,13 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .btn-hero .hero-discord-ico{width:20px;height:20px;fill:#5865f2;flex:none}
 .btn-hero:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
 .hero-nav{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px 26px}
-.hero-arrow{background:rgba(20,14,10,.6);border:1px solid var(--gold);color:var(--gold-light);width:40px;height:40px;
-  border-radius:50%;font-size:20px;cursor:pointer;flex:none;backdrop-filter:blur(6px)}
-.hero-arrow:hover{background:var(--gold);color:#241a05}
+.hero-arrow{background:transparent;border:0;width:40px;height:40px;
+  border-radius:50%;cursor:pointer;flex:none;padding:0;transition:transform .25s,filter .25s}
+.hero-arrow img{width:100%;height:100%;object-fit:contain;display:block;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));transition:filter .25s}
+.hero-arrow:hover{transform:scale(1.12)}
+.hero-arrow:hover img{filter:drop-shadow(0 0 10px rgba(232,179,60,.9)) drop-shadow(0 0 24px rgba(232,179,60,.5))}
+.hero-arrow:active{transform:scale(1.04)}
 .hero-thumbs{display:flex;gap:8px}
 .hero-thumbs button{border:2px solid transparent;border-radius:10px;overflow:hidden;padding:0;cursor:pointer;
   width:76px;height:46px;background:#000;opacity:.75;transition:opacity .2s,border-color .2s,transform .2s}
@@ -302,6 +306,10 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   filter:drop-shadow(0 0 18px rgba(232,179,60,.45))}
 .cf-title{font-family:var(--font-rune);font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
   color:var(--gold-light);text-align:center;padding:13px 14px 15px;line-height:1.5}
+/* Botão "Ver Canal" no rodapé do card de Youtuber: branco, estilo hero
+   ("Jogar agora"), compacto para caber no card. */
+.cf-cta{display:flex;justify-content:center;padding:13px 14px 15px}
+.btn.cf-ver-canal{padding:10px 22px;font-size:12px}
 /* Flip do card da Equipe: a frente mostra nome/imagem/título; o verso
    mostra o que a pessoa faz. O giro é no .cf-inner para não brigar com
    o transform de posição do coverflow no .cf-card. */
@@ -311,22 +319,23 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .cf-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .cf-face.cf-front{position:relative;display:flex;flex-direction:column}
 .cf-face.cf-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:12px;padding:24px 20px;text-align:center;border-radius:20px;
+  gap:12px;padding:24px 20px;text-align:center;border-radius:20px;overflow:hidden;
   background:radial-gradient(100% 80% at 50% 18%,#2b1f0e,#0d0a08 78%)}
 .cf-card.flipped .cf-inner{transform:rotateY(180deg)}
 .cf-back-eyebrow{font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
 .cf-back-name{font-family:var(--font-title);font-size:22px;font-weight:900;text-transform:uppercase;color:var(--gold-light);line-height:1.2}
-.cf-back-desc{font-size:15px;line-height:1.65;color:#e8ddc2}
+.cf-back-desc{font-size:15px;line-height:1.65;color:#e8ddc2;overflow-y:auto;min-height:0;scrollbar-width:thin}
 .cf-back-desc a{color:var(--gold-light);text-decoration:underline}
 .cf-back-hint{font-family:var(--font-rune);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(232,179,60,.65);margin-top:4px}
 .cf-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:26px}
-.cf-arrow{width:48px;height:48px;flex:none;border-radius:50%;border:1px solid rgba(138,100,32,.85);
-  background:linear-gradient(180deg,#f0c75e,#c9a227);color:#14120e;font-family:var(--font-title);font-size:26px;font-weight:700;line-height:1;cursor:pointer;
+.cf-arrow{width:48px;height:48px;flex:none;border:0;border-radius:50%;
+  background:transparent;cursor:pointer;padding:0;
   display:grid;place-items:center;
-  box-shadow:0 0 0 3px rgba(232,179,60,.18),0 10px 22px rgba(0,0,0,.35);
-  transition:transform .25s,box-shadow .25s,filter .25s}
-.cf-arrow:hover{transform:scale(1.12) translateY(-2px);filter:brightness(1.08);
-  box-shadow:0 0 0 4px rgba(232,179,60,.32),0 0 26px rgba(232,179,60,.55),0 12px 26px rgba(0,0,0,.4)}
+  transition:transform .25s,filter .25s}
+.cf-arrow img{width:100%;height:100%;object-fit:contain;display:block;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.55));transition:filter .25s}
+.cf-arrow:hover{transform:scale(1.12) translateY(-2px)}
+.cf-arrow:hover img{filter:drop-shadow(0 0 12px rgba(232,179,60,.9)) drop-shadow(0 0 28px rgba(232,179,60,.5))}
 .cf-arrow:active{transform:scale(1.04)}
 .cf-dots{display:flex;align-items:center;gap:8px}
 .cf-dot{width:8px;height:8px;border-radius:9999px;background:rgba(20,18,14,.28);cursor:pointer;border:0;padding:0;
@@ -350,6 +359,12 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   .cf-pos-n1{transform:translate3d(-112px,0,-60px) rotateY(40deg) scale(.78);opacity:.7}
   .cf-pos-2,.cf-pos-n2,.cf-pos-3,.cf-pos-n3{opacity:0}
   .cf-name{font-size:19px;padding-top:14px}
+  .hero-arrow{width:44px;height:44px}
+  .cf-controls{gap:16px;margin-top:20px}
+  .cf-back{padding:18px 16px;gap:8px}
+  .cf-back-name{font-size:18px}
+  .cf-back-desc{font-size:13px;line-height:1.55}
+  .cf-back-eyebrow{font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){.cf-card{transition:none}}
 

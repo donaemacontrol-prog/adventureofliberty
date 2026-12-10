@@ -529,7 +529,7 @@ let teamIdx = 0, teamTimer = null, teamPausedUntil = 0, teamBuiltSig = "", teamP
    do card virado (-1 = nenhum) e teamClickFlip diz se o verso foi aberto
    por clique. teamPaused é verdadeiro enquanto QUALQUER card estiver
    virado — é o único mecanismo de pausa do avanço automático. */
-let teamFlippedIdx = -1, teamClickFlip = false;
+let teamFlippedIdx = -1, teamClickFlip = false, teamHoverIdx = -1, teamHoverFromSide = false, teamHover = false;
 function teamCardMedia(m) {
   const html = m.img ? mediaHTML(m.img, "", m.name + " — " + m.role, true) : "";
   if (html) return html;
@@ -555,6 +555,7 @@ function teamResume(delay) { teamPaused = false; teamPausedUntil = Date.now() + 
 function teamUnflip() {
   if (teamStage) $$(".cf-card", teamStage).forEach(c => c.classList.remove("flipped"));
   teamFlippedIdx = -1; teamClickFlip = false; teamPaused = false;
+  teamHoverIdx = -1; teamHoverFromSide = false;
 }
 function teamGo(i) { teamUnflip(); teamResume(5000); renderTeam(i); }
 /* Flip único, usado por clique e hover: virar pausa o avanço; desvirar
@@ -573,6 +574,7 @@ function teamFlipCard(card, flip, sticky) {
   } else {
     card.classList.remove("flipped");
     if (teamFlippedIdx === idx) { teamFlippedIdx = -1; teamClickFlip = false; }
+    if (teamHoverIdx === idx) teamHoverIdx = -1;
     teamPaused = teamFlippedIdx >= 0;
     if (!teamPaused) teamResume(5000);
   }
@@ -622,13 +624,25 @@ function buildTeamCards() {
     });
     if (hoverable) {
       card.addEventListener("mouseenter", () => {
-        if (!card.classList.contains("cf-pos-0")) return;
-        if (!teamClickFlip) teamFlipCard(card, true, false);
+        if (teamClickFlip) return;
+        const idx = +card.dataset.idx;
+        if (idx !== teamIdx) {
+          /* Lateral: traz para o centro e vira. O mouseleave imediato
+             (o card se moveu e o ponteiro ficou fora dele) é ignorado
+             uma vez (teamHoverFromSide). */
+          renderTeam(idx);
+          teamFlipCard(card, true, false);
+          teamHoverIdx = idx; teamHoverFromSide = true;
+        } else {
+          if (!card.classList.contains("flipped")) teamFlipCard(card, true, false);
+          teamHoverIdx = idx; teamHoverFromSide = false;
+        }
       });
       card.addEventListener("mouseleave", () => {
         if (teamClickFlip) return;
-        if (!card.classList.contains("flipped")) return;
-        teamFlipCard(card, false);
+        const idx = +card.dataset.idx;
+        if (teamHoverFromSide && teamHoverIdx === idx) { teamHoverFromSide = false; return; }
+        if (teamHoverIdx === idx && card.classList.contains("flipped")) teamFlipCard(card, false);
       });
     }
   });
@@ -643,6 +657,21 @@ function initTeam() {
   const prev = $("#teamPrev"), next = $("#teamNext");
   if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => teamGo(teamIdx - 1)); }
   if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => teamGo(teamIdx + 1)); }
+  /* Mouse por cima do carrossel pausa o avanço; sair do carrossel
+     desvira um flip por hover e retoma (o flip por clique não é
+     desfeito aqui). */
+  const flow = $("#teamFlow");
+  if (flow && !flow.dataset.hoverbound) {
+    flow.dataset.hoverbound = "1";
+    flow.addEventListener("mouseenter", () => { teamHover = true; });
+    flow.addEventListener("mouseleave", () => {
+      teamHover = false;
+      if (!teamClickFlip && teamFlippedIdx >= 0) {
+        const c = teamStage.querySelector(`.cf-card[data-idx="${teamFlippedIdx}"]`);
+        if (c) teamFlipCard(c, false);
+      } else if (teamFlippedIdx < 0) teamResume(5000);
+    });
+  }
   if (!teamStage.dataset.keybound) {
     teamStage.dataset.keybound = "1";
     teamStage.addEventListener("keydown", e => {
@@ -666,7 +695,7 @@ function initTeam() {
   }
   renderTeam(teamIdx);
   if (!teamTimer && !reducedMotion && TEAM.length > 1) teamTimer = setInterval(() => {
-    if (teamPaused || Date.now() < teamPausedUntil) return; renderTeam(teamIdx + 1);
+    if (teamPaused || teamHover || Date.now() < teamPausedUntil) return; renderTeam(teamIdx + 1);
   }, 5000);
 }
 
