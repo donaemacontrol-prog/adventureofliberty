@@ -201,9 +201,75 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
   .admin-user{display:none}
   .admin-view-site{display:none}
   .admin-main{padding-top:96px}
+  /* No celular o side nav some: volta o menu superior com hambúrguer. */
+  .admin-sidenav{display:none !important}
 }
 
 /* Botões B / I de formatação nos campos de texto (negrito **, itálico *). */
 .fmt-toolbar{display:flex;gap:6px;margin:6px 0 8px}
 .fmt-toolbar .btn{min-width:34px;font-weight:800}
 .fmt-toolbar .btn i{font-style:italic}
+
+/* ---------- logo nova (logo-aol.webp) ---------- */
+.admin-body .nav-logo img{height:44px; width:auto; display:block}
+.login-logo{max-height:150px; width:auto}
+
+/* ---------- botões principais: mesmo visual branco do "Jogar agora" do hero ----------
+   Branco, texto preto, cantos retos, maiúsculas, Cinzel, letter-spacing —
+   igual ao .btn-hero do site. Só os botões principais (.btn-gold grande);
+   os controles minúsculos (✕, B/I, setas, etiquetas de envio pequenas)
+   continuam discretos como antes. */
+.admin-body .btn-gold:not(.btn-small){
+  background:linear-gradient(#ffffff, #f3efe2); color:#000; border:0; border-radius:0;
+  padding:14px 30px; font-family:var(--font-rune); font-weight:700; font-size:14px;
+  letter-spacing:.16em; text-transform:uppercase;
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  transition:transform .25s, box-shadow .25s}
+.admin-body .btn-gold:not(.btn-small):hover{
+  transform:translateY(-2px) scale(1.03);
+  box-shadow:0 0 28px rgba(200,16,46,.55), 0 12px 30px rgba(0,0,0,.45)}
+.admin-body .btn-gold:not(.btn-small):disabled{opacity:.55; transform:none; box-shadow:none; cursor:default}
+
+/* ---------- estilo da seção (tarefa 8) ---------- */
+.section-style{border-top:1px dashed rgba(138,100,32,.6); margin-top:20px; padding-top:16px}
+.section-style h3{font-family:var(--font-title); color:var(--ink); font-size:17px; margin-bottom:4px}
+.color-row{display:flex; gap:8px; align-items:center}
+.color-row input[type="color"]{width:44px; height:40px; padding:2px; border:1px solid rgba(138,100,32,.5);
+  border-radius:8px; background:#fff; cursor:pointer; flex:none}
+.color-row input[type="text"]{flex:1; width:auto; min-width:0}
+
+/* ---------- mídia enviada: botão ✕ para excluir (tarefa 7) ---------- */
+.media-item{position:relative}
+.media-del{position:absolute; top:6px; right:6px; z-index:2; width:26px; height:26px; border-radius:50%;
+  border:0; background:rgba(13,43,40,.88); color:#fff; font-size:13px; font-weight:700; line-height:1;
+  cursor:pointer; display:flex; align-items:center; justify-content:center}
+.media-del:hover{background:var(--red)}
+
+/* ---------- side nav do admin (desktop, tarefa 10) ----------
+   Barra lateral escura fixa à esquerda, logo no topo, lista vertical,
+   item ativo em dourado, "Alterar senha" e "Sair" no rodapé. No celular
+   ela some e volta o menu superior com hambúrguer (MENU_GROUPS). */
+.admin-sidenav{position:fixed; top:0; left:0; bottom:0; width:260px; z-index:120;
+  background:var(--forest-deep); border-right:1px solid rgba(212,164,55,.45);
+  display:flex; flex-direction:column; padding:20px 16px; overflow-y:auto}
+.sidenav-logo{display:block; text-align:center; padding:4px 0 16px;
+  border-bottom:1px solid rgba(212,164,55,.35); margin-bottom:14px}
+.sidenav-logo img{height:48px; width:auto; margin:0 auto}
+.sidenav-links{display:flex; flex-direction:column; gap:2px}
+.sidenav-links a{font-family:var(--font-rune); font-size:13px; font-weight:700; letter-spacing:.14em;
+  text-transform:uppercase; color:#ddd3b8; text-decoration:none; padding:10px 12px;
+  border-left:3px solid transparent}
+.sidenav-links a:hover{color:#fff; background:rgba(212,164,55,.12)}
+.sidenav-links a.active{color:var(--gold-light); background:rgba(212,164,55,.18); border-left-color:var(--gold)}
+.sidenav-foot{margin-top:auto; padding-top:16px; border-top:1px solid rgba(212,164,55,.35);
+  display:flex; flex-direction:column; gap:8px}
+.sidenav-foot a{font-family:var(--font-rune); font-size:12px; font-weight:700; letter-spacing:.1em;
+  text-transform:uppercase; color:#cfe3d8; text-decoration:none}
+.sidenav-foot a:hover{color:#fff}
+.sidenav-foot a.sidenav-logout{color:#fca5a5}
+.sidenav-user{font-family:var(--font-rune); font-size:12px; font-weight:700; letter-spacing:.08em; color:#cfe3d8}
+@media (min-width:901px){
+  /* No desktop o menu superior some: a navegação é o side nav. */
+  #adminMenuBar{display:none !important}
+  body.admin-logged-in .admin-main{margin-left:260px; padding-top:36px}
+}

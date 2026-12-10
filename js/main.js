@@ -50,15 +50,15 @@ const CLASS_ICONS = {
 };
 
 let CLASSES = [
-  { id: "mago", name: "Mago", icon: "mago", img: "assets/classe-mago.webp", tag: "Dano mágico • Longo alcance",
+  { id: "mago", name: "Mago", icon: "mago", img: "", tag: "Dano mágico • Longo alcance",
     desc: "Domine as artes arcanas com o Mago: cajado de cristal azul, chamas espectrais e feitiços capazes de rasgar o labirinto em luz e fogo." },
-  { id: "curandeiro", name: "Curandeiro", icon: "curandeiro", img: "assets/classe-curandeiro.webp", tag: "Cura • Suporte",
+  { id: "curandeiro", name: "Curandeiro", icon: "curandeiro", img: "", tag: "Cura • Suporte",
     desc: "Restaure o grupo como Curandeiro: vestes brancas e verdes, cajado de cristal esmeralda e magia de cura que mantém os aliados de pé na batalha." },
-  { id: "assassino", name: "Assassino", icon: "assassino", img: "assets/classe-assassino.webp", tag: "Dano físico • Agilidade",
+  { id: "assassino", name: "Assassino", icon: "assassino", img: "", tag: "Dano físico • Agilidade",
     desc: "Ataque das sombras como Assassino: couro leve, lâminas rápidas e precisão mortal antes que o inimigo perceba o golpe." },
-  { id: "guerreiro", name: "Guerreiro", icon: "guerreiro", img: "assets/classe-guerreiro.webp", tag: "Tanque • Linha de frente",
+  { id: "guerreiro", name: "Guerreiro", icon: "guerreiro", img: "", tag: "Tanque • Linha de frente",
     desc: "Seja a muralha do grupo como Guerreiro: armadura prateada e capa vermelha, força bruta para esmagar a linha de frente inimiga." },
-  { id: "arcano", name: "Arcano", icon: "arcano", img: "assets/classe-arcano.webp", tag: "Magia angelical • Penas de luz",
+  { id: "arcano", name: "Arcano", icon: "arcano", img: "", tag: "Magia angelical • Penas de luz",
     desc: "Desperte o Arcano: magia angelical em branco, azul e ouro, penas de luz ao redor do cajado alado e runas sagradas que protegem e devastam." },
 ];
 
@@ -76,15 +76,15 @@ let DUNGEONS = [
 ];
 
 let TEAM = [
-  { name: "CRIS", role: "CEO • MODELADOR • DESIGNER", img: "assets/equipe-cris.webp",
+  { name: "CRIS", role: "CEO • MODELADOR • DESIGNER", img: "",
     desc: "O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes." },
-  { name: "KAUE - OZY", role: "WEBDESIGNER • DESIGNER DA WIKI", img: "assets/equipe-kaue.webp",
+  { name: "KAUE - OZY", role: "WEBDESIGNER • DESIGNER DA WIKI", img: "",
     desc: "O Kaue é o WebDesigner e o Designer da Wiki do AOL: cuida dos sites, da wiki e de toda a parte online do jogo, mantendo a comunidade conectada com o mundo de Adventure of Liberty." },
 ];
 
 let DOWNLOADS = [
-  { title: "Versão Para Computador", img: "assets/download-pc.webp", btn_label: "Baixar para PC", btn_link: "#download" },
-  { title: "Versão Para Celular", img: "assets/download-mobile.webp", btn_label: "Baixar para Celular", btn_link: "#download" },
+  { title: "Versão Para Computador", btn_label: "Baixar para PC", btn_link: "#download" },
+  { title: "Versão Para Celular", btn_label: "Baixar para Celular", btn_link: "#download" },
 ];
 
 let FAQ = [
@@ -390,7 +390,7 @@ function initEmbers() {
 }
 
 /* ---------- classes ---------- */
-const classArt = $("#classArt"), className = $("#className"), classTag = $("#classTag"),
+const className = $("#className"), classTag = $("#classTag"),
       classDesc = $("#classDesc"), classGrid = $("#classGrid");
 let classTimer = null, classPausedUntil = 0, classIdx = 0;
 /* Proporção real de cada vídeo de classe (ex.: "1050 / 834"), lida dos
@@ -471,11 +471,11 @@ function initClasses() {
 }
 
 /* ---------- equipe (um membro por vez, setas < >, como no espaço) ---------- */
-const teamImg = $("#teamImg"), teamSideImg = $("#teamSideImg"), teamName = $("#teamName"),
+const teamName = $("#teamName"),
       teamRole = $("#teamRole"), teamDesc = $("#teamDesc"), teamDots = $("#teamDots");
 let teamIdx = 0, teamTimer = null, teamPausedUntil = 0;
 function renderTeam(i) {
-  if (!teamImg || !TEAM.length) return;
+  if (!teamName || !TEAM.length) return;
   teamIdx = (i + TEAM.length) % TEAM.length;
   const m = TEAM[teamIdx], other = TEAM[(teamIdx + 1) % TEAM.length];
   ["teamDescWrap", "teamPortraitWrap", "teamNameWrap"].forEach(id => {
@@ -485,9 +485,17 @@ function renderTeam(i) {
   });
   setTimeout(() => {
     const pw = $("#teamPortraitWrap");
-    if (pw) pw.innerHTML = mediaHTML(m.img, "", m.name + " — " + m.role, true);
+    /* Sem foto não há o que mostrar: esconde o retrato em vez de renderizar
+       uma imagem vazia/quebrada (as fotos da equipe são vazias no banco). */
+    if (pw) {
+      pw.innerHTML = mediaHTML(m.img, "", m.name + " — " + m.role, true);
+      pw.style.display = m.img ? "" : "none";
+    }
     const side = $("#teamSide");
-    if (side && other) side.innerHTML = mediaHTML(other.img, "", other.name + " — " + other.role, true);
+    if (side && other) {
+      side.innerHTML = mediaHTML(other.img, "", other.name + " — " + other.role, true);
+      side.style.display = other.img ? "" : "none";
+    }
     if (teamName) teamName.textContent = m.name;
     if (teamRole) teamRole.textContent = m.role;
     if (teamDesc) teamDesc.innerHTML = linkifyHtml(m.desc || "");
@@ -496,7 +504,7 @@ function renderTeam(i) {
 }
 function teamPause() { teamPausedUntil = Date.now() + 12000; }
 function initTeam() {
-  if (!teamImg) return;
+  if (!teamName) return;
   if (teamDots) {
     teamDots.innerHTML = "";
     TEAM.forEach(() => { const s = document.createElement("span"); teamDots.appendChild(s); });
@@ -563,13 +571,24 @@ function initMaps() {
 }
 
 /* ---------- download ---------- */
+/* Atributo download no botão de cada card: o clique baixa o arquivo em vez
+   de navegar. Só vale para link de arquivo real — "#" e caminhos de página
+   (o placeholder atual "#download") não ganham o atributo, pois não há
+   arquivo para baixar; quando o admin cadastrar o link do arquivo, o nome
+   do arquivo vem da URL. */
+function downloadAttr(link) {
+  const href = String(link || "");
+  if (!href || href.startsWith("#") || href === "/download") return "";
+  const file = href.split("/").pop().split(/[?#]/)[0];
+  return file && file.includes(".") ? ` download="${escapeHtml(file)}"` : " download";
+}
 function renderDownloads() {
   const grid = $("#downloadGrid");
   if (!grid) return;
   grid.innerHTML = DOWNLOADS.map(c => `
     <article class="dl-card reveal visible">
       ${mediaHTML(c.img, "", c.title, true)}
-      <div class="dl-body"><h3>${escapeHtml(c.title)}</h3><a class="btn btn-gold" href="${escapeHtml(c.btn_link || "#download")}">${escapeHtml(c.btn_label || "Baixar")}</a></div>
+      <div class="dl-body"><h3>${escapeHtml(c.title)}</h3><a class="btn btn-gold" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}>${escapeHtml(c.btn_label || "Baixar")}</a></div>
     </article>`).join("");
 }
 
@@ -598,6 +617,20 @@ function initFaq() {
   });
 }
 
+/* Estilo editável de uma seção (painel admin): data.section_style =
+   {background_color, background_image, text_color}. Aplica cada campo como
+   estilo inline no elemento da seção, somente quando preenchido; sem
+   section_style, não aplica nada. As páginas (evento, notícia, youtuber...)
+   usam o mesmo helper via window.aolApplySectionStyle. */
+function applySectionStyle(el, data) {
+  if (!el || !data || typeof data !== "object") return;
+  const st = data.section_style;
+  if (!st || typeof st !== "object") return;
+  if (st.background_color) el.style.backgroundColor = st.background_color;
+  if (st.background_image) el.style.backgroundImage = `url(${aolImg(st.background_image)})`;
+  if (st.text_color) el.style.color = st.text_color;
+}
+window.aolApplySectionStyle = applySectionStyle;
 /* ---------- textos das seções / rodapé / cookies ---------- */
 function setText(id, value) { const el = document.getElementById(id); if (el && value != null) el.textContent = value; }
 function applySectionTexts() {
@@ -758,7 +791,7 @@ function renderNews(list) {
     const card = document.createElement("article"); card.className = "news-card reveal visible";
     const img = n.img ? `<a class="news-thumb" href="${href}" aria-label="Abrir notícia: ${escapeHtml(n.title)}">${mediaHTML(n.img, "epic-img visible", n.title, true)}</a>` : "";
     card.innerHTML = `${img}<div class="news-body"><time>${escapeHtml(n.date || "")}</time><h3><a href="${href}">${escapeHtml(n.title)}</a></h3><p>${linkifyHtml(n.summary || "")}</p>
-      <a class="link-btn" href="${href}">Leia o conteúdo completo</a></div>`;
+      <a class="btn" href="${href}">Leia o conteúdo completo</a></div>`;
     newsList.appendChild(card);
   });
 }
@@ -882,29 +915,36 @@ function applySiteContent(rows) {
   if (d.classes) {
     if (Array.isArray(d.classes.items) && d.classes.items.length) CLASSES = d.classes.items;
     SECTION_TEXTS.classes = { ...SECTION_TEXTS.classes, eyebrow: d.classes.eyebrow, heading: d.classes.heading, intro: d.classes.intro, hint: d.classes.hint };
+    applySectionStyle($("#classes"), d.classes);
   }
   if (d.dungeons) {
     if (Array.isArray(d.dungeons.items) && d.dungeons.items.length) DUNGEONS = d.dungeons.items;
     SECTION_TEXTS.dungeons = { ...SECTION_TEXTS.dungeons, eyebrow: d.dungeons.eyebrow, heading: d.dungeons.heading };
+    applySectionStyle($("#dungeons"), d.dungeons);
   }
   if (d.equipe) {
     if (Array.isArray(d.equipe.members) && d.equipe.members.length) TEAM = d.equipe.members;
     SECTION_TEXTS.equipe = { ...SECTION_TEXTS.equipe, eyebrow: d.equipe.eyebrow, heading: d.equipe.heading, intro: d.equipe.intro };
+    applySectionStyle($("#equipe"), d.equipe);
   }
   if (d.mapas) {
     if (Array.isArray(d.mapas.items) && d.mapas.items.length) MAPS = d.mapas.items;
     SECTION_TEXTS.mapas = { ...SECTION_TEXTS.mapas, eyebrow: d.mapas.eyebrow, heading: d.mapas.heading };
+    applySectionStyle($("#mapas"), d.mapas);
   }
   if (d.download) {
     if (Array.isArray(d.download.cards) && d.download.cards.length) DOWNLOADS = d.download.cards;
     SECTION_TEXTS.download = { ...SECTION_TEXTS.download, eyebrow: d.download.eyebrow, heading: d.download.heading };
+    applySectionStyle($("#download"), d.download);
   }
   if (d.faq) {
     if (Array.isArray(d.faq.items) && d.faq.items.length) FAQ = d.faq.items;
     SECTION_TEXTS.faq = { ...SECTION_TEXTS.faq, eyebrow: d.faq.eyebrow, heading: d.faq.heading, intro: d.faq.intro };
+    applySectionStyle($("#faq"), d.faq);
   }
   if (d.novidades) {
     SECTION_TEXTS.novidades = { ...SECTION_TEXTS.novidades, eyebrow: d.novidades.eyebrow, heading: d.novidades.heading, intro: d.novidades.intro };
+    applySectionStyle($("#novidades"), d.novidades);
   }
   if (d.footer) FOOTER = { ...FOOTER, ...d.footer };
   if (d.links) LINKS = { discord: d.links.discord || LINKS.discord, wiki: d.links.wiki || LINKS.wiki };

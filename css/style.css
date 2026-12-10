@@ -53,7 +53,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   -webkit-backdrop-filter:blur(20px) saturate(170%);
   border:1px solid rgba(212,164,55,.45);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 14px 34px rgba(0,0,0,.4)}
 .nav-inner{display:flex;align-items:center;gap:18px;padding:8px 10px 8px 18px}
-.nav-logo img{height:42px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+.nav-logo img{height:48px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
 .nav-links{display:flex;gap:2px;flex:1;justify-content:center;align-items:center;flex-wrap:wrap}
 .nav-links a{position:relative;color:#f4ead2;font-family:var(--font-rune);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   padding:8px 10px;border-radius:999px;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.6);transition:color .2s}
@@ -118,18 +118,35 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 @keyframes kenburns{from{transform:scale(1.14)}to{transform:scale(1.06)}}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.15) 40%,rgba(0,0,0,.75));pointer-events:none}
 .hero-content{position:relative;z-index:3;text-align:center;padding:120px 20px 28px;max-width:900px;margin:0 auto;width:100%}
-.hero-logo{max-height:170px;width:auto;margin:0 auto 6px;filter:drop-shadow(0 6px 24px rgba(0,0,0,.8));animation:floaty 5s ease-in-out infinite}
+/* Nova logo 1024x576 (dragão dourado + AOL, transparente): altura fixa no
+   menu, larga no hero e média no rodapé; largura sempre automática. */
+.hero-logo{width:100%;max-width:520px;height:auto;margin:0 auto 6px;filter:drop-shadow(0 6px 24px rgba(0,0,0,.8));animation:floaty 5s ease-in-out infinite}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .hero-kicker{letter-spacing:.4em;text-transform:uppercase;font-size:12px;color:var(--gold-light);text-shadow:0 2px 6px #000}
 .hero h1{font-size:clamp(30px,5vw,56px);margin:10px 0;text-shadow:0 3px 18px #000}
 .hero p{font-size:clamp(16px,2.2vw,20px);color:#f0e6cf;text-shadow:0 2px 8px #000;max-width:680px;margin:0 auto 24px}
 .hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-block;padding:14px 28px;border-radius:999px;font-family:var(--font-rune);font-weight:800;letter-spacing:.06em;
-  text-transform:uppercase;font-size:14px;border:2px solid transparent;cursor:pointer;transition:transform .2s,box-shadow .2s}
-.btn:hover{transform:translateY(-2px)}
-.btn-gold{background:linear-gradient(180deg,var(--gold-light),var(--gold));color:#241a05;box-shadow:0 10px 26px rgba(212,164,55,.45)}
+/* Botão padrão = visual branco do botão do hero: gradiente branco, texto
+   preto, cantos retos, fonte rúnica/Cinzel, maiúsculas, letter-spacing e
+   losangos nas pontas (via ::before/::after, sem mudar o HTML). */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  padding:14px 38px;border-radius:0;border:0;background:linear-gradient(180deg,#ffffff,#f6f1e6);color:#000;
+  font-family:var(--font-rune);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:14px;
+  cursor:pointer;transition:transform .25s,box-shadow .25s;text-align:center}
+.btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
+/* losangos nas pontas — só nos CTAs principais; os controles discretos
+   (.btn-small, .btn-ghost, .btn-discord, .btn-danger) e o .btn-hero (que já
+   tem os <i class="dia"> no HTML) não ganham losango extra */
+.btn:not(.btn-small):not(.btn-ghost):not(.btn-discord):not(.btn-danger):not(.btn-hero)::before,
+.btn:not(.btn-small):not(.btn-ghost):not(.btn-discord):not(.btn-danger):not(.btn-hero)::after{content:"";position:absolute;top:50%;width:14px;height:14px;transform:translateY(-50%) rotate(45deg);background:transparent;pointer-events:none}
+.btn:not(.btn-small):not(.btn-ghost):not(.btn-discord):not(.btn-danger):not(.btn-hero)::before{left:-7px;border-bottom:2px solid #fff;border-left:2px solid #fff}
+.btn:not(.btn-small):not(.btn-ghost):not(.btn-discord):not(.btn-danger):not(.btn-hero)::after{right:-7px;border-top:2px solid #fff;border-right:2px solid #fff}
+/* .btn-gold passa a ter o mesmo visual branco do hero nos CTAs públicos
+   (download, "Ver no mapa", cookies); no admin ele continua dourado. */
+.btn-gold{background:linear-gradient(180deg,#ffffff,#f6f1e6);color:#000;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.admin-main .btn-gold,.admin-modal-card .btn-gold,.login-card .btn-gold{background:linear-gradient(180deg,var(--gold-light),var(--gold));color:#241a05;box-shadow:0 10px 26px rgba(212,164,55,.45)}
 .btn-discord{background:#5865f2;color:#fff}
-.btn-ghost{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.6);color:#fff;backdrop-filter:blur(6px)}
+.btn-ghost{background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.6);color:#fff;backdrop-filter:blur(6px)}
 /* botão do hero — branco sólido com losangos nas pontas, como no espaço */
 .btn-hero{position:relative;background:#fff;color:#000;border:0;border-radius:0;padding:14px 38px;
   font-family:var(--font-rune);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase;
@@ -349,13 +366,17 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 /* evento futuro: conteúdo embaçado, só título e resumo visíveis */
 .event-upcoming{position:relative;border:1px solid rgba(138,100,32,.35);border-radius:18px;overflow:hidden;background:#fffdf6;margin-bottom:34px;min-height:500px}
 .event-upcoming .event-blur{filter:blur(7px);pointer-events:none;user-select:none}
-.event-soon{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(20,14,6,.28);text-align:center;padding:24px 20px;overflow-y:auto}
-.event-soon .soon-inner{display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto;width:100%}
+/* overlay "Em breve": tudo centralizado, nesta ordem — subtítulo, selo,
+   rótulo "Começa em", contagem regressiva, descrição, data. Espaçamento
+   uniforme (gap), sem sobreposição entre os elementos. */
+.event-soon{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,14,6,.28);text-align:center;padding:32px 24px;overflow-y:auto}
+.event-soon .soon-inner{display:flex;flex-direction:column;align-items:center;gap:18px;margin:auto;width:100%;max-width:640px}
 .event-soon .soon-big{font-family:var(--font-title);font-size:clamp(26px,4.5vw,40px);color:#2c1f08;letter-spacing:.04em;background:linear-gradient(180deg,#f4d67c,#c79a2e);padding:10px 26px;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.event-soon .soon-title{font-family:var(--font-title);font-size:clamp(20px,3vw,28px);color:#ffe9a8;text-shadow:0 2px 10px rgba(0,0,0,.7);max-width:100%;overflow-wrap:break-word}
-.event-soon .soon-excerpt{max-width:520px;color:#fdf6e3;text-shadow:0 1px 8px rgba(0,0,0,.7);line-height:1.5;overflow-wrap:break-word}
-.event-soon .soon-date{font-weight:700;color:#ffe9a8;text-shadow:0 1px 8px rgba(0,0,0,.7);letter-spacing:.04em}
-.event-soon .countdown{justify-content:center;margin:6px 0 4px}
+.event-soon .soon-sub{max-width:560px;font-size:clamp(16px,2.2vw,19px);font-weight:600;line-height:1.5;color:#ffe9a8;text-shadow:0 2px 10px rgba(0,0,0,.7);overflow-wrap:break-word}
+.event-soon .soon-desc{max-width:560px;font-size:16px;line-height:1.6;color:#fdf6e3;text-shadow:0 1px 8px rgba(0,0,0,.7);overflow-wrap:break-word}
+.event-soon .soon-date{font-weight:700;color:#ffe9a8;text-shadow:0 1px 8px rgba(0,0,0,.7);letter-spacing:.04em;margin:0}
+.event-soon .countdown-label{color:#ffe9a8;margin:0;text-align:center;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.event-soon .countdown{justify-content:center;margin:0}
 .event-soon .countdown .cd-box{background:rgba(246,236,210,.94)}
 .event-empty{text-align:center;color:var(--muted);font-size:18px;padding:34px 10px;border:1px dashed rgba(138,100,32,.4);border-radius:14px;margin-bottom:34px}
 .event-section-title{font-family:var(--font-title);font-size:clamp(22px,3vw,30px);margin:36px 0 18px}
@@ -481,7 +502,7 @@ footer a:hover{color:var(--gold-light)}
 @media (max-width:520px){
   .faq-grid{grid-template-columns:1fr}
   .foot-grid{grid-template-columns:1fr}
-  .hero-logo{max-height:120px}
+  .hero-logo{max-width:340px}
 }
 /* 5 botões de classe numa linha só cabem em telas largas; no celular
    viram 3 por linha para o nome (ex.: CURANDEIRO) aparecer inteiro.
@@ -503,3 +524,13 @@ footer a:hover{color:var(--gold-light)}
   text-transform:uppercase;color:#f4ead2;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.9)}
 .server-ball:hover .server-label,.server-ball:focus-visible .server-label,.server-ball.show-label .server-label{display:inline}
 @media (max-width:900px){.server-ball{display:none}}
+
+/* ---------- Página 404 ---------- */
+.page-404{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:120px 20px 60px;background:radial-gradient(ellipse at 50% 30%,#241a08 0,#0d0a08 65%);color:#f2eee3}
+.notfound-logo{width:100%;max-width:420px;height:auto;margin:0 auto 10px;filter:drop-shadow(0 8px 28px rgba(0,0,0,.8))}
+.notfound-code{font-family:var(--font-title);font-size:clamp(64px,14vw,120px);font-weight:900;line-height:1;
+  color:var(--gold);text-shadow:0 0 34px rgba(232,179,60,.45),0 4px 18px rgba(0,0,0,.8);letter-spacing:.06em}
+.notfound-title{font-family:var(--font-title);font-size:clamp(22px,3.4vw,32px);color:#f4ead2;margin:14px 0 10px;letter-spacing:.05em}
+.page-404 p{max-width:560px;color:#d8cbb0;font-size:clamp(16px,2.2vw,18px);line-height:1.65;margin-bottom:32px}
+.page-404 .gold-line{margin-bottom:28px}

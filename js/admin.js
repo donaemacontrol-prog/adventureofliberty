@@ -17,13 +17,9 @@ const SESSION_KEY = "aol-admin-session";
 const PAGE_ID = window.ADMIN_PAGE || "";
 
 const ASSETS = [
-  "assets/logo-menu.png", "assets/logo-hero.png", "assets/hero-mundo.webp",
-  "assets/hero-red-forest.webp", "assets/hero-ninho-aranha.webp", "assets/hero-classes.webp",
+  "assets/logo-aol.webp", "assets/hero-mundo.webp",
+  "assets/hero-red-forest.webp", "assets/hero-classes.webp",
   "assets/hero-cta.webp", "assets/red-forest.webp", "assets/ninho-aranha.webp",
-  "assets/classe-mago.webp", "assets/classe-curandeiro.webp", "assets/classe-assassino.webp",
-  "assets/classe-guerreiro.webp", "assets/classe-arcano.webp", "assets/equipe-cris.webp",
-  "assets/equipe-kaue.webp", "assets/download-pc.webp",
-  "assets/download-mobile.webp",
 ];
 
 const state = {
@@ -41,6 +37,7 @@ const state = {
   settings: null,
   media: [],
   accesses: [],
+  revokedAccesses: [], // logins removidos nesta sessão (a linha já saiu do banco)
   tab: "hero",
   editingNews: null, // objeto da notícia em edição (com blocks)
   editingEvent: null, editingYoutuber: null, editingSupporter: null,
@@ -246,12 +243,16 @@ function showLogin() {
   $("#appView").hidden = true;
   $("#adminMenuBar").hidden = true;
   $("#adminMobilePanel").hidden = true;
+  $("#adminSideNav").hidden = true;
+  document.body.classList.remove("admin-logged-in");
 }
 function showApp() {
   $("#loginView").hidden = true;
   $("#appView").hidden = false;
   $("#adminMenuBar").hidden = false;
   $("#adminMobilePanel").hidden = false;
+  $("#adminSideNav").hidden = false;
+  document.body.classList.add("admin-logged-in");
   const u = $("#adminUser");
   u.textContent = (state.userEmail || "").split("@")[0];
   u.hidden = false;
@@ -406,6 +407,39 @@ function sectionFoot(saveKey, extra = "") {
     <button class="btn btn-gold" type="button" data-act="save-section" data-key="${saveKey}">Salvar e publicar</button>
   </div></div>`;
 }
+/* ---------- estilo da seção (cores + imagem de fundo) ----------
+   Um único bloco, incluído no render de TODAS as páginas de seção.
+   Guarda em data.section_style = { background_color, background_image,
+   text_color } dentro de site_content — o site público aplica esse
+   esquema. Campo vazio = padrão do site (nada é gravado): os seletores
+   de cor só preenchem o campo de texto ao lado, nunca salvam sozinhos. */
+function sectionStyleEditor(key, d) {
+  const s = (d && d.section_style) || {};
+  return `<div class="section-style">
+    <h3>Estilo da seção</h3>
+    <p class="hint">Cores e imagem de fundo desta seção no site público. Deixe em branco para usar o padrão do site. "Remover estilo" apaga tudo e volta ao padrão — salve a página para valer.</p>
+    <div class="admin-row">
+      <div class="admin-field"><label>Cor de fundo</label>
+        <div class="color-row"><input type="color" data-color-for="section_style_background_color" value="${escAttr(s.background_color || "#ffffff")}" aria-label="Escolher cor de fundo"><input type="text" data-field="section_style_background_color" value="${escAttr(s.background_color || "")}" placeholder="#173f3a (vazio = padrão)"></div></div>
+      <div class="admin-field"><label>Cor do texto</label>
+        <div class="color-row"><input type="color" data-color-for="section_style_text_color" value="${escAttr(s.text_color || "#241f1a")}" aria-label="Escolher cor do texto"><input type="text" data-field="section_style_text_color" value="${escAttr(s.text_color || "")}" placeholder="#241f1a (vazio = padrão)"></div></div>
+    </div>
+    ${imageField("Imagem de fundo", "section_style_background_image", s.background_image || "")}
+    <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="clear-section-style">Remover estilo</button></div>
+  </div>`;
+}
+/* Junta os campos section_style_* do formulário no objeto aninhado
+   data.section_style; campos vazios não entram (padrão do site). */
+function collectSectionStyle(data) {
+  const style = {};
+  ["background_color", "background_image", "text_color"].forEach(k => {
+    const v = data["section_style_" + k];
+    if (v !== undefined && String(v).trim() !== "") style[k] = String(v).trim();
+    delete data["section_style_" + k];
+  });
+  if (Object.keys(style).length) data.section_style = style;
+  return data;
+}
 /* serializa um formulário de seção: campos fora de listas + listas [data-list] */
 function collectForm(root) {
   const data = {};
@@ -497,6 +531,9 @@ const MENU_GROUPS = [
   { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "faq"] },
   { label: "Site", ids: ["menu", "footer", "servidor", "midia", "acessos"] },
 ];
+/* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
+   O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
+const NAV_ORDER = ["hero", "novidades", "download", "eventos", "youtubers", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "servidor", "midia", "acessos"];
 function closeAdminDrops() {
   document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
     d.classList.remove("open");
@@ -521,6 +558,21 @@ function renderTopMenu() {
     const open = g.items.some(t => t.id === state.tab);
     return `<div class="mobile-drop${open ? " open" : ""}"><button type="button" class="mobile-drop-btn" aria-expanded="${open}">${g.label} <span class="caret">▾</span></button><div class="mobile-drop-menu">${g.items.map(tabLink).join("")}</div></div>`;
   }).join("") + `<a href="/" target="_blank" rel="noopener">Ver site</a>` + account;
+  /* Side nav do DESKTOP: lista plana na ordem do menu do site, filtrada
+     pelo escopo do acesso (moderador vê só o que pode editar). */
+  const side = $("#adminSideNav");
+  if (side) {
+    const links = NAV_ORDER.map(id => byId[id]).filter(Boolean)
+      .map(t => `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`).join("");
+    side.innerHTML = `<a class="sidenav-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol.webp" alt="AOL"></a>
+      <nav class="sidenav-links" aria-label="Páginas do painel">${links}</nav>
+      <div class="sidenav-foot">
+        <span class="sidenav-user">${esc((state.userEmail || "").split("@")[0])}</span>
+        <a href="/" target="_blank" rel="noopener">Ver site ↗</a>
+        <a href="#" data-act="open-pass">Alterar senha</a>
+        <a href="#" class="sidenav-logout" data-act="logout">Sair</a>
+      </div>`;
+  }
 }
 function contentOf(key) { return state.content[key] || {}; }
 function needSetup() {
@@ -590,6 +642,7 @@ function renderHero() {
       `<div class="admin-row">${field("Texto do botão", "cta", s.cta || "")}${field("Destino do botão", "primary", s.primary || "discord", { type: "select", options: PRIMARY_OPTIONS })}</div>` +
       `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}</div>` +
       checkField("Mostrar o botão neste slide", "show_button", s.show_button !== false), i)) +
+    sectionStyleEditor("hero", d) +
     sectionFoot("hero");
 }
 function renderClasses() {
@@ -606,6 +659,7 @@ function renderClasses() {
         { value: "arcano", label: "Pena angelical (Arcano)" }] }) +
       field("Tag (ex.: Dano mágico • Longo alcance)", "tag", c.tag || "") +
       field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
+    sectionStyleEditor("classes", d) +
     sectionFoot("classes");
 }
 function renderMapas() {
@@ -617,6 +671,7 @@ function renderMapas() {
       `<div class="admin-row">${field("ID", "id", m.id || "")}${field("Nome", "name", m.name || "")}</div>` +
       imageField("Imagem do mapa", "img", m.img || "") +
       field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
+    sectionStyleEditor("mapas", d) +
     sectionFoot("mapas");
 }
 function renderDungeons() {
@@ -629,6 +684,7 @@ function renderDungeons() {
       imageField("Imagem da dungeon", "img", g.img || "") +
       field("Descrição", "desc", g.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }) +
       field("Descrição 2 (texto complementar)", "desc2", g.desc2 || "", { type: "textarea", rows: 2 }), i)) +
+    sectionStyleEditor("dungeons", d) +
     sectionFoot("dungeons");
 }
 function renderEquipe() {
@@ -640,6 +696,7 @@ function renderEquipe() {
       `<div class="admin-row">${field("Nome", "name", m.name || "")}${field("Função", "role", m.role || "")}</div>` +
       imageField("Foto (fundo transparente)", "img", m.img || "") +
       field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
+    sectionStyleEditor("equipe", d) +
     sectionFoot("equipe");
 }
 function renderDownload() {
@@ -650,7 +707,9 @@ function renderDownload() {
     itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
       field("Título", "title", c.title || "") +
       imageField("Imagem do card", "img", c.img || "") +
-      `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "", { hint: "Use #download ou o link do Discord até existir o arquivo real." })}</div>`, i)) +
+      `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "", { hint: "Cole um link manualmente ou envie o arquivo abaixo — o envio preenche este campo com a URL pública." })}</div>` +
+      `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo para o Storage e coloca a URL pública no "Link do botão".</span></div>`, i)) +
+    sectionStyleEditor("download", d) +
     sectionFoot("download");
 }
 function renderFaq() {
@@ -661,6 +720,7 @@ function renderFaq() {
     itemsList("items", d.items || [], (f, i) => listItemHTML(`Pergunta — ${esc(f.q || "sem pergunta")}`,
       field("Pergunta", "q", f.q || "") +
       field("Resposta", "a", f.a || "", { type: "textarea", rows: 3 }), i)) +
+    sectionStyleEditor("faq", d) +
     sectionFoot("faq");
 }
 /* Seções do site que podem virar item de menu: escolher aqui preenche o
@@ -694,6 +754,7 @@ function renderMenu() {
         field("Subitens (um por linha, formato: Rótulo | /secao)", "children_text",
           (m.children || []).map(c => `${c.label} | ${c.href}`).join("\n"), { type: "textarea", rows: 3, hint: "Seções que podem ser subitem: /novidades, /eventos, /youtubers, /apoiadores, /equipe, /classes, /mapas, /dungeons, /download, /faq." }), i);
     }) +
+    sectionStyleEditor("menu", d) +
     sectionFoot("menu") +
     `<div class="admin-card" data-section="links"><h2>Links principais</h2><p>Usados nos botões do site e no rodapé.</p>` +
     field("Convite do Discord", "discord", l.discord || "") +
@@ -715,6 +776,7 @@ function renderFooter() {
     field("Texto do Discord", "tagline", f.tagline || "", { type: "textarea", rows: 2 }) +
     field("Nota", "note", f.note || "", { type: "textarea", rows: 2 }) +
     field("Copyright", "copyright", f.copyright || "") +
+    sectionStyleEditor("footer", f) +
     `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="footer">Salvar e publicar</button></div></div>` +
     legalCard("privacidade", legal.privacidade || {}) +
     legalCard("cookies", legal.cookies || {}) +
@@ -822,7 +884,10 @@ function renderNovidades() {
       <p style="color:#3a3128;font-size:14px">${esc(n.excerpt || "")}</p>
       ${n.slug ? `<p style="font-size:13px"><a href="/novidades/${escAttr(n.slug)}" target="_blank" rel="noopener">Ver página da notícia ↗</a></p>` : ""}</div>`;
   }).join("");
-  return `<div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
+  return `<div class="admin-card" data-section="novidades"><h2>Estilo da página</h2><p>Cores e imagem de fundo da página de Novidades no site público.</p>
+    ${sectionStyleEditor("novidades", contentOf("novidades"))}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="novidades">Salvar estilo da página</button></div></div>
+  <div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-news">+ Nova notícia</button></div>
     ${rows || '<p class="admin-empty">Nenhuma notícia ainda.</p>'}</div>`;
 }
@@ -929,6 +994,7 @@ function renderEventos() {
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
     ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
     ${field("Texto quando não há evento", "empty_text", t.empty_text || "", { hint: "Mostrado quando não há nenhum evento ativo nem futuro." })}
+    ${sectionStyleEditor("eventos", t)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="eventos">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Todos os eventos</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-event">+ Novo evento</button></div>
@@ -1028,6 +1094,7 @@ function renderYoutubers() {
     ${field("Título da página", "heading", t.heading || "")}
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
     ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
+    ${sectionStyleEditor("youtubers", t)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="youtubers">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Canais</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-youtuber">+ Novo youtuber</button></div>
@@ -1169,6 +1236,7 @@ function renderApoiadores() {
     ${field("Título da página", "heading", t.heading || "")}
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
     ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
+    ${sectionStyleEditor("apoiadores", t)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="apoiadores">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Apoiadores oficiais</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-supporter">+ Novo apoiador</button></div>
@@ -1228,7 +1296,10 @@ function renderServidor() {
       ${opt("maintenance", "Manutenção", "Bolinha amarela")}
     </div>
     <div style="margin-top:18px">${field("Texto do status (mostrado ao passar o mouse)", "game_status_label", label, { hint: "Ex.: Server On, Server Off ou Manutenção." })}</div>
-    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-server">Salvar status</button></div></div>`;
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-server">Salvar status</button></div></div>
+  <div class="admin-card" data-section="servidor"><h2>Estilo da página</h2><p>Cores e imagem de fundo da página do servidor no site público.</p>
+    ${sectionStyleEditor("servidor", contentOf("servidor"))}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="servidor">Salvar estilo da página</button></div></div>`;
 }
 
 /* ---------- mídia ---------- */
@@ -1244,7 +1315,10 @@ function galleryItemHTML(m) {
     : kind === "audio"
     ? `<audio src="${escAttr(url)}" controls preload="metadata"></audio>`
     : `<img src="${escAttr(url)}" alt="" loading="lazy">`;
-  return `<div class="media-item" data-act="copy-media" data-url="${escAttr(url)}" title="Clique para copiar a URL">${preview}<span>${esc(label)}</span></div>`;
+  /* ✕ só nos itens ENVIADOS (linhas de site_media): exclui a linha e o
+     arquivo no Storage (mesma lógica do "Excluir" do registro abaixo).
+     Os itens fixos da lista ASSETS não têm ✕: são arquivos do repositório. */
+  return `<div class="media-item" data-act="copy-media" data-url="${escAttr(url)}" title="Clique para copiar a URL">${preview}<span>${esc(label)}</span><button type="button" class="media-del" data-act="del-media" data-id="${m.id}" title="Excluir esta mídia (apaga o registro e o arquivo)">✕</button></div>`;
 }
 function renderMidia() {
   const items = state.media.map(m =>
@@ -1255,6 +1329,9 @@ function renderMidia() {
     <p>Envie uma imagem, vídeo, gif ou áudio do seu computador ou celular. O arquivo vai para o Storage do AOL e já fica registrado abaixo, pronto para usar em qualquer campo de mídia do painel.</p>
     <div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
     <p class="hint">Tamanho máximo por arquivo: 100 MB. Para vídeos grandes, prefira colar o link do YouTube.</p></div>
+  <div class="admin-card" data-section="midia"><h2>Estilo da página</h2><p>Cores e imagem de fundo da página de Mídia no site público.</p>
+    ${sectionStyleEditor("midia", contentOf("midia"))}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="midia">Salvar estilo da página</button></div></div>
   <div class="admin-card"><h2>Mídia</h2>
     <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados para o Storage. Clique num item para copiar o caminho ou a URL e usar no painel.</p>
     <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}${state.media.map(galleryItemHTML).join("")}</div></div>
@@ -1282,18 +1359,25 @@ function renderAcessos() {
       <div class="list-item-head"><span><span class="access-login">${esc(a.login || "(sem login registrado)")}</span>
         <span class="scope-chips"><span>${isAdminRow ? "Admin total" : "Moderador"}</span></span></span>
         <span class="list-item-tools">
-          ${isAdminRow ? "" : `<button type="button" class="icon-btn" data-act="edit-access" data-id="${a.user_id}">Editar escopo</button>
-          <button type="button" class="icon-btn danger" data-act="del-access" data-id="${a.user_id}">Remover acesso</button>`}
+          ${isAdminRow ? "" : `<button type="button" class="icon-btn" data-act="edit-access" data-id="${a.user_id}">Editar</button>
+          <button type="button" class="icon-btn danger" data-act="del-access" data-id="${a.user_id}">Excluir</button>`}
         </span></div>
       <p class="access-meta">Pode editar: ${esc(scopeLabel(scope))}</p>
       <p class="access-meta">ID: ${esc(a.user_id)} • criado em ${esc(String(a.created_at || "").slice(0, 10))}</p>
       <div class="access-editor" hidden>
+        ${field("Login (rótulo deste acesso)", "edit_login", a.login || "", { hint: "O nome que aparece na lista. Não muda o e-mail de entrada do acesso." })}
         ${scopeChecksHTML(scope, "edit")}
-        <div class="admin-actions"><button class="btn btn-gold btn-small" type="button" data-act="save-access" data-id="${a.user_id}">Salvar escopo</button>
+        <div class="admin-actions"><button class="btn btn-gold btn-small" type="button" data-act="save-access" data-id="${a.user_id}">Salvar</button>
         <button class="btn btn-ghost btn-small" type="button" data-act="cancel-access">Cancelar</button></div>
-        <p class="hint">O novo escopo passa a valer no próximo login desse acesso.</p>
+        <p class="hint">O novo escopo e o rótulo passam a valer no próximo login desse acesso.</p>
       </div></div>`;
   }).join("");
+  /* Acessos excluídos nesta sessão: a linha saiu do banco, mas a lista
+     mostra que o login foi revogado (some ao recarregar a página). */
+  const revoked = state.revokedAccesses.map(r =>
+    `<div class="list-item"><div class="list-item-head"><span><span class="access-login">${esc(r.login)}</span>
+      <span class="scope-chips"><span>Revogado</span></span></span></div>
+      <p class="access-meta">Acesso revogado em ${esc(r.when)} — não entra mais no painel.</p></div>`).join("");
   return `<div class="admin-card"><h2>Criar acesso de moderador</h2>
     <p>Defina o login e a senha da pessoa e marque o que ela poderá mudar. A senha vai direto do formulário para o Supabase — ela não fica salva em nenhum arquivo.</p>
     <div class="admin-note">A confirmação de e-mail está desligada no projeto: o acesso criado já nasce pronto para entrar, sem precisar confirmar nada.</div>
@@ -1309,7 +1393,7 @@ function renderAcessos() {
     </div>
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="create-access">Criar acesso</button></div></div>
   <div class="admin-card"><h2>Acessos criados</h2><p>Quem pode entrar neste painel e o que cada acesso pode editar.</p>
-    ${rows || '<p class="admin-empty">Nenhum acesso além do admin.</p>'}</div>`;
+    ${rows || '<p class="admin-empty">Nenhum acesso além do admin.</p>'}${revoked}</div>`;
 }
 async function createAccess() {
   const card = $("#adminContent");
@@ -1435,6 +1519,10 @@ document.addEventListener("click", async e => {
     if (!state.contentReady) { toast("Os dados desta página ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
     const card = btn.closest("[data-section]");
     const data = collectForm(card);
+    collectSectionStyle(data);
+    /* Cartões só de estilo (novidades/servidor/mídia): sem nada preenchido
+       não há o que gravar — evita criar uma chave vazia no banco. */
+    if (!Object.keys(data).length) { toast("Nada para salvar: preencha ao menos um campo do estilo.", true); return; }
     if (key === "menu") {
       data.items = (data.items || []).map(it => {
         const children = String(it.children_text || "").split("\n").map(l => l.trim()).filter(Boolean)
@@ -1706,6 +1794,21 @@ document.addEventListener("click", async e => {
     fieldEl.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
+  if (act === "clear-section-style") {
+    /* "Remover estilo": limpa cor de fundo, cor do texto e imagem de
+       fundo do bloco de estilo. Salve a página para valer no site. */
+    const box = btn.closest(".section-style");
+    if (!box) return;
+    box.querySelectorAll('[data-field^="section_style_"]').forEach(el => {
+      el.value = "";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    box.querySelectorAll(".admin-img-preview").forEach(el => el.remove());
+    const sel = box.querySelector("select[data-asset-select]");
+    if (sel) sel.selectedIndex = 0;
+    toast("Estilo da seção removido — salve a página para valer no site.");
+    return;
+  }
   if (act === "clear-field") {
     /* ✕ Remover mídia: limpa o campo, a prévia e o seletor de assets.
        Salve a página para valer no site — o campo fica vazio e o site
@@ -1774,30 +1877,39 @@ document.addEventListener("click", async e => {
   }
   if (act === "save-access") {
     const item = btn.closest("[data-access]");
+    const row = state.accesses.find(a => a.user_id === btn.dataset.id);
+    /* Trava de segurança: o acesso admin nunca é editado por aqui. */
+    if (!row || row.role === "admin") { toast("O acesso admin não pode ser editado.", true); return; }
     const scope = $$('[data-scope="edit"]:checked', item).map(c => c.value);
     if (!scope.length) { toast("Marque ao menos uma seção.", true); return; }
+    const login = ($('[data-field="edit_login"]', item)?.value || "").trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(login)) { toast("Login inválido: use 3 a 30 letras, números, ponto, _ ou -.", true); return; }
     btn.disabled = true;
     try {
       await sb(`/rest/v1/admin_permissions?user_id=eq.${btn.dataset.id}`, {
-        method: "PATCH", body: { role: scopeToRole(scope) }, prefer: "return=representation",
+        method: "PATCH", body: { role: scopeToRole(scope), login }, prefer: "return=representation",
       });
-      const row = state.accesses.find(a => a.user_id === btn.dataset.id);
-      if (row) row.role = scopeToRole(scope);
+      row.role = scopeToRole(scope);
+      row.login = login;
       renderTab();
-      toast("Escopo atualizado — vale a partir do próximo login desse acesso.");
-    } catch (err) { toast("Erro ao salvar o escopo: " + err.message, true); }
+      toast("Acesso atualizado — escopo e rótulo valem a partir do próximo login desse acesso.");
+    } catch (err) { toast("Erro ao salvar o acesso: " + err.message, true); }
     finally { btn.disabled = false; }
     return;
   }
   if (act === "del-access") {
     const item = btn.closest("[data-access]");
-    const login = item?.querySelector(".access-login")?.textContent || "este acesso";
-    if (!confirm(`Remover o acesso "${login}"? Ele não entra mais no painel. O usuário do Auth continua existindo e pode ser apagado no Supabase > Authentication > Users.`)) return;
+    const row = state.accesses.find(a => a.user_id === btn.dataset.id);
+    /* Trava de segurança: o acesso admin nunca é excluído por aqui. */
+    if (!row || row.role === "admin") { toast("O acesso admin não pode ser excluído.", true); return; }
+    const login = item?.querySelector(".access-login")?.textContent || row.login || "este acesso";
+    if (!confirm(`Excluir o acesso "${login}"? Ele não entra mais no painel. O usuário do Auth continua existindo e pode ser apagado no Supabase > Authentication > Users.`)) return;
     try {
       await sb(`/rest/v1/admin_permissions?user_id=eq.${btn.dataset.id}`, { method: "DELETE" });
       state.accesses = state.accesses.filter(a => a.user_id !== btn.dataset.id);
+      state.revokedAccesses.unshift({ login, when: new Date().toLocaleString("pt-BR") });
       renderTab();
-      toast("Acesso removido do painel.");
+      toast(`Acesso "${login}" revogado.`);
     } catch (err) { toast("Erro ao remover: " + err.message, true); }
     return;
   }
@@ -1834,6 +1946,9 @@ document.addEventListener("change", async e => {
         let fieldEl = up.closest(".admin-field")?.querySelector("input[data-field], textarea[data-field]");
         if (!fieldEl && target !== "block") fieldEl = document.querySelector(`[data-field="${target}"]`);
         if (target === "block") fieldEl = up.closest(".list-item")?.querySelector('[data-field="content"]');
+        /* "Incluir Arquivos" do Download: a URL pública do arquivo vira o
+           link do botão DO MESMO card (o seletor global pegaria o 1º). */
+        if (target === "download_file") fieldEl = up.closest(".list-item")?.querySelector('[data-field="btn_link"]');
         if (fieldEl) { fieldEl.value = url; fieldEl.dispatchEvent(new Event("input", { bubbles: true })); }
         const wrap = up.closest(".admin-field");
         if (wrap) {
@@ -1891,6 +2006,12 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("input", e => {
+  /* Seletor de cor do estilo da seção: preenche o campo de texto ao lado. */
+  const colorPick = e.target.closest("[data-color-for]");
+  if (colorPick) {
+    const textInput = colorPick.closest(".color-row")?.querySelector(`[data-field="${colorPick.dataset.colorFor}"]`);
+    if (textInput) textInput.value = colorPick.value;
+  }
   if ((state.editingNews || state.editingEvent) && e.target.closest("[data-news-form]")) updateNewsPreview();
 });
 function updateNewsPreview() {
@@ -1920,7 +2041,7 @@ function renderShell() {
   document.body.innerHTML = `
   <header class="nav" id="adminMenuBar" hidden>
     <div class="nav-inner">
-      <a class="nav-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-menu.png" alt="AOL"></a>
+      <a class="nav-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol.webp" alt="AOL"></a>
       <nav class="nav-links" id="adminNav" aria-label="Páginas do painel"></nav>
       <span class="admin-user" id="adminUser" hidden></span>
       <a class="btn btn-ghost admin-view-site" id="viewSiteBtn" href="/" target="_blank" rel="noopener">Ver site</a>
@@ -1928,6 +2049,7 @@ function renderShell() {
     </div>
   </header>
   <nav class="mobile-panel" id="adminMobilePanel" aria-label="Menu mobile do painel" hidden></nav>
+  <aside class="admin-sidenav" id="adminSideNav" aria-label="Menu lateral do painel" hidden></aside>
 
   <main class="admin-main">
     <div class="admin-setup" id="setupWarning" hidden>
@@ -1938,7 +2060,7 @@ function renderShell() {
     <section class="admin-login" id="loginView" hidden>
       <div class="login-card">
         <div class="login-forest"><img src="/assets/red-forest.webp" alt="Red Forest"></div>
-        <img class="login-logo" src="/assets/logo-hero.png" alt="AOL — Adventure of Liberty">
+        <img class="login-logo" src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty">
         <h2>Área do administrador</h2>
         <p>Entre com as credenciais de administrador do AOL.</p>
         <form id="loginForm" autocomplete="off">

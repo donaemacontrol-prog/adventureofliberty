@@ -43,6 +43,16 @@
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  /* Estilo editável da seção (painel admin): usa o helper genérico de
+     js/main.js quando carregou, senão o fallback local. */
+  function applySectionStyle(el, data) {
+    if (window.aolApplySectionStyle) return window.aolApplySectionStyle(el, data);
+    if (!el || !data || !data.section_style) return;
+    const st = data.section_style;
+    if (st.background_color) el.style.backgroundColor = st.background_color;
+    if (st.background_image) el.style.backgroundImage = `url(${aolImg(st.background_image)})`;
+    if (st.text_color) el.style.color = st.text_color;
+  }
   (async function boot() {
     const grid = $("#supGrid");
     try {
@@ -54,6 +64,7 @@
       if (texts.eyebrow) $("#supEyebrow").textContent = texts.eyebrow;
       if (texts.heading) $("#supHeading").textContent = texts.heading;
       if (texts.intro) $("#supIntro").textContent = texts.intro;
+      applySectionStyle($("#apoiadores"), texts);
       if (texts.banner_image_url) {
         setHeroMedia($("#supHeroImg"), texts.banner_image_url);
         $("#supHero").hidden = false;

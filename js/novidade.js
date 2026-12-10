@@ -29,6 +29,16 @@
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  /* Estilo editável da seção (painel admin): usa o helper genérico de
+     js/main.js quando carregou, senão o fallback local. */
+  function applySectionStyle(el, data) {
+    if (window.aolApplySectionStyle) return window.aolApplySectionStyle(el, data);
+    if (!el || !data || !data.section_style) return;
+    const st = data.section_style;
+    if (st.background_color) el.style.backgroundColor = st.background_color;
+    if (st.background_image) el.style.backgroundImage = `url(${aolImg(st.background_image)})`;
+    if (st.text_color) el.style.color = st.text_color;
+  }
   const slug = decodeURIComponent(location.pathname.replace(/^\/novidades\//, "").replace(/\/$/, ""));
 
   const FALLBACK = {
@@ -79,6 +89,7 @@
       ${n.excerpt ? `<p class="news-excerpt">${linkifyHtml(n.excerpt)}</p>` : ""}
       ${n.img ? `<div class="news-cover">${mediaHTMLLocal(n.img, "", n.title, false)}</div>` : ""}
       <div class="news-detail-body">${blocks(n.content).map(blockHTML).join("")}</div>`;
+    applySectionStyle($("#novidade"), n);
     const nav = $("#newsDetailNav");
     if (nav) nav.innerHTML = `<a class="btn btn-gold" href="/novidades">Ver todas as novidades</a>`;
   }

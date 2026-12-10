@@ -65,6 +65,16 @@
     if (a && b) return `${a} — ${b}`;
     return a || b || "";
   }
+  /* Primeiro bloco de texto do conteúdo (content.blocks): é a descrição
+     do evento usada no cartão "Em breve". */
+  function firstTextBlock(ev) {
+    const c = ev?.content;
+    if (typeof c === "string") return c;
+    const blocks = c?.blocks;
+    if (!Array.isArray(blocks)) return "";
+    const b = blocks.find(x => x && x.type === "text" && String(x.content || "").trim());
+    return b ? String(b.content) : "";
+  }
   function countdownHTML(target, label) {
     return `<p class="countdown-label">${escapeHtml(label)}</p>
       <div class="countdown" data-countdown="${target}">
@@ -93,7 +103,7 @@
       <time>${escapeHtml(fmtRange(ev))}</time>
       <h3><a href="${href}">${escapeHtml(ev.title)}</a></h3>
       <p>${linkifyHtml(ev.excerpt || ev.subtitle || "")}</p>
-      <a class="link-btn" href="${href}">Ver evento</a></div></article>`;
+      <a class="btn" href="${href}">Ver evento</a></div></article>`;
   }
 
   (async function boot() {
@@ -108,6 +118,16 @@
       if (texts.banner_image_url) {
         setHeroMedia($("#evHeroImg"), texts.banner_image_url);
         $("#evHero").hidden = false;
+      }
+      /* Estilo da seção (data.section_style): só aplica quando existe. */
+      const ss = texts.section_style;
+      if (ss && typeof ss === "object") {
+        const sec = document.querySelector("#eventos");
+        if (sec) {
+          if (ss.background_color) sec.style.backgroundColor = ss.background_color;
+          if (ss.background_image) sec.style.backgroundImage = `url("${ss.background_image}")`;
+          if (ss.text_color) sec.style.color = ss.text_color;
+        }
       }
       const evs = rows.map(ev => ({ ...ev, _st: effStatus(ev) }));
       const active = evs.filter(e => e._st === "active");
@@ -124,7 +144,7 @@
             ${ev.subtitle ? `<p class="event-sub">${linkifyHtml(ev.subtitle)}</p>` : ""}
             <p class="event-dates">${escapeHtml(fmtRange(ev))}</p>
             ${ev.ends_at ? countdownHTML(ev.ends_at, "Termina em") : ""}
-            <a class="btn btn-gold" href="${href}">Ver evento e votar</a>
+            <a class="btn" href="${href}">Ver evento e votar</a>
           </div></article>`;
         if (active.length > 1) {
           activeEl.innerHTML += `<div class="news-list">${active.slice(1).map(eventCard).join("")}</div>`;
@@ -132,16 +152,17 @@
       }
       if (upcoming.length) {
         upEl.innerHTML = upcoming.map(ev => {
+          const desc = firstTextBlock(ev);
           return `<article class="event-upcoming">
             <div class="event-blur">
               <div class="event-banner">${ev.banner_image_url ? mediaHTMLLocal(ev.banner_image_url, "", "", true) : ""}</div>
               <div class="event-body"><h3>${escapeHtml(ev.title)}</h3><p class="event-sub">${linkifyHtml(ev.excerpt || ev.subtitle || "")}</p></div>
             </div>
             <div class="event-soon"><div class="soon-inner">
+              ${ev.subtitle ? `<p class="soon-sub">${linkifyHtml(ev.subtitle)}</p>` : ""}
               <span class="soon-big">Em breve</span>
-              <span class="soon-title">${escapeHtml(ev.title)}</span>
-              ${ev.excerpt ? `<p class="soon-excerpt">${linkifyHtml(ev.excerpt)}</p>` : (ev.subtitle ? `<p class="soon-excerpt">${linkifyHtml(ev.subtitle)}</p>` : "")}
               ${ev.starts_at ? countdownHTML(ev.starts_at, "Começa em") : ""}
+              ${desc ? `<p class="soon-desc">${linkifyHtml(desc)}</p>` : ""}
               ${ev.starts_at ? `<p class="soon-date">${escapeHtml(fmtDate(ev.starts_at))}</p>` : ""}
             </div></div></article>`;
         }).join("");

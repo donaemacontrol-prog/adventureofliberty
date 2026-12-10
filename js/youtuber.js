@@ -29,6 +29,16 @@
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  /* Estilo editável da seção (painel admin): usa o helper genérico de
+     js/main.js quando carregou, senão o fallback local. */
+  function applySectionStyle(el, data) {
+    if (window.aolApplySectionStyle) return window.aolApplySectionStyle(el, data);
+    if (!el || !data || !data.section_style) return;
+    const st = data.section_style;
+    if (st.background_color) el.style.backgroundColor = st.background_color;
+    if (st.background_image) el.style.backgroundImage = `url(${aolImg(st.background_image)})`;
+    if (st.text_color) el.style.color = st.text_color;
+  }
   const slug = decodeURIComponent(location.pathname.replace(/^\/youtubers\//, "").replace(/\/$/, ""));
   (async function boot() {
     const detail = $("#ytDetail"), list = $("#ytPosts");
@@ -47,6 +57,7 @@
             ${y.description ? `<p>${linkifyHtml(y.description)}</p>` : ""}</div>
             ${y.channel_url ? `<a class="btn btn-gold" href="${escapeHtml(y.channel_url)}" target="_blank" rel="noopener">Ir para o canal</a>` : ""}
           </div></div>`;
+      applySectionStyle($("#youtuber"), y);
       const posts = await fetch(`${SUPABASE_URL}/rest/v1/youtuber_posts?select=*&youtuber_id=eq.${y.id}&status=eq.published&order=published_at.desc`, { headers }).then(r => r.ok ? r.json() : []);
       if (!posts.length) { list.innerHTML = `<p class="event-empty">Nenhum vídeo publicado ainda.</p>`; return; }
       list.innerHTML = posts.map(p => {
