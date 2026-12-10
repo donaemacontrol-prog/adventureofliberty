@@ -393,6 +393,21 @@ function initEmbers() {
 const classArt = $("#classArt"), className = $("#className"), classTag = $("#classTag"),
       classDesc = $("#classDesc"), classGrid = $("#classGrid");
 let classTimer = null, classPausedUntil = 0, classIdx = 0;
+/* Proporção real de cada vídeo de classe (ex.: "1050 / 834"), lida dos
+   metadados e guardada em cache: o card já nasce no tamanho certo, sem
+   pular de tamanho quando o vídeo carrega. */
+const classVideoRatios = {};
+function preloadClassVideoRatios() {
+  CLASSES.forEach(c => {
+    if (!c || mediaKind(c.img) !== "video" || classVideoRatios[c.img]) return;
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.src = aolImg(normalizeMediaUrl(c.img));
+    v.addEventListener("loadedmetadata", () => {
+      if (v.videoWidth && v.videoHeight) classVideoRatios[c.img] = v.videoWidth + " / " + v.videoHeight;
+    }, { once: true });
+  });
+}
 function renderClass(i) {
   if (!classGrid || !CLASSES.length) return;
   classIdx = (i + CLASSES.length) % CLASSES.length;
@@ -411,9 +426,13 @@ function renderClass(i) {
       artWrap.style.maxWidth = "";
       if (art.tagName === "VIDEO") {
         artWrap.classList.add("has-video");
+        /* Proporção já conhecida (cache): aplica na hora, sem esperar os
+           metadados; senão, o padrão 3/2 vale até o vídeo carregar. */
+        if (classVideoRatios[c.img]) artWrap.style.aspectRatio = classVideoRatios[c.img];
         const fit = () => {
           if (art.videoWidth && art.videoHeight) {
             const r = art.videoWidth / art.videoHeight;
+            classVideoRatios[c.img] = art.videoWidth + " / " + art.videoHeight;
             artWrap.style.aspectRatio = art.videoWidth + " / " + art.videoHeight;
             if (r < 1) {
               const cap = window.innerWidth <= 900 ? 420 : 520;
@@ -444,6 +463,7 @@ function initClasses() {
     b.addEventListener("click", () => { classPausedUntil = Date.now() + 12000; renderClass(i); });
     classGrid.appendChild(b);
   });
+  preloadClassVideoRatios();
   renderClass(classIdx);
   if (!classTimer && !reducedMotion) classTimer = setInterval(() => {
     if (Date.now() < classPausedUntil) return; renderClass(classIdx + 1);

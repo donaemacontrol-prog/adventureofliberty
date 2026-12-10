@@ -177,9 +177,12 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .class-art video{width:100%;height:520px;object-fit:cover}
 /* Com vídeo, o card acompanha a proporção real do vídeo (o JS define o
    aspect-ratio exato a partir dos metadados): sem zoom cortando o conteúdo
-   e sem vão. A altura máxima é o padrão do card (520px, 420px no celular). */
-.class-art.has-video{aspect-ratio:3/2;max-height:520px}
-.class-art.has-video video{width:100%;height:100%;object-fit:cover}
+   e sem vão. O vídeo fica absoluto dentro do card para o tamanho do card
+   depender só da largura da coluna e da proporção — sem o vídeo puxar o
+   tamanho e sem o card encolher no meio da reprodução. A altura máxima é
+   o padrão do card (520px, 420px no celular). */
+.class-art.has-video{position:relative;width:100%;aspect-ratio:3/2;max-height:520px}
+.class-art.has-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .class-art audio{width:100%;margin:24px 0}
 .class-desc h3{font-size:clamp(28px,4vw,44px);color:var(--gold-dark)}
 .class-desc p{margin:14px 0 20px;color:#4a3d2c;font-size:17px}
