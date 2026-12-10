@@ -54,15 +54,20 @@
     if (st.background_image) el.style.backgroundImage = `url(${aolImg(st.background_image)})`;
     if (st.text_color) el.style.color = st.text_color;
   }
-  /* ---------- coverflow de apoiadores (nome em cima, imagem vertical,
-     título embaixo — sem outros textos no card) ---------- */
+  /* ---------- coverflow de apoiadores (nome em cima, imagem preenchendo
+     o card todo, título embaixo — mesmo layout da Equipe/Youtubers).
+     O card vira por hover (como os outros dois) e por clique quando não
+     há link; o verso mostra título e link do apoiador. O avanço usa o
+     mesmo timer dos outros carrosséis: setTimeout que se reagenda, pausa
+     derivada no tick (ponteiro sobre o carrossel, card virado no DOM ou
+     cooldown após a última interação) — nunca uma flag que possa travar. */
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cardMedia = s => {
     const html = s.img ? mediaHTMLLocal(s.img, "", s.name, true) : "";
     if (html) return html;
     return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
   };
-  let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0, supHover = false;
+  let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0, supFlippedIdx = -1, supClickFlip = false, supHoverIdx = -1, supFlipTimer = null;
   function supRender(i) {
     const stage = $("#supStage"); if (!stage || !supCount) return;
     supIdx = ((i % supCount) + supCount) % supCount;
@@ -70,59 +75,174 @@
       const d = +card.dataset.idx - supIdx;
       const cls = d === 0 ? "cf-pos-0" : d === 1 ? "cf-pos-1" : d === -1 ? "cf-pos-n1"
         : d === 2 ? "cf-pos-2" : d === -2 ? "cf-pos-n2" : d >= 3 ? "cf-pos-3" : d <= -3 ? "cf-pos-n3" : "cf-hidden";
-      card.className = "cf-card " + cls;
+      /* Preserva o verso aberto ao reescrever o className. */
+      card.className = "cf-card cf-flip " + cls + (+card.dataset.idx === supFlippedIdx ? " flipped" : "");
     });
     $$(".cf-dot", $("#supDots")).forEach((d, j) => d.classList.toggle("active", j === supIdx));
   }
-  function supPause() { supPausedUntil = Date.now() + 12000; }
+  function supIsPaused() {
+    const flow = $("#supFlow");
+    if (flow && flow.matches(":hover")) return true;
+    const stage = $("#supStage");
+    if (stage && stage.querySelector(".cf-card.flipped")) return true;
+    return Date.now() < supPausedUntil;
+  }
+  function supArm(delay) {
+    if (supTimer) clearTimeout(supTimer);
+    supTimer = setTimeout(supTick, delay == null ? 5000 : delay);
+  }
+  function supTick() {
+    if (reducedMotion || supCount <= 1) return;
+    /* Rede de segurança: ponteiro fora do carrossel e um flip por hover
+       preso (mouseleave perdido) — desvira e retoma em vez de travar. */
+    const flow = $("#supFlow");
+    if (flow && !flow.matches(":hover") && !supClickFlip && supFlippedIdx >= 0) {
+      const stage = $("#supStage");
+      const c = stage && stage.querySelector(`.cf-card[data-idx="${supFlippedIdx}"]`);
+      if (c) supFlipCard(c, false);
+    }
+    if (supIsPaused()) { supArm(1000); return; }
+    supRender(supIdx + 1);
+    supArm(5000);
+  }
+  /* Próximo avanço 5s após a última interação (e 5s limpos quando parado). */
+  function supResume(delay) { supPausedUntil = Date.now() + (delay || 5000); supArm(delay || 5000); }
+  function supUnflip() {
+    const stage = $("#supStage");
+    if (stage) $$(".cf-card", stage).forEach(c => c.classList.remove("flipped"));
+    supFlippedIdx = -1; supClickFlip = false; supHoverIdx = -1;
+    if (supFlipTimer) { clearTimeout(supFlipTimer); supFlipTimer = null; }
+  }
+  function supFlipCard(card, flip, sticky) {
+    if (!card) return;
+    const idx = +card.dataset.idx;
+    if (flip) {
+      supUnflip();
+      card.classList.add("flipped");
+      supFlippedIdx = idx;
+      supClickFlip = !!sticky;
+      supHoverIdx = sticky ? -1 : idx;
+    } else {
+      card.classList.remove("flipped");
+      if (supFlippedIdx === idx) { supFlippedIdx = -1; supClickFlip = false; }
+      if (supHoverIdx === idx) supHoverIdx = -1;
+      if (supFlippedIdx < 0) supResume(5000);
+    }
+  }
+  /* Flip por hover com pequeno atraso (intenção): um passe rápido do
+     mouse não vira o card. Só vira se o ponteiro continuar sobre o card
+     no momento do flip. */
+  function supHoverFlip(card) {
+    if (supFlipTimer) clearTimeout(supFlipTimer);
+    const idx = +card.dataset.idx;
+    supFlipTimer = setTimeout(() => {
+      supFlipTimer = null;
+      if (!card.isConnected || !card.matches(":hover")) return;
+      if (idx !== supIdx) supRender(idx);
+      if (!card.classList.contains("flipped")) supFlipCard(card, true, false);
+      supHoverIdx = idx;
+    }, 250);
+  }
+  function supHoverUnflip(card) {
+    if (supFlipTimer) { clearTimeout(supFlipTimer); supFlipTimer = null; }
+    const idx = +card.dataset.idx;
+    if (supHoverIdx === idx && card.classList.contains("flipped")) supFlipCard(card, false);
+  }
   function initSupFlow(rows) {
     const stage = $("#supStage"), dots = $("#supDots"), flow = $("#supFlow");
     supCount = rows.length;
     stage.innerHTML = rows.map((s, i) => {
-      const inner = `<div class="cf-name">${escapeHtml(s.name)}</div>`
+      /* Verso: título (role) e link, os campos que existem em supporters
+         (não há descrição na tabela). Sem role nem link, mostra o nome. */
+      const bits = [];
+      if (s.role) bits.push(escapeHtml(s.role));
+      if (s.link) bits.push(`<a href="${escapeHtml(s.link)}" target="_blank" rel="noopener">Visitar link do apoiador</a>`);
+      const back = bits.length ? bits.join("<br>") : escapeHtml(s.name);
+      const inner = `<div class="cf-inner"><div class="cf-face cf-front">`
+        + `<div class="cf-name">${escapeHtml(s.name)}</div>`
         + `<div class="cf-media">${cardMedia(s)}</div>`
-        + (s.role ? `<div class="cf-title">${escapeHtml(s.role)}</div>` : "");
-      const tag = s.link ? "a" : "article";
-      const href = s.link ? ` href="${escapeHtml(s.link)}" target="_blank" rel="noopener"` : "";
-      return `<${tag} class="cf-card" data-idx="${i}"${href} role="button" aria-label="${escapeHtml(s.name)}">${inner}</${tag}>`;
+        + (s.role ? `<div class="cf-title">${escapeHtml(s.role)}</div>` : "")
+        + `</div><div class="cf-face cf-back">`
+        + `<div class="cf-back-eyebrow">Apoiador</div>`
+        + `<div class="cf-back-name">${escapeHtml(s.name)}</div>`
+        + `<div class="cf-back-desc">${back}</div>`
+        + `<div class="cf-back-hint">Clique para voltar</div>`
+        + `</div></div>`;
+      return `<article class="cf-card cf-flip" data-idx="${i}" role="button" tabindex="0" aria-label="${escapeHtml(s.name)}">${inner}</article>`;
     }).join("");
     dots.innerHTML = rows.map(() => `<button type="button" class="cf-dot" aria-label="Ir para o card"></button>`).join("");
     flow.classList.toggle("cf-single", rows.length <= 1);
     flow.hidden = false;
     $$(".cf-card", stage).forEach(card => card.addEventListener("click", e => {
+      /* Link do verso: segue normal, sem desvirar o card. */
+      if (e.target.closest("a")) return;
       const idx = +card.dataset.idx;
-      if (idx !== supIdx) { e.preventDefault(); supPause(); supRender(idx); }
+      if (idx !== supIdx) { supUnflip(); supResume(5000); supRender(idx); return; }
+      /* Card ativo virado: o clique mostra a frente de novo e retoma o
+         avanço. Com link, o clique segue o link; sem link, vira o card
+         (flip fixo, como na Equipe). */
+      if (card.classList.contains("flipped")) { supUnflip(); supResume(5000); return; }
+      const s = rows[idx];
+      if (s && s.link) { window.open(s.link, "_blank", "noopener"); return; }
+      supFlipCard(card, true, true);
     }));
-    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => { supPause(); supRender(j); }));
+    $$(".cf-card", stage).forEach(card => card.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      const idx = +card.dataset.idx;
+      if (idx !== supIdx) { supUnflip(); supResume(5000); supRender(idx); return; }
+      if (card.classList.contains("flipped")) { supUnflip(); supResume(5000); return; }
+      const s = rows[idx];
+      if (s && s.link) { window.open(s.link, "_blank", "noopener"); return; }
+      supFlipCard(card, true, true);
+    }));
+    /* Hover vira QUALQUER card (ativo ou lateral), como na Equipe e nos
+       Youtubers. Lateral: vem para o centro e vira. */
+    const hoverable = window.matchMedia("(hover:hover)").matches;
+    if (hoverable) {
+      $$(".cf-card", stage).forEach(card => {
+        card.addEventListener("mouseenter", () => { if (!supClickFlip) supHoverFlip(card); });
+        card.addEventListener("mouseleave", () => { if (!supClickFlip) supHoverUnflip(card); });
+      });
+    }
+    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => { supUnflip(); supResume(5000); supRender(j); }));
     const prev = $("#supPrev"), next = $("#supNext");
-    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { supPause(); supRender(supIdx - 1); }); }
-    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { supPause(); supRender(supIdx + 1); }); }
+    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { supUnflip(); supResume(5000); supRender(supIdx - 1); }); }
+    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { supUnflip(); supResume(5000); supRender(supIdx + 1); }); }
     stage.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft") { supPause(); supRender(supIdx - 1); }
-      if (e.key === "ArrowRight") { supPause(); supRender(supIdx + 1); }
+      if (e.key === "ArrowLeft") { supUnflip(); supResume(5000); supRender(supIdx - 1); }
+      if (e.key === "ArrowRight") { supUnflip(); supResume(5000); supRender(supIdx + 1); }
     });
     document.addEventListener("keydown", e => {
       if (supCount <= 1) return;
       const r = stage.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
-      if (e.key === "ArrowLeft") { supPause(); supRender(supIdx - 1); }
-      if (e.key === "ArrowRight") { supPause(); supRender(supIdx + 1); }
+      if (e.key === "ArrowLeft") { supUnflip(); supResume(5000); supRender(supIdx - 1); }
+      if (e.key === "ArrowRight") { supUnflip(); supResume(5000); supRender(supIdx + 1); }
     });
     let tx = null;
     stage.addEventListener("touchstart", e => { tx = e.changedTouches[0].clientX; }, { passive: true });
     stage.addEventListener("touchend", e => {
       if (tx === null) return;
       const dx = e.changedTouches[0].clientX - tx; tx = null;
-      if (Math.abs(dx) > 40) { supPause(); supRender(supIdx + (dx < 0 ? 1 : -1)); }
+      if (Math.abs(dx) > 40) { supUnflip(); supResume(5000); supRender(supIdx + (dx < 0 ? 1 : -1)); }
     }, { passive: true });
-    /* Hover pausa o avanço (o mouse por cima do carrossel segura a troca);
-       ao sair, retoma após 5s. */
-    flow.addEventListener("mouseenter", () => { supHover = true; });
-    flow.addEventListener("mouseleave", () => { supHover = false; supPausedUntil = Date.now() + 5000; });
+    /* Sair do carrossel desvira um flip por hover e retoma o avanço.
+       Ponteiro fora da janela: o mesmo, para o flip nunca ficar preso. */
+    flow.addEventListener("mouseleave", () => {
+      if (!supClickFlip && supFlippedIdx >= 0) {
+        const c = stage.querySelector(`.cf-card[data-idx="${supFlippedIdx}"]`);
+        if (c) supFlipCard(c, false);
+      } else if (supFlippedIdx < 0) supResume(5000);
+    });
+    document.addEventListener("mouseleave", () => {
+      if (!supClickFlip && supFlippedIdx >= 0) {
+        const c = stage.querySelector(`.cf-card[data-idx="${supFlippedIdx}"]`);
+        if (c) supFlipCard(c, false);
+      }
+    });
     supRender(0);
-    if (!supTimer && !reducedMotion && rows.length > 1) supTimer = setInterval(() => {
-      if (supHover || Date.now() < supPausedUntil) return; supRender(supIdx + 1);
-    }, 5000);
+    if (!reducedMotion && rows.length > 1) supArm(5000);
   }
   (async function boot() {
     const loading = $("#supLoading"), empty = $("#supEmpty");

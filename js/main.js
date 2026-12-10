@@ -524,12 +524,13 @@ function initClasses() {
 /* ---------- equipe (coverflow 3D: nome em cima, imagem vertical,
    título embaixo — sem descrição no card) ---------- */
 const teamStage = $("#teamStage"), teamDots = $("#teamDots");
-let teamIdx = 0, teamTimer = null, teamPausedUntil = 0, teamBuiltSig = "", teamPaused = false;
+let teamIdx = 0, teamTimer = null, teamPausedUntil = 0, teamBuiltSig = "";
 /* Flip "sticky" (clique) vs transitório (hover): teamFlippedIdx é o índice
    do card virado (-1 = nenhum) e teamClickFlip diz se o verso foi aberto
-   por clique. teamPaused é verdadeiro enquanto QUALQUER card estiver
-   virado — é o único mecanismo de pausa do avanço automático. */
-let teamFlippedIdx = -1, teamClickFlip = false, teamHoverIdx = -1, teamHoverFromSide = false, teamHover = false;
+   por clique. A pausa do avanço NÃO vive numa flag: ela é derivada no
+   tick (ponteiro sobre o carrossel, card virado no DOM ou cooldown após
+   a última interação) — flag travada travava o avanço para sempre. */
+let teamFlippedIdx = -1, teamClickFlip = false, teamHoverIdx = -1, teamFlipTimer = null;
 function teamCardMedia(m) {
   const html = m.img ? mediaHTML(m.img, "", m.name + " — " + m.role, true) : "";
   if (html) return html;
@@ -550,12 +551,38 @@ function renderTeam(i) {
 }
 /* Pausa o avanço automático enquanto a descrição está aberta (clique ou
    hover no card). Navegar (setas/dots/outro card) fecha a descrição e
-   retoma o avanço para a direita. */
-function teamResume(delay) { teamPaused = false; teamPausedUntil = Date.now() + (delay || 5000); }
+   retoma o avanço para a direita. O timer é um setTimeout que se
+   reagenda sozinho: parado (sem mouse, sem clique), o card troca a cada
+   5s limpos; cada interação rearma o relógio para 5s depois dela. */
+function teamIsPaused() {
+  const flow = $("#teamFlow");
+  if (flow && flow.matches(":hover")) return true;
+  if (teamStage && teamStage.querySelector(".cf-card.flipped")) return true;
+  return Date.now() < teamPausedUntil;
+}
+function teamArm(delay) {
+  if (teamTimer) clearTimeout(teamTimer);
+  teamTimer = setTimeout(teamTick, delay == null ? 5000 : delay);
+}
+function teamTick() {
+  if (reducedMotion || TEAM.length <= 1) return;
+  /* Rede de segurança: ponteiro fora do carrossel e um flip por hover
+     preso (mouseleave perdido) — desvira e retoma em vez de travar. */
+  const flow = $("#teamFlow");
+  if (flow && !flow.matches(":hover") && !teamClickFlip && teamFlippedIdx >= 0) {
+    const c = teamStage.querySelector(`.cf-card[data-idx="${teamFlippedIdx}"]`);
+    if (c) teamFlipCard(c, false);
+  }
+  if (teamIsPaused()) { teamArm(1000); return; }
+  renderTeam(teamIdx + 1);
+  teamArm(5000);
+}
+function teamResume(delay) { teamPausedUntil = Date.now() + (delay || 5000); teamArm(delay || 5000); }
 function teamUnflip() {
   if (teamStage) $$(".cf-card", teamStage).forEach(c => c.classList.remove("flipped"));
-  teamFlippedIdx = -1; teamClickFlip = false; teamPaused = false;
-  teamHoverIdx = -1; teamHoverFromSide = false;
+  teamFlippedIdx = -1; teamClickFlip = false;
+  teamHoverIdx = -1;
+  if (teamFlipTimer) { clearTimeout(teamFlipTimer); teamFlipTimer = null; }
 }
 function teamGo(i) { teamUnflip(); teamResume(5000); renderTeam(i); }
 /* Flip único, usado por clique e hover: virar pausa o avanço; desvirar
@@ -570,13 +597,12 @@ function teamFlipCard(card, flip, sticky) {
     card.classList.add("flipped");
     teamFlippedIdx = idx;
     teamClickFlip = !!sticky;
-    teamPaused = true;
+    teamHoverIdx = sticky ? -1 : idx;
   } else {
     card.classList.remove("flipped");
     if (teamFlippedIdx === idx) { teamFlippedIdx = -1; teamClickFlip = false; }
     if (teamHoverIdx === idx) teamHoverIdx = -1;
-    teamPaused = teamFlippedIdx >= 0;
-    if (!teamPaused) teamResume(5000);
+    if (teamFlippedIdx < 0) teamResume(5000);
   }
 }
 function buildTeamCards() {
@@ -606,8 +632,8 @@ function buildTeamCards() {
     const flippedCard = teamStage.querySelector(`.cf-card[data-idx="${flippedIdx}"]`);
     if (flippedCard) {
       flippedCard.classList.add("flipped");
-      teamFlippedIdx = flippedIdx; teamClickFlip = clickFlip; teamPaused = true;
-    } else { teamFlippedIdx = -1; teamClickFlip = false; teamPaused = false; }
+      teamFlippedIdx = flippedIdx; teamClickFlip = clickFlip; teamHoverIdx = clickFlip ? -1 : flippedIdx;
+    } else { teamFlippedIdx = -1; teamClickFlip = false; teamHoverIdx = -1; }
   }
   if (teamDots) teamDots.innerHTML = TEAM.map(() => `<button type="button" class="cf-dot" aria-label="Ir para o card"></button>`).join("");
   const hoverable = window.matchMedia("(hover:hover)").matches;
@@ -615,33 +641,32 @@ function buildTeamCards() {
     card.addEventListener("click", () => {
       const idx = +card.dataset.idx;
       if (idx !== teamIdx) { teamGo(idx); return; }
-      /* Clique no card ativo: se o verso já está aberto por clique, fecha;
-         senão abre como flip "sticky" — inclusive quando o hover já virou
-         o card (o clique converte o flip transitório em fixo, em vez de
-         desvirar e retomar o avanço, que era o defeito). */
-      if (teamClickFlip && teamFlippedIdx === idx) teamFlipCard(card, false);
+      /* Clique no card ativo virado (por clique ou por hover): mostra a
+         frente de novo e retoma o avanço. Card na frente: vira o verso
+         como flip "sticky". */
+      if (teamFlippedIdx === idx) teamFlipCard(card, false);
       else teamFlipCard(card, true, true);
     });
     if (hoverable) {
       card.addEventListener("mouseenter", () => {
         if (teamClickFlip) return;
+        /* Flip por hover com pequeno atraso (intenção): um passe rápido
+           do mouse não vira o card. Só vira se o ponteiro continuar
+           sobre o card no momento do flip. */
+        if (teamFlipTimer) clearTimeout(teamFlipTimer);
         const idx = +card.dataset.idx;
-        if (idx !== teamIdx) {
-          /* Lateral: traz para o centro e vira. O mouseleave imediato
-             (o card se moveu e o ponteiro ficou fora dele) é ignorado
-             uma vez (teamHoverFromSide). */
-          renderTeam(idx);
-          teamFlipCard(card, true, false);
-          teamHoverIdx = idx; teamHoverFromSide = true;
-        } else {
+        teamFlipTimer = setTimeout(() => {
+          teamFlipTimer = null;
+          if (!card.isConnected || !card.matches(":hover")) return;
+          if (idx !== teamIdx) renderTeam(idx);
           if (!card.classList.contains("flipped")) teamFlipCard(card, true, false);
-          teamHoverIdx = idx; teamHoverFromSide = false;
-        }
+          teamHoverIdx = idx;
+        }, 250);
       });
       card.addEventListener("mouseleave", () => {
         if (teamClickFlip) return;
+        if (teamFlipTimer) { clearTimeout(teamFlipTimer); teamFlipTimer = null; }
         const idx = +card.dataset.idx;
-        if (teamHoverFromSide && teamHoverIdx === idx) { teamHoverFromSide = false; return; }
         if (teamHoverIdx === idx && card.classList.contains("flipped")) teamFlipCard(card, false);
       });
     }
@@ -659,17 +684,24 @@ function initTeam() {
   if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => teamGo(teamIdx + 1)); }
   /* Mouse por cima do carrossel pausa o avanço; sair do carrossel
      desvira um flip por hover e retoma (o flip por clique não é
-     desfeito aqui). */
+     desfeito aqui). A pausa é derivada no tick — aqui só é preciso
+     desvirar e rearmar o relógio. */
   const flow = $("#teamFlow");
   if (flow && !flow.dataset.hoverbound) {
     flow.dataset.hoverbound = "1";
-    flow.addEventListener("mouseenter", () => { teamHover = true; });
     flow.addEventListener("mouseleave", () => {
-      teamHover = false;
       if (!teamClickFlip && teamFlippedIdx >= 0) {
         const c = teamStage.querySelector(`.cf-card[data-idx="${teamFlippedIdx}"]`);
         if (c) teamFlipCard(c, false);
       } else if (teamFlippedIdx < 0) teamResume(5000);
+    });
+    /* Ponteiro saiu da janela: mesmo efeito do mouseleave do carrossel,
+       para um flip por hover nunca ficar preso com o avanço parado. */
+    document.addEventListener("mouseleave", () => {
+      if (!teamClickFlip && teamFlippedIdx >= 0) {
+        const c = teamStage.querySelector(`.cf-card[data-idx="${teamFlippedIdx}"]`);
+        if (c) teamFlipCard(c, false);
+      }
     });
   }
   if (!teamStage.dataset.keybound) {
@@ -694,9 +726,7 @@ function initTeam() {
     }, { passive: true });
   }
   renderTeam(teamIdx);
-  if (!teamTimer && !reducedMotion && TEAM.length > 1) teamTimer = setInterval(() => {
-    if (teamPaused || teamHover || Date.now() < teamPausedUntil) return; renderTeam(teamIdx + 1);
-  }, 5000);
+  if (!reducedMotion && TEAM.length > 1) teamArm(5000);
 }
 
 /* ---------- dungeons ---------- */

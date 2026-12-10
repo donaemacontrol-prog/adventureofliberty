@@ -260,13 +260,15 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .map-thumbs button.active{border-color:var(--gold);box-shadow:0 0 14px rgba(212,164,55,.6)}
 .map-thumbs button:hover{transform:translateY(-4px)}
 
-/* ---------- Coverflow AOL (Equipe e Apoiadores) ----------
+/* ---------- Coverflow AOL (Equipe, Apoiadores e Youtubers) ----------
    Palco 3D com perspectiva: o card ativo fica de frente com brilho e anel
    dourado; os vizinhos giram (~42-48°) e recuam em Z, menores e mais
    apagados conforme a distância. Só a animação é coverflow — as cores,
    fontes e o visual são os do AOL (dourado, pergaminho, escuro).
-   Card, de cima para baixo: NOME grande em Cinzel, IMAGEM vertical e
-   TÍTULO embaixo. Sem outros textos no card. */
+   Card, de cima para baixo: NOME grande em Cinzel, IMAGEM preenchendo o
+   CARD TODO (full-bleed, por trás do nome e do rodapé) e TÍTULO/BOTÃO no
+   final embaixo. Os três tipos de card usam o mesmo layout, as mesmas
+   dimensões e o mesmo rodapé. */
 .aol-coverflow{position:relative;max-width:1180px;margin:0 auto}
 .cf-stage{position:relative;height:520px;perspective:1600px;transform-style:preserve-3d}
 .cf-card{position:absolute;top:50%;left:50%;width:290px;height:440px;margin-left:-145px;margin-top:-220px;
@@ -289,13 +291,17 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .cf-hidden{transform:translate3d(0,0,-520px) scale(.4);opacity:0;z-index:10;pointer-events:none}
 .cf-name{font-family:var(--font-title);font-size:25px;font-weight:900;text-transform:uppercase;
   letter-spacing:.04em;color:var(--gold-light);text-align:center;line-height:1.15;
-  padding:18px 14px 12px;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+  position:relative;z-index:2;padding:18px 14px 12px;text-shadow:0 2px 10px rgba(0,0,0,.7);
+  background:linear-gradient(180deg,rgba(13,10,8,.82),rgba(13,10,8,.45) 65%,rgba(13,10,8,0))}
 .cf-name::after{content:"";display:block;width:56px;height:2px;margin:10px auto 0;
   background:linear-gradient(90deg,transparent,var(--gold),transparent)}
-.cf-media{position:relative;flex:1;min-height:0;overflow:hidden;border-top:1px solid rgba(212,164,55,.35);border-bottom:1px solid rgba(212,164,55,.35)}
+/* A imagem preenche o card TODO (full-bleed): fica absoluta atrás do nome
+   e do rodapé, sem recuo e sem bordas internas. O nome e o rodapé ficam
+   por cima, com um degradê escuro atrás do texto para manter a leitura. */
+.cf-media{position:absolute;inset:0;overflow:hidden}
 .cf-media img,.cf-media video{width:100%;height:100%;object-fit:cover;display:block}
 .cf-media::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(13,10,8,0) 62%,rgba(13,10,8,.45))}
+  background:linear-gradient(180deg,rgba(13,10,8,.3),rgba(13,10,8,0) 28%,rgba(13,10,8,0) 55%,rgba(13,10,8,.6))}
 .cf-ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   background:radial-gradient(90% 70% at 50% 30%,#2b1f0e,#0d0a08 75%)}
 /* Placeholder neutro quando não há imagem cadastrada: o logotipo dourado
@@ -305,10 +311,13 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .cf-media img.cf-logo-ph{width:72%;max-width:200px;height:auto;object-fit:contain;
   filter:drop-shadow(0 0 18px rgba(232,179,60,.45))}
 .cf-title{font-family:var(--font-rune);font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
-  color:var(--gold-light);text-align:center;padding:13px 14px 15px;line-height:1.5}
+  color:var(--gold-light);text-align:center;padding:13px 14px 15px;line-height:1.5;
+  position:relative;z-index:2;
+  background:linear-gradient(0deg,rgba(13,10,8,.82),rgba(13,10,8,.45) 65%,rgba(13,10,8,0))}
 /* Botão "Ver Canal" no rodapé do card de Youtuber: branco, estilo hero
    ("Jogar agora"), compacto para caber no card. */
-.cf-cta{display:flex;justify-content:center;padding:13px 14px 15px}
+.cf-cta{display:flex;justify-content:center;padding:13px 14px 15px;position:relative;z-index:2;
+  background:linear-gradient(0deg,rgba(13,10,8,.82),rgba(13,10,8,.45) 65%,rgba(13,10,8,0))}
 .btn.cf-ver-canal{padding:10px 22px;font-size:12px}
 /* Flip do card da Equipe: a frente mostra nome/imagem/título; o verso
    mostra o que a pessoa faz. O giro é no .cf-inner para não brigar com
@@ -317,16 +326,18 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .cf-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;
   transition:transform .6s cubic-bezier(.22,.61,.36,1)}
 .cf-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.cf-face.cf-front{position:relative;display:flex;flex-direction:column}
-.cf-face.cf-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:12px;padding:24px 20px;text-align:center;border-radius:20px;overflow:hidden;
+/* A frente é absoluta (preenche o card) e empilha nome em cima e rodapé
+   embaixo (space-between); a imagem (.cf-media) é absoluta atrás deles. */
+.cf-face.cf-front{position:absolute;display:flex;flex-direction:column;justify-content:space-between}
+.cf-face.cf-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;
+  gap:12px;padding:24px 20px;text-align:center;border-radius:20px;overflow-y:auto;overflow-x:hidden;
   background:radial-gradient(100% 80% at 50% 18%,#2b1f0e,#0d0a08 78%)}
 .cf-card.flipped .cf-inner{transform:rotateY(180deg)}
-.cf-back-eyebrow{font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.cf-back-eyebrow{font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin-top:auto}
 .cf-back-name{font-family:var(--font-title);font-size:22px;font-weight:900;text-transform:uppercase;color:var(--gold-light);line-height:1.2}
 .cf-back-desc{font-size:15px;line-height:1.65;color:#e8ddc2;overflow-y:auto;min-height:0;scrollbar-width:thin}
 .cf-back-desc a{color:var(--gold-light);text-decoration:underline}
-.cf-back-hint{font-family:var(--font-rune);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(232,179,60,.65);margin-top:4px}
+.cf-back-hint{font-family:var(--font-rune);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(232,179,60,.65);margin-top:4px;margin-bottom:auto}
 .cf-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:26px}
 .cf-arrow{width:48px;height:48px;flex:none;border:0;border-radius:50%;
   background:transparent;cursor:pointer;padding:0;
@@ -349,17 +360,20 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   .cf-pos-n1{transform:translate3d(-145px,0,-40px) rotateY(42deg) scale(.84)}
   .cf-pos-2{transform:translate3d(255px,0,-200px) rotateY(-46deg) scale(.66)}
   .cf-pos-n2{transform:translate3d(-255px,0,-200px) rotateY(46deg) scale(.66)}
-  .cf-pos-3,.cf-pos-n3{opacity:0}
+  .cf-pos-3,.cf-pos-n3{opacity:0;pointer-events:none}
   .cf-name{font-size:21px}
 }
 @media (max-width:480px){
   .cf-stage{height:430px}
   .cf-card{width:210px;height:340px;margin-left:-105px;margin-top:-170px}
-  .cf-pos-1{transform:translate3d(112px,0,-60px) rotateY(-40deg) scale(.78);opacity:.7}
-  .cf-pos-n1{transform:translate3d(-112px,0,-60px) rotateY(40deg) scale(.78);opacity:.7}
-  .cf-pos-2,.cf-pos-n2,.cf-pos-3,.cf-pos-n3{opacity:0}
+  /* Laterais ±1 mais próximas da borda do card ativo para caberem em
+     ~390px; além de ±1 ficam invisíveis E sem interação. */
+  .cf-pos-1{transform:translate3d(100px,0,-60px) rotateY(-40deg) scale(.76);opacity:.7}
+  .cf-pos-n1{transform:translate3d(-100px,0,-60px) rotateY(40deg) scale(.76);opacity:.7}
+  .cf-pos-2,.cf-pos-n2,.cf-pos-3,.cf-pos-n3{opacity:0;pointer-events:none}
   .cf-name{font-size:19px;padding-top:14px}
   .hero-arrow{width:44px;height:44px}
+  .cf-arrow{width:48px;height:48px;min-width:48px;min-height:48px}
   .cf-controls{gap:16px;margin-top:20px}
   .cf-back{padding:18px 16px;gap:8px}
   .cf-back-name{font-size:18px}
