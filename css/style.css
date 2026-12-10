@@ -85,10 +85,10 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .discord-ico svg{width:26px;height:26px;fill:#fff;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
 .discord-ico span{font-family:var(--font-rune);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-light);text-shadow:0 1px 3px rgba(0,0,0,.9)}
 .discord-ico:hover svg{filter:drop-shadow(0 0 10px rgba(88,101,242,.9))}
-.discord-btn{display:inline-flex;align-items:center;gap:8px;background:#5865f2;color:#fff;font-weight:800;
+.discord-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#ffffff,#f6f1e6);color:#000;font-weight:800;
   font-size:13px;padding:10px 16px;border-radius:999px;border:0;cursor:pointer;
-  text-shadow:0 1px 3px rgba(0,0,0,.5);box-shadow:0 0 0 0 rgba(88,101,242,.6);animation:pulse 2.2s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(88,101,242,.55)}70%{box-shadow:0 0 0 14px rgba(88,101,242,0)}100%{box-shadow:0 0 0 0 rgba(88,101,242,0)}}
+  box-shadow:0 0 0 0 rgba(212,164,55,.6);animation:pulse 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(212,164,55,.55)}70%{box-shadow:0 0 0 14px rgba(212,164,55,0)}100%{box-shadow:0 0 0 0 rgba(212,164,55,0)}}
 .hamburger{display:none;background:transparent;border:1px solid rgba(212,164,55,.6);color:var(--gold-light);
   font-size:22px;line-height:1;padding:8px 12px;border-radius:12px;cursor:pointer}
 .mobile-panel{display:none;position:fixed;top:78px;left:14px;right:14px;z-index:99;border-radius:var(--radius);
@@ -135,17 +135,19 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   cursor:pointer;transition:transform .25s,box-shadow .25s;text-align:center}
 .btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
 /* losangos nas pontas — só nos CTAs principais; os controles discretos
-   (.btn-small, .btn-ghost, .btn-discord, .btn-danger) e o .btn-hero (que já
+   (.btn-small, .btn-ghost, .btn-danger) e o .btn-hero (que já
    tem os <i class="dia"> no HTML) não ganham losango extra */
-.btn:not(.btn-small):not(.btn-ghost):not(.btn-discord):not(.btn-danger):not(.btn-hero)::before,
-.btn:not(.btn-small):not(.btn-ghost):not(.btn-discord):not(.btn-danger):not(.btn-hero)::after{content:"";position:absolute;top:50%;width:14px;height:14px;transform:translateY(-50%) rotate(45deg);background:transparent;pointer-events:none}
-.btn:not(.btn-small):not(.btn-ghost):not(.btn-discord):not(.btn-danger):not(.btn-hero)::before{left:-7px;border-bottom:2px solid #fff;border-left:2px solid #fff}
-.btn:not(.btn-small):not(.btn-ghost):not(.btn-discord):not(.btn-danger):not(.btn-hero)::after{right:-7px;border-top:2px solid #fff;border-right:2px solid #fff}
+.btn:not(.btn-small):not(.btn-ghost):not(.btn-danger):not(.btn-hero)::before,
+.btn:not(.btn-small):not(.btn-ghost):not(.btn-danger):not(.btn-hero)::after{content:"";position:absolute;top:50%;width:14px;height:14px;transform:translateY(-50%) rotate(45deg);background:transparent;pointer-events:none}
+.btn:not(.btn-small):not(.btn-ghost):not(.btn-danger):not(.btn-hero)::before{left:-7px;border-bottom:2px solid #fff;border-left:2px solid #fff}
+.btn:not(.btn-small):not(.btn-ghost):not(.btn-danger):not(.btn-hero)::after{right:-7px;border-top:2px solid #fff;border-right:2px solid #fff}
 /* .btn-gold passa a ter o mesmo visual branco do hero nos CTAs públicos
    (download, "Ver no mapa", cookies); no admin ele continua dourado. */
 .btn-gold{background:linear-gradient(180deg,#ffffff,#f6f1e6);color:#000;box-shadow:0 10px 26px rgba(0,0,0,.35)}
 .admin-main .btn-gold,.admin-modal-card .btn-gold,.login-card .btn-gold{background:linear-gradient(180deg,var(--gold-light),var(--gold));color:#241a05;box-shadow:0 10px 26px rgba(212,164,55,.45)}
-.btn-discord{background:#5865f2;color:#fff}
+/* .btn-discord (rodapé "Entre no Discord") usa o mesmo branco dos outros
+   CTAs públicos, sem o azul da marca. */
+.btn-discord{background:linear-gradient(180deg,#ffffff,#f6f1e6);color:#000;box-shadow:0 10px 26px rgba(0,0,0,.35)}
 .btn-ghost{background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.6);color:#fff;backdrop-filter:blur(6px)}
 /* botão do hero — branco sólido com losangos nas pontas, como no espaço */
 .btn-hero{position:relative;background:#fff;color:#000;border:0;border-radius:0;padding:14px 38px;
