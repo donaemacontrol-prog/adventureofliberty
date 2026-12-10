@@ -34,6 +34,7 @@
     tmp.innerHTML = mediaHTMLLocal(url, "", imgEl.alt || "", true);
     const el = tmp.firstElementChild;
     if (!el) return;
+    if (el.tagName === "AUDIO") return; /* áudio não vira hero visual */
     el.id = imgEl.id;
     imgEl.replaceWith(el);
   }

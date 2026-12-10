@@ -417,7 +417,7 @@ function initClasses() {
   renderClass(classIdx);
   if (!classTimer && !reducedMotion) classTimer = setInterval(() => {
     if (Date.now() < classPausedUntil) return; renderClass(classIdx + 1);
-  }, 4200);
+  }, 11000);
 }
 
 /* ---------- equipe (um membro por vez, setas < >, como no espaço) ---------- */
