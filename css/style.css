@@ -319,6 +319,15 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .cf-cta{display:flex;justify-content:center;padding:13px 14px 15px;position:relative;z-index:2;
   background:linear-gradient(0deg,rgba(13,10,8,.82),rgba(13,10,8,.45) 65%,rgba(13,10,8,0))}
 .btn.cf-ver-canal{padding:10px 22px;font-size:12px}
+/* Rodapé estático do Youtuber: o botão "Ver Canal" fica FORA do flip, no
+   final do card embaixo, sempre visível e clicável mesmo com o card
+   virado. O flip vira só a área da imagem/nome (.cf-inner, flex:1); o
+   rodapé (.cf-cta) é um filho flex fixo do card e nunca gira. O título
+   "Youtuber" (sem URL do canal) usa o mesmo rodapé, sem padding duplo. */
+.cf-card.cf-flip.cf-yt{display:flex;flex-direction:column}
+.cf-card.cf-yt .cf-inner{flex:1;min-height:0;height:auto}
+.cf-card.cf-yt .cf-cta{flex:none}
+.cf-cta .cf-title{padding:0;background:none}
 /* Flip do card da Equipe: a frente mostra nome/imagem/título; o verso
    mostra o que a pessoa faz. O giro é no .cf-inner para não brigar com
    o transform de posição do coverflow no .cf-card. */
