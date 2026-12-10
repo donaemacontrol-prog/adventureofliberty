@@ -13,13 +13,33 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 </head>
 <body>
-  <main class="page-404">
-    <img class="notfound-logo" src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty" fetchpriority="high">
-    <div class="notfound-code" aria-hidden="true">404</div>
-    <h1 class="notfound-title">Reino não encontrado</h1>
-    <div class="gold-line" aria-hidden="true"></div>
-    <p>Esse reino que você procura ainda não foi construído. Retorne ao mundo de AOL e aproveite a jornada!</p>
-    <a class="btn btn-hero" href="/"><i class="dia dia-l" aria-hidden="true"></i><span>Voltar para AOL</span><i class="dia dia-r" aria-hidden="true"></i></a>
+  <main class="epic-page page-404">
+    <div class="epic-bg" aria-hidden="true"><video autoplay muted loop playsinline preload="metadata" poster="/assets/hero-mundo.webp"><source src="/assets/hero-video.mp4" type="video/mp4"></video></div>
+    <div class="epic-overlay" aria-hidden="true"></div>
+    <div class="embers" aria-hidden="true"></div>
+    <div class="epic-content">
+      <img class="epic-logo" src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty" fetchpriority="high">
+      <div class="notfound-code" aria-hidden="true">404</div>
+      <h1 class="notfound-title">Reino não encontrado</h1>
+      <div class="gold-line" aria-hidden="true"></div>
+      <p class="epic-text">Esse reino que você procura ainda não foi construído. Retorne ao mundo de AOL e aproveite a jornada!</p>
+      <a class="btn btn-hero" href="/"><i class="dia dia-l" aria-hidden="true"></i><span>Voltar para AOL</span><i class="dia dia-r" aria-hidden="true"></i></a>
+    </div>
   </main>
+  <script>
+  /* Brasas flutuantes (mesmo efeito do hero do site). */
+  (function () {
+    var box = document.querySelector(".embers");
+    if (!box) return;
+    for (var i = 0; i < 16; i++) {
+      var e = document.createElement("span");
+      e.className = "ember";
+      e.style.left = (Math.random() * 100) + "%";
+      e.style.animationDuration = (7 + Math.random() * 8) + "s";
+      e.style.animationDelay = (-Math.random() * 12) + "s";
+      box.appendChild(e);
+    }
+  })();
+  </script>
 </body>
 </html>

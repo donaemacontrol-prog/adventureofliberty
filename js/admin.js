@@ -505,6 +505,7 @@ const TABS = [
   { id: "youtubers", label: "Youtubers", scope: "youtubers" },
   { id: "apoiadores", label: "Apoiadores", scope: "apoiadores" },
   { id: "servidor", label: "Servidor", scope: "servidor" },
+  { id: "manutencao", label: "Manutenção", scope: "*", adminOnly: true },
   { id: "midia", label: "Mídia", scope: "midia" },
   { id: "acessos", label: "Acessos", scope: "*", adminOnly: true },
 ];
@@ -529,11 +530,11 @@ function visibleTabs() {
 const MENU_GROUPS = [
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "apoiadores"] },
   { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "faq"] },
-  { label: "Site", ids: ["menu", "footer", "servidor", "midia", "acessos"] },
+  { label: "Site", ids: ["menu", "footer", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["hero", "novidades", "download", "eventos", "youtubers", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "servidor", "midia", "acessos"];
+const NAV_ORDER = ["hero", "novidades", "download", "eventos", "youtubers", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "servidor", "manutencao", "midia", "acessos"];
 function closeAdminDrops() {
   document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
     d.classList.remove("open");
@@ -1302,6 +1303,37 @@ function renderServidor() {
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="servidor">Salvar estilo da página</button></div></div>`;
 }
 
+/* ---------- manutenção (só admin total) ---------- */
+/* Trava o site: quando ativada, todas as páginas públicas levam os
+   visitantes para /manutencao. O admin continua vendo o site normal
+   (sessão do painel) e pode desligar aqui. A configuração fica em
+   site_content, chave "manutencao" (sem mudar o banco). */
+const MAINT_DEFAULTS = {
+  enabled: false,
+  title: "Manutenção em andamento",
+  message: "Estamos preparando grandes novidades para o mundo de AOL. Volte em breve e aproveite a jornada!",
+  image_url: "",
+};
+function renderManutencao() {
+  const d = { ...MAINT_DEFAULTS, ...(contentOf("manutencao") || {}) };
+  const enabled = d.enabled === true;
+  const opt = (key, active, title, desc) =>
+    `<div class="status-opt ${active ? "active" : ""}" data-status="${key === "on" ? "maintenance" : "online"}" data-maint="${key}" role="button" tabindex="0">
+      <div class="dot"></div><strong>${title}</strong><span>${desc}</span></div>`;
+  return `<div class="admin-card" data-section="manutencao"><h2>Manutenção do site</h2>
+    <p>Quando <strong>ativada</strong>, todas as páginas públicas levam os visitantes para a página de manutenção — use para atualizações grandes, sem que ninguém veja bugs no meio do caminho. Você (admin) continua vendo o site normalmente. <strong>Desative</strong> para o site voltar ao normal para todos.</p>
+    <div class="status-options" id="maintOptions">
+      ${opt("on", enabled, "Manutenção ativada", "Site travado para visitantes")}
+      ${opt("off", !enabled, "Manutenção desativada", "Site normal para todos")}
+    </div>
+    <div style="margin-top:18px">${field("Título da página de manutenção", "title", d.title || "")}</div>
+    ${field("Mensagem da página de manutenção", "message", d.message || "", { type: "textarea", rows: 3 })}
+    ${imageField("Imagem da página de manutenção", "image_url", d.image_url || "")}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-maintenance">Salvar manutenção</button>
+    <a class="btn btn-ghost" href="/manutencao" target="_blank" rel="noopener">Ver página de manutenção</a>
+    <a class="btn btn-ghost" href="/" target="_blank" rel="noopener">Ver site durante manutenção</a></div></div>`;
+}
+
 /* ---------- mídia ---------- */
 /* Prévia visual de um item enviado, conforme o tipo: imagem/gif mostra a
    imagem, vídeo mostra o primeiro quadro, áudio mostra o player. */
@@ -1487,7 +1519,7 @@ const RENDERERS = {
   equipe: renderEquipe, download: renderDownload,
   faq: renderFaq, menu: renderMenu, footer: renderFooter, novidades: renderNovidades,
   eventos: renderEventos, youtubers: renderYoutubers, apoiadores: renderApoiadores,
-  servidor: renderServidor, midia: renderMidia, acessos: renderAcessos,
+  servidor: renderServidor, manutencao: renderManutencao, midia: renderMidia, acessos: renderAcessos,
 };
 function renderTab() {
   renderTopMenu();
@@ -1746,6 +1778,24 @@ document.addEventListener("click", async e => {
   }
   if (act === "save-supporter") { await saveSupporter(); return; }
   if (act === "cancel-supporter") { state.editingSupporter = null; renderTab(); return; }
+  if (act === "save-maintenance") {
+    if (!canEdit("manutencao")) { toast("Só o admin total pode mudar a manutenção.", true); return; }
+    if (!state.contentReady) { toast("Os dados desta página ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
+    const card = btn.closest("[data-section]");
+    const data = collectForm(card);
+    const sel = document.querySelector("#maintOptions .status-opt.active");
+    data.enabled = sel ? sel.dataset.maint === "on" : false;
+    data.title = String(data.title || "").trim() || MAINT_DEFAULTS.title;
+    data.message = String(data.message || "").trim();
+    data.image_url = String(data.image_url || "").trim();
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try {
+      await saveSection("manutencao", data);
+      toast(data.enabled ? "Manutenção ATIVADA — o site está travado para visitantes." : "Manutenção DESATIVADA — o site voltou ao normal para todos.");
+    } catch (err) { toast("Erro ao salvar: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Salvar manutenção"; }
+    return;
+  }
   if (act === "save-server") {
     if (!canEdit("servidor")) { toast("Seu acesso não pode mudar o status do servidor.", true); return; }
     const sel = $("#statusOptions .status-opt.active");

@@ -18,6 +18,57 @@ async function sbGet(path) {
   return res.json();
 }
 
+/* ---------- modo de manutenção ---------- */
+/* Quando ativada (site_content, chave "manutencao", enabled=true), todas as
+   páginas públicas levam os visitantes para /manutencao. Quem está logado
+   no painel (sessão do admin) ou clicou em "Ver site durante manutenção"
+   continua vendo o site normalmente. A checagem não roda em /admin nem em
+   /manutencao (essas páginas não carregam o main.js), então não há loop.
+   Se a leitura falhar, o site NÃO trava (falha aberta). */
+const MAINT_BYPASS_KEY = "aol-maintenance-bypass";
+const ADMIN_SESSION_KEY = "aol-admin-session";
+function isStaffVisitor() {
+  try {
+    if (sessionStorage.getItem(MAINT_BYPASS_KEY) === "1") return true;
+    const raw = localStorage.getItem(ADMIN_SESSION_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    return !!(s && s.access_token && s.expires_at && s.expires_at > Date.now());
+  } catch (e) { return false; }
+}
+async function fetchMaintenance() {
+  try {
+    const rows = await sbGet("/rest/v1/site_content?select=data&key=eq.manutencao");
+    return (rows && rows[0] && rows[0].data) || {};
+  } catch (e) { return null; }
+}
+function maintenanceOn(cfg) { return !!(cfg && cfg.enabled === true); }
+function goMaintenancePage() {
+  if (location.pathname !== "/manutencao" && location.pathname !== "/manutencao.html") location.replace("/manutencao");
+}
+function showMaintenanceBanner() {
+  if (document.getElementById("maintenanceBanner")) return;
+  const bar = document.createElement("div");
+  bar.id = "maintenanceBanner";
+  bar.className = "maintenance-banner";
+  bar.innerHTML = "<span>Manutenção ativa — você está vendo o site como admin.</span>" +
+    "<a href=\"/manutencao\">Ver página de manutenção</a>" +
+    "<a href=\"/admin/manutencao\">Desativar manutenção</a>";
+  document.body.appendChild(bar);
+}
+function hideMaintenanceBanner() {
+  const b = document.getElementById("maintenanceBanner");
+  if (b) b.remove();
+}
+/* Checagem de manutenção: começa junto com o carregamento da página (em
+   paralelo com o resto) e redireciona assim que resolve, antes do conteúdo
+   do Supabase ser aplicado. */
+fetchMaintenance().then(maint => {
+  if (!maint) return;
+  if (maintenanceOn(maint) && !isStaffVisitor()) { goMaintenancePage(); return; }
+  if (maintenanceOn(maint) && isStaffVisitor()) showMaintenanceBanner();
+});
+
 /* ---------- conteúdo local (fallback) ---------- */
 let LINKS = { discord: DISCORD_URL_DEFAULT, wiki: WIKI_URL_DEFAULT };
 /* O hero agora tem um único slide (a primeira imagem): sem setas "<" ">" nem
@@ -904,6 +955,14 @@ function applySiteContent(rows) {
   const byKey = {};
   (rows || []).forEach(r => { byKey[r.key] = r.data || {}; });
   const d = byKey;
+  /* Manutenção ligada com a aba aberta (checagem de 5s): o visitante vai
+     para /manutencao; o admin continua e ganha a faixa no rodapé. */
+  if (byKey.manutencao) {
+    const m = byKey.manutencao;
+    if (m.enabled === true && !isStaffVisitor()) { goMaintenancePage(); return; }
+    if (m.enabled === true && isStaffVisitor()) showMaintenanceBanner();
+    else hideMaintenanceBanner();
+  }
   if (d.hero) {
     if (Array.isArray(d.hero.slides) && d.hero.slides.length) HERO_SLIDES = d.hero.slides;
     if (heroLogo) {

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manutenção — AOL — Adventure of Liberty</title>
+  <meta name="description" content="O mundo de AOL está em manutenção. Volte em breve e aproveite a jornada!">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+</head>
+<body>
+  <main class="epic-page page-maintenance">
+    <div class="epic-bg" aria-hidden="true"><video autoplay muted loop playsinline preload="metadata" poster="/assets/hero-mundo.webp"><source src="/assets/hero-video.mp4" type="video/mp4"></video></div>
+    <div class="epic-overlay" aria-hidden="true"></div>
+    <div class="embers" aria-hidden="true"></div>
+    <div class="epic-content">
+      <img class="epic-logo" src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty" fetchpriority="high">
+      <div class="gold-line" aria-hidden="true"></div>
+      <h1 class="epic-title" id="maintTitle">Manutenção em andamento</h1>
+      <p class="epic-text" id="maintMessage">Estamos preparando grandes novidades para o mundo de AOL. Volte em breve e aproveite a jornada!</p>
+      <img class="epic-image" id="maintImage" src="" alt="" hidden>
+      <a class="btn btn-hero" id="maintBypassBtn" href="/"><i class="dia dia-l" aria-hidden="true"></i><span>Ver site durante manutenção</span><i class="dia dia-r" aria-hidden="true"></i></a>
+      <p class="epic-note">Você é da equipe? <a href="/admin">Entrar no painel</a></p>
+    </div>
+  </main>
+  <script>
+  /* Página de manutenção: busca título, mensagem e imagem editáveis no
+     Supabase (site_content, chave "manutencao"). Se a leitura falhar,
+     ficam os textos padrão acima. Não carrega o main.js (senão a checagem
+     de manutenção redirecionaria para cá em loop). */
+  (function () {
+    var SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
+    var SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+    /* Brasas flutuantes (mesmo efeito do hero do site). */
+    var box = document.querySelector(".embers");
+    if (box) {
+      for (var i = 0; i < 16; i++) {
+        var e = document.createElement("span");
+        e.className = "ember";
+        e.style.left = (Math.random() * 100) + "%";
+        e.style.animationDuration = (7 + Math.random() * 8) + "s";
+        e.style.animationDelay = (-Math.random() * 12) + "s";
+        box.appendChild(e);
+      }
+    }
+    /* "Ver site durante manutenção": libera a visualização nesta aba e vai
+       para o site (a sessão do admin também libera sozinha). */
+    var btn = document.getElementById("maintBypassBtn");
+    if (btn) btn.addEventListener("click", function () {
+      try { sessionStorage.setItem("aol-maintenance-bypass", "1"); } catch (err) {}
+    });
+    fetch(SUPABASE_URL + "/rest/v1/site_content?select=data&key=eq.manutencao", {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+      cache: "no-store"
+    }).then(function (res) { return res.ok ? res.json() : []; }).then(function (rows) {
+      var d = (rows && rows[0] && rows[0].data) || {};
+      if (d.title) document.getElementById("maintTitle").textContent = d.title;
+      if (d.message) document.getElementById("maintMessage").textContent = d.message;
+      var img = document.getElementById("maintImage");
+      if (d.image_url) { img.src = d.image_url; img.hidden = false; }
+    }).catch(function () { /* mantém os padrões */ });
+  })();
+  </script>
+</body>
+</html>

@@ -98,6 +98,10 @@
       "destination": "/apoiadores.html"
     },
     {
+      "source": "/manutencao",
+      "destination": "/manutencao.html"
+    },
+    {
       "source": "/equipe",
       "destination": "/index.html"
     },
@@ -132,6 +136,10 @@
     {
       "source": "/admin/apoiadores",
       "destination": "/admin/apoiadores.html"
+    },
+    {
+      "source": "/admin/manutencao",
+      "destination": "/admin/manutencao.html"
     }
   ],
   "redirects": [
@@ -143,6 +151,11 @@
     {
       "source": "/novidades.html",
       "destination": "/novidades",
+      "permanent": true
+    },
+    {
+      "source": "/manutencao.html",
+      "destination": "/manutencao",
       "permanent": true
     },
     {
