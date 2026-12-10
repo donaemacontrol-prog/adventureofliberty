@@ -22,6 +22,11 @@ video{max-width:100%}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 section{scroll-margin-top:110px}
+/* A barra fixa tem ~64px de altura (logo 48px + padding 8px em cima e
+   embaixo) e começa 14px abaixo do topo, então sua borda inferior fica em
+   ~78px. A #equipe precisa de folga extra: 150px cobre o cabeçalho e
+   deixa o nome do card central longe da barra ao navegar para #equipe. */
+#equipe{scroll-margin-top:150px}
 h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 /* Cada seção tem sua cor (--bg) e a cor da seção anterior (--prev): o topo
    da seção é um degrade de 150px que mescla uma cor na outra, sem bloco
@@ -289,9 +294,12 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   background:linear-gradient(180deg,rgba(13,10,8,0) 62%,rgba(13,10,8,.45))}
 .cf-ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   background:radial-gradient(90% 70% at 50% 30%,#2b1f0e,#0d0a08 75%)}
-.cf-ph .cf-mono{font-family:var(--font-title);font-size:76px;font-weight:900;color:var(--gold);line-height:1;
-  text-shadow:0 0 26px rgba(232,179,60,.45)}
-.cf-ph .cf-diamond{width:12px;height:12px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 14px rgba(232,179,60,.7)}
+/* Placeholder neutro quando não há imagem cadastrada: o logotipo dourado
+   do AOL centralizado sobre o fundo escuro do card. A especificidade
+   (.cf-media img.cf-logo-ph) supera a de .cf-media img (cover), para o
+   logo não ser esticado em cover. */
+.cf-media img.cf-logo-ph{width:72%;max-width:200px;height:auto;object-fit:contain;
+  filter:drop-shadow(0 0 18px rgba(232,179,60,.45))}
 .cf-title{font-family:var(--font-rune);font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
   color:var(--gold-light);text-align:center;padding:13px 14px 15px;line-height:1.5}
 /* Flip do card da Equipe: a frente mostra nome/imagem/título; o verso
@@ -342,7 +350,6 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   .cf-pos-n1{transform:translate3d(-112px,0,-60px) rotateY(40deg) scale(.78);opacity:.7}
   .cf-pos-2,.cf-pos-n2,.cf-pos-3,.cf-pos-n3{opacity:0}
   .cf-name{font-size:19px;padding-top:14px}
-  .cf-ph .cf-mono{font-size:60px}
 }
 @media (prefers-reduced-motion:reduce){.cf-card{transition:none}}
 

@@ -87,7 +87,16 @@
 </section>
 <section class="section" id="youtubers" style="--prev:#0d0a08">
   <div class="wrap">
-    <div class="yt-grid" id="ytGrid"><p class="admin-loading">Carregando youtubers…</p></div>
+    <p class="admin-loading" id="ytLoading">Carregando youtubers…</p>
+    <p class="event-empty" id="ytEmpty" hidden>Nenhum youtuber cadastrado ainda.</p>
+    <div class="aol-coverflow" id="ytFlow" hidden>
+      <div class="cf-stage" id="ytStage" tabindex="0" aria-label="Carrossel de youtubers"></div>
+      <div class="cf-controls">
+        <button class="cf-arrow" id="ytPrev" type="button" aria-label="Youtuber anterior">‹</button>
+        <div class="cf-dots" id="ytDots"></div>
+        <button class="cf-arrow" id="ytNext" type="button" aria-label="Próximo youtuber">›</button>
+      </div>
+    </div>
   </div>
 </section>
 

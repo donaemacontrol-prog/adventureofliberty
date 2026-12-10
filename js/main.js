@@ -525,15 +525,15 @@ function initClasses() {
    título embaixo — sem descrição no card) ---------- */
 const teamStage = $("#teamStage"), teamDots = $("#teamDots");
 let teamIdx = 0, teamTimer = null, teamPausedUntil = 0, teamBuiltSig = "", teamPaused = false;
-function teamMonogram(name) {
-  const words = String(name || "").trim().split(/\s+/).filter(w => /[A-Za-zÀ-ÿ0-9]/.test(w));
-  if (!words.length) return "A";
-  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
-}
+/* Flip "sticky" (clique) vs transitório (hover): teamFlippedIdx é o índice
+   do card virado (-1 = nenhum) e teamClickFlip diz se o verso foi aberto
+   por clique. teamPaused é verdadeiro enquanto QUALQUER card estiver
+   virado — é o único mecanismo de pausa do avanço automático. */
+let teamFlippedIdx = -1, teamClickFlip = false;
 function teamCardMedia(m) {
   const html = m.img ? mediaHTML(m.img, "", m.name + " — " + m.role, true) : "";
   if (html) return html;
-  return `<div class="cf-ph" aria-hidden="true"><span class="cf-mono">${escapeHtml(teamMonogram(m.name))}</span><span class="cf-diamond"></span></div>`;
+  return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
 }
 function renderTeam(i) {
   if (!teamStage || !TEAM.length) return;
@@ -542,7 +542,9 @@ function renderTeam(i) {
     const d = +card.dataset.idx - teamIdx;
     const cls = d === 0 ? "cf-pos-0" : d === 1 ? "cf-pos-1" : d === -1 ? "cf-pos-n1"
       : d === 2 ? "cf-pos-2" : d === -2 ? "cf-pos-n2" : d >= 3 ? "cf-pos-3" : d <= -3 ? "cf-pos-n3" : "cf-hidden";
-    card.className = "cf-card cf-flip " + cls;
+    /* Preserva o verso aberto: reescrever o className não pode apagar
+       "flipped" nem a pausa enquanto um card estiver virado. */
+    card.className = "cf-card cf-flip " + cls + (+card.dataset.idx === teamFlippedIdx ? " flipped" : "");
   });
   if (teamDots) $$("span,button", teamDots).forEach((d, j) => d.classList.toggle("active", j === teamIdx));
 }
@@ -550,19 +552,39 @@ function renderTeam(i) {
    hover no card). Navegar (setas/dots/outro card) fecha a descrição e
    retoma o avanço para a direita. */
 function teamResume(delay) { teamPaused = false; teamPausedUntil = Date.now() + (delay || 5000); }
-function teamUnflip() { if (teamStage) $$(".cf-card", teamStage).forEach(c => c.classList.remove("flipped")); }
+function teamUnflip() {
+  if (teamStage) $$(".cf-card", teamStage).forEach(c => c.classList.remove("flipped"));
+  teamFlippedIdx = -1; teamClickFlip = false; teamPaused = false;
+}
 function teamGo(i) { teamUnflip(); teamResume(5000); renderTeam(i); }
-function teamFlipCard(card, flip) {
+/* Flip único, usado por clique e hover: virar pausa o avanço; desvirar
+   retoma. O flip por clique é "sticky" (só outro clique desfaz); o flip
+   por hover é transitório (o mouseleave desfaz, salvo se houver flip por
+   clique no mesmo card). */
+function teamFlipCard(card, flip, sticky) {
   if (!card) return;
-  card.classList.toggle("flipped", flip);
-  teamPaused = flip;
-  if (!flip) teamResume(5000);
+  const idx = +card.dataset.idx;
+  if (flip) {
+    teamUnflip();
+    card.classList.add("flipped");
+    teamFlippedIdx = idx;
+    teamClickFlip = !!sticky;
+    teamPaused = true;
+  } else {
+    card.classList.remove("flipped");
+    if (teamFlippedIdx === idx) { teamFlippedIdx = -1; teamClickFlip = false; }
+    teamPaused = teamFlippedIdx >= 0;
+    if (!teamPaused) teamResume(5000);
+  }
 }
 function buildTeamCards() {
   const sig = JSON.stringify(TEAM.map(m => [m.name, m.role, m.img || "", m.desc || ""]));
   if (sig === teamBuiltSig) return;
   teamBuiltSig = sig;
-  teamPaused = false;
+  /* Reconstruir NÃO zera a pausa nem perde o verso aberto: o índice do
+     card virado (e se o flip foi por clique) sobrevive à reconstrução e
+     o flip é reaplicado no card novo logo abaixo. */
+  const flippedIdx = teamFlippedIdx, clickFlip = teamClickFlip;
   teamStage.innerHTML = TEAM.map((m, i) => {
     const desc = String(m.desc || "").trim();
     const back = desc ? linkifyHtml(desc) : escapeHtml(m.role || "");
@@ -578,20 +600,33 @@ function buildTeamCards() {
       + `<div class="cf-back-hint">Clique para voltar</div>`
       + `</div></div></article>`;
   }).join("");
+  if (flippedIdx >= 0 && flippedIdx < TEAM.length) {
+    const flippedCard = teamStage.querySelector(`.cf-card[data-idx="${flippedIdx}"]`);
+    if (flippedCard) {
+      flippedCard.classList.add("flipped");
+      teamFlippedIdx = flippedIdx; teamClickFlip = clickFlip; teamPaused = true;
+    } else { teamFlippedIdx = -1; teamClickFlip = false; teamPaused = false; }
+  }
   if (teamDots) teamDots.innerHTML = TEAM.map(() => `<button type="button" class="cf-dot" aria-label="Ir para o card"></button>`).join("");
   const hoverable = window.matchMedia("(hover:hover)").matches;
   $$(".cf-card", teamStage).forEach(card => {
     card.addEventListener("click", () => {
       const idx = +card.dataset.idx;
       if (idx !== teamIdx) { teamGo(idx); return; }
-      teamFlipCard(card, !card.classList.contains("flipped"));
+      /* Clique no card ativo: se o verso já está aberto por clique, fecha;
+         senão abre como flip "sticky" — inclusive quando o hover já virou
+         o card (o clique converte o flip transitório em fixo, em vez de
+         desvirar e retomar o avanço, que era o defeito). */
+      if (teamClickFlip && teamFlippedIdx === idx) teamFlipCard(card, false);
+      else teamFlipCard(card, true, true);
     });
     if (hoverable) {
       card.addEventListener("mouseenter", () => {
         if (!card.classList.contains("cf-pos-0")) return;
-        teamFlipCard(card, true);
+        if (!teamClickFlip) teamFlipCard(card, true, false);
       });
       card.addEventListener("mouseleave", () => {
+        if (teamClickFlip) return;
         if (!card.classList.contains("flipped")) return;
         teamFlipCard(card, false);
       });

@@ -3,6 +3,7 @@
   const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
   const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
 
@@ -53,8 +54,78 @@
     if (st.background_image) el.style.backgroundImage = `url(${aolImg(st.background_image)})`;
     if (st.text_color) el.style.color = st.text_color;
   }
+  /* ---------- coverflow de youtubers (mesmo card da Equipe/Apoiadores:
+     nome em cima, imagem vertical, título embaixo) ----------
+     Imagem = avatar (y.avatar_image_url, editável no admin); sem avatar,
+     o logotipo do AOL como placeholder. O banner é largo e fica só para a
+     página de detalhe do canal — nunca no card. */
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cardMedia = y => {
+    const html = y.avatar_image_url ? mediaHTMLLocal(y.avatar_image_url, "", y.name, true) : "";
+    if (html) return html;
+    return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
+  };
+  let ytIdx = 0, ytTimer = null, ytPausedUntil = 0, ytCount = 0;
+  function ytRender(i) {
+    const stage = $("#ytStage"); if (!stage || !ytCount) return;
+    ytIdx = ((i % ytCount) + ytCount) % ytCount;
+    $$(".cf-card", stage).forEach(card => {
+      const d = +card.dataset.idx - ytIdx;
+      const cls = d === 0 ? "cf-pos-0" : d === 1 ? "cf-pos-1" : d === -1 ? "cf-pos-n1"
+        : d === 2 ? "cf-pos-2" : d === -2 ? "cf-pos-n2" : d >= 3 ? "cf-pos-3" : d <= -3 ? "cf-pos-n3" : "cf-hidden";
+      card.className = "cf-card " + cls;
+    });
+    $$(".cf-dot", $("#ytDots")).forEach((d, j) => d.classList.toggle("active", j === ytIdx));
+  }
+  function ytPause() { ytPausedUntil = Date.now() + 12000; }
+  function initYtFlow(rows) {
+    const stage = $("#ytStage"), dots = $("#ytDots"), flow = $("#ytFlow");
+    ytCount = rows.length;
+    stage.innerHTML = rows.map((y, i) => {
+      const href = "/youtubers/" + encodeURIComponent(y.slug);
+      const inner = `<div class="cf-name">${escapeHtml(y.name)}</div>`
+        + `<div class="cf-media">${cardMedia(y)}</div>`
+        + `<div class="cf-title">Youtuber</div>`;
+      return `<a class="cf-card" data-idx="${i}" href="${escapeHtml(href)}" role="button" aria-label="${escapeHtml(y.name)}">${inner}</a>`;
+    }).join("");
+    dots.innerHTML = rows.map(() => `<button type="button" class="cf-dot" aria-label="Ir para o card"></button>`).join("");
+    flow.classList.toggle("cf-single", rows.length <= 1);
+    flow.hidden = false;
+    $$(".cf-card", stage).forEach(card => card.addEventListener("click", e => {
+      const idx = +card.dataset.idx;
+      /* Card lateral: só vem para frente. Card ativo: segue o link para
+         a página do canal (comportamento atual). */
+      if (idx !== ytIdx) { e.preventDefault(); ytPause(); ytRender(idx); }
+    }));
+    $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => { ytPause(); ytRender(j); }));
+    const prev = $("#ytPrev"), next = $("#ytNext");
+    if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { ytPause(); ytRender(ytIdx - 1); }); }
+    if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { ytPause(); ytRender(ytIdx + 1); }); }
+    stage.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") { ytPause(); ytRender(ytIdx - 1); }
+      if (e.key === "ArrowRight") { ytPause(); ytRender(ytIdx + 1); }
+    });
+    document.addEventListener("keydown", e => {
+      if (ytCount <= 1) return;
+      const r = stage.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      if (e.key === "ArrowLeft") { ytPause(); ytRender(ytIdx - 1); }
+      if (e.key === "ArrowRight") { ytPause(); ytRender(ytIdx + 1); }
+    });
+    let tx = null;
+    stage.addEventListener("touchstart", e => { tx = e.changedTouches[0].clientX; }, { passive: true });
+    stage.addEventListener("touchend", e => {
+      if (tx === null) return;
+      const dx = e.changedTouches[0].clientX - tx; tx = null;
+      if (Math.abs(dx) > 40) { ytPause(); ytRender(ytIdx + (dx < 0 ? 1 : -1)); }
+    }, { passive: true });
+    ytRender(0);
+    if (!ytTimer && !reducedMotion && rows.length > 1) ytTimer = setInterval(() => {
+      if (Date.now() < ytPausedUntil) return; ytRender(ytIdx + 1);
+    }, 6000);
+  }
   (async function boot() {
-    const grid = $("#ytGrid");
+    const loading = $("#ytLoading"), empty = $("#ytEmpty");
     try {
       const [texts, rows] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/site_content?select=data&key=eq.youtubers`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }).then(r => r.json()).then(r => r[0]?.data || {}).catch(() => ({})),
@@ -68,19 +139,12 @@
         setHeroMedia($("#ytHeroImg"), texts.banner_image_url);
         $("#ytHero").hidden = false;
       }
-      if (!rows.length) { grid.innerHTML = `<p class="event-empty">Nenhum youtuber cadastrado ainda.</p>`; return; }
-      grid.innerHTML = rows.map(y => {
-        const href = "/youtubers/" + encodeURIComponent(y.slug);
-        return `<article class="yt-card">
-          <a class="yt-banner" href="${href}">${y.banner_image_url ? mediaHTMLLocal(y.banner_image_url, "", y.name, true) : ""}</a>
-          <div class="yt-card-body">
-            <h3><a href="${href}" style="color:inherit;text-decoration:none">${escapeHtml(y.name)}</a></h3>
-            <p>${linkifyHtml(y.description || "")}</p>
-            <div><a class="btn btn-gold" href="${href}">Ver canal</a></div>
-          </div></article>`;
-      }).join("");
+      if (loading) loading.hidden = true;
+      if (!rows.length) { if (empty) empty.hidden = false; return; }
+      initYtFlow(rows);
     } catch (e) {
-      if (grid) grid.innerHTML = `<p class="event-empty">Nenhum youtuber cadastrado ainda.</p>`;
+      if (loading) loading.hidden = true;
+      if (empty) empty.hidden = false;
     }
   })();
 })();

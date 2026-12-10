@@ -57,16 +57,10 @@
   /* ---------- coverflow de apoiadores (nome em cima, imagem vertical,
      título embaixo — sem outros textos no card) ---------- */
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const monogram = name => {
-    const words = String(name || "").trim().split(/\s+/).filter(w => /[A-Za-zÀ-ÿ0-9]/.test(w));
-    if (!words.length) return "A";
-    const first = words[0][0], last = words.length > 1 ? words[words.length - 1][0] : "";
-    return (first + last).toUpperCase();
-  };
   const cardMedia = s => {
     const html = s.img ? mediaHTMLLocal(s.img, "", s.name, true) : "";
     if (html) return html;
-    return `<div class="cf-ph" aria-hidden="true"><span class="cf-mono">${escapeHtml(monogram(s.name))}</span><span class="cf-diamond"></span></div>`;
+    return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
   };
   let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0;
   function supRender(i) {
