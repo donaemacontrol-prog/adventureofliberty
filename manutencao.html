@@ -23,8 +23,6 @@
       <h1 class="epic-title" id="maintTitle">Manutenção em andamento</h1>
       <p class="epic-text" id="maintMessage">Estamos preparando grandes novidades para o mundo de AOL. Volte em breve e aproveite a jornada!</p>
       <img class="epic-image" id="maintImage" src="" alt="" hidden>
-      <a class="btn btn-hero" id="maintBypassBtn" href="/"><i class="dia dia-l" aria-hidden="true"></i><span>Ver site durante manutenção</span><i class="dia dia-r" aria-hidden="true"></i></a>
-      <p class="epic-note">Você é da equipe? <a href="/admin">Entrar no painel</a></p>
     </div>
   </main>
   <script>
@@ -47,12 +45,6 @@
         box.appendChild(e);
       }
     }
-    /* "Ver site durante manutenção": libera a visualização nesta aba e vai
-       para o site (a sessão do admin também libera sozinha). */
-    var btn = document.getElementById("maintBypassBtn");
-    if (btn) btn.addEventListener("click", function () {
-      try { sessionStorage.setItem("aol-maintenance-bypass", "1"); } catch (err) {}
-    });
     fetch(SUPABASE_URL + "/rest/v1/site_content?select=data&key=eq.manutencao", {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
       cache: "no-store"
