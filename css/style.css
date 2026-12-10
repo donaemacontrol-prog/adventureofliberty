@@ -114,6 +114,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   transform:scale(1.06);animation:kenburns 7s ease-out both;transition:opacity .8s ease;will-change:transform,opacity}
 .hero-bg.fading{opacity:0}
 .hero-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @keyframes kenburns{from{transform:scale(1.14)}to{transform:scale(1.06)}}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.15) 40%,rgba(0,0,0,.75));pointer-events:none}
 .hero-content{position:relative;z-index:3;text-align:center;padding:120px 20px 28px;max-width:900px;margin:0 auto;width:100%}
@@ -152,28 +153,6 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   opacity:.8;animation:rise linear infinite}
 @keyframes rise{from{transform:translateY(0);opacity:0}10%{opacity:.9}to{transform:translateY(-105vh) translateX(30px);opacity:0}}
 
-/* ---------- Hero das páginas (Eventos / Youtubers / Apoiadores) ----------
-   Banner vira a "hero" animada da página: ocupa a largura toda, de borda a
-   borda, com altura contida e foco horizontal; o menu flutuante fica por
-   cima dela. A mídia (imagem ou vídeo) preenche tudo com object-fit:cover
-   e um movimento cinematográfico lento e contínuo; o título da área fica
-   por cima, sempre visível, com sombra para ler sobre qualquer imagem. */
-.page-hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#0d0a08,#171210);color:#fff;
-  min-height:340px;height:clamp(320px,44vh,420px);display:flex;align-items:flex-end;justify-content:center}
-.page-hero-media{position:absolute;inset:0;overflow:hidden}
-.page-hero-media img,.page-hero-media video{width:100%;height:100%;object-fit:cover;display:block;
-  animation:pageHeroPan 20s ease-in-out infinite alternate;will-change:transform}
-@keyframes pageHeroPan{from{transform:scale(1.04) translateX(-2%)}to{transform:scale(1.12) translateX(2%)}}
-.page-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.12) 45%,rgba(0,0,0,.78));pointer-events:none}
-.page-hero-content{position:relative;z-index:2;text-align:center;padding:118px 20px 46px;width:100%;max-width:920px;margin:0 auto}
-.page-hero-content .eyebrow{color:var(--gold-light)}
-.page-hero-content h1{font-size:clamp(34px,6vw,60px);color:#fff;text-shadow:0 3px 18px #000;margin:10px 0 0}
-.page-hero-content .gold-line{margin:16px auto 0}
-@media (max-width:640px){
-  .page-hero{min-height:250px;height:clamp(250px,36vh,300px)}
-  .page-hero-content{padding:100px 16px 34px}
-}
-
 /* ---------- Reveal ---------- */
 .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
 .reveal.visible{opacity:1;transform:none}
@@ -181,7 +160,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .epic-img{clip-path:inset(0 100% 0 0);transform:translateX(-60px);filter:blur(8px);opacity:0;
   transition:clip-path .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1),filter .9s ease,opacity .9s ease}
 .epic-img.visible{clip-path:inset(0 0 0 0);transform:translateX(0);filter:blur(0);opacity:1}
-@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.epic-img{clip-path:none;transform:none;filter:none;opacity:1}.hero-bg,.ember,.hero-logo,.page-hero-media img,.page-hero-media video{animation:none}html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.epic-img{clip-path:none;transform:none;filter:none;opacity:1}.hero-bg,.ember,.hero-logo{animation:none}html{scroll-behavior:auto}}
 
 /* ---------- Trilho lateral (The Wake / espaço) ---------- */
 .side-rail{position:fixed;left:18px;top:50%;transform:translateY(-50%);z-index:90;display:none;flex-direction:column;gap:12px}
@@ -194,8 +173,13 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .class-stage{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;min-height:520px}
 .class-art{border-radius:var(--radius);background:linear-gradient(180deg,#fbf3dd,#e9dcc0);border:1px solid rgba(138,100,32,.35);
   box-shadow:var(--shadow);overflow:hidden}
-.class-art img{width:100%;height:520px;object-fit:cover}
+.class-art img{width:100%;height:520px;object-fit:contain}
 .class-art video{width:100%;height:520px;object-fit:cover}
+/* Com vídeo, o card acompanha a proporção real do vídeo (o JS define o
+   aspect-ratio exato a partir dos metadados): sem zoom cortando o conteúdo
+   e sem vão. A altura máxima é o padrão do card (520px, 420px no celular). */
+.class-art.has-video{aspect-ratio:3/2;max-height:520px}
+.class-art.has-video video{width:100%;height:100%;object-fit:cover}
 .class-art audio{width:100%;margin:24px 0}
 .class-desc h3{font-size:clamp(28px,4vw,44px);color:var(--gold-dark)}
 .class-desc p{margin:14px 0 20px;color:#4a3d2c;font-size:17px}
@@ -473,6 +457,7 @@ footer a:hover{color:var(--gold-light)}
   .class-art img{height:420px}
   .class-art img{height:420px}
   .class-art video{height:420px}
+  .class-art.has-video{max-height:420px}
   .class-grid{grid-template-columns:repeat(5,1fr);gap:8px}
   .class-grid button img{height:72px}
   .class-grid button .class-icon{height:72px}

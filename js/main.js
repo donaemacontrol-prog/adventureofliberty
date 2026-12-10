@@ -370,18 +370,23 @@ function initHero() {
   const prev = $("#heroPrev"), next = $("#heroNext");
   if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { pauseAuto(); renderSlide(slide - 1); }); }
   if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { pauseAuto(); renderSlide(slide + 1); }); }
-  if (!embersDone) {
-    embersDone = true;
-    const embers = $("#embers");
-    if (embers) for (let i = 0; i < 16; i++) {
+  renderSlide(slide);
+}
+
+/* Brasas flutuantes: em todo .embers da página (hero inicial e heroes das
+   páginas Eventos/Youtubers/Apoiadores), não só no #embers. */
+function initEmbers() {
+  if (embersDone) return;
+  embersDone = true;
+  $$(".embers").forEach(embers => {
+    for (let i = 0; i < 16; i++) {
       const e = document.createElement("span"); e.className = "ember";
       e.style.left = (Math.random() * 100) + "%";
       e.style.animationDuration = (7 + Math.random() * 8) + "s";
       e.style.animationDelay = (-Math.random() * 12) + "s";
       embers.appendChild(e);
     }
-  }
-  renderSlide(slide);
+  });
 }
 
 /* ---------- classes ---------- */
@@ -396,7 +401,32 @@ function renderClass(i) {
   if (artWrap) {
     artWrap.innerHTML = mediaHTML(c.img, "", c.name + " — masculino e feminino lado a lado", true);
     const art = artWrap.firstElementChild;
-    if (art) { art.id = "classArt"; art.classList.remove("epic-ltr"); void art.offsetWidth; art.classList.add("epic-ltr"); }
+    if (art) {
+      art.id = "classArt";
+      art.classList.remove("epic-ltr"); void art.offsetWidth; art.classList.add("epic-ltr");
+      /* Vídeo: o card acompanha a proporção real do vídeo, lida dos
+         metadados — sem zoom cortando as bordas e sem vão. Imagem: volta
+         ao modo antigo (contain, 520px). */
+      artWrap.style.aspectRatio = "";
+      artWrap.style.maxWidth = "";
+      if (art.tagName === "VIDEO") {
+        artWrap.classList.add("has-video");
+        const fit = () => {
+          if (art.videoWidth && art.videoHeight) {
+            const r = art.videoWidth / art.videoHeight;
+            artWrap.style.aspectRatio = art.videoWidth + " / " + art.videoHeight;
+            if (r < 1) {
+              const cap = window.innerWidth <= 900 ? 420 : 520;
+              artWrap.style.maxWidth = Math.round(cap * r) + "px";
+            }
+          }
+        };
+        if (art.readyState >= 1) fit();
+        else art.addEventListener("loadedmetadata", fit, { once: true });
+      } else {
+        artWrap.classList.remove("has-video");
+      }
+    }
   }
   if (classDesc) { classDesc.classList.remove("epic-ltr"); void classDesc.offsetWidth; classDesc.classList.add("epic-ltr"); }
   if (className) className.textContent = c.name;
@@ -875,6 +905,7 @@ function renderAll() {
   renderMenu();
   renderServerBall();
   initHero();
+  initEmbers();
   initClasses();
   initTeam();
   renderDungeons();

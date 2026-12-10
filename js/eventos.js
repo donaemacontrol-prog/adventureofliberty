@@ -132,7 +132,6 @@
       }
       if (upcoming.length) {
         upEl.innerHTML = upcoming.map(ev => {
-          const href = "/eventos/" + encodeURIComponent(ev.slug);
           return `<article class="event-upcoming">
             <div class="event-blur">
               <div class="event-banner">${ev.banner_image_url ? mediaHTMLLocal(ev.banner_image_url, "", "", true) : ""}</div>
@@ -144,7 +143,6 @@
               ${ev.excerpt ? `<p class="soon-excerpt">${linkifyHtml(ev.excerpt)}</p>` : ""}
               ${ev.starts_at ? countdownHTML(ev.starts_at, "Começa em") : ""}
               ${ev.starts_at ? `<p class="soon-date">${escapeHtml(fmtDate(ev.starts_at))}</p>` : ""}
-              <a class="btn btn-gold" href="${href}">Ver evento</a>
             </div></div></article>`;
         }).join("");
       }
