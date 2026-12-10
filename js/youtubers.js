@@ -104,12 +104,19 @@
   }
   function ytTick() {
     if (reducedMotion || ytCount <= 1) return;
+    const flow = $("#ytFlow");
     const stage = $("#ytStage");
-    /* Rede de segurança: flip por hover preso (mouseleave perdido) com o
-       ponteiro já fora do card — desvira e retoma em vez de travar. */
-    if (stage && ytHoverIdx >= 0) {
-      const c = stage.querySelector(`.cf-card[data-idx="${ytHoverIdx}"]`);
-      if (c && !c.matches(":hover")) ytFlipCard(c, false);
+    /* Rede de segurança: ponteiro fora do carrossel e um flip preso
+       (mouseleave perdido) — desvira TODOS os cards virados no DOM e
+       retoma em vez de travar. Usa o DOM como fonte da verdade (não o
+       ytHoverIdx): se o índice e o DOM dessincronizarem, um card virado
+       com ytHoverIdx=-1 travava o avanço para sempre, pois o backstop
+       antigo só rodava com ytHoverIdx>=0 e o ytIsPaused() via o card
+       virado. Enquanto o ponteiro estiver sobre o carrossel (lendo a
+       descrição), não desvira. */
+    if (flow && !flow.matches(":hover") && stage && stage.querySelector(".cf-card.flipped")) {
+      ytUnflip();
+      ytResume(5000);
     }
     if (ytIsPaused()) {
       /* Re-checa quando o cooldown acabar (sem acumular atraso); se um
@@ -171,17 +178,17 @@
     }
     ytHoverIdx = idx;
   }
-  function ytHoverUnflip(card, e) {
+  function ytHoverUnflip(card) {
     const idx = +card.dataset.idx;
     /* O card deslizou para o centro e saiu de baixo do ponteiro:
-       mouseleave espúrio. Ignora se o ponteiro ainda está dentro do
-       palco dos cards — o flip só é desfeito ao sair do palco. */
-    const stage = $("#ytStage");
-    if (stage && e && e.clientX !== undefined) {
-      const r = stage.getBoundingClientRect();
-      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
-    }
-    /* Cobre o deslize inteiro (550ms) + margem. */
+       mouseleave espúrio. A guarda de 700ms cobre o deslize inteiro
+       (550ms) + margem — é ela que ignora o espúrio. A checagem de
+       getBoundingClientRect do palco foi removida: o palco é bem maior
+       que os cards (520px de altura, largura total), então o ponteiro
+       sempre estava dentro dele ao sair do card e o mouseleave era
+       SEMPRE ignorado — o card nunca desvirava ao sair dele, e o avanço
+       dependia só do mouseleave do fluxo. Sem ela, sair do card
+       desvira de fato (após a guarda de 700ms). */
     if (Date.now() - ytSideMoveAt < 700) return;
     if (ytHoverIdx === idx && card.classList.contains("flipped")) ytFlipCard(card, false);
   }
@@ -244,22 +251,20 @@
     if (hoverable) {
       $$(".cf-card", stage).forEach(card => {
         card.addEventListener("mouseenter", () => ytHoverFlip(card));
-        card.addEventListener("mouseleave", (e) => ytHoverUnflip(card, e));
+        card.addEventListener("mouseleave", () => ytHoverUnflip(card));
       });
     }
     /* Sair do carrossel desvira um flip por hover e retoma o avanço.
-       Ponteiro fora da janela: o mesmo, para o flip nunca ficar preso. */
+       Ponteiro fora da janela: o mesmo, para o flip nunca ficar preso.
+       Desvira TODOS os cards virados no DOM (não só o do ytHoverIdx),
+       para o caso de o índice e o DOM dessincronizarem. */
     flow.addEventListener("mouseleave", () => {
-      if (ytHoverIdx >= 0) {
-        const c = stage.querySelector(`.cf-card[data-idx="${ytHoverIdx}"]`);
-        if (c) ytFlipCard(c, false);
-      } else ytResume(5000);
+      ytUnflip();
+      ytResume(5000);
     });
     document.addEventListener("mouseleave", () => {
-      if (ytHoverIdx >= 0) {
-        const c = stage.querySelector(`.cf-card[data-idx="${ytHoverIdx}"]`);
-        if (c) ytFlipCard(c, false);
-      }
+      ytUnflip();
+      ytResume(5000);
     });
     $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => ytGo(j)));
     const prev = $("#ytPrev"), next = $("#ytNext");
