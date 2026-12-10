@@ -659,18 +659,34 @@ function buildTeamCards() {
         if (teamClickFlip) return;
         /* Flip por hover IMEDIATO (sem atraso): exatamente a mesma
            animação de virar do clique, só que sem clicar. Card lateral:
-           vem para o centro e vira. O movimento dispara um mouseleave
-           espúrio (o card sai debaixo do ponteiro); o carimbo de tempo
-           abaixo faz o mouseleave ignorar esse primeiro disparo. */
+           vem para o centro E vira no mesmo hover. O flip é aplicado
+           ANTES de centralizar, para o render preservar "flipped" no
+           className — o card desliza para o centro já mostrando o verso,
+           sem precisar de um 2º hover. */
         const idx = +card.dataset.idx;
-        if (idx !== teamIdx) { teamSideMoveAt = Date.now(); renderTeam(idx); }
-        if (!card.classList.contains("flipped")) teamFlipCard(card, true, false);
+        if (idx !== teamIdx) {
+          teamSideMoveAt = Date.now();
+          teamFlipCard(card, true, false);
+          renderTeam(idx);
+        } else if (!card.classList.contains("flipped")) {
+          teamFlipCard(card, true, false);
+        }
         teamHoverIdx = idx;
       });
-      card.addEventListener("mouseleave", () => {
+      card.addEventListener("mouseleave", (e) => {
         if (teamClickFlip) return;
         const idx = +card.dataset.idx;
-        if (Date.now() - teamSideMoveAt < 300) return;
+        /* O card deslizou para o centro e saiu de baixo do ponteiro:
+           esse mouseleave é espúrio (o ponteiro não se moveu, o card
+           é que se moveu). Ignora se o ponteiro ainda está dentro do
+           palco dos cards — o flip só é desfeito ao sair do palco
+           (o mouseleave do fluxo trata disso). */
+        if (e.clientX !== undefined && teamStage) {
+          const r = teamStage.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+        }
+        /* Cobre o deslize inteiro (550ms) + margem. */
+        if (Date.now() - teamSideMoveAt < 700) return;
         if (teamHoverIdx === idx && card.classList.contains("flipped")) teamFlipCard(card, false);
       });
     }

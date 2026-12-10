@@ -159,13 +159,30 @@
     const btn = card.querySelector(".cf-ver-canal");
     if (btn && btn.matches(":hover")) return;
     const idx = +card.dataset.idx;
-    if (idx !== ytIdx) { ytSideMoveAt = Date.now(); ytRender(idx); }
-    if (!card.classList.contains("flipped")) ytFlipCard(card, true);
+    if (idx !== ytIdx) {
+      ytSideMoveAt = Date.now();
+      /* Vira ANTES de centralizar: ytFlipCard marca ytHoverIdx e o
+         render preserva "flipped" — o card desliza para o centro já
+         mostrando o verso no 1º hover. */
+      ytFlipCard(card, true);
+      ytRender(idx);
+    } else if (!card.classList.contains("flipped")) {
+      ytFlipCard(card, true);
+    }
     ytHoverIdx = idx;
   }
-  function ytHoverUnflip(card) {
+  function ytHoverUnflip(card, e) {
     const idx = +card.dataset.idx;
-    if (Date.now() - ytSideMoveAt < 300) return;
+    /* O card deslizou para o centro e saiu de baixo do ponteiro:
+       mouseleave espúrio. Ignora se o ponteiro ainda está dentro do
+       palco dos cards — o flip só é desfeito ao sair do palco. */
+    const stage = $("#ytStage");
+    if (stage && e && e.clientX !== undefined) {
+      const r = stage.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+    }
+    /* Cobre o deslize inteiro (550ms) + margem. */
+    if (Date.now() - ytSideMoveAt < 700) return;
     if (ytHoverIdx === idx && card.classList.contains("flipped")) ytFlipCard(card, false);
   }
   function initYtFlow(rows) {
@@ -227,7 +244,7 @@
     if (hoverable) {
       $$(".cf-card", stage).forEach(card => {
         card.addEventListener("mouseenter", () => ytHoverFlip(card));
-        card.addEventListener("mouseleave", () => ytHoverUnflip(card));
+        card.addEventListener("mouseleave", (e) => ytHoverUnflip(card, e));
       });
     }
     /* Sair do carrossel desvira um flip por hover e retoma o avanço.

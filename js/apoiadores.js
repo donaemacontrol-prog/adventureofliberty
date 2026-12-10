@@ -142,13 +142,30 @@
      debaixo do ponteiro), ignorado pelo carimbo de tempo abaixo. */
   function supHoverFlip(card) {
     const idx = +card.dataset.idx;
-    if (idx !== supIdx) { supSideMoveAt = Date.now(); supRender(idx); }
-    if (!card.classList.contains("flipped")) supFlipCard(card, true, false);
+    if (idx !== supIdx) {
+      supSideMoveAt = Date.now();
+      /* Vira ANTES de centralizar: supFlipCard marca supFlippedIdx e o
+         render preserva "flipped" — o card desliza para o centro já
+         mostrando o verso no 1º hover. */
+      supFlipCard(card, true, false);
+      supRender(idx);
+    } else if (!card.classList.contains("flipped")) {
+      supFlipCard(card, true, false);
+    }
     supHoverIdx = idx;
   }
-  function supHoverUnflip(card) {
+  function supHoverUnflip(card, e) {
     const idx = +card.dataset.idx;
-    if (Date.now() - supSideMoveAt < 300) return;
+    /* O card deslizou para o centro e saiu de baixo do ponteiro:
+       mouseleave espúrio. Ignora se o ponteiro ainda está dentro do
+       palco dos cards — o flip só é desfeito ao sair do palco. */
+    const stage = $("#supStage");
+    if (stage && e && e.clientX !== undefined) {
+      const r = stage.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+    }
+    /* Cobre o deslize inteiro (550ms) + margem. */
+    if (Date.now() - supSideMoveAt < 700) return;
     if (supHoverIdx === idx && card.classList.contains("flipped")) supFlipCard(card, false);
   }
   function initSupFlow(rows) {
@@ -210,7 +227,7 @@
     if (hoverable) {
       $$(".cf-card", stage).forEach(card => {
         card.addEventListener("mouseenter", () => { if (!supClickFlip) supHoverFlip(card); });
-        card.addEventListener("mouseleave", () => { if (!supClickFlip) supHoverUnflip(card); });
+        card.addEventListener("mouseleave", (e) => { if (!supClickFlip) supHoverUnflip(card, e); });
       });
     }
     $$(".cf-dot", dots).forEach((d, j) => d.addEventListener("click", () => supGo(j)));
