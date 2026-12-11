@@ -518,7 +518,7 @@ function initClasses() {
   renderClass(classIdx);
   if (!classTimer && !reducedMotion) classTimer = setInterval(() => {
     if (Date.now() < classPausedUntil) return; renderClass(classIdx + 1);
-  }, 11000);
+  }, 10000);
 }
 
 /* ---------- equipe (coverflow 3D: nome em cima, imagem vertical,
