@@ -20,7 +20,7 @@ const ASSETS = [
   "assets/logo-aol.webp", "assets/hero-mundo.webp",
   "assets/hero-red-forest.webp", "assets/hero-classes.webp",
   "assets/hero-cta.webp", "assets/red-forest.webp", "assets/ninho-aranha.webp",
-  "assets/download-fundo.webp",
+  "assets/download-fundo.webp", "assets/ticker-borda.webp",
 ];
 
 const state = {

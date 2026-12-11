@@ -473,12 +473,13 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   outline:1px solid rgba(232,179,60,.45);outline-offset:-6px;
   font-family:var(--font-title);font-size:17px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
   color:var(--ticker-title-color);text-shadow:0 2px 8px rgba(0,0,0,.85);white-space:nowrap}
-/* Borda épica da divisória: losango dourado com centro vermelho no meio
-   da linha dourada, como os cantos dos cards de download. */
-.ticker-label::before{content:"";position:absolute;right:-8px;top:50%;z-index:4;width:16px;height:16px;pointer-events:none;
-  transform:translateY(-50%) rotate(45deg);
-  background:radial-gradient(circle at 50% 50%,#c8102e 0 28%,#f6d47a 45%,#b8860b 70%,#e8b33c 100%);
-  border:1px solid #f0c75e;box-shadow:0 0 10px rgba(232,179,60,.85),inset 0 0 4px rgba(120,20,10,.8)}
+/* Borda da divisória: medalhão dourado ornamentado (imagem) no estilo do
+   logotipo, centrado na linha dourada, metade sobre o título e metade
+   sobre as notícias. */
+.ticker-label::before{content:"";position:absolute;right:-26px;top:50%;z-index:4;width:52px;height:52px;pointer-events:none;
+  transform:translateY(-50%);
+  background:url(../assets/ticker-borda.webp) center/contain no-repeat;
+  filter:drop-shadow(0 0 6px rgba(232,179,60,.7))}
 .ticker-label::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:70px;pointer-events:none;z-index:3;
   background:linear-gradient(90deg,var(--ticker-title-bg),transparent)}
 .ticker-item{display:inline-flex;align-items:center;padding:0 18px;
@@ -490,7 +491,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 @media (max-width:640px){
   .news-ticker{min-height:44px}
   .ticker-label{font-size:13px;padding:0 14px 0 12px}
-  .ticker-label::before{width:12px;height:12px;right:-6px}
+  .ticker-label::before{width:44px;height:44px;right:-22px}
   .ticker-label::after{width:44px}
   .ticker-item{font-size:12px;padding:0 12px}
   .ticker-sep{height:18px}
