@@ -1296,14 +1296,58 @@ async function saveSupporter() {
   } catch (e) { toast("Erro ao salvar: " + e.message, true); }
 }
 
+/* ---------- barra "Últimas Notícias" (ticker) ----------
+   Configuração da barra, guardada em site_content, chave "ticker".
+   Vazio = padrão do site (a barra continua funcionando como hoje). */
+const TICKER_DEFAULTS_ADMIN = {
+  title: "Últimas Notícias",
+  title_text_color: "",
+  title_bg_color: "",
+  news_bg_color: "",
+  news_bg_image: "",
+  news_text_color: "",
+  speed: 70,
+  count: 3,
+  show_logo: true,
+};
+function tickerEditor() {
+  const t = { ...TICKER_DEFAULTS_ADMIN, ...(contentOf("ticker") || {}) };
+  const colorRow = (label, name, value, placeholder) => `
+    <div class="admin-field"><label>${label}</label>
+      <div class="color-row"><input type="color" data-color-for="${name}" value="${escAttr(value || "#ffffff")}" aria-label="Escolher ${label.toLowerCase()}"><input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="${placeholder}"></div></div>`;
+  return `<div class="admin-card" data-ticker-card><h2>Barra de Notícias</h2>
+    <p>Configuração da barra "Últimas Notícias" entre o Hero e o Download. Vazio = padrão do site.</p>
+    ${field("Título da barra", "ticker_title", t.title || "", { placeholder: "Últimas Notícias" })}
+    <div class="admin-row">
+      ${colorRow("Cor do texto do título", "ticker_title_text_color", t.title_text_color || "", "#f0c75e (vazio = padrão)")}
+      ${colorRow("Cor de fundo do título", "ticker_title_bg_color", t.title_bg_color || "", "#1c0302 (vazio = padrão)")}
+    </div>
+    <div class="admin-row">
+      ${colorRow("Cor de fundo das notícias", "ticker_news_bg_color", t.news_bg_color || "", "#160202 (vazio = padrão)")}
+      ${colorRow("Cor do texto das notícias", "ticker_news_text_color", t.news_text_color || "", "#f4ead2 (vazio = padrão)")}
+    </div>
+    ${imageField("Imagem de fundo das notícias", "ticker_news_bg_image", t.news_bg_image || "")}
+    <div class="admin-row">
+      ${field("Velocidade (px por segundo)", "ticker_speed", t.speed ?? "", { type: "number", placeholder: "70" })}
+      ${field("Quantidade de notícias", "ticker_count", t.count ?? "", { type: "number", placeholder: "3" })}
+    </div>
+    ${checkField("Mostrar o logotipo entre as notícias", "ticker_show_logo", t.show_logo !== false)}
+    <div class="admin-actions">
+      <button class="btn btn-gold" type="button" data-act="save-ticker">Salvar barra</button>
+      <button class="btn btn-ghost btn-small" type="button" data-act="clear-ticker">Remover</button>
+    </div></div>`;
+}
+
 /* ---------- seções (estilo de todas as seções, num só lugar) ----------
    Um card por seção que o acesso pode editar, só com o editor de estilo.
    O salvar daqui MESCLA o estilo no registro da seção (não apaga slides,
    textos e listas), ao contrário do "save-section" das páginas de conteúdo. */
 function renderSecoes() {
   const keys = SECTION_STYLE_KEYS.filter(k => canEdit(k));
-  if (!keys.length) return `<div class="admin-card"><h2>Sem permissão</h2><p>Este acesso não pode editar o estilo de nenhuma seção.</p></div>`;
-  return keys.map(key => {
+  /* A barra de notícias fica no topo da aba; só quem pode editá-la a vê. */
+  const tickerCard = canEdit("ticker") ? tickerEditor() : "";
+  if (!keys.length && !tickerCard) return `<div class="admin-card"><h2>Sem permissão</h2><p>Este acesso não pode editar o estilo de nenhuma seção.</p></div>`;
+  return tickerCard + keys.map(key => {
     const d = contentOf(key);
     return `<div class="admin-card" data-section-style="${key}"><h2>${esc(SCOPE_LABELS[key] || key)}</h2><p>Estilo da seção no site público.</p>
     ${sectionStyleEditor(key, d)}
@@ -1622,6 +1666,34 @@ document.addEventListener("click", async e => {
     finally { btn.disabled = false; btn.textContent = "Salvar estilo"; }
     return;
   }
+  if (act === "save-ticker") {
+    /* Salva a configuração da barra "Últimas Notícias" no registro
+       site_content de chave "ticker" (cria o registro se não existir).
+       Campos vazios não entram (vale o padrão do site). */
+    if (!state.contentReady) { toast("Os dados desta página ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
+    if (!canEdit("ticker")) { toast("Seu acesso não pode editar a barra de notícias.", true); return; }
+    const card = btn.closest("[data-ticker-card]");
+    if (!card) return;
+    const data = collectForm(card);
+    const str = v => (v === undefined || v === null) ? "" : String(v).trim();
+    const cfg = {};
+    if (str(data.ticker_title)) cfg.title = str(data.ticker_title);
+    if (str(data.ticker_title_text_color)) cfg.title_text_color = str(data.ticker_title_text_color);
+    if (str(data.ticker_title_bg_color)) cfg.title_bg_color = str(data.ticker_title_bg_color);
+    if (str(data.ticker_news_bg_color)) cfg.news_bg_color = str(data.ticker_news_bg_color);
+    if (str(data.ticker_news_bg_image)) cfg.news_bg_image = str(data.ticker_news_bg_image);
+    if (str(data.ticker_news_text_color)) cfg.news_text_color = str(data.ticker_news_text_color);
+    const speed = parseInt(data.ticker_speed, 10);
+    if (Number.isFinite(speed) && speed > 0) cfg.speed = speed;
+    const count = parseInt(data.ticker_count, 10);
+    if (Number.isFinite(count) && count > 0) cfg.count = count;
+    cfg.show_logo = data.ticker_show_logo === true;
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try { await saveSection("ticker", cfg); }
+    catch (err) { toast("Erro ao salvar: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Salvar barra"; }
+    return;
+  }
   if (act === "save-legal") {
     const key = btn.dataset.key;
     /* Mesma trava de segurança do save-section: sem os dados carregados,
@@ -1911,6 +1983,23 @@ document.addEventListener("click", async e => {
     const sel = box.querySelector("select[data-asset-select]");
     if (sel) sel.selectedIndex = 0;
     toast("Estilo da seção removido — salve a página para valer no site.");
+    return;
+  }
+  if (act === "clear-ticker") {
+    /* "Remover" da barra: limpa os campos (o logotipo volta a aparecer,
+       que é o padrão) e zera a imagem. Salve a barra para valer no site. */
+    const box = btn.closest("[data-ticker-card]");
+    if (!box) return;
+    box.querySelectorAll('[data-field^="ticker_"]').forEach(el => {
+      if (el.type === "checkbox") el.checked = (el.dataset.field === "ticker_show_logo");
+      else if (el.tagName === "SELECT") el.selectedIndex = 0;
+      else el.value = "";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    box.querySelectorAll(".admin-img-preview").forEach(el => el.remove());
+    const sel = box.querySelector("select[data-asset-select]");
+    if (sel) sel.selectedIndex = 0;
+    toast("Configuração da barra removida — salve a barra para valer no site.");
     return;
   }
   if (act === "clear-field") {

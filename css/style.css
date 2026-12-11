@@ -460,6 +460,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
    (duas metades idênticas) e a animação vai de 0 a -50% para o loop não
    dar salto. Pausa no hover (para clicar num título). */
 .news-ticker{position:relative;overflow:hidden;min-height:52px;
+  --ticker-news-text:#f4ead2; --ticker-title-color:var(--gold-light); --ticker-title-bg:#1c0302;
   background:linear-gradient(180deg,#2a0603,#160202 55%,#2a0603);
   border-top:2px solid rgba(232,179,60,.85);border-bottom:2px solid rgba(232,179,60,.85);
   box-shadow:0 0 24px rgba(200,16,46,.35),inset 0 0 30px rgba(0,0,0,.6)}
@@ -469,14 +470,21 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .news-ticker:hover .ticker-track{animation-play-state:paused}
 .ticker-label{position:absolute;left:0;top:0;bottom:0;z-index:3;display:flex;align-items:center;
   padding:0 22px 0 20px;background:linear-gradient(180deg,#3a0a05,#1c0302);
-  border-right:2px solid rgba(232,179,60,.85);
+  border-right:2px solid rgba(232,179,60,.95);
+  outline:1px solid rgba(232,179,60,.45);outline-offset:-6px;
   font-family:var(--font-title);font-size:17px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--gold-light);text-shadow:0 2px 8px rgba(0,0,0,.85);white-space:nowrap}
+  color:var(--ticker-title-color);text-shadow:0 2px 8px rgba(0,0,0,.85);white-space:nowrap}
+/* Borda épica da divisória: losango dourado com centro vermelho no meio
+   da linha dourada, como os cantos dos cards de download. */
+.ticker-label::before{content:"";position:absolute;right:-8px;top:50%;z-index:4;width:16px;height:16px;pointer-events:none;
+  transform:translateY(-50%) rotate(45deg);
+  background:radial-gradient(circle at 50% 50%,#c8102e 0 28%,#f6d47a 45%,#b8860b 70%,#e8b33c 100%);
+  border:1px solid #f0c75e;box-shadow:0 0 10px rgba(232,179,60,.85),inset 0 0 4px rgba(120,20,10,.8)}
 .ticker-label::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:70px;pointer-events:none;z-index:3;
-  background:linear-gradient(90deg,#1c0302,rgba(28,3,2,0))}
+  background:linear-gradient(90deg,var(--ticker-title-bg),transparent)}
 .ticker-item{display:inline-flex;align-items:center;padding:0 18px;
   font-family:var(--font-title);font-size:15px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
-  color:#f4ead2;text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+  color:var(--ticker-news-text);text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .ticker-item:hover{color:var(--gold-light)}
 .ticker-sep{height:22px;width:auto;flex:none;filter:drop-shadow(0 0 6px rgba(232,179,60,.6))}
 @keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -484,6 +492,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 @media (max-width:640px){
   .news-ticker{min-height:44px}
   .ticker-label{font-size:13px;padding:0 14px 0 12px}
+  .ticker-label::before{width:12px;height:12px;right:-6px}
   .ticker-label::after{width:44px}
   .ticker-item{font-size:12px;padding:0 12px}
   .ticker-sep{height:18px}
