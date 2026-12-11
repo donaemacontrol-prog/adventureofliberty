@@ -138,6 +138,10 @@
       "destination": "/admin/youtubers.html"
     },
     {
+      "source": "/admin/posts",
+      "destination": "/admin/posts.html"
+    },
+    {
       "source": "/admin/apoiadores",
       "destination": "/admin/apoiadores.html"
     },

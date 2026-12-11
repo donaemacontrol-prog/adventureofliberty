@@ -32,6 +32,7 @@ const state = {
   userId: "",
   scope: [],          // ex.: ["*"] = tudo; ["novidades"] = só Novidades
   isAdmin: false,     // role 'admin' em admin_permissions (único que vê Acessos)
+  myYoutuberId: null, // canal vinculado a este acesso (Posts individuais), se houver
   content: {},       // key -> data (site_content)
   contentReady: false,
   news: [],
@@ -43,7 +44,7 @@ const state = {
   tab: "hero",
   editingNews: null, // objeto da notícia em edição (com blocks)
   editingEvent: null, editingYoutuber: null, editingSupporter: null,
-  editingYtPost: null, ytPostsFor: null, // youtuber cujos vídeos estão sendo editados
+  editingYtPost: null, ytPostsFor: null, // youtuber cujos posts estão sendo editados
 };
 
 /* Escopos que um acesso pode ter (chaves de site_content + especiais). */
@@ -78,6 +79,37 @@ function scopeLabel(scope) {
   if (!scope || !scope.length) return "sem acesso";
   if (scope.includes("*")) return "tudo";
   return scope.map(k => SCOPE_LABELS[k] || k).join(", ");
+}
+/* Vínculo acesso -> canal do youtuber (Posts individuais): fica em
+   site_content, chave "yt_access_links", objeto { user_id: youtuber_id }.
+   A role continua exatamente "mod:youtubers" — codificar o canal na role
+   quebraria a RLS e o youtuber não conseguiria postar. */
+function ytAccessLinks() {
+  const links = state.content?.yt_access_links;
+  return links && typeof links === "object" && !Array.isArray(links) ? links : {};
+}
+function isLinkedYoutuberMod() { return !!state.myYoutuberId && !state.isAdmin; }
+/* Chamado no fim do loadData (os dois caminhos de entrada passam por ele
+   antes do enterApp/renderTab): vínculo para canal excluído ou falha ao
+   carregar o site_content = sem vínculo, comportamento atual. */
+function resolveMyYoutuber() {
+  const id = ytAccessLinks()[state.userId];
+  state.myYoutuberId = id && state.youtubers.some(y => String(y.id) === String(id)) ? id : null;
+}
+async function saveYtAccessLinks(links) {
+  await sb("/rest/v1/site_content?on_conflict=key", {
+    method: "POST", body: { key: "yt_access_links", data: links },
+    prefer: "resolution=merge-duplicates,return=representation",
+  });
+  state.content.yt_access_links = links;
+}
+function ytChannelField(name, selected) {
+  return field("Canal do youtuber (Posts individuais)", name, selected || "", {
+    type: "select",
+    options: [{ value: "", label: "Nenhum — acesso geral (vê a aba Youtubers inteira)" }]
+      .concat(state.youtubers.map(y => ({ value: y.id, label: y.name }))),
+    hint: "Com um canal escolhido, este acesso entra direto nos Posts só desse canal, sem ver os outros canais. Sem canal, ele vê a aba Youtubers inteira.",
+  });
 }
 
 const $ = (s, c = document) => c.querySelector(s);
@@ -238,6 +270,7 @@ function doLogout(silent = false) {
   state.userId = "";
   state.scope = [];
   state.isAdmin = false;
+  state.myYoutuberId = null;
   if (!silent) location.reload();
 }
 function showLogin() {
@@ -289,6 +322,7 @@ async function loadData() {
     jobs.push(sb("/rest/v1/admin_permissions?select=user_id,role,login,created_at&order=created_at.asc").then(r => { state.accesses = r; }).catch(() => { state.accesses = []; }));
   }
   await Promise.all(jobs);
+  resolveMyYoutuber();
 }
 
 /* ---------- helpers de formulário ---------- */
@@ -530,6 +564,7 @@ const TABS = [
   { id: "novidades", label: "Novidades", scope: "novidades" },
   { id: "eventos", label: "Eventos", scope: "eventos" },
   { id: "youtubers", label: "Youtubers", scope: "youtubers" },
+  { id: "posts", label: "Posts", scope: "youtubers" },
   { id: "apoiadores", label: "Apoiadores", scope: "apoiadores" },
   { id: "servidor", label: "Servidor", scope: "servidor" },
   { id: "manutencao", label: "Manutenção", scope: "*", adminOnly: true },
@@ -541,8 +576,16 @@ const SECTION_STYLE_KEYS = ["hero", "classes", "mapas", "dungeons", "equipe", "d
 function visibleTabs() {
   return TABS.filter(t => {
     if (t.adminOnly && !state.isAdmin) return false;
-    /* "Seções" aparece se o acesso pode editar ao menos uma seção com estilo. */
-    if (t.id === "secoes") return SECTION_STYLE_KEYS.some(k => canEdit(k));
+    /* "Posts" é a aba individual do youtuber vinculado ao acesso: só ele
+       a vê (o admin gerencia os posts de cada canal pela aba Youtubers).
+       O moderador vinculado não vê a aba Youtubers inteira, para não
+       poluir nem confundir — só o individual dele. */
+    if (t.id === "posts") return isLinkedYoutuberMod() && canEdit("youtubers");
+    if (t.id === "youtubers" && isLinkedYoutuberMod()) return false;
+    /* "Seções" aparece se o acesso pode editar ao menos uma seção com
+       estilo — para o youtuber vinculado, o escopo youtubers sozinho não
+       conta (ele não edita o estilo da página de Youtubers). */
+    if (t.id === "secoes") return SECTION_STYLE_KEYS.some(k => canEdit(k) && !(isLinkedYoutuberMod() && k === "youtubers"));
     return state.scope.includes("*") || state.scope.includes(t.scope);
   });
 }
@@ -559,13 +602,13 @@ function visibleTabs() {
    17 páginas numa linha só ficavam cortadas, principalmente no celular.
    Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
 const MENU_GROUPS = [
-  { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "apoiadores"] },
+  { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
   { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["hero", "novidades", "download", "eventos", "youtubers", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["hero", "novidades", "download", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"];
 function closeAdminDrops() {
   document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
     d.classList.remove("open");
@@ -1101,14 +1144,14 @@ function renderYoutubers() {
   const t = contentOf("youtubers");
   const rows = state.youtubers.map(y => `<div class="list-item"><div class="list-item-head"><strong>${esc(y.name)}</strong>
     <span class="list-item-tools">
-      <button type="button" class="icon-btn" data-act="yt-posts" data-id="${y.id}">Vídeos</button>
+      <button type="button" class="icon-btn" data-act="yt-posts" data-id="${y.id}">Posts</button>
       <a class="icon-btn" href="/youtubers/${escAttr(y.slug)}" target="_blank" rel="noopener">Ver página ↗</a>
       <button type="button" class="icon-btn" data-act="edit-youtuber" data-id="${y.id}">Editar</button>
       <button type="button" class="icon-btn danger" data-act="del-youtuber" data-id="${y.id}">Excluir</button>
     </span></div>
     <p style="color:#3a3128;font-size:14px">${esc(y.description || "")}</p>
     ${y.channel_url ? `<p style="font-size:13px"><a href="${escAttr(y.channel_url)}" target="_blank" rel="noopener">Canal ↗</a></p>` : ""}</div>`).join("");
-  return `<div class="admin-card" data-section="youtubers"><h2>Youtubers</h2><p>Textos da página de Youtubers e os canais parceiros. Cada canal tem a sua página com banner, botão para o canal e a lista de vídeos dele.</p>
+  return `<div class="admin-card" data-section="youtubers"><h2>Youtubers</h2><p>Textos da página de Youtubers e os canais parceiros. Cada canal tem a sua página com banner, botão para o canal e a lista de posts dele.</p>
     ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
     ${field("Título da página", "heading", t.heading || "")}
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
@@ -1121,7 +1164,7 @@ function renderYoutubers() {
 function renderYoutuberEditor() {
   const y = state.editingYoutuber;
   return `<div class="admin-card"><h2>${y.id ? "Editar youtuber" : "Novo youtuber"}</h2>
-    <p>Dados do canal. Depois de salvar, use o botão “Vídeos” na lista para publicar os vídeos dele.</p>
+    <p>Dados do canal. Depois de salvar, use o botão “Posts” na lista para publicar os posts dele.</p>
     <div data-news-form>
       ${field("Nome do canal", "name", y.name || "")}
       ${field("Slug (URL)", "slug", y.slug || "", { hint: "Gerado do nome se ficar vazio. A página fica em /youtubers/<slug>." })}
@@ -1159,7 +1202,14 @@ async function saveYoutuber() {
     toast("Youtuber salvo.");
   } catch (e) { toast("Erro ao salvar: " + e.message, true); }
 }
-function renderYtPosts() {
+/* Aba individual "Posts" do youtuber vinculado: força o canal dele e
+   reaproveita a mesma lista/editor da aba Youtubers. */
+function renderPosts() {
+  state.ytPostsFor = state.myYoutuberId;
+  if (state.editingYtPost) return renderYtPostEditor();
+  return renderYtPosts(true);
+}
+function renderYtPosts(individual = false) {
   const y = state.youtubers.find(x => String(x.id) === String(state.ytPostsFor));
   const posts = state.youtuberPosts.filter(p => String(p.youtuber_id) === String(state.ytPostsFor));
   const rows = posts.map(p => {
@@ -1173,17 +1223,21 @@ function renderYtPosts() {
       <p style="color:#6f6a5e;font-size:13px">${esc(date)} • ${p.status === "published" ? "Publicado" : "Rascunho"}</p>
       <p style="color:#3a3128;font-size:14px">${esc(p.excerpt || "")}</p></div>`;
   }).join("");
-  return `<div class="admin-card"><h2>Vídeos — ${esc(y ? y.name : "")}</h2><p>Os vídeos e posts deste canal, no mesmo estilo das Novidades. Publicar aqui aparece na página do canal na hora.</p>
+  return `<div class="admin-card"><h2>Posts — ${esc(y ? y.name : "")}</h2><p>${individual
+      ? "Os posts do seu canal, no mesmo estilo das Novidades. Os posts publicados aparecem na página do seu canal."
+      : "Os posts deste canal, no mesmo estilo das Novidades. Publicar aqui aparece na página do canal na hora."}</p>
     <div class="admin-actions" style="margin:0 0 18px">
-      <button class="btn btn-gold" type="button" data-act="new-yt-post">+ Novo vídeo</button>
-      <button class="btn btn-ghost" type="button" data-act="yt-back">Voltar para Youtubers</button>
+      <button class="btn btn-gold" type="button" data-act="new-yt-post">+ Novo post</button>
+      ${individual
+        ? `<a class="btn btn-ghost" href="/youtubers/${escAttr(y ? y.slug : "")}" target="_blank" rel="noopener">Ver minha página ↗</a>`
+        : `<button class="btn btn-ghost" type="button" data-act="yt-back">Voltar para Youtubers</button>`}
     </div>
-    ${rows || '<p class="admin-empty">Nenhum vídeo ainda.</p>'}</div>`;
+    ${rows || `<p class="admin-empty">${individual ? "Nenhum post ainda. Clique em + Novo post para publicar no seu canal." : "Nenhum post ainda."}</p>`}</div>`;
 }
 function renderYtPostEditor() {
   const p = state.editingYtPost;
-  return `<div class="admin-card"><h2>${p.id ? "Editar vídeo" : "Novo vídeo"}</h2>
-    <p>Monte o post do vídeo com blocos, igual às notícias. O vídeo do YouTube aparece no topo da página do post.</p>
+  return `<div class="admin-card"><h2>${p.id ? "Editar post" : "Novo post"}</h2>
+    <p>Monte o post com blocos, igual às notícias. Se tiver vídeo do YouTube, ele aparece no topo da página do post.</p>
     <div class="news-editor"><div data-news-form>
       ${field("Título", "title", p.title || "")}
       ${field("Slug (URL)", "slug", p.slug || "", { hint: "Gerado do título se ficar vazio." })}
@@ -1205,20 +1259,24 @@ function renderYtPostEditor() {
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
       </div>
       <div class="admin-actions">
-        <button class="btn btn-gold" type="button" data-act="save-yt-post">Salvar vídeo</button>
+        <button class="btn btn-gold" type="button" data-act="save-yt-post">Salvar post</button>
         <button class="btn btn-ghost" type="button" data-act="cancel-yt-post">Voltar para a lista</button>
       </div>
     </div></div></div>`;
 }
 async function saveYtPost() {
-  if (!canEdit("youtubers")) { toast("Seu acesso não pode editar vídeos.", true); return; }
+  if (!canEdit("youtubers")) { toast("Seu acesso não pode editar posts.", true); return; }
   const p = state.editingYtPost;
+  /* Moderador vinculado só salva post do próprio canal, sempre. */
+  if (isLinkedYoutuberMod() && p.id && String(p.youtuber_id) !== String(state.myYoutuberId)) {
+    toast("Seu acesso só pode editar os posts do seu canal.", true); return;
+  }
   const form = $("[data-news-form]");
   const d = collectForm(form);
   d.blocks = (d.blocks || []).map(b => ({ type: b.type || "text", content: b.content || "" })).filter(b => String(b.content).trim());
-  if (!String(d.title || "").trim()) { toast("O vídeo precisa de um título.", true); return; }
+  if (!String(d.title || "").trim()) { toast("O post precisa de um título.", true); return; }
   const body = {
-    youtuber_id: state.ytPostsFor,
+    youtuber_id: isLinkedYoutuberMod() ? state.myYoutuberId : state.ytPostsFor,
     title: String(d.title).trim(),
     slug: String(d.slug || "").trim() || slugify(d.title),
     excerpt: d.excerpt || "",
@@ -1234,8 +1292,8 @@ async function saveYtPost() {
     state.youtuberPosts = await sb("/rest/v1/youtuber_posts?select=*&order=published_at.desc");
     state.editingYtPost = null;
     renderTab();
-    toast("Vídeo salvo e publicado.");
-  } catch (e) { toast("Erro ao salvar o vídeo: " + e.message, true); }
+    toast("Post salvo.");
+  } catch (e) { toast("Erro ao salvar o post: " + e.message, true); }
 }
 
 /* ---------- apoiadores ---------- */
@@ -1344,7 +1402,7 @@ function tickerEditor() {
    O salvar daqui MESCLA o estilo no registro da seção (não apaga slides,
    textos e listas), ao contrário do "save-section" das páginas de conteúdo. */
 function renderSecoes() {
-  const keys = SECTION_STYLE_KEYS.filter(k => canEdit(k));
+  const keys = SECTION_STYLE_KEYS.filter(k => canEdit(k) && !(isLinkedYoutuberMod() && k === "youtubers"));
   /* A barra de notícias fica no topo da aba; só quem pode editá-la a vê. */
   const tickerCard = canEdit("ticker") ? tickerEditor() : "";
   if (!keys.length && !tickerCard) return `<div class="admin-card"><h2>Sem permissão</h2><p>Este acesso não pode editar o estilo de nenhuma seção.</p></div>`;
@@ -1453,9 +1511,12 @@ function scopeChecksHTML(selected, prefix) {
     <label><input type="checkbox" data-scope="${prefix}" value="*" ${selected.includes("*") ? "checked" : ""}> Tudo, como o admin</label></div>`;
 }
 function renderAcessos() {
+  const links = ytAccessLinks();
   const rows = state.accesses.map(a => {
     const scope = roleToScope(a.role);
     const isAdminRow = a.role === "admin";
+    const linkedId = links[a.user_id] || "";
+    const linkedChannel = linkedId ? state.youtubers.find(y => String(y.id) === String(linkedId)) : null;
     return `<div class="list-item" data-access="${a.user_id}">
       <div class="list-item-head"><span><span class="access-login">${esc(a.login || "(sem login registrado)")}</span>
         <span class="scope-chips"><span>${isAdminRow ? "Admin total" : "Moderador"}</span></span></span>
@@ -1464,10 +1525,12 @@ function renderAcessos() {
           <button type="button" class="icon-btn danger" data-act="del-access" data-id="${a.user_id}">Excluir</button>`}
         </span></div>
       <p class="access-meta">Pode editar: ${esc(scopeLabel(scope))}</p>
+      ${linkedId ? `<p class="access-meta">Posts do canal: ${esc(linkedChannel ? linkedChannel.name : linkedId)}</p>` : ""}
       <p class="access-meta">ID: ${esc(a.user_id)} • criado em ${esc(String(a.created_at || "").slice(0, 10))}</p>
       <div class="access-editor" hidden>
         ${field("Login (rótulo deste acesso)", "edit_login", a.login || "", { hint: "O nome que aparece na lista. Não muda o e-mail de entrada do acesso." })}
         ${scopeChecksHTML(scope, "edit")}
+        ${ytChannelField("edit_yt_channel", linkedId)}
         <div class="admin-actions"><button class="btn btn-gold btn-small" type="button" data-act="save-access" data-id="${a.user_id}">Salvar</button>
         <button class="btn btn-ghost btn-small" type="button" data-act="cancel-access">Cancelar</button></div>
         <p class="hint">O novo escopo e o rótulo passam a valer no próximo login desse acesso.</p>
@@ -1488,8 +1551,10 @@ function renderAcessos() {
     </div>
     <label style="font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)">O que este acesso pode editar</label>
     ${scopeChecksHTML([], "new")}
+    ${ytChannelField("new_yt_channel", "")}
     <div class="admin-actions">
       <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="novidades">Somente Novidades</button>
+      <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="yt-posts">Somente Posts de youtuber</button>
       <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="all">Tudo, como o admin</button>
     </div>
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="create-access">Criar acesso</button></div></div>
@@ -1501,6 +1566,10 @@ async function createAccess() {
   const login = ($('[data-field="new_login"]', card)?.value || "").trim().toLowerCase();
   const password = $('[data-field="new_password"]', card)?.value || "";
   const scope = $$('[data-scope="new"]:checked', card).map(c => c.value);
+  const channelId = $('[data-field="new_yt_channel"]', card)?.value || "";
+  /* Posts individuais exigem o escopo youtubers (a role continua
+     exatamente "mod:youtubers" quando é só isso). */
+  if (channelId && !scope.includes("*") && !scope.includes("youtubers")) scope.push("youtubers");
   if (!/^[a-z0-9._-]{3,30}$/.test(login)) { toast("Login inválido: use 3 a 30 letras, números, ponto, _ ou -.", true); return; }
   if (password.length < 6) { toast("A senha precisa de ao menos 6 caracteres.", true); return; }
   if (!scope.length) { toast("Marque ao menos uma seção que este acesso poderá editar.", true); return; }
@@ -1529,11 +1598,22 @@ async function createAccess() {
       toast("Conta criada, mas o registro do escopo falhou (" + e.message + "). O escopo ficou salvo no cadastro do usuário e o login deve funcionar mesmo assim.", true);
     }
   }
+  /* Vínculo com o canal (Posts individuais), gravado depois do usuário e
+     da linha em admin_permissions. Se falhar, a criação NÃO é desfeita:
+     o admin ajusta depois em Editar. */
+  let linkError = null;
+  if (userId && channelId) {
+    try { await saveYtAccessLinks({ ...ytAccessLinks(), [userId]: channelId }); }
+    catch (e) { linkError = e; }
+  }
   try { state.accesses = await sb("/rest/v1/admin_permissions?select=user_id,role,login,created_at&order=created_at.asc"); } catch (e) { /* mantém a lista atual */ }
   renderTab();
+  const channelName = channelId ? (state.youtubers.find(y => String(y.id) === String(channelId))?.name || channelId) : "";
   const ready = !!(created?.access_token || created?.session || created?.user?.email_confirmed_at);
-  if (ready) {
-    toast(`Acesso "${login}" criado e pronto para uso. Pode editar: ${scopeLabel(scope)}.`);
+  if (linkError) {
+    toast(`Acesso "${login}" criado, mas o vínculo com o canal ${channelName} falhou (${linkError.message}). Ajuste o canal em Editar, na lista de acessos.`, true);
+  } else if (ready) {
+    toast(`Acesso "${login}" criado e pronto para uso.${channelId ? ` Posts do canal: ${channelName}.` : ""} Pode editar: ${scopeLabel(scope)}.`);
   } else {
     toast(`Acesso "${login}" criado, mas aguardando confirmação de e-mail. Confirme o usuário em Supabase > Authentication > Users para ele conseguir entrar.`, true);
   }
@@ -1588,7 +1668,7 @@ const RENDERERS = {
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
   equipe: renderEquipe, download: renderDownload,
   faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, novidades: renderNovidades,
-  eventos: renderEventos, youtubers: renderYoutubers, apoiadores: renderApoiadores,
+  eventos: renderEventos, youtubers: renderYoutubers, posts: renderPosts, apoiadores: renderApoiadores,
   servidor: renderServidor, manutencao: renderManutencao, midia: renderMidia, acessos: renderAcessos,
 };
 function renderTab() {
@@ -1835,7 +1915,7 @@ document.addEventListener("click", async e => {
   }
   if (act === "del-youtuber") {
     if (!canEdit("youtubers")) { toast("Seu acesso não pode excluir youtubers.", true); return; }
-    if (!confirm("Excluir este youtuber e todos os vídeos dele?")) return;
+    if (!confirm("Excluir este youtuber e todos os posts dele?")) return;
     try {
       await sb(`/rest/v1/youtubers?id=eq.${btn.dataset.id}`, { method: "DELETE" });
       state.youtubers = state.youtubers.filter(x => String(x.id) !== String(btn.dataset.id));
@@ -1847,30 +1927,43 @@ document.addEventListener("click", async e => {
   }
   if (act === "save-youtuber") { await saveYoutuber(); return; }
   if (act === "cancel-youtuber") { state.editingYoutuber = null; renderTab(); return; }
-  if (act === "yt-posts") { state.ytPostsFor = btn.dataset.id; renderTab(); return; }
+  if (act === "yt-posts") {
+    if (isLinkedYoutuberMod() && String(btn.dataset.id) !== String(state.myYoutuberId)) {
+      toast("Seu acesso só pode editar os posts do seu canal.", true); return;
+    }
+    state.ytPostsFor = btn.dataset.id; renderTab(); return;
+  }
   if (act === "yt-back") { state.ytPostsFor = null; renderTab(); return; }
   if (act === "new-yt-post") {
-    if (!canEdit("youtubers")) { toast("Seu acesso não pode criar vídeos.", true); return; }
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode criar posts.", true); return; }
+    if (isLinkedYoutuberMod()) state.ytPostsFor = state.myYoutuberId;
     state.editingYtPost = { id: null, title: "", slug: "", excerpt: "", cover_image_url: "", video_url: "", status: "draft", published_at: new Date().toISOString().slice(0, 10), blocks: [{ type: "text", content: "" }] };
     renderTab();
     return;
   }
   if (act === "edit-yt-post") {
-    if (!canEdit("youtubers")) { toast("Seu acesso não pode editar vídeos.", true); return; }
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode editar posts.", true); return; }
     const p = state.youtuberPosts.find(x => String(x.id) === String(btn.dataset.id));
     if (!p) return;
+    if (isLinkedYoutuberMod() && String(p.youtuber_id) !== String(state.myYoutuberId)) {
+      toast("Seu acesso só pode editar os posts do seu canal.", true); return;
+    }
     state.editingYtPost = { ...p, blocks: parseBlocks(p.content) };
     renderTab();
     return;
   }
   if (act === "del-yt-post") {
-    if (!canEdit("youtubers")) { toast("Seu acesso não pode excluir vídeos.", true); return; }
-    if (!confirm("Excluir este vídeo?")) return;
+    if (!canEdit("youtubers")) { toast("Seu acesso não pode excluir posts.", true); return; }
+    const p = state.youtuberPosts.find(x => String(x.id) === String(btn.dataset.id));
+    if (isLinkedYoutuberMod() && (!p || String(p.youtuber_id) !== String(state.myYoutuberId))) {
+      toast("Seu acesso só pode excluir os posts do seu canal.", true); return;
+    }
+    if (!confirm("Excluir este post?")) return;
     try {
       await sb(`/rest/v1/youtuber_posts?id=eq.${btn.dataset.id}`, { method: "DELETE" });
       state.youtuberPosts = state.youtuberPosts.filter(x => String(x.id) !== String(btn.dataset.id));
       renderTab();
-      toast("Vídeo excluído.");
+      toast("Post excluído.");
     } catch (err) { toast("Erro ao excluir: " + err.message, true); }
     return;
   }
@@ -2055,7 +2148,8 @@ document.addEventListener("click", async e => {
   }
   if (act === "preset-access") {
     const boxes = $$('[data-scope="new"]');
-    boxes.forEach(c => { c.checked = btn.dataset.preset === "all" ? true : c.value === "novidades"; });
+    const presetScope = { novidades: "novidades", "yt-posts": "youtubers" }[btn.dataset.preset];
+    boxes.forEach(c => { c.checked = btn.dataset.preset === "all" ? true : c.value === presetScope; });
     return;
   }
   if (act === "create-access") { await createAccess(); return; }
@@ -2076,6 +2170,8 @@ document.addEventListener("click", async e => {
     /* Trava de segurança: o acesso admin nunca é editado por aqui. */
     if (!row || row.role === "admin") { toast("O acesso admin não pode ser editado.", true); return; }
     const scope = $$('[data-scope="edit"]:checked', item).map(c => c.value);
+    const channelId = $('[data-field="edit_yt_channel"]', item)?.value || "";
+    if (channelId && !scope.includes("*") && !scope.includes("youtubers")) scope.push("youtubers");
     if (!scope.length) { toast("Marque ao menos uma seção.", true); return; }
     const login = ($('[data-field="edit_login"]', item)?.value || "").trim().toLowerCase();
     if (!/^[a-z0-9._-]{3,30}$/.test(login)) { toast("Login inválido: use 3 a 30 letras, números, ponto, _ ou -.", true); return; }
@@ -2086,8 +2182,17 @@ document.addEventListener("click", async e => {
       });
       row.role = scopeToRole(scope);
       row.login = login;
+      /* Vínculo com o canal conforme o seletor: canal grava, "Nenhum"
+         remove a chave. Falha aqui não desfaz o escopo já salvo. */
+      let linkError = null;
+      try {
+        const links = { ...ytAccessLinks() };
+        if (channelId) links[btn.dataset.id] = channelId; else delete links[btn.dataset.id];
+        await saveYtAccessLinks(links);
+      } catch (e) { linkError = e; }
       renderTab();
-      toast("Acesso atualizado — escopo e rótulo valem a partir do próximo login desse acesso.");
+      if (linkError) toast("Acesso atualizado, mas o vínculo com o canal falhou (" + linkError.message + "). Tente salvar de novo.", true);
+      else toast("Acesso atualizado — escopo e rótulo valem a partir do próximo login desse acesso.");
     } catch (err) { toast("Erro ao salvar o acesso: " + err.message, true); }
     finally { btn.disabled = false; }
     return;
@@ -2103,8 +2208,18 @@ document.addEventListener("click", async e => {
       await sb(`/rest/v1/admin_permissions?user_id=eq.${btn.dataset.id}`, { method: "DELETE" });
       state.accesses = state.accesses.filter(a => a.user_id !== btn.dataset.id);
       state.revokedAccesses.unshift({ login, when: new Date().toLocaleString("pt-BR") });
+      /* Remove também o vínculo com o canal, se houver. */
+      let linkError = null;
+      if (ytAccessLinks()[btn.dataset.id]) {
+        try {
+          const links = { ...ytAccessLinks() };
+          delete links[btn.dataset.id];
+          await saveYtAccessLinks(links);
+        } catch (e) { linkError = e; }
+      }
       renderTab();
-      toast(`Acesso "${login}" revogado.`);
+      if (linkError) toast(`Acesso "${login}" revogado, mas remover o vínculo com o canal falhou (${linkError.message}).`, true);
+      else toast(`Acesso "${login}" revogado.`);
     } catch (err) { toast("Erro ao remover: " + err.message, true); }
     return;
   }
@@ -2366,7 +2481,9 @@ function wireShellEvents() {
 function enterApp() {
   showApp();
   if (!PAGE_ID) {
-    const first = visibleTabs()[0];
+    const tabs = visibleTabs();
+    /* O youtuber vinculado cai direto nos Posts do canal dele. */
+    const first = (isLinkedYoutuberMod() && tabs.find(t => t.id === "posts")) || tabs[0];
     if (first) {
       try { history.replaceState(null, "", `/admin/${first.id}`); } catch (e) {}
       state.tab = first.id;
