@@ -1531,7 +1531,8 @@ async function createAccess() {
   }
   try { state.accesses = await sb("/rest/v1/admin_permissions?select=user_id,role,login,created_at&order=created_at.asc"); } catch (e) { /* mantém a lista atual */ }
   renderTab();
-  if (created?.session) {
+  const ready = !!(created?.access_token || created?.session || created?.user?.email_confirmed_at);
+  if (ready) {
     toast(`Acesso "${login}" criado e pronto para uso. Pode editar: ${scopeLabel(scope)}.`);
   } else {
     toast(`Acesso "${login}" criado, mas aguardando confirmação de e-mail. Confirme o usuário em Supabase > Authentication > Users para ele conseguir entrar.`, true);

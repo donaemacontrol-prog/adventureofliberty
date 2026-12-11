@@ -52,7 +52,6 @@
       detail.innerHTML = `<div class="yt-hero">
           ${y.banner_image_url ? mediaHTMLLocal(y.banner_image_url, "", "Banner do canal " + y.name, true) : ""}
           <div class="yt-hero-body">
-            ${y.avatar_image_url ? mediaHTMLLocal(y.avatar_image_url, "yt-avatar", y.name, true) : ""}
             <div style="flex:1;min-width:220px"><h2>${escapeHtml(y.name)}</h2>
             ${y.description ? `<p>${linkifyHtml(y.description)}</p>` : ""}</div>
             ${y.channel_url ? `<a class="btn btn-gold" href="${escapeHtml(y.channel_url)}" target="_blank" rel="noopener">Ir para o canal</a>` : ""}
