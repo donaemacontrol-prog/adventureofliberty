@@ -58,6 +58,10 @@
       "source": "/admin/servidor"
     },
     {
+      "destination": "/admin/secoes.html",
+      "source": "/admin/secoes"
+    },
+    {
       "destination": "/admin/midia.html",
       "source": "/admin/midia"
     },

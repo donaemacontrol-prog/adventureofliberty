@@ -411,22 +411,83 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .faq-card .answer p{padding:0 18px 18px;color:var(--muted);font-size:15px}
 .faq-card.open{border-color:var(--gold);box-shadow:0 8px 22px rgba(212,164,55,.25)}
 
-/* ---------- Download (preto + imagem da dungeon ao fundo, como no espaço) ---------- */
+/* ---------- Download (fundo de fogo/lava + moldura dourada) ---------- */
 .download-section{--bg:#000;overflow:hidden}
 .download-section h2{color:var(--parchment)}
 .download-section .sub{color:#c9b896}
 .dl-bg{position:absolute;inset:-80px 0;overflow:hidden}
-.dl-bg img{width:100%;height:100%;object-fit:cover;will-change:transform}
+.dl-bg img{width:100%;height:100%;object-fit:cover;object-position:center;will-change:transform}
 .dl-overlay{position:absolute;inset:0;background:rgba(0,0,0,.25)}
 .download-grid{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.dl-card{border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border:1px solid rgba(212,164,55,.4);background:#000;transition:transform .25s,box-shadow .25s}
-.dl-card:hover{transform:translateY(-4px);box-shadow:0 24px 48px rgba(0,0,0,.5)}
+/* Card de download épico: borda dupla dourada em gradiente (dourado →
+   bronze → vermelho, ecoando a moldura de fogo do fundo) + linha fina
+   externa + losangos dourado/vermelho nos cantos. O interior é escuro e
+   semi-transparente para o texto ficar legível sobre o fogo. */
+.dl-card{position:relative;border-radius:14px;overflow:hidden;
+  border:2px solid transparent;
+  background:
+    linear-gradient(180deg,rgba(24,16,9,.94),rgba(13,10,8,.96)) padding-box,
+    linear-gradient(135deg,#f0c75e 0%,#8a6420 28%,#f0c75e 50%,#c8102e 64%,#8a6420 82%,#f0c75e 100%) border-box;
+  outline:1px solid rgba(232,179,60,.5);outline-offset:5px;
+  box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 32px rgba(232,179,60,.16);
+  transition:transform .25s,box-shadow .25s}
+.dl-card:hover{transform:translateY(-4px);
+  box-shadow:0 24px 48px rgba(0,0,0,.6),0 0 44px rgba(232,179,60,.35)}
+.dl-card::before,.dl-card::after,.dl-body::before,.dl-body::after{content:"";position:absolute;width:13px;height:13px;z-index:3;pointer-events:none;
+  transform:rotate(45deg);
+  background:linear-gradient(135deg,#f6d97a,#c8102e 55%,#8a6420);
+  border:1px solid rgba(246,217,122,.9);
+  box-shadow:0 0 10px rgba(232,179,60,.85),0 0 2px rgba(0,0,0,.8)}
+.dl-card::before{top:9px;left:9px}
+.dl-card::after{bottom:9px;right:9px}
+.dl-body::before{top:9px;right:9px}
+.dl-body::after{bottom:9px;left:9px}
 .dl-card img{width:100%;aspect-ratio:16/10;object-fit:cover}
 .dl-card video{width:100%;aspect-ratio:16/10;object-fit:cover}
 .dl-card audio{width:calc(100% - 32px);margin:16px}
-.dl-body{padding:22px;background:var(--dark-2);color:var(--parchment)}
-.dl-body h3{font-size:20px;margin-bottom:6px}
-.dl-body p{color:#c9b896;font-size:14px;margin-bottom:16px}
+.dl-body{position:relative;padding:26px 22px 24px;background:transparent;color:var(--parchment);
+  display:flex;flex-direction:column;align-items:center;text-align:center}
+.dl-body h3{font-size:20px;margin-bottom:6px;text-align:center}
+.dl-body p{color:#c9b896;font-size:14px;margin-bottom:16px;text-align:center}
+.dl-body .btn{margin-top:10px}
+
+/* ---------- Barra "Últimas Notícias" (ticker) ----------
+   Barra fina de largura total entre o Hero e o Download. O bloco do título
+   (esquerda) é estático, tem fundo sólido e fica POR CIMA da trilha
+   (z-index maior): os títulos rolam da direita para a esquerda e deslizam
+   por baixo dele, sumindo antes de tocar o texto. O ::after do título é
+   um fade suave que amacia o corte. A trilha tem o conteúdo duplicado
+   (duas metades idênticas) e a animação vai de 0 a -50% para o loop não
+   dar salto. Pausa no hover (para clicar num título). */
+.news-ticker{position:relative;overflow:hidden;min-height:52px;
+  background:linear-gradient(180deg,#2a0603,#160202 55%,#2a0603);
+  border-top:2px solid rgba(232,179,60,.85);border-bottom:2px solid rgba(232,179,60,.85);
+  box-shadow:0 0 24px rgba(200,16,46,.35),inset 0 0 30px rgba(0,0,0,.6)}
+.ticker-viewport{position:absolute;inset:0;overflow:hidden;display:flex;align-items:center}
+.ticker-track{display:flex;align-items:center;width:max-content;white-space:nowrap;will-change:transform;
+  animation:tickerScroll 40s linear infinite}
+.news-ticker:hover .ticker-track{animation-play-state:paused}
+.ticker-label{position:absolute;left:0;top:0;bottom:0;z-index:3;display:flex;align-items:center;
+  padding:0 22px 0 20px;background:linear-gradient(180deg,#3a0a05,#1c0302);
+  border-right:2px solid rgba(232,179,60,.85);
+  font-family:var(--font-title);font-size:17px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--gold-light);text-shadow:0 2px 8px rgba(0,0,0,.85);white-space:nowrap}
+.ticker-label::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:70px;pointer-events:none;z-index:3;
+  background:linear-gradient(90deg,#1c0302,rgba(28,3,2,0))}
+.ticker-item{display:inline-flex;align-items:center;padding:0 18px;
+  font-family:var(--font-title);font-size:15px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  color:#f4ead2;text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.ticker-item:hover{color:var(--gold-light)}
+.ticker-sep{height:22px;width:auto;flex:none;filter:drop-shadow(0 0 6px rgba(232,179,60,.6))}
+@keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.ticker-track{animation:none}}
+@media (max-width:640px){
+  .news-ticker{min-height:44px}
+  .ticker-label{font-size:13px;padding:0 14px 0 12px}
+  .ticker-label::after{width:44px}
+  .ticker-item{font-size:12px;padding:0 12px}
+  .ticker-sep{height:18px}
+}
 
 /* ---------- Novidades (imagem à esquerda do card, como no espaço) ---------- */
 .news-list{display:grid;gap:20px;max-width:860px;margin:0 auto}

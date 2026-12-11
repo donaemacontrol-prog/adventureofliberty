@@ -20,6 +20,7 @@ const ASSETS = [
   "assets/logo-aol.webp", "assets/hero-mundo.webp",
   "assets/hero-red-forest.webp", "assets/hero-classes.webp",
   "assets/hero-cta.webp", "assets/red-forest.webp", "assets/ninho-aranha.webp",
+  "assets/download-fundo.webp",
 ];
 
 const state = {
@@ -425,6 +426,23 @@ function sectionStyleEditor(key, d) {
         <div class="color-row"><input type="color" data-color-for="section_style_text_color" value="${escAttr(s.text_color || "#241f1a")}" aria-label="Escolher cor do texto"><input type="text" data-field="section_style_text_color" value="${escAttr(s.text_color || "")}" placeholder="#241f1a (vazio = padrão)"></div></div>
     </div>
     ${imageField("Imagem de fundo", "section_style_background_image", s.background_image || "")}
+    <div class="admin-row">
+      ${field("Tamanho do fundo", "section_style_background_size", s.background_size || "", { type: "select", options: [{ value: "", label: "Padrão (cover)" }, { value: "cover", label: "Cover (preencher)" }, { value: "contain", label: "Contain (caber inteiro)" }] })}
+      ${field("Posição do fundo", "section_style_background_position", s.background_position || "", { type: "select", options: [{ value: "", label: "Padrão (center)" }, { value: "center", label: "Centro" }, { value: "top", label: "Topo" }, { value: "bottom", label: "Base" }] })}
+    </div>
+    <h3 style="margin-top:14px">Gradiente de fundo</h3>
+    ${checkField("Usar gradiente", "section_style_gradient_enabled", s.gradient_enabled === true)}
+    <div class="admin-row">
+      ${field("Tipo do gradiente", "section_style_gradient_type", s.gradient_type || "linear", { type: "select", options: [{ value: "linear", label: "Linear" }, { value: "radial", label: "Radial" }] })}
+      ${field("Ângulo (só para linear)", "section_style_gradient_angle", s.gradient_angle || "", { placeholder: "180deg" })}
+    </div>
+    <div class="admin-row">
+      <div class="admin-field"><label>Cor 1 do gradiente</label>
+        <div class="color-row"><input type="color" data-color-for="section_style_gradient_color1" value="${escAttr(s.gradient_color1 || "#000000")}" aria-label="Escolher cor 1 do gradiente"><input type="text" data-field="section_style_gradient_color1" value="${escAttr(s.gradient_color1 || "")}" placeholder="#000000"></div></div>
+      <div class="admin-field"><label>Cor 2 do gradiente</label>
+        <div class="color-row"><input type="color" data-color-for="section_style_gradient_color2" value="${escAttr(s.gradient_color2 || "#ffffff")}" aria-label="Escolher cor 2 do gradiente"><input type="text" data-field="section_style_gradient_color2" value="${escAttr(s.gradient_color2 || "")}" placeholder="#ffffff"></div></div>
+    </div>
+    <p class="hint">O gradiente só vale quando "Usar gradiente" está marcado e as duas cores estão preenchidas.</p>
     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="clear-section-style">Remover estilo</button></div>
   </div>`;
 }
@@ -432,11 +450,18 @@ function sectionStyleEditor(key, d) {
    data.section_style; campos vazios não entram (padrão do site). */
 function collectSectionStyle(data) {
   const style = {};
-  ["background_color", "background_image", "text_color"].forEach(k => {
+  ["background_color", "background_image", "text_color", "gradient_type", "gradient_color1", "gradient_color2", "gradient_angle", "background_size", "background_position"].forEach(k => {
     const v = data["section_style_" + k];
     if (v !== undefined && String(v).trim() !== "") style[k] = String(v).trim();
     delete data["section_style_" + k];
   });
+  /* Gradiente só vale marcado: sem ele, nenhum campo gradient_* é gravado. */
+  if (data.section_style_gradient_enabled === true) {
+    style.gradient_enabled = true;
+  } else {
+    ["gradient_type", "gradient_color1", "gradient_color2", "gradient_angle"].forEach(k => delete style[k]);
+  }
+  delete data.section_style_gradient_enabled;
   if (Object.keys(style).length) data.section_style = style;
   return data;
 }
@@ -500,6 +525,7 @@ const TABS = [
   { id: "faq", label: "FAQ", scope: "faq" },
   { id: "menu", label: "Menu e Links", scope: "menu" },
   { id: "footer", label: "Rodapé e Legal", scope: "footer" },
+  { id: "secoes", label: "Seções", scope: "secoes" },
   { id: "novidades", label: "Novidades", scope: "novidades" },
   { id: "eventos", label: "Eventos", scope: "eventos" },
   { id: "youtubers", label: "Youtubers", scope: "youtubers" },
@@ -509,9 +535,13 @@ const TABS = [
   { id: "midia", label: "Mídia", scope: "midia" },
   { id: "acessos", label: "Acessos", scope: "*", adminOnly: true },
 ];
+/* Seções que têm estilo editável na aba "Seções". */
+const SECTION_STYLE_KEYS = ["hero", "classes", "mapas", "dungeons", "equipe", "download", "faq", "menu", "footer", "novidades", "eventos", "youtubers", "apoiadores", "servidor", "midia"];
 function visibleTabs() {
   return TABS.filter(t => {
     if (t.adminOnly && !state.isAdmin) return false;
+    /* "Seções" aparece se o acesso pode editar ao menos uma seção com estilo. */
+    if (t.id === "secoes") return SECTION_STYLE_KEYS.some(k => canEdit(k));
     return state.scope.includes("*") || state.scope.includes(t.scope);
   });
 }
@@ -530,11 +560,11 @@ function visibleTabs() {
 const MENU_GROUPS = [
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "apoiadores"] },
   { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "faq"] },
-  { label: "Site", ids: ["menu", "footer", "servidor", "manutencao", "midia", "acessos"] },
+  { label: "Site", ids: ["menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["hero", "novidades", "download", "eventos", "youtubers", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["hero", "novidades", "download", "eventos", "youtubers", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"];
 function closeAdminDrops() {
   document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
     d.classList.remove("open");
@@ -643,7 +673,6 @@ function renderHero() {
       `<div class="admin-row">${field("Texto do botão", "cta", s.cta || "")}${field("Destino do botão", "primary", s.primary || "discord", { type: "select", options: PRIMARY_OPTIONS })}</div>` +
       `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}</div>` +
       checkField("Mostrar o botão neste slide", "show_button", s.show_button !== false), i)) +
-    sectionStyleEditor("hero", d) +
     sectionFoot("hero");
 }
 function renderClasses() {
@@ -660,7 +689,6 @@ function renderClasses() {
         { value: "arcano", label: "Pena angelical (Arcano)" }] }) +
       field("Tag (ex.: Dano mágico • Longo alcance)", "tag", c.tag || "") +
       field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
-    sectionStyleEditor("classes", d) +
     sectionFoot("classes");
 }
 function renderMapas() {
@@ -672,7 +700,6 @@ function renderMapas() {
       `<div class="admin-row">${field("ID", "id", m.id || "")}${field("Nome", "name", m.name || "")}</div>` +
       imageField("Imagem do mapa", "img", m.img || "") +
       field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
-    sectionStyleEditor("mapas", d) +
     sectionFoot("mapas");
 }
 function renderDungeons() {
@@ -685,7 +712,6 @@ function renderDungeons() {
       imageField("Imagem da dungeon", "img", g.img || "") +
       field("Descrição", "desc", g.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }) +
       field("Descrição 2 (texto complementar)", "desc2", g.desc2 || "", { type: "textarea", rows: 2 }), i)) +
-    sectionStyleEditor("dungeons", d) +
     sectionFoot("dungeons");
 }
 function renderEquipe() {
@@ -697,7 +723,6 @@ function renderEquipe() {
       `<div class="admin-row">${field("Nome", "name", m.name || "")}${field("Função", "role", m.role || "")}</div>` +
       imageField("Foto (fundo transparente)", "img", m.img || "") +
       field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
-    sectionStyleEditor("equipe", d) +
     sectionFoot("equipe");
 }
 function renderDownload() {
@@ -710,7 +735,6 @@ function renderDownload() {
       imageField("Imagem do card", "img", c.img || "") +
       `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "", { hint: "Cole um link manualmente ou envie o arquivo abaixo — o envio preenche este campo com a URL pública." })}</div>` +
       `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo para o Storage e coloca a URL pública no "Link do botão".</span></div>`, i)) +
-    sectionStyleEditor("download", d) +
     sectionFoot("download");
 }
 function renderFaq() {
@@ -721,7 +745,6 @@ function renderFaq() {
     itemsList("items", d.items || [], (f, i) => listItemHTML(`Pergunta — ${esc(f.q || "sem pergunta")}`,
       field("Pergunta", "q", f.q || "") +
       field("Resposta", "a", f.a || "", { type: "textarea", rows: 3 }), i)) +
-    sectionStyleEditor("faq", d) +
     sectionFoot("faq");
 }
 /* Seções do site que podem virar item de menu: escolher aqui preenche o
@@ -755,7 +778,6 @@ function renderMenu() {
         field("Subitens (um por linha, formato: Rótulo | /secao)", "children_text",
           (m.children || []).map(c => `${c.label} | ${c.href}`).join("\n"), { type: "textarea", rows: 3, hint: "Seções que podem ser subitem: /novidades, /eventos, /youtubers, /apoiadores, /equipe, /classes, /mapas, /dungeons, /download, /faq." }), i);
     }) +
-    sectionStyleEditor("menu", d) +
     sectionFoot("menu") +
     `<div class="admin-card" data-section="links"><h2>Links principais</h2><p>Usados nos botões do site e no rodapé.</p>` +
     field("Convite do Discord", "discord", l.discord || "") +
@@ -777,7 +799,6 @@ function renderFooter() {
     field("Texto do Discord", "tagline", f.tagline || "", { type: "textarea", rows: 2 }) +
     field("Nota", "note", f.note || "", { type: "textarea", rows: 2 }) +
     field("Copyright", "copyright", f.copyright || "") +
-    sectionStyleEditor("footer", f) +
     `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="footer">Salvar e publicar</button></div></div>` +
     legalCard("privacidade", legal.privacidade || {}) +
     legalCard("cookies", legal.cookies || {}) +
@@ -885,10 +906,7 @@ function renderNovidades() {
       <p style="color:#3a3128;font-size:14px">${esc(n.excerpt || "")}</p>
       ${n.slug ? `<p style="font-size:13px"><a href="/novidades/${escAttr(n.slug)}" target="_blank" rel="noopener">Ver página da notícia ↗</a></p>` : ""}</div>`;
   }).join("");
-  return `<div class="admin-card" data-section="novidades"><h2>Estilo da página</h2><p>Cores e imagem de fundo da página de Novidades no site público.</p>
-    ${sectionStyleEditor("novidades", contentOf("novidades"))}
-    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="novidades">Salvar estilo da página</button></div></div>
-  <div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
+  return `<div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-news">+ Nova notícia</button></div>
     ${rows || '<p class="admin-empty">Nenhuma notícia ainda.</p>'}</div>`;
 }
@@ -995,7 +1013,6 @@ function renderEventos() {
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
     ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
     ${field("Texto quando não há evento", "empty_text", t.empty_text || "", { hint: "Mostrado quando não há nenhum evento ativo nem futuro." })}
-    ${sectionStyleEditor("eventos", t)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="eventos">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Todos os eventos</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-event">+ Novo evento</button></div>
@@ -1095,7 +1112,6 @@ function renderYoutubers() {
     ${field("Título da página", "heading", t.heading || "")}
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
     ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
-    ${sectionStyleEditor("youtubers", t)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="youtubers">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Canais</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-youtuber">+ Novo youtuber</button></div>
@@ -1237,7 +1253,6 @@ function renderApoiadores() {
     ${field("Título da página", "heading", t.heading || "")}
     ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
     ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
-    ${sectionStyleEditor("apoiadores", t)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="apoiadores">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Apoiadores oficiais</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-supporter">+ Novo apoiador</button></div>
@@ -1281,6 +1296,21 @@ async function saveSupporter() {
   } catch (e) { toast("Erro ao salvar: " + e.message, true); }
 }
 
+/* ---------- seções (estilo de todas as seções, num só lugar) ----------
+   Um card por seção que o acesso pode editar, só com o editor de estilo.
+   O salvar daqui MESCLA o estilo no registro da seção (não apaga slides,
+   textos e listas), ao contrário do "save-section" das páginas de conteúdo. */
+function renderSecoes() {
+  const keys = SECTION_STYLE_KEYS.filter(k => canEdit(k));
+  if (!keys.length) return `<div class="admin-card"><h2>Sem permissão</h2><p>Este acesso não pode editar o estilo de nenhuma seção.</p></div>`;
+  return keys.map(key => {
+    const d = contentOf(key);
+    return `<div class="admin-card" data-section-style="${key}"><h2>${esc(SCOPE_LABELS[key] || key)}</h2><p>Estilo da seção no site público.</p>
+    ${sectionStyleEditor(key, d)}
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section-style" data-key="${key}">Salvar estilo</button></div></div>`;
+  }).join("");
+}
+
 /* ---------- servidor ---------- */
 function renderServidor() {
   const s = state.settings || {};
@@ -1297,10 +1327,7 @@ function renderServidor() {
       ${opt("maintenance", "Manutenção", "Bolinha amarela")}
     </div>
     <div style="margin-top:18px">${field("Texto do status (mostrado ao passar o mouse)", "game_status_label", label, { hint: "Ex.: Server On, Server Off ou Manutenção." })}</div>
-    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-server">Salvar status</button></div></div>
-  <div class="admin-card" data-section="servidor"><h2>Estilo da página</h2><p>Cores e imagem de fundo da página do servidor no site público.</p>
-    ${sectionStyleEditor("servidor", contentOf("servidor"))}
-    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="servidor">Salvar estilo da página</button></div></div>`;
+    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-server">Salvar status</button></div></div>`;
 }
 
 /* ---------- manutenção (só admin total) ---------- */
@@ -1361,9 +1388,6 @@ function renderMidia() {
     <p>Envie uma imagem, vídeo, gif ou áudio do seu computador ou celular. O arquivo vai para o Storage do AOL e já fica registrado abaixo, pronto para usar em qualquer campo de mídia do painel.</p>
     <div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
     <p class="hint">Tamanho máximo por arquivo: 100 MB. Para vídeos grandes, prefira colar o link do YouTube.</p></div>
-  <div class="admin-card" data-section="midia"><h2>Estilo da página</h2><p>Cores e imagem de fundo da página de Mídia no site público.</p>
-    ${sectionStyleEditor("midia", contentOf("midia"))}
-    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="midia">Salvar estilo da página</button></div></div>
   <div class="admin-card"><h2>Mídia</h2>
     <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados para o Storage. Clique num item para copiar o caminho ou a URL e usar no painel.</p>
     <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}${state.media.map(galleryItemHTML).join("")}</div></div>
@@ -1517,7 +1541,7 @@ async function changePassword() {
 const RENDERERS = {
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
   equipe: renderEquipe, download: renderDownload,
-  faq: renderFaq, menu: renderMenu, footer: renderFooter, novidades: renderNovidades,
+  faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, novidades: renderNovidades,
   eventos: renderEventos, youtubers: renderYoutubers, apoiadores: renderApoiadores,
   servidor: renderServidor, manutencao: renderManutencao, midia: renderMidia, acessos: renderAcessos,
 };
@@ -1568,6 +1592,34 @@ document.addEventListener("click", async e => {
     try { await saveSection(key, data); }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }
     finally { btn.disabled = false; btn.textContent = "Salvar e publicar"; }
+    return;
+  }
+  if (act === "save-section-style") {
+    const key = btn.dataset.key;
+    /* Mesma trava do save-section: sem os dados carregados, salvar
+       publicaria o registro da seção sem o conteúdo atual. */
+    if (!state.contentReady) { toast("Os dados desta página ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
+    if (!canEdit(key)) { toast("Seu acesso não pode editar esta seção.", true); return; }
+    const card = btn.closest("[data-section-style]");
+    if (!card) return;
+    const data = collectForm(card);
+    collectSectionStyle(data);
+    /* MESCLAGEM: o saveSection substitui o objeto data inteiro do registro,
+       então parte do conteúdo atual da seção e só troca o section_style —
+       sem isso, salvar o estilo apagaria slides, textos e listas. */
+    const base = { ...(state.content[key] || {}) };
+    /* Se o registro só tinha o estilo (ex.: novidades/servidor/mídia),
+       remover o estilo deixa o base vazio — e é isso que deve ser salvo
+       (limpa o estilo do banco). Só não há nada para salvar quando o
+       registro nem existia e não há estilo para gravar. */
+    const hadRecord = Object.keys(base).length > 0;
+    if (data.section_style) base.section_style = data.section_style;
+    else delete base.section_style;
+    if (!Object.keys(base).length && !hadRecord) { toast("Nada para salvar", true); return; }
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try { await saveSection(key, base); }
+    catch (err) { toast("Erro ao salvar: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Salvar estilo"; }
     return;
   }
   if (act === "save-legal") {
@@ -1850,7 +1902,9 @@ document.addEventListener("click", async e => {
     const box = btn.closest(".section-style");
     if (!box) return;
     box.querySelectorAll('[data-field^="section_style_"]').forEach(el => {
-      el.value = "";
+      if (el.type === "checkbox") el.checked = false;
+      else if (el.tagName === "SELECT") el.selectedIndex = 0;
+      else el.value = "";
       el.dispatchEvent(new Event("input", { bubbles: true }));
     });
     box.querySelectorAll(".admin-img-preview").forEach(el => el.remove());

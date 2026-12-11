@@ -848,17 +848,49 @@ function initFaq() {
 }
 
 /* Estilo editável de uma seção (painel admin): data.section_style =
-   {background_color, background_image, text_color}. Aplica cada campo como
-   estilo inline no elemento da seção, somente quando preenchido; sem
-   section_style, não aplica nada. As páginas (evento, notícia, youtuber...)
-   usam o mesmo helper via window.aolApplySectionStyle. */
+   {background_color, background_image, text_color, gradient_enabled,
+   gradient_type, gradient_color1, gradient_color2, gradient_angle,
+   background_size, background_position}. Aplica cada campo como estilo
+   inline no elemento da seção; campo ausente/vazio LIMPA o estilo inline
+   (volta ao padrão do CSS), para "Remover estilo" valer sem recarregar.
+   Gradiente: só vale com gradient_enabled e as duas cores. Com gradiente
+   E imagem, o gradiente fica por cima da imagem (primeira camada). As
+   páginas (evento, notícia, youtuber...) usam o mesmo helper via
+   window.aolApplySectionStyle. */
+function gradientCSS(st) {
+  if (!st.gradient_enabled || !st.gradient_color1 || !st.gradient_color2) return "";
+  const c1 = String(st.gradient_color1).trim(), c2 = String(st.gradient_color2).trim();
+  if (!c1 || !c2) return "";
+  if (st.gradient_type === "radial") return `radial-gradient(circle, ${c1}, ${c2})`;
+  const angle = String(st.gradient_angle || "180deg").trim() || "180deg";
+  return `linear-gradient(${angle}, ${c1}, ${c2})`;
+}
 function applySectionStyle(el, data) {
   if (!el || !data || typeof data !== "object") return;
-  const st = data.section_style;
-  if (!st || typeof st !== "object") return;
-  if (st.background_color) el.style.backgroundColor = st.background_color;
-  if (st.background_image) el.style.backgroundImage = `url(${aolImg(st.background_image)})`;
-  if (st.text_color) el.style.color = st.text_color;
+  const st = (data.section_style && typeof data.section_style === "object") ? data.section_style : {};
+  const grad = gradientCSS(st);
+  const layers = [];
+  if (grad) layers.push(grad);
+  if (st.background_image) layers.push(`url(${aolImg(st.background_image)})`);
+  if (layers.length) {
+    el.style.backgroundImage = layers.join(", ");
+    if (layers.length > 1) {
+      el.style.backgroundSize = `cover, ${st.background_size || "cover"}`;
+      el.style.backgroundPosition = `center, ${st.background_position || "center"}`;
+    } else if (st.background_image) {
+      el.style.backgroundSize = st.background_size || "";
+      el.style.backgroundPosition = st.background_position || "";
+    } else {
+      el.style.backgroundSize = "";
+      el.style.backgroundPosition = "";
+    }
+  } else {
+    el.style.backgroundImage = "";
+    el.style.backgroundSize = "";
+    el.style.backgroundPosition = "";
+  }
+  el.style.backgroundColor = st.background_color || "";
+  el.style.color = st.text_color || "";
 }
 window.aolApplySectionStyle = applySectionStyle;
 /* ---------- textos das seções / rodapé / cookies ---------- */
@@ -1025,17 +1057,69 @@ function renderNews(list) {
     newsList.appendChild(card);
   });
 }
-async function loadNews() {
-  if (!newsList) return;
+/* As 3 últimas notícias, da mesma fonte da Novidades (Supabase
+   news_posts, publicadas, mais recentes primeiro). Sem hardcode: o
+   ticker lê os dados vivos e se atualiza sozinho quando uma notícia é
+   publicada (a mais antiga sai da lista). */
+async function fetchNewsList() {
   try {
     const rows = await sbGet("/rest/v1/news_posts?select=slug,title,excerpt,content,published_at,cover_image_url&status=eq.published&order=created_at.desc");
     if (!rows.length) throw new Error("sem novidades publicadas");
-    renderNews(rows.map(r => ({
+    return rows.map(r => ({
       date: r.published_at ? new Date(r.published_at).toLocaleDateString("pt-BR") : "",
       slug: r.slug, title: r.title, summary: r.excerpt || "", full: r.content || "", img: r.cover_image_url || "",
-    })));
-    return JSON.stringify(rows);
-  } catch (e) { renderNews(NOVIDADES); return null; }
+    }));
+  } catch (e) { return NOVIDADES; }
+}
+let lastNewsSig = "";
+async function loadNews() {
+  const list = await fetchNewsList();
+  /* Só recria os cards quando a lista muda de verdade (slug): sem
+     piscar a cada checagem de 5s. */
+  const sig = JSON.stringify(list.map(n => n.slug));
+  if (sig !== lastNewsSig) {
+    lastNewsSig = sig;
+    renderNews(list);
+  }
+  renderTicker(list);
+  return list;
+}
+
+/* ---------- barra "Últimas Notícias" (ticker) ----------
+   Títulos das 3 últimas notícias rolando da direita para a esquerda,
+   separados pelo logotipo do AOL. O bloco do título (esquerda) é
+   estático e fica POR CIMA da trilha (z-index maior): os itens deslizam
+   por baixo dele e somem antes de tocar o texto. A trilha tem o conteúdo
+   repetido em conjuntos idênticos (número par) e a animação vai de 0 a
+   -50% para o loop não dar salto. Pausa no hover (CSS). */
+const tickerTrack = $("#tickerTrack");
+let lastTickerSig = "";
+function renderTicker(list) {
+  if (!tickerTrack) return;
+  const items = (list || []).slice(0, 3);
+  const sig = JSON.stringify(items.map(n => [n.slug, n.title]));
+  if (sig === lastTickerSig) return;
+  lastTickerSig = sig;
+  if (!items.length) { tickerTrack.innerHTML = ""; return; }
+  /* Um "conjunto" = os 3 títulos, cada um seguido do logotipo. */
+  const set = items.map(n => {
+    const href = "/novidades/" + encodeURIComponent(n.slug || "");
+    return `<a class="ticker-item" href="${href}">${escapeHtml(n.title)}</a><img class="ticker-sep" src="/assets/logo-aol.webp" alt="" aria-hidden="true">`;
+  }).join("");
+  /* Repete o conjunto (sempre em pares, para o -50% cair num ponto
+     idêntico) até a trilha cobrir 2x a largura da tela + folga, para
+     nunca aparecer um vão no meio do loop. */
+  let sets = 2;
+  tickerTrack.innerHTML = set + set;
+  const viewport = tickerTrack.parentElement;
+  const vw = viewport ? viewport.clientWidth : window.innerWidth;
+  while (tickerTrack.scrollWidth < vw * 2 + 400 && sets < 12) {
+    tickerTrack.innerHTML += set + set;
+    sets += 2;
+  }
+  /* Velocidade constante (~70px/s): a duração é a metade da trilha. */
+  const half = tickerTrack.scrollWidth / 2;
+  tickerTrack.style.animationDuration = Math.max(12, half / 70) + "s";
 }
 
 /* ---------- cookies (LGPD) ---------- */
@@ -1233,11 +1317,14 @@ async function loadRemote() {
 
 /* ---------- boot: conteúdo local primeiro, depois o do Supabase ---------- */
 renderAll();
+renderTicker(NOVIDADES); /* ticker com o fallback até o Supabase responder */
 loadNews();
 loadRemote().then(() => loadNews());
 async function refreshRemote() {
-  const changed = await loadRemote();
-  if (changed) loadNews();
+  await loadRemote();
+  /* Notícias (e o ticker) se atualizam a cada 5s e por BroadcastChannel:
+     publicar uma notícia nova tira a mais antiga da lista sozinha. */
+  await loadNews();
 }
 setInterval(refreshRemote, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshRemote(); });
