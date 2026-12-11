@@ -95,7 +95,7 @@
     supTimer = setTimeout(supTick, delay == null ? 5000 : delay);
   }
   function supTick() {
-    if (reducedMotion || supCount <= 1) return;
+    if (supCount <= 1) return;
     /* Rede de segurança: ponteiro fora do carrossel e um flip por hover
        preso (mouseleave perdido) — desvira e retoma em vez de travar. */
     const flow = $("#supFlow");
@@ -267,7 +267,7 @@
       }
     });
     supRender(0);
-    if (!reducedMotion && rows.length > 1) supArm(5000);
+    if (rows.length > 1) supArm(5000);
   }
   (async function boot() {
     const loading = $("#supLoading"), empty = $("#supEmpty");

@@ -568,7 +568,7 @@ function teamArm(delay) {
   teamTimer = setTimeout(teamTick, delay == null ? 5000 : delay);
 }
 function teamTick() {
-  if (reducedMotion || TEAM.length <= 1) return;
+  if (TEAM.length <= 1) return;
   /* Rede de segurança: ponteiro fora do carrossel e um flip por hover
      preso (mouseleave perdido) — desvira e retoma em vez de travar. */
   const flow = $("#teamFlow");
@@ -746,7 +746,7 @@ function initTeam() {
     }, { passive: true });
   }
   renderTeam(teamIdx);
-  if (!reducedMotion && TEAM.length > 1) teamArm(5000);
+  if (TEAM.length > 1) teamArm(5000);
 }
 
 /* ---------- dungeons ---------- */

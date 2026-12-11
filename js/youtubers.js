@@ -103,7 +103,7 @@
     ytTimer = setTimeout(ytTick, delay == null ? 5000 : delay);
   }
   function ytTick() {
-    if (reducedMotion || ytCount <= 1) return;
+    if (ytCount <= 1) return;
     const flow = $("#ytFlow");
     const stage = $("#ytStage");
     /* Rede de segurança: ponteiro fora do carrossel e um flip preso
@@ -289,7 +289,7 @@
       if (Math.abs(dx) > 40) ytGo(ytIdx + (dx < 0 ? 1 : -1));
     }, { passive: true });
     ytRender(0);
-    if (!reducedMotion && rows.length > 1) ytArm(5000);
+    if (rows.length > 1) ytArm(5000);
   }
   (async function boot() {
     const loading = $("#ytLoading"), empty = $("#ytEmpty");

@@ -389,7 +389,6 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   .cf-back-desc{font-size:13px;line-height:1.55}
   .cf-back-eyebrow{font-size:10px}
 }
-@media (prefers-reduced-motion:reduce){.cf-card{transition:none}}
 
 /* ---------- Atualizações ---------- */
 .timeline{display:flex;gap:14px;overflow-x:auto;padding:10px 4px 20px;scroll-snap-type:x mandatory}
@@ -488,7 +487,6 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .ticker-item:hover{color:var(--gold-light)}
 .ticker-sep{height:22px;width:auto;flex:none;filter:drop-shadow(0 0 6px rgba(232,179,60,.6))}
 @keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.ticker-track{animation:none}}
 @media (max-width:640px){
   .news-ticker{min-height:44px}
   .ticker-label{font-size:13px;padding:0 14px 0 12px}
