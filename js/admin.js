@@ -668,17 +668,22 @@ async function saveSection(key, data) {
 async function discoverScope(user) {
   state.isAdmin = false;
   state.scope = [];
-  try {
-    const admin = await sb("/rest/v1/rpc/is_aol_admin", { method: "POST", body: {} });
-    if (admin === true) { state.isAdmin = true; state.scope = ["*"]; return; }
-  } catch (e) { /* segue para as outras fontes */ }
+  /* A role da própria linha em admin_permissions é a fonte da verdade:
+     só role "admin" é admin total. Não usar o RPC is_aol_admin aqui —
+     ele retorna true para qualquer linha da tabela, inclusive
+     moderador, e isso fazia moderador ver o painel inteiro. */
   if (state.userId) {
     try {
       const rows = await sb(`/rest/v1/admin_permissions?select=role&user_id=eq.${state.userId}`);
-      if (rows && rows[0] && rows[0].role) state.scope = roleToScope(rows[0].role);
+      const role = rows && rows[0] && rows[0].role;
+      if (role) {
+        state.isAdmin = role === "admin";
+        state.scope = roleToScope(role);
+        return;
+      }
     } catch (e) { /* sem a tabela/política ainda: usa o user_metadata */ }
   }
-  if (!state.scope.length && user?.user_metadata && Array.isArray(user.user_metadata.permissions)) {
+  if (user?.user_metadata && Array.isArray(user.user_metadata.permissions)) {
     state.scope = user.user_metadata.permissions;
   }
 }
