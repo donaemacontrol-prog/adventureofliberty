@@ -420,8 +420,9 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .download-grid{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:24px}
 /* Card de download épico: borda dupla dourada em gradiente (dourado →
    bronze → vermelho, ecoando a moldura de fogo do fundo) + linha fina
-   externa + losangos dourado/vermelho nos cantos. O interior é escuro e
-   semi-transparente para o texto ficar legível sobre o fogo. */
+   externa + seta dourada nos cantos, girada na diagonal de cada canto.
+   O interior é escuro e semi-transparente para o texto ficar legível
+   sobre o fogo. */
 .dl-card{position:relative;border-radius:14px;overflow:hidden;
   border:2px solid transparent;
   background:
@@ -432,15 +433,13 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   transition:transform .25s,box-shadow .25s}
 .dl-card:hover{transform:translateY(-4px);
   box-shadow:0 24px 48px rgba(0,0,0,.6),0 0 44px rgba(232,179,60,.35)}
-.dl-card::before,.dl-card::after,.dl-body::before,.dl-body::after{content:"";position:absolute;width:13px;height:13px;z-index:3;pointer-events:none;
-  transform:rotate(45deg);
-  background:linear-gradient(135deg,#f6d97a,#c8102e 55%,#8a6420);
-  border:1px solid rgba(246,217,122,.9);
-  box-shadow:0 0 10px rgba(232,179,60,.85),0 0 2px rgba(0,0,0,.8)}
-.dl-card::before{top:9px;left:9px}
-.dl-card::after{bottom:9px;right:9px}
-.dl-body::before{top:9px;right:9px}
-.dl-body::after{bottom:9px;left:9px}
+.dl-card::before,.dl-card::after,.dl-body::before,.dl-body::after{content:"";position:absolute;width:48px;height:35px;z-index:3;pointer-events:none;
+  background:url(../assets/seta-esquerda.webp) center/contain no-repeat;
+  filter:drop-shadow(0 0 4px rgba(232,179,60,.6))}
+.dl-card::before{top:9px;left:9px;transform:rotate(45deg)}
+.dl-card::after{bottom:9px;right:9px;transform:rotate(-135deg)}
+.dl-body::before{top:9px;right:9px;transform:rotate(135deg)}
+.dl-body::after{bottom:9px;left:9px;transform:rotate(-45deg)}
 .dl-card img{width:100%;aspect-ratio:16/10;object-fit:cover}
 .dl-card video{width:100%;aspect-ratio:16/10;object-fit:cover}
 .dl-card audio{width:calc(100% - 32px);margin:16px}

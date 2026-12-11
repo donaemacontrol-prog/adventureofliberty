@@ -21,6 +21,7 @@ const ASSETS = [
   "assets/hero-red-forest.webp", "assets/hero-classes.webp",
   "assets/hero-cta.webp", "assets/red-forest.webp", "assets/ninho-aranha.webp",
   "assets/download-fundo.webp", "assets/ticker-borda.webp",
+  "assets/seta-esquerda.webp",
 ];
 
 const state = {
