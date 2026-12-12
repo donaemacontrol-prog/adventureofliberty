@@ -221,6 +221,8 @@ window.AOL_DICT = {
  "Ninho da Aranha — dungeon verde com a aranha gigante": "Pugad ng Gagamba — berdeng dungeon kasama ang higanteng gagamba",
  "Notícia não encontrada": "Hindi natagpuan ang balita",
  "Novidades": "Mga Balita",
+ "Novidades / Design Notes": "Mga Balita / Design Notes",
+ "NOVIDADES / DESIGN NOTES": "MGA BALITA / DESIGN NOTES",
  "Novidades do AOL — Adventure of Liberty, em estilo Design Notes, das mais novas para as mais antigas.": "Mga balita ng AOL — Adventure of Liberty, sa istilong Design Notes, mula sa pinakabago hanggang sa pinakaluma.",
  "Não foi possível registrar o voto. Tente de novo.": "Hindi naitala ang boto. Subukan muli.",
  "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.": "Patungo na ang AOL sa Alpha 1.0.0, ang pinakamalaking update ng laro hanggang ngayon.",

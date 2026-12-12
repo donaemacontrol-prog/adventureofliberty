@@ -166,10 +166,17 @@
   try { cache = JSON.parse(localStorage.getItem(cacheKey) || "{}") || {}; } catch (e) { cache = {}; }
   var BRAND_ONLY = /^(AOL|Adventure of Liberty|Red Forest|Red Fungo|Discord|Wiki|FAQ|DotzKurt|Rynzuk|Black Doom|CRIS|DEMON KURT|EVERTON|HINA|KAUE - OZY|LAPLACE - BARDO|OZY|RYNZUK)$/;
   var applying = false;
+  /* Nós de texto que NÓS escrevemos (valor final), para o observer não
+     retraduzir a própria tradução nem mandá-la para a tradução automática. */
+  var ownWrites = new WeakMap();
+  /* Valores já traduzidos (dicionário + cache): se um re-render copiar um
+     texto já no idioma de destino, ele fica como está. */
+  var translatedValues = new Set(Object.values(cache));
 
   function lookup(text) {
     if (Object.prototype.hasOwnProperty.call(dict, text)) return dict[text];
     if (Object.prototype.hasOwnProperty.call(cache, text)) return cache[text];
+    if (translatedValues.has(text)) return text;
     var m = text.match(/^(\d[\d.,]*)\s+(.+)$/);
     if (m) {
       var rest = lookup(m[2]);
@@ -224,6 +231,7 @@
           var dst = (parts[i] || "").trim();
           if (!dst || dst === src) return;
           cache[src] = dst;
+          translatedValues.add(dst);
           (jobs.get(src) || []).forEach(function (ref) { applyTo(ref.node, ref.attr, src, dst); });
         });
         applying = false;
@@ -240,6 +248,7 @@
       if (node.getAttribute && (node.getAttribute(attr) || "").trim() === src) node.setAttribute(attr, dst);
     } else if (node.nodeValue != null && node.nodeValue.trim() === src) {
       node.nodeValue = node.nodeValue.replace(src, dst);
+      ownWrites.set(node, node.nodeValue);
     }
   }
 
@@ -252,6 +261,7 @@
       if (dst !== text) {
         var lead = raw.match(/^\s*/)[0], tail = raw.match(/\s*$/)[0];
         node.nodeValue = lead + dst + tail;
+        ownWrites.set(node, node.nodeValue);
       }
     } else {
       queueAuto(text, node, null);
@@ -317,20 +327,51 @@
     ensureButtons();
     translateMeta();
     translateTree(document.body);
-    var debounce = null;
-    var observer = new MutationObserver(function (mutations) {
-      if (applying) return;
-      clearTimeout(debounce);
-      debounce = setTimeout(function () {
-        ensureButtons(); /* menu mobile é reconstruído pelo main.js */
-        mutations.forEach(function (m) {
-          if (m.type === "characterData") {
-            if (!skipped(m.target.parentElement)) { applying = true; translateTextNode(m.target); applying = false; }
-          } else {
-            m.addedNodes.forEach(function (n) { translateTree(n); });
-          }
+    /* Fila de mutações pendentes: o main.js reconstrói menu/seções quando
+       o conteúdo do Supabase chega (loadRemote) e logo em seguida a lista
+       de notícias (loadNews), em lotes separados do MutationObserver.
+       Acumular TODOS os lotes até o flush — processar só o último lote
+       (debounce que cancela o anterior) perdia o menu/título em PT. */
+    var queued = [];
+    var flushTimer = null;
+    function flushMutations() {
+      flushTimer = null;
+      var mutations = queued;
+      queued = [];
+      ensureButtons(); /* menu mobile é reconstruído pelo main.js */
+      translateMeta();
+      var roots = [];
+      var charTargets = [];
+      mutations.forEach(function (m) {
+        if (m.type === "characterData") charTargets.push(m.target);
+        else m.addedNodes.forEach(function (n) { roots.push(n); });
+      });
+      /* Descarta raízes contidas em outra raiz do mesmo flush. */
+      roots = roots.filter(function (n, i) {
+        return !roots.some(function (o, j) {
+          return j !== i && o.nodeType === 1 && o !== n && o.contains(n);
         });
-      }, 160);
+      });
+      roots.forEach(function (n) {
+        if (n.isConnected !== false) translateTree(n);
+      });
+      charTargets.forEach(function (node) {
+        if (node.isConnected === false) return;
+        if (ownWrites.get(node) === node.nodeValue) return; /* escrita nossa */
+        if (roots.some(function (o) { return o.nodeType === 1 && o.contains(node); })) return;
+        if (!skipped(node.parentElement)) {
+          applying = true;
+          translateTextNode(node);
+          applying = false;
+        }
+      });
+    }
+    var observer = new MutationObserver(function (mutations) {
+      /* Nunca descartar lote: nem durante as nossas escritas (applying),
+         pois um re-render do site pode cair no mesmo instante. As
+         escritas nossas são reconhecidas pelo ownWrites no flush. */
+      mutations.forEach(function (m) { queued.push(m); });
+      if (!flushTimer) flushTimer = setTimeout(flushMutations, 50);
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
@@ -339,6 +380,7 @@
   script.src = "/js/i18n-" + current.code + ".js";
   script.onload = function () {
     dict = window.AOL_DICT || {};
+    Object.values(dict).forEach(function (v) { translatedValues.add(v); });
     if (document.body) start();
     else document.addEventListener("DOMContentLoaded", start);
   };

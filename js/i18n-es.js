@@ -221,6 +221,8 @@ window.AOL_DICT = {
  "Ninho da Aranha — dungeon verde com a aranha gigante": "Nido de la Araña — mazmorra verde con la araña gigante",
  "Notícia não encontrada": "Noticia no encontrada",
  "Novidades": "Novedades",
+ "Novidades / Design Notes": "Novedades / Design Notes",
+ "NOVIDADES / DESIGN NOTES": "NOVEDADES / DESIGN NOTES",
  "Novidades do AOL — Adventure of Liberty, em estilo Design Notes, das mais novas para as mais antigas.": "Novedades de AOL — Adventure of Liberty, al estilo Design Notes, de las más recientes a las más antiguas.",
  "Não foi possível registrar o voto. Tente de novo.": "No se ha podido registrar el voto. Inténtalo de nuevo.",
  "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.": "AOL va camino de la Alfa 1.0.0, la mayor actualización del juego hasta ahora.",
