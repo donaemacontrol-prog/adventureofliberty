@@ -1066,7 +1066,7 @@ async function fetchNewsList() {
     const rows = await sbGet("/rest/v1/news_posts?select=slug,title,excerpt,content,published_at,cover_image_url&status=eq.published&order=created_at.desc");
     if (!rows.length) throw new Error("sem novidades publicadas");
     return rows.map(r => ({
-      date: r.published_at ? new Date(r.published_at).toLocaleDateString("pt-BR") : "",
+      date: r.published_at ? new Date(r.published_at).toLocaleDateString(window.aolLocale ? window.aolLocale() : "pt-BR") : "",
       slug: r.slug, title: r.title, summary: r.excerpt || "", full: r.content || "", img: r.cover_image_url || "",
     }));
   } catch (e) { return NOVIDADES; }

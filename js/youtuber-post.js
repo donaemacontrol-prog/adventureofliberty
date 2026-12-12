@@ -90,7 +90,7 @@
       const p = prows[0];
       const videoTop = p.video_url ? videoHTML(p.video_url) : "";
       el.innerHTML = `
-        <time>${p.published_at ? new Date(p.published_at).toLocaleDateString("pt-BR") : ""}</time>
+        <time>${p.published_at ? new Date(p.published_at).toLocaleDateString(window.aolLocale ? window.aolLocale() : "pt-BR") : ""}</time>
         <h2>${escapeHtml(p.title)}</h2>
         ${p.excerpt ? `<p class="news-excerpt">${linkifyHtml(p.excerpt)}</p>` : ""}
         ${p.cover_image_url ? `<div class="news-cover">${mediaHTMLLocal(p.cover_image_url, "", p.title, false)}</div>` : ""}

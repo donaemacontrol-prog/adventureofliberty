@@ -81,7 +81,7 @@
   }
   function fmtDate(iso) {
     if (!iso) return "";
-    return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+    return new Date(iso).toLocaleDateString(window.aolLocale ? window.aolLocale() : "pt-BR", { day: "2-digit", month: "short", year: "numeric" });
   }
   function fmtRange(ev) {
     const a = fmtDate(ev.starts_at), b = fmtDate(ev.ends_at);

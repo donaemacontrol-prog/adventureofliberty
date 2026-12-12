@@ -1,0 +1,352 @@
+/* AOL — seletor de idioma do site público.
+   Traduz localmente, no navegador do visitante, todos os textos da
+   página. Português (Brasileiro) é o padrão e não baixa dicionário
+   nenhum; os outros idiomas carregam js/i18n-<código>.js sob demanda.
+   Textos novos (criados depois no painel) caem numa tradução
+   automática gratuita com cache local. Nunca roda no painel admin. */
+(function () {
+  "use strict";
+  if (/^\/admin(\/|$)/.test(location.pathname)) return;
+
+  var LANGS = [
+    { code: "pt-BR", short: "PT", name: "Português (Brasileiro)", flag: "br", locale: "pt-BR", htmlLang: "pt-BR" },
+    { code: "en", short: "EN", name: "English (American)", flag: "us", locale: "en-US", htmlLang: "en" },
+    { code: "es", short: "ES", name: "Español (España)", flag: "es", locale: "es-ES", htmlLang: "es" },
+    { code: "fil", short: "FIL", name: "Filipino", flag: "ph", locale: "fil-PH", htmlLang: "fil" }
+  ];
+  var LABELS = {
+    "pt-BR": "Alterar idioma",
+    en: "Change language",
+    es: "Cambiar idioma",
+    fil: "Palitan ang wika"
+  };
+  var stored = null;
+  try { stored = localStorage.getItem("aol-lang"); } catch (e) {}
+  var current = LANGS.filter(function (l) { return l.code === stored; })[0] || LANGS[0];
+
+  window.aolLang = function () { return current.code; };
+  window.aolLocale = function () { return current.locale; };
+  document.documentElement.lang = current.htmlLang;
+
+  /* ---------- bandeiras em SVG inline (sem emoji, sem imagem externa) ---------- */
+  function flagSVG(flag) {
+    var inner = "";
+    if (flag === "br") {
+      inner = '<rect width="24" height="16" fill="#009b3a"/>' +
+        '<polygon points="12,1.8 22.2,8 12,14.2 1.8,8" fill="#fedf00"/>' +
+        '<circle cx="12" cy="8" r="3.4" fill="#002776"/>' +
+        '<path d="M8.9 6.6 Q12 8.6 15.2 7.4" stroke="#fff" stroke-width="0.9" fill="none"/>';
+    } else if (flag === "us") {
+      var stripes = "";
+      for (var i = 0; i < 7; i++) stripes += '<rect y="' + (i * 32 / 13) + '" width="24" height="' + (16 / 13) + '" fill="#b22234"/>';
+      var stars = "";
+      for (var r = 0; r < 3; r++) for (var c = 0; c < 4; c++)
+        stars += '<circle cx="' + (1.6 + c * 2.4) + '" cy="' + (1.7 + r * 2.4) + '" r="0.62" fill="#fff"/>';
+      inner = '<rect width="24" height="16" fill="#fff"/>' + stripes +
+        '<rect width="10.6" height="' + (16 * 7 / 13) + '" fill="#3c3b6e"/>' + stars;
+    } else if (flag === "es") {
+      inner = '<rect width="24" height="16" fill="#aa151b"/>' +
+        '<rect y="4" width="24" height="8" fill="#f1bf00"/>' +
+        '<rect x="5.4" y="5.8" width="3" height="4.4" rx="0.7" fill="#aa151b"/>' +
+        '<rect x="6.1" y="6.5" width="1.6" height="2.2" fill="#f1bf00"/>';
+    } else if (flag === "ph") {
+      inner = '<rect width="24" height="8" fill="#0038a8"/>' +
+        '<rect y="8" width="24" height="8" fill="#ce1126"/>' +
+        '<polygon points="0,0 10.5,8 0,16" fill="#fff"/>' +
+        '<circle cx="3.6" cy="8" r="1.7" fill="#fcd116"/>' +
+        '<circle cx="1.7" cy="2.2" r="0.55" fill="#fcd116"/>' +
+        '<circle cx="1.7" cy="13.8" r="0.55" fill="#fcd116"/>' +
+        '<circle cx="8.6" cy="8" r="0.55" fill="#fcd116"/>';
+    }
+    return '<svg class="aol-lang-flag" viewBox="0 0 24 16" aria-hidden="true" focusable="false">' + inner + "</svg>";
+  }
+
+  /* ---------- botão + dropdown ---------- */
+  function closeAll(except) {
+    document.querySelectorAll(".aol-lang.open").forEach(function (w) {
+      if (w !== except) {
+        w.classList.remove("open");
+        var b = w.querySelector(".aol-lang-btn");
+        if (b) b.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+  function makeSwitcher(extraClass) {
+    var wrap = document.createElement("div");
+    wrap.className = "aol-lang" + (extraClass ? " " + extraClass : "");
+    wrap.setAttribute("data-no-i18n", "");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "aol-lang-btn";
+    btn.setAttribute("aria-haspopup", "true");
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", LABELS[current.code] + ": " + current.name);
+    btn.title = LABELS[current.code];
+    btn.innerHTML = flagSVG(current.flag) +
+      '<span class="aol-lang-code">' + current.short + "</span>" +
+      '<span class="aol-lang-caret" aria-hidden="true">▾</span>';
+    var menu = document.createElement("div");
+    menu.className = "aol-lang-menu";
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("aria-label", LABELS[current.code]);
+    LANGS.forEach(function (l) {
+      var opt = document.createElement("button");
+      opt.type = "button";
+      opt.className = "aol-lang-opt" + (l.code === current.code ? " active" : "");
+      opt.setAttribute("role", "menuitemradio");
+      opt.setAttribute("aria-checked", l.code === current.code ? "true" : "false");
+      opt.setAttribute("lang", l.htmlLang);
+      opt.innerHTML = flagSVG(l.flag) + '<span>' + l.name + "</span>" +
+        (l.code === current.code ? '<span class="aol-lang-check" aria-hidden="true">✓</span>' : "");
+      opt.addEventListener("click", function () {
+        if (l.code !== current.code) {
+          try { localStorage.setItem("aol-lang", l.code); } catch (e) {}
+          location.reload();
+        } else {
+          closeAll(null);
+        }
+      });
+      menu.appendChild(opt);
+    });
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = wrap.classList.contains("open");
+      closeAll(wrap);
+      wrap.classList.toggle("open", !open);
+      btn.setAttribute("aria-expanded", String(!open));
+    });
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+    return wrap;
+  }
+
+  function ensureButtons() {
+    if (!document.body) return;
+    var discord = document.querySelector(".nav-inner .discord-ico");
+    if (discord) {
+      if (!document.querySelector(".nav-inner .aol-lang")) {
+        discord.after(makeSwitcher(""));
+      }
+    } else if (!document.querySelector(".aol-lang-fixed")) {
+      document.body.appendChild(makeSwitcher("aol-lang-fixed"));
+    }
+    var panel = document.querySelector(".mobile-panel");
+    if (panel && !panel.querySelector(".aol-lang")) {
+      var row = document.createElement("div");
+      row.className = "aol-lang-row";
+      row.setAttribute("data-no-i18n", "");
+      var label = document.createElement("span");
+      label.className = "aol-lang-row-label";
+      label.textContent = LABELS[current.code];
+      row.appendChild(label);
+      row.appendChild(makeSwitcher("aol-lang-inpanel"));
+      var links = panel.querySelectorAll(":scope > a");
+      var discordLink = null;
+      links.forEach(function (a) { if (/discord\.gg/.test(a.href || "")) discordLink = a; });
+      if (discordLink) discordLink.after(row);
+      else panel.appendChild(row);
+    }
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".aol-lang")) closeAll(null);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeAll(null);
+  });
+
+  if (document.body) ensureButtons();
+  else document.addEventListener("DOMContentLoaded", ensureButtons);
+
+  if (current.code === "pt-BR") return; /* padrão: só o botão, sem dicionário */
+
+  /* ---------- tradução ---------- */
+  var dict = {};
+  var cache = {};
+  var cacheKey = "aol-i18n-cache-" + current.code;
+  try { cache = JSON.parse(localStorage.getItem(cacheKey) || "{}") || {}; } catch (e) { cache = {}; }
+  var BRAND_ONLY = /^(AOL|Adventure of Liberty|Red Forest|Red Fungo|Discord|Wiki|FAQ|DotzKurt|Rynzuk|Black Doom|CRIS|DEMON KURT|EVERTON|HINA|KAUE - OZY|LAPLACE - BARDO|OZY|RYNZUK)$/;
+  var applying = false;
+
+  function lookup(text) {
+    if (Object.prototype.hasOwnProperty.call(dict, text)) return dict[text];
+    if (Object.prototype.hasOwnProperty.call(cache, text)) return cache[text];
+    var m = text.match(/^(\d[\d.,]*)\s+(.+)$/);
+    if (m) {
+      var rest = lookup(m[2]);
+      if (rest != null) return m[1] + " " + rest;
+    }
+    return null;
+  }
+  function translatable(text) {
+    if (!text || text.length < 2) return false;
+    if (!/[A-Za-zÀ-ÿ]/.test(text)) return false;
+    if (/^(https?:\/\/|www\.|\/|#|assets\/|data:)/.test(text)) return false;
+    if (/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(text)) return false;
+    if (BRAND_ONLY.test(text)) return false;
+    if (!/\s/.test(text) && /^[A-Z][a-z]+$/.test(text)) return false; /* nome próprio solto */
+    return true;
+  }
+
+  /* fila da tradução automática (só para textos fora do dicionário) */
+  var pending = new Map(); /* texto -> [{node, attr}] */
+  var autoTimer = null;
+  function queueAuto(text, node, attr) {
+    if (!translatable(text)) return;
+    if (!pending.has(text)) pending.set(text, []);
+    pending.get(text).push({ node: node, attr: attr });
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(flushAuto, 450);
+  }
+  function flushAuto() {
+    var texts = Array.from(pending.keys());
+    var jobs = pending;
+    pending = new Map();
+    if (!texts.length) return;
+    var tl = current.code === "fil" ? "tl" : current.code;
+    var batches = [];
+    var batch = [], size = 0;
+    texts.forEach(function (t) {
+      if (size + t.length > 3400 && batch.length) { batches.push(batch); batch = []; size = 0; }
+      batch.push(t); size += t.length + 8;
+    });
+    if (batch.length) batches.push(batch);
+    batches.forEach(function (b) {
+      var sep = "\n@@@\n";
+      var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=pt&tl=" +
+        encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(b.join(sep));
+      fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+        if (!data || !data[0]) return;
+        var joined = data[0].map(function (seg) { return seg[0] || ""; }).join("");
+        var parts = joined.split(/\s*@@@\s*/);
+        if (parts.length !== b.length) return; /* lote inconsistente: mantém PT */
+        applying = true;
+        b.forEach(function (src, i) {
+          var dst = (parts[i] || "").trim();
+          if (!dst || dst === src) return;
+          cache[src] = dst;
+          (jobs.get(src) || []).forEach(function (ref) { applyTo(ref.node, ref.attr, src, dst); });
+        });
+        applying = false;
+        try {
+          var keys = Object.keys(cache);
+          if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(function (k) { delete cache[k]; });
+          localStorage.setItem(cacheKey, JSON.stringify(cache));
+        } catch (e) {}
+      }).catch(function () { /* falha silenciosa: fica em PT */ });
+    });
+  }
+  function applyTo(node, attr, src, dst) {
+    if (attr) {
+      if (node.getAttribute && (node.getAttribute(attr) || "").trim() === src) node.setAttribute(attr, dst);
+    } else if (node.nodeValue != null && node.nodeValue.trim() === src) {
+      node.nodeValue = node.nodeValue.replace(src, dst);
+    }
+  }
+
+  function translateTextNode(node) {
+    var raw = node.nodeValue;
+    if (!raw || !raw.trim()) return;
+    var text = raw.trim().replace(/\s+/g, " ");
+    var dst = lookup(text);
+    if (dst != null) {
+      if (dst !== text) {
+        var lead = raw.match(/^\s*/)[0], tail = raw.match(/\s*$/)[0];
+        node.nodeValue = lead + dst + tail;
+      }
+    } else {
+      queueAuto(text, node, null);
+    }
+  }
+  function translateAttrs(el) {
+    ["placeholder", "title", "aria-label", "alt"].forEach(function (attr) {
+      var v = el.getAttribute && el.getAttribute(attr);
+      if (!v || !v.trim()) return;
+      var text = v.trim().replace(/\s+/g, " ");
+      var dst = lookup(text);
+      if (dst != null) { if (dst !== text) el.setAttribute(attr, dst); }
+      else queueAuto(text, el, attr);
+    });
+  }
+  function skipped(el) {
+    return !el || (el.closest && el.closest("script,style,code,[data-no-i18n]"));
+  }
+  function translateTree(root) {
+    if (!root) return;
+    applying = true;
+    if (root.nodeType === 3) {
+      if (!skipped(root.parentElement)) translateTextNode(root);
+    } else if (root.nodeType === 1 && !skipped(root)) {
+      if (root.matches && root.matches("[placeholder],[title],[aria-label],[alt]")) translateAttrs(root);
+      root.querySelectorAll("[placeholder],[title],[aria-label],[alt]").forEach(function (el) {
+        if (!skipped(el)) translateAttrs(el);
+      });
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (n) {
+          return skipped(n.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(translateTextNode);
+    }
+    applying = false;
+  }
+  function translateMeta() {
+    if (document.title) {
+      var t = document.title.trim().replace(/\s+/g, " ");
+      var dst = lookup(t);
+      if (dst != null && dst !== t) document.title = dst;
+    }
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta && meta.content) {
+      var text = meta.content.trim().replace(/\s+/g, " ");
+      var d = lookup(text);
+      if (d != null && d !== text) meta.content = d;
+    }
+  }
+
+  /* alert() também traduz pelo dicionário/cache */
+  var nativeAlert = window.alert;
+  window.alert = function (msg) {
+    var text = String(msg == null ? "" : msg).trim();
+    var dst = lookup(text);
+    return nativeAlert.call(window, dst != null ? dst : msg);
+  };
+
+  function start() {
+    ensureButtons();
+    translateMeta();
+    translateTree(document.body);
+    var debounce = null;
+    var observer = new MutationObserver(function (mutations) {
+      if (applying) return;
+      clearTimeout(debounce);
+      debounce = setTimeout(function () {
+        ensureButtons(); /* menu mobile é reconstruído pelo main.js */
+        mutations.forEach(function (m) {
+          if (m.type === "characterData") {
+            if (!skipped(m.target.parentElement)) { applying = true; translateTextNode(m.target); applying = false; }
+          } else {
+            m.addedNodes.forEach(function (n) { translateTree(n); });
+          }
+        });
+      }, 160);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  var script = document.createElement("script");
+  script.src = "/js/i18n-" + current.code + ".js";
+  script.onload = function () {
+    dict = window.AOL_DICT || {};
+    if (document.body) start();
+    else document.addEventListener("DOMContentLoaded", start);
+  };
+  script.onerror = function () {
+    /* sem dicionário: só o fallback automático */
+    dict = {};
+    if (document.body) start();
+    else document.addEventListener("DOMContentLoaded", start);
+  };
+  document.head.appendChild(script);
+})();

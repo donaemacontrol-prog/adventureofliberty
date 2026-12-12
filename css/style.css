@@ -718,3 +718,38 @@ footer a:hover{color:var(--gold-light)}
    vê é o admin: não conflita com o menu (que fica no topo). */
 .maintenance-banner{position:fixed;left:0;right:0;bottom:0;z-index:300;display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:10px 16px;background:linear-gradient(90deg,#3a2a08,#6b4d0e,#3a2a08);color:#ffe9a8;font-family:var(--font-rune);font-size:13px;letter-spacing:.05em;border-top:1px solid rgba(232,179,60,.6);box-shadow:0 -4px 24px rgba(0,0,0,.5)}
 .maintenance-banner a{color:#fff;text-decoration:underline;font-weight:700;white-space:nowrap}
+
+/* ---------- Seletor de idioma (js/i18n.js) ---------- */
+.aol-lang{position:relative;flex:none}
+.aol-lang-btn{display:inline-flex;align-items:center;gap:6px;background:rgba(13,10,8,.55);
+  border:1px solid rgba(212,164,55,.6);border-radius:999px;padding:6px 10px;cursor:pointer;
+  color:var(--gold-light);font-family:var(--font-rune);font-size:11px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;transition:border-color .2s,background .2s}
+.aol-lang-btn:hover,.aol-lang.open .aol-lang-btn{border-color:var(--gold);background:rgba(35,24,12,.85)}
+.aol-lang-flag{width:20px;height:14px;border-radius:3px;overflow:hidden;flex:none;
+  box-shadow:0 0 0 1px rgba(255,255,255,.25),0 1px 4px rgba(0,0,0,.6)}
+.aol-lang-caret{font-size:9px;transition:transform .25s}
+.aol-lang.open .aol-lang-caret{transform:rotate(180deg)}
+.aol-lang-menu{position:absolute;top:calc(100% + 12px);right:0;min-width:236px;z-index:210;
+  background:rgba(23,16,11,.97);border:1px solid rgba(212,164,55,.55);border-radius:14px;padding:8px;
+  box-shadow:0 18px 40px rgba(0,0,0,.55);opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity .25s,transform .25s,visibility .25s}
+.aol-lang.open .aol-lang-menu{opacity:1;visibility:visible;transform:translateY(0)}
+.aol-lang-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;
+  color:#f4ead2;font-family:var(--font-body);font-size:14px;font-weight:600;padding:10px 12px;
+  border-radius:10px;cursor:pointer}
+.aol-lang-opt:hover{background:rgba(212,164,55,.18)}
+.aol-lang-opt.active{color:var(--gold-light)}
+.aol-lang-opt .aol-lang-flag{width:24px;height:16px}
+.aol-lang-check{margin-left:auto;color:var(--gold)}
+.aol-lang-fixed{position:fixed;top:16px;right:16px;z-index:210}
+.aol-lang-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 10px;border-bottom:1px solid rgba(212,164,55,.2)}
+.aol-lang-row-label{color:#f4ead2;font-family:var(--font-rune);font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.aol-lang-inpanel .aol-lang-menu{top:calc(100% + 8px)}
+@media (max-width:900px){
+  .nav-inner{gap:10px}
+  .aol-lang-btn{padding:6px 8px}
+  .aol-lang-menu{min-width:216px}
+}

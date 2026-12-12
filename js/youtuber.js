@@ -63,7 +63,7 @@
         const href = `/youtubers/${encodeURIComponent(y.slug)}/${encodeURIComponent(p.slug)}`;
         const img = p.cover_image_url ? `<a class="news-thumb" href="${href}">${mediaHTMLLocal(p.cover_image_url, "epic-img visible", p.title, true)}</a>` : "";
         return `<article class="news-card reveal visible">${img}<div class="news-body">
-          <time>${p.published_at ? new Date(p.published_at).toLocaleDateString("pt-BR") : ""}</time>
+          <time>${p.published_at ? new Date(p.published_at).toLocaleDateString(window.aolLocale ? window.aolLocale() : "pt-BR") : ""}</time>
           <h3><a href="${href}">${escapeHtml(p.title)}</a></h3>
           <p>${linkifyHtml(p.excerpt || "")}</p>
           <a class="link-btn" href="${href}">Ver vídeo</a></div></article>`;

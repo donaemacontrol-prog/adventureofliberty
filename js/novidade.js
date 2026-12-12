@@ -109,7 +109,7 @@
       if (!rows.length) throw new Error("sem notícia");
       const r = rows[0];
       render({
-        date: r.published_at ? new Date(r.published_at).toLocaleDateString("pt-BR") : "",
+        date: r.published_at ? new Date(r.published_at).toLocaleDateString(window.aolLocale ? window.aolLocale() : "pt-BR") : "",
         title: r.title, excerpt: r.excerpt || "", content: r.content || "", img: r.cover_image_url || "",
       });
     } catch (e) {
