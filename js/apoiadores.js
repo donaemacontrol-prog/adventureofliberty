@@ -173,14 +173,19 @@
     if (Date.now() - supSideMoveAt < 700) return;
     if (supHoverIdx === idx && card.classList.contains("flipped")) supFlipCard(card, false);
   }
-  function initSupFlow(rows) {
+  function initSupFlow(rows, backTexts) {
     const stage = $("#supStage"), dots = $("#supDots"), flow = $("#supFlow");
     supCount = rows.length;
     stage.innerHTML = rows.map((s, i) => {
-      /* Verso: título (role) e link, os campos que existem em supporters
-         (não há descrição na tabela). Sem role nem link, mostra o nome. */
+      /* Verso do card: texto próprio do apoiador (editável no painel,
+         guardado em supporter_back_texts na config da página — a tabela
+         supporters não tem coluna de descrição), com o link embaixo.
+         Sem texto, verso como antes: cargo (role) e link; sem nenhum,
+         o nome. Mesmo padrão da Equipe (desc) e dos Youtubers. */
+      const backText = String((backTexts || {})[s.id] || "").trim();
       const bits = [];
-      if (s.role) bits.push(escapeHtml(s.role));
+      if (backText) bits.push(linkifyHtml(backText));
+      else if (s.role) bits.push(escapeHtml(s.role));
       if (s.link) bits.push(`<a href="${escapeHtml(s.link)}" target="_blank" rel="noopener">Visitar link do apoiador</a>`);
       const back = bits.length ? bits.join("<br>") : escapeHtml(s.name);
       const inner = `<div class="cf-inner"><div class="cf-face cf-front">`
@@ -354,7 +359,7 @@
       }
       if (loading) loading.hidden = true;
       if (!rows.length) { if (empty) empty.hidden = false; return; }
-      initSupFlow(rows);
+      initSupFlow(rows, texts.supporter_back_texts);
     } catch (e) {
       if (loading) loading.hidden = true;
       if (empty) empty.hidden = false;

@@ -445,6 +445,22 @@ function sectionFoot(saveKey, extra = "") {
     <button class="btn btn-gold" type="button" data-act="save-section" data-key="${saveKey}">Salvar e publicar</button>
   </div></div>`;
 }
+/* Bloco "+" recolhível para organizar o painel inteiro (pedido do dono):
+   agrupa campos soltos de cada aba sob um título claro. NÃO usa a classe
+   .list-item de propósito — o collectForm trata .list-item como item de
+   lista e pularia os campos daqui; dentro do .admin-plus eles continuam
+   sendo coletados normalmente, mesmo com o bloco fechado (hidden).
+   Abrir/fechar só alterna o hidden, sem re-renderizar: edições não
+   salvas ficam intactas e abrir um bloco não fecha os outros. */
+function adminPlus(title, bodyHTML, open = false) {
+  return `<div class="admin-plus">
+    <div class="list-item-head menu-item-head">
+      <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="${open ? "true" : "false"}" title="Abrir/fechar">${open ? "−" : "+"}</button>
+      <strong>${esc(title)}</strong>
+    </div>
+    <div class="menu-item-body"${open ? "" : " hidden"}>${bodyHTML}</div>
+  </div>`;
+}
 /* ---------- estilo da seção (miolo + gradiente de cima/baixo) ----------
    Um único bloco, incluído no render de TODAS as páginas de seção e na
    aba "Seções". Guarda em data.section_style = { background_color,
@@ -803,7 +819,6 @@ function sectionStyleEditor(key, d) {
   const bottomColor = s.gradient_bottom_color || "";
   return `<div class="section-style" data-grad-editor="${escAttr(key)}"
       data-def-bg="${escAttr(meta.bg[0])}" data-def-top="${escAttr(meta.top ? meta.top[0] : "")}" data-def-top-h="${meta.top ? meta.top[2] : 150}">
-    <h3>Estilo da seção</h3>
     <p class="hint">Fica em: <strong>${esc(meta.page)}</strong>. Hoje vale: topo ${eff.top ? `<code>${esc(eff.top)}</code>` : "sem mescla"} · fundo <code>${esc(eff.bg)}</code> · base ${eff.bottom ? `<code>${esc(eff.bottom)}</code>` : "sem mescla"}. Campo vazio = padrão desta seção. Salve a página para valer no site.</p>
     <div class="grad-preview" data-grad-preview style="background:${escAttr(gradPreviewCSS(eff))}" aria-hidden="true">
       <span>topo</span><span>miolo</span><span>base</span>
@@ -819,16 +834,14 @@ function sectionStyleEditor(key, d) {
       ${colorFieldHTML("Cor de fundo da seção (o miolo)", "section_style_background_color", s.background_color, meta.bg[0], `${meta.bg[0]} — ${meta.bg[1]} (padrão)`)}
       ${colorFieldHTML("Cor do texto", "section_style_text_color", s.text_color, meta.text ? meta.text[0] : "#241f1a", meta.text ? `${meta.text[0]} — ${meta.text[1]} (padrão)` : "#241f1a (vazio = padrão)")}
     </div>
-    <h3 style="margin-top:14px">Gradiente de cima</h3>
-    <p class="hint">Mescla a cor do topo com o fundo nos primeiros X px da seção${meta.top ? ` — por padrão é o <strong>${esc(meta.top[1])}</strong> (<code>${esc(meta.top[0])}</code>) em ${meta.top[2]}px, acompanhando a seção que estiver acima na aba Ordem Site` : " — nesta seção ele vem desligado por padrão"}.</p>
+    ${adminPlus("Gradiente de cima", `<p class="hint">Mescla a cor do topo com o fundo nos primeiros X px da seção${meta.top ? ` — por padrão é o <strong>${esc(meta.top[1])}</strong> (<code>${esc(meta.top[0])}</code>) em ${meta.top[2]}px, acompanhando a seção que estiver acima na aba Ordem Site` : " — nesta seção ele vem desligado por padrão"}.</p>
     ${checkField("Usar gradiente de cima", "section_style_gradient_top_enabled", topChecked)}
     <div class="admin-row">
       ${colorFieldHTML("Cor do topo", "section_style_gradient_top_color", topColor, meta.top ? meta.top[0] : eff.bg, meta.top ? `${meta.top[0]} — ${meta.top[1]} (padrão)` : "escolha a cor do topo")}
       ${field("Altura do gradiente de cima (px)", "section_style_gradient_top_height", s.gradient_top_height ?? "", { type: "number", placeholder: String(meta.top ? meta.top[2] : 150) })}
     </div>
-    <p class="hint grad-warn" data-grad-top-warn${topChecked && !topColor && !meta.top ? `>⚠ Gradiente de cima ligado, mas sem cor do topo ele fica invisível nesta área — escolha uma cor para a mescla aparecer.</p>` : " hidden></p>"}
-    <h3 style="margin-top:14px">Gradiente de baixo</h3>
-    <p class="hint">Mescla o fundo com a cor da base nos últimos X px da seção — desligado por padrão (base sólida na cor do fundo). Com imagem de fundo, o gradiente fica por cima da imagem (e o texto sempre por cima de tudo).</p>
+    <p class="hint grad-warn" data-grad-top-warn${topChecked && !topColor && !meta.top ? `>⚠ Gradiente de cima ligado, mas sem cor do topo ele fica invisível nesta área — escolha uma cor para a mescla aparecer.</p>` : " hidden></p>"}`)}
+    ${adminPlus("Gradiente de baixo", `<p class="hint">Mescla o fundo com a cor da base nos últimos X px da seção — desligado por padrão (base sólida na cor do fundo). Com imagem de fundo, o gradiente fica por cima da imagem (e o texto sempre por cima de tudo).</p>
     ${checkField("Usar gradiente de baixo", "section_style_gradient_bottom_enabled", bottomChecked)}
     <div class="admin-row">
       ${colorFieldHTML("Cor da base", "section_style_gradient_bottom_color", bottomColor, eff.bg, "escolha uma cor diferente do fundo")}
@@ -836,12 +849,12 @@ function sectionStyleEditor(key, d) {
     </div>
     <p class="hint grad-warn" data-grad-bottom-warn${bottomChecked && !bottomColor ? `>⚠ Gradiente de baixo ligado, mas sem cor da base ele fica invisível — escolha uma cor diferente do fundo para a mescla aparecer.</p>`
       : bottomChecked && bottomColor.toLowerCase() === eff.bg.toLowerCase() ? `>⚠ A cor da base é igual à cor do fundo — a mescla fica invisível. Escolha uma cor diferente para aparecer.</p>`
-      : " hidden></p>"}
-    ${imageField("Imagem de fundo", "section_style_background_image", s.background_image || "")}
-    <div class="admin-row">
+      : " hidden></p>"}`)}
+    ${adminPlus("Imagem de fundo", imageField("Imagem de fundo", "section_style_background_image", s.background_image || "") +
+    `<div class="admin-row">
       ${field("Tamanho do fundo", "section_style_background_size", s.background_size || "", { type: "select", options: [{ value: "", label: "Padrão (cover)" }, { value: "cover", label: "Cover (preencher)" }, { value: "contain", label: "Contain (caber inteiro)" }] })}
       ${field("Posição do fundo", "section_style_background_position", s.background_position || "", { type: "select", options: [{ value: "", label: "Padrão (center)" }, { value: "center", label: "Centro" }, { value: "top", label: "Topo" }, { value: "bottom", label: "Base" }] })}
-    </div>
+    </div>`)}
     <p class="hint">Com imagem de fundo, o gradiente fica por cima da imagem. "Remover estilo" apaga tudo e volta ao padrão desta seção.</p>
     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="clear-section-style">Remover estilo</button></div>
   </div>`;
@@ -1039,7 +1052,6 @@ function sectionButtonsEditor(key) {
   const listName = "section_buttons_" + key;
   const buttons = sectionButtonsOf(key);
   return `<div class="section-buttons-editor">
-    <h3 style="margin-top:18px">Botões da seção</h3>
     <p class="hint">Botões de link desta seção no site: mude o texto, o destino (rota, âncora ou link), a posição e o alinhamento, reordene com ↑ ↓, remova com ✕ ou adicione novos. Salvar publica na hora. Botões que executam ação (baixar nos cards, votar, enviar ticket, setas do carrossel) não ficam aqui — eles continuam nas suas abas.</p>
     ${itemsList(listName, buttons, sectionButtonItemHTML, "+ Adicionar botão")}
   </div>`;
@@ -1078,15 +1090,21 @@ function collectForm(root) {
   });
   return data;
 }
+/* Item de lista dentro de um bloco "+": fechado mostra só o nome e as
+   ferramentas (↑ ↓ ✕); os campos ficam no corpo recolhível e continuam
+   sendo coletados pelo collectForm mesmo fechados. Item novo (botão
+   "+ Adicionar") já nasce aberto para editar sem clique extra. */
 function listItemHTML(head, bodyHTML, idx) {
-  return `<div class="list-item" data-idx="${idx}">
-    <div class="list-item-head"><strong>${head}</strong>
+  return `<div class="list-item menu-item" data-idx="${idx}">
+    <div class="list-item-head menu-item-head">
+      <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
+      <strong>${head}</strong>
       <span class="list-item-tools">
         <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima">↑</button>
         <button type="button" class="icon-btn" data-act="item-down" title="Mover para baixo">↓</button>
         <button type="button" class="icon-btn danger" data-act="item-del" title="Excluir">✕</button>
       </span></div>
-    ${bodyHTML}</div>`;
+    <div class="menu-item-body" hidden>${bodyHTML}</div></div>`;
 }
 function slugify(text) {
   return String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -1275,12 +1293,12 @@ function renderHero() {
   const slides = d.slides || [];
   return sectionHead("Hero", "Slides do topo do site, na ordem em que aparecem. Cada slide tem imagem (ou vídeo, colando a URL do vídeo no campo da imagem) e textos. O botão do hero fica na aba Seções, dentro do + do Hero (Botões da seção).", "hero") +
     (state.contentReady ? "" : needSetup()) +
-    imageField("Logotipo do hero", "logo", d.logo || "") +
-    itemsList("slides", slides, (s, i) => listItemHTML(`Slide ${i + 1} — ${esc(s.title || "sem título")}`,
+    adminPlus("Logotipo do hero", imageField("Logotipo do hero", "logo", d.logo || ""), true) +
+    adminPlus("Slides do hero", itemsList("slides", slides, (s, i) => listItemHTML(`Slide ${i + 1} — ${esc(s.title || "sem título")}`,
       imageField("Imagem / vídeo do slide", "img", s.img || "") +
       `<div class="admin-row">${field("Kicker (texto pequeno)", "kicker", s.kicker || "")}${field("Título", "title", s.title || "")}</div>` +
       field("Texto", "text", s.text || "", { type: "textarea", rows: 2 }) +
-      `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}</div>`, i)) +
+      `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}</div>`, i))) +
     sectionFoot("hero");
 }
 /* ---------- ícone da classe: imagem, SVG editável ou preset ----------
@@ -1380,9 +1398,9 @@ function renderClasses() {
   const d = contentOf("classes");
   return sectionHead("Classes", "As 5 classes do AOL. Edite textos, imagens e ordem — ou adicione/remova classes.", "classes") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 3 }]]) +
-    `<p class="hint">O botão abaixo das classes fica na aba Seções, dentro do + das Classes (Botões da seção).</p>` +
-    itemsList("items", d.items || [], (c, i) => listItemHTML(`Classe — ${esc(c.name || "sem nome")}`,
+    adminPlus("Textos da seção", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 3 }]]) +
+    `<p class="hint">O botão abaixo das classes fica na aba Seções, dentro do + das Classes (Botões da seção).</p>`, true) +
+    adminPlus("Classes", itemsList("items", d.items || [], (c, i) => listItemHTML(`Classe — ${esc(c.name || "sem nome")}`,
       `<div class="admin-row">${field("ID", "id", c.id || "", { hint: "Identificador interno, sem espaços (ex.: mago)." })}${field("Nome", "name", c.name || "")}</div>` +
       imageField("Imagem (masculino + feminino lado a lado)", "img", c.img || "") +
       field("Ícone do card (diferente da imagem da classe)", "icon", c.icon || c.id || "mago", { type: "select", options: [
@@ -1391,53 +1409,53 @@ function renderClasses() {
         { value: "arcano", label: "Pena angelical (Arcano)" }] }) +
       classIconFieldsHTML(c) +
       field("Tag (ex.: Dano mágico • Longo alcance)", "tag", c.tag || "") +
-      field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
+      field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i))) +
     sectionFoot("classes");
 }
 function renderMapas() {
   const d = contentOf("mapas");
   return sectionHead("Mapas", "Os mapas do mundo do AOL (ex.: Red Forest).", "mapas") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"]]) +
-    itemsList("items", d.items || [], (m, i) => listItemHTML(`Mapa — ${esc(m.name || "sem nome")}`,
+    adminPlus("Textos da seção", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"]]), true) +
+    adminPlus("Mapas", itemsList("items", d.items || [], (m, i) => listItemHTML(`Mapa — ${esc(m.name || "sem nome")}`,
       `<div class="admin-row">${field("ID", "id", m.id || "")}${field("Nome", "name", m.name || "")}</div>` +
       imageField("Imagem do mapa", "img", m.img || "") +
-      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
+      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i))) +
     sectionFoot("mapas");
 }
 function renderDungeons() {
   const d = contentOf("dungeons");
   return sectionHead("Dungeons", "As dungeons do jogo (ex.: Ninho da Aranha).", "dungeons") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
-    itemsList("items", d.items || [], (g, i) => listItemHTML(`Dungeon — ${esc(g.name || "sem nome")}`,
+    adminPlus("Textos da seção", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]), true) +
+    adminPlus("Dungeons", itemsList("items", d.items || [], (g, i) => listItemHTML(`Dungeon — ${esc(g.name || "sem nome")}`,
       `<div class="admin-row">${field("ID", "id", g.id || "")}${field("Nome", "name", g.name || "")}</div>` +
       imageField("Imagem da dungeon", "img", g.img || "") +
       field("Descrição", "desc", g.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }) +
-      field("Descrição 2 (texto complementar)", "desc2", g.desc2 || "", { type: "textarea", rows: 2 }), i)) +
+      field("Descrição 2 (texto complementar)", "desc2", g.desc2 || "", { type: "textarea", rows: 2 }), i))) +
     sectionFoot("dungeons");
 }
 function renderEquipe() {
   const d = contentOf("equipe");
   return sectionHead("Equipe", "As pessoas por trás do AOL, na ordem de exibição.", "equipe") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
-    itemsList("members", d.members || [], (m, i) => listItemHTML(`Membro — ${esc(m.name || "sem nome")}`,
+    adminPlus("Textos da seção", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]), true) +
+    adminPlus("Membros da equipe", itemsList("members", d.members || [], (m, i) => listItemHTML(`Membro — ${esc(m.name || "sem nome")}`,
       `<div class="admin-row">${field("Nome", "name", m.name || "")}${field("Função", "role", m.role || "")}</div>` +
       imageField("Foto (fundo transparente)", "img", m.img || "") +
-      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
+      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i))) +
     sectionFoot("equipe");
 }
 function renderDownload() {
   const d = contentOf("download");
   return sectionHead("Download", "Os cards de download do Alpha. Atenção: os botões hoje levam ao Discord; só troque o link quando houver um link real de download.", "download") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"]]) +
-    itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
+    adminPlus("Textos da seção", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"]]), true) +
+    adminPlus("Cards de download", itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
       field("Título", "title", c.title || "") +
       imageField("Imagem do card", "img", c.img || "") +
       `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "", { hint: "Cole um link manualmente ou envie o arquivo abaixo — o envio preenche este campo com a URL pública." })}</div>` +
-      `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo para o Storage e coloca a URL pública no "Link do botão".</span></div>`, i)) +
+      `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo para o Storage e coloca a URL pública no "Link do botão".</span></div>`, i))) +
     sectionFoot("download");
 }
 /* ---------- progresso (página DEV) ----------
@@ -1612,13 +1630,13 @@ function renderProgresso() {
   const cats = Array.isArray(d.categories) ? d.categories : [];
   return sectionHead("Progresso", "A página DEV do site: o progresso de desenvolvimento do jogo, por categoria. O texto abaixo do subtítulo é livre (títulos, negrito, listas e links pelos botões de formatação). Clique no + de cada categoria para editar os itens, as imagens e a % de cada um. A % da categoria e o progresso geral são calculados automaticamente.", "progresso") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "title"], ["Subtítulo", "subtitle"]]) +
+    adminPlus("Topo da página DEV", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "title"], ["Subtítulo", "subtitle"]]) +
     progressoTextField(d.text || "") +
     imageField("Imagem de fundo do topo (hero)", "hero_image", d.hero_image || "") +
-    checkField("Mostrar a barra de progresso geral", "show_overall", d.show_overall !== false) +
-    `<div data-list="categories">${cats.map((c, i) => progressoCatHTML(c, i)).join("")}</div>
+    checkField("Mostrar a barra de progresso geral", "show_overall", d.show_overall !== false), true) +
+    adminPlus("Categorias e itens do progresso", `<div data-list="categories">${cats.map((c, i) => progressoCatHTML(c, i)).join("")}</div>
      <template class="list-blank" data-for="categories">${progressoCatHTML({}, cats.length)}</template>
-     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="categories">+ Adicionar categoria</button></div>` +
+     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="categories">+ Adicionar categoria</button></div>`) +
     sectionFoot("progresso");
 }
 /* Normaliza o progresso coletado antes de salvar: % inteira entre 0 e
@@ -2010,17 +2028,14 @@ function renderSuporte() {
   const fields = Array.isArray(d.fields) ? d.fields : [];
   return sectionHead("Suporte", "A página /suporte do site: FAQ por categoria e abertura de ticket por e-mail. Edite textos, perguntas, tipos, tópicos, questionário, textos do formulário e limites de mídia — salvar publica em tempo real. O e-mail que recebe os tickets fica só nas variáveis de ambiente da Vercel, nunca aparece no site.", "suporte") +
     (state.contentReady ? "" : needSetup()) +
-    `<h3>Topo da página</h3>` +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "title"], ["Subtítulo", "subtitle"]]) +
+    adminPlus("Topo da página", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "title"], ["Subtítulo", "subtitle"]]) +
     progressoTextField(d.text || "", "Texto abaixo do subtítulo (livre, com títulos)", "text") +
-    imageField("Imagem de fundo do topo (hero)", "hero_image", d.hero_image || "") +
-    `<h3 style="margin-top:22px">FAQ</h3>` +
-    sectionFields(d, [["Título do FAQ", "faq_title"], ["Introdução do FAQ", "faq_intro", { type: "textarea", rows: 2 }]]) +
+    imageField("Imagem de fundo do topo (hero)", "hero_image", d.hero_image || ""), true) +
+    adminPlus("FAQ — categorias e perguntas", sectionFields(d, [["Título do FAQ", "faq_title"], ["Introdução do FAQ", "faq_intro", { type: "textarea", rows: 2 }]]) +
     `<div data-list="faq_categories">${faqCats.map((c, i) => supFaqCatHTML(c, i)).join("")}</div>
      <template class="list-blank" data-for="faq_categories">${supFaqCatHTML({}, faqCats.length)}</template>
-     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="faq_categories">+ Adicionar categoria do FAQ</button></div>` +
-    `<h3 style="margin-top:22px">Ticket</h3>` +
-    sectionFields(d, [["Título do ticket", "ticket_title"]]) +
+     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="faq_categories">+ Adicionar categoria do FAQ</button></div>`) +
+    adminPlus("Ticket — tipos, tópicos e questionário", sectionFields(d, [["Título do ticket", "ticket_title"]]) +
     progressoTextField(d.ticket_text || "", "Texto antes do formulário (livre, com títulos)", "ticket_text") +
     `<h4>Tipos de suporte e tópicos</h4>
      <div data-list="types">${types.map((t, i) => supTypeHTML(t, i)).join("")}</div>
@@ -2029,9 +2044,8 @@ function renderSuporte() {
     `<h4 style="margin-top:18px">Questionário (campos do formulário)</h4>
      <div data-list="fields">${fields.map((f, i) => supFieldHTML(f, i)).join("")}</div>
      <template class="list-blank" data-for="fields">${supFieldHTML({}, fields.length)}</template>
-     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="fields">+ Adicionar campo</button></div>` +
-    `<h4 style="margin-top:18px">Textos do formulário</h4>` +
-    field("Rótulo do tipo de suporte", "form_type_label", ft.type_label || "") +
+     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="fields">+ Adicionar campo</button></div>`) +
+    adminPlus("Textos do formulário", field("Rótulo do tipo de suporte", "form_type_label", ft.type_label || "") +
     field("Placeholder do tipo", "form_type_placeholder", ft.type_placeholder || "") +
     field("Rótulo do tópico", "form_topic_label", ft.topic_label || "") +
     field("Placeholder do tópico", "form_topic_placeholder", ft.topic_placeholder || "") +
@@ -2046,11 +2060,10 @@ function renderSuporte() {
     field("Mensagem de erro genérica", "form_error", ft.error || "", { type: "textarea", rows: 2 }) +
     field("Mensagem quando o envio está indisponível", "form_error_config", ft.error_config || "", { type: "textarea", rows: 2 }) +
     field("Mensagem de campos obrigatórios", "form_required_error", ft.required_error || "") +
-    field("Mensagem de erro de mídia", "form_media_error", ft.media_error || "", { type: "textarea", rows: 2 }) +
-    `<h4 style="margin-top:18px">Limites de mídia</h4>` +
-    field("Máximo de arquivos por ticket", "media_max_files", media.max_files ?? 5, { type: "number", hint: "Imagens JPG, JPEG, PNG, GIF, WEBP ou BMP e vídeos somente MP4." }) +
-    field("Tamanho máximo por arquivo (MB)", "media_max_mb", media.max_mb ?? 50, { type: "number", hint: "Até 50 MB por arquivo." }) +
-    sectionStyleEditor("suporte", d) +
+    field("Mensagem de erro de mídia", "form_media_error", ft.media_error || "", { type: "textarea", rows: 2 })) +
+    adminPlus("Limites de mídia", field("Máximo de arquivos por ticket", "media_max_files", media.max_files ?? 5, { type: "number", hint: "Imagens JPG, JPEG, PNG, GIF, WEBP ou BMP e vídeos somente MP4." }) +
+    field("Tamanho máximo por arquivo (MB)", "media_max_mb", media.max_mb ?? 50, { type: "number", hint: "Até 50 MB por arquivo." })) +
+    adminPlus("Estilo da seção", sectionStyleEditor("suporte", d)) +
     sectionFoot("suporte");
 }
 /* Normaliza o suporte coletado antes de salvar: textos aparados, itens
@@ -2116,10 +2129,10 @@ function renderFaq() {
   const d = contentOf("faq");
   return sectionHead("FAQ", "As perguntas e respostas do site.", "faq") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]) +
-    itemsList("items", d.items || [], (f, i) => listItemHTML(`Pergunta — ${esc(f.q || "sem pergunta")}`,
+    adminPlus("Textos da seção", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]), true) +
+    adminPlus("Perguntas e respostas", itemsList("items", d.items || [], (f, i) => listItemHTML(`Pergunta — ${esc(f.q || "sem pergunta")}`,
       field("Pergunta", "q", f.q || "") +
-      field("Resposta", "a", f.a || "", { type: "textarea", rows: 3 }), i)) +
+      field("Resposta", "a", f.a || "", { type: "textarea", rows: 3 }), i))) +
     sectionFoot("faq");
 }
 /* Seções do site que podem virar item de menu: escolher aqui preenche o
@@ -2254,11 +2267,11 @@ function renderMenu() {
   const l = contentOf("links");
   return sectionHead("Menu e Links", "Os itens do menu do site (incluindo o grupo “O jogo”) e os links principais. Clique no + de cada item para editar o link, os subitens e o estilo dele (negrito, fonte e cores, como no menu da Wiki). Para incluir um item, use “+ Adicionar item” no fim da lista; para remover, o ✕ do item e depois “Salvar e publicar”.", "menu") +
     (state.contentReady ? "" : needSetup()) +
-    itemsList("items", d.items || [], (m, i) => menuItemHTML(m, i, false)) +
+    adminPlus("Itens do menu", itemsList("items", d.items || [], (m, i) => menuItemHTML(m, i, false)), true) +
     sectionFoot("menu") +
     `<div class="admin-card" data-section="links"><h2>Links principais</h2><p>Usados nos botões do site e no rodapé.</p>` +
-    field("Convite do Discord", "discord", l.discord || "") +
-    field("Wiki (URL)", "wiki", l.wiki || "") +
+    adminPlus("Links principais", field("Convite do Discord", "discord", l.discord || "") +
+    field("Wiki (URL)", "wiki", l.wiki || ""), true) +
     `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="links">Salvar e publicar</button></div></div>`;
 }
 function renderFooter() {
@@ -2267,23 +2280,23 @@ function renderFooter() {
   const cookies = contentOf("cookies");
   const legalCard = (key, doc) =>
     `<div class="admin-card" data-section="legal-${key}"><h2>${esc(doc.title || key)}</h2><p>Texto do pop-up legal. Use HTML simples (&lt;h4&gt;, &lt;p&gt;).</p>` +
-    field("Título", "title", doc.title || "") +
-    field("Conteúdo", "body", doc.body || "", { type: "textarea", rows: 8 }) +
+    adminPlus("Texto legal", field("Título", "title", doc.title || "") +
+    field("Conteúdo", "body", doc.body || "", { type: "textarea", rows: 8 })) +
     `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-legal" data-key="${key}">Salvar e publicar</button></div></div>`;
   return `<div class="admin-card" data-section="footer"><h2>Rodapé</h2><p>Textos do rodapé do site.</p>` +
     (state.contentReady ? "" : needSetup()) +
-    field("Sobre (coluna 1)", "about", f.about || "", { type: "textarea", rows: 3 }) +
+    adminPlus("Textos do rodapé", field("Sobre (coluna 1)", "about", f.about || "", { type: "textarea", rows: 3 }) +
     field("Texto do Discord", "tagline", f.tagline || "", { type: "textarea", rows: 2 }) +
     field("Nota", "note", f.note || "", { type: "textarea", rows: 2 }) +
-    field("Copyright", "copyright", f.copyright || "") +
+    field("Copyright", "copyright", f.copyright || ""), true) +
     `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="footer">Salvar e publicar</button></div></div>` +
     legalCard("privacidade", legal.privacidade || {}) +
     legalCard("cookies", legal.cookies || {}) +
     legalCard("termos", legal.termos || {}) +
     legalCard("lgpd", legal.lgpd || {}) +
     `<div class="admin-card" data-section="cookies"><h2>Banner de cookies</h2><p>Textos do banner de consentimento (LGPD).</p>` +
-    field("Título", "title", cookies.title || "") +
-    field("Texto", "text", cookies.text || "", { type: "textarea", rows: 4 }) +
+    adminPlus("Textos do banner de cookies", field("Título", "title", cookies.title || "") +
+    field("Texto", "text", cookies.text || "", { type: "textarea", rows: 4 })) +
     `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="cookies">Salvar e publicar</button></div></div>`;
 }
 
@@ -2385,30 +2398,29 @@ function renderNovidades() {
   }).join("");
   return `<div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-news">+ Nova notícia</button></div>
-    ${rows || '<p class="admin-empty">Nenhuma notícia ainda.</p>'}</div>`;
+    ${adminPlus("Notícias", rows || '<p class="admin-empty">Nenhuma notícia ainda.</p>', true)}</div>`;
 }
 function renderNewsEditor() {
   const n = state.editingNews;
   return `<div class="admin-card"><h2>${n.id ? "Editar notícia" : "Nova notícia"}</h2>
     <p>Monte a notícia com blocos: inclua título, texto, imagem, vídeo ou gif na ordem que quiser e mova os blocos com as setas ↑ ↓ para colocá-los acima ou abaixo dos outros. A prévia ao lado mostra como fica no site.</p>
     <div class="news-editor"><div data-news-form>
-      ${field("Título", "title", n.title || "")}
-      ${field("Slug (URL)", "slug", n.slug || "", { hint: "Gerado do título se ficar vazio." })}
-      ${field("Resumo", "excerpt", n.excerpt || "", { type: "textarea", rows: 2 })}
-      ${imageField("Imagem de capa", "cover_image_url", n.cover_image_url || "")}
-      <div class="admin-row">
+      ${adminPlus("Dados da notícia", field("Título", "title", n.title || "") +
+      field("Slug (URL)", "slug", n.slug || "", { hint: "Gerado do título se ficar vazio." }) +
+      field("Resumo", "excerpt", n.excerpt || "", { type: "textarea", rows: 2 }) +
+      imageField("Imagem de capa", "cover_image_url", n.cover_image_url || "") +
+      `<div class="admin-row">
         ${field("Status", "status", n.status || "draft", { type: "select", options: [{ value: "published", label: "Publicada" }, { value: "draft", label: "Rascunho" }] })}
         ${field("Data de publicação", "published_at", n.published_at || "", { type: "date" })}
-      </div>
-      <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Conteúdo da notícia</h3>
-      <div data-list="blocks">${(n.blocks || []).map(blockItemHTML).join("")}</div>
+      </div>`, true)}
+      ${adminPlus("Conteúdo da notícia (blocos)", `<div data-list="blocks">${(n.blocks || []).map(blockItemHTML).join("")}</div>
       <div class="block-add">
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="text">+ incluir texto</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="image">+ incluir imagem</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="video">+ incluir vídeo</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
-      </div>
+      </div>`)}
       <div class="admin-actions">
         <button class="btn btn-gold" type="button" data-act="save-news">Salvar e publicar</button>
         <button class="btn btn-ghost" type="button" data-act="cancel-news">Voltar para a lista</button>
@@ -2485,15 +2497,15 @@ function renderEventos() {
       <p style="color:#3a3128;font-size:14px">${esc(ev.excerpt || ev.subtitle || "")}</p></div>`;
   }).join("");
   return `<div class="admin-card" data-section="eventos"><h2>Eventos</h2><p>Textos da página de Eventos. O evento ativo aparece em destaque no site; os futuros aparecem embaçados com “Em breve” e contagem regressiva; os encerrados vão para “Eventos anteriores”.</p>
-    ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
-    ${field("Título da página", "heading", t.heading || "")}
-    ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
-    ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
-    ${field("Texto quando não há evento", "empty_text", t.empty_text || "", { hint: "Mostrado quando não há nenhum evento ativo nem futuro." })}
+    ${adminPlus("Textos da página", field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "") +
+    field("Título da página", "heading", t.heading || "") +
+    field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 }) +
+    imageField("Banner da página", "banner_image_url", t.banner_image_url || "") +
+    field("Texto quando não há evento", "empty_text", t.empty_text || "", { hint: "Mostrado quando não há nenhum evento ativo nem futuro." }), true)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="eventos">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Todos os eventos</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-event">+ Novo evento</button></div>
-    ${rows || '<p class="admin-empty">Nenhum evento ainda.</p>'}</div>`;
+    ${adminPlus("Eventos", rows || '<p class="admin-empty">Nenhum evento ainda.</p>', true)}</div>`;
 }
 function renderEventEditor() {
   const ev = state.editingEvent;
@@ -2501,29 +2513,27 @@ function renderEventEditor() {
   return `<div class="admin-card"><h2>${ev.id ? "Editar evento" : "Novo evento"}</h2>
     <p>Monte o evento com banner, textos e blocos, igual às notícias. A votação é opcional: crie a pergunta e as opções e os visitantes votam na página do evento (1 voto por pessoa, com o resultado em % depois de votar).</p>
     <div class="news-editor"><div data-news-form>
-      ${field("Título", "title", ev.title || "")}
-      ${field("Slug (URL)", "slug", ev.slug || "", { hint: "Gerado do título se ficar vazio. A página fica em /eventos/<slug>." })}
-      ${field("Subtítulo", "subtitle", ev.subtitle || "", { type: "textarea", rows: 2 })}
-      ${field("Resumo (cartão e 'Em breve')", "excerpt", ev.excerpt || "", { type: "textarea", rows: 2 })}
-      ${imageField("Imagem banner", "banner_image_url", ev.banner_image_url || "")}
-      ${field("Status", "status", ev.status || "upcoming", { type: "select", options: [{ value: "active", label: "Ativo" }, { value: "upcoming", label: "Em breve (futuro)" }, { value: "ended", label: "Encerrado" }], hint: "Se as datas estiverem preenchidas, o site usa as datas: antes do início é “Em breve”, depois do fim é “Encerrado”." })}
-      <div class="admin-row">
+      ${adminPlus("Dados do evento", field("Título", "title", ev.title || "") +
+      field("Slug (URL)", "slug", ev.slug || "", { hint: "Gerado do título se ficar vazio. A página fica em /eventos/<slug>." }) +
+      field("Subtítulo", "subtitle", ev.subtitle || "", { type: "textarea", rows: 2 }) +
+      field("Resumo (cartão e 'Em breve')", "excerpt", ev.excerpt || "", { type: "textarea", rows: 2 }) +
+      imageField("Imagem banner", "banner_image_url", ev.banner_image_url || "") +
+      field("Status", "status", ev.status || "upcoming", { type: "select", options: [{ value: "active", label: "Ativo" }, { value: "upcoming", label: "Em breve (futuro)" }, { value: "ended", label: "Encerrado" }], hint: "Se as datas estiverem preenchidas, o site usa as datas: antes do início é “Em breve”, depois do fim é “Encerrado”." }) +
+      `<div class="admin-row">
         ${field("Início do evento", "starts_at", ev.starts_at || "", { type: "datetime-local" })}
         ${field("Fim do evento", "ends_at", ev.ends_at || "", { type: "datetime-local" })}
-      </div>
-      <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Votação (opcional)</h3>
-      ${field("Pergunta da votação", "poll_question", ev.poll_question || "", { hint: "Deixe em branco para não ter votação neste evento." })}
-      <div data-list="poll_options">${poll.map((o, i) => listItemHTML(`Opção ${i + 1}`, field("Texto da opção", "label", o.label || ""), i)).join("")}</div>
-      <div class="block-add"><button type="button" class="btn btn-ghost btn-small" data-act="add-poll">+ incluir opção de votação</button></div>
-      <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Conteúdo do evento</h3>
-      <div data-list="blocks">${(ev.blocks || []).map(blockItemHTML).join("")}</div>
+      </div>`, true)}
+      ${adminPlus("Votação (opcional)", field("Pergunta da votação", "poll_question", ev.poll_question || "", { hint: "Deixe em branco para não ter votação neste evento." }) +
+      `<div data-list="poll_options">${poll.map((o, i) => listItemHTML(`Opção ${i + 1}`, field("Texto da opção", "label", o.label || ""), i)).join("")}</div>
+      <div class="block-add"><button type="button" class="btn btn-ghost btn-small" data-act="add-poll">+ incluir opção de votação</button></div>`)}
+      ${adminPlus("Conteúdo do evento (blocos)", `<div data-list="blocks">${(ev.blocks || []).map(blockItemHTML).join("")}</div>
       <div class="block-add">
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="text">+ incluir texto</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="image">+ incluir imagem</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="video">+ incluir vídeo</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
-      </div>
+      </div>`)}
       <div class="admin-actions">
         <button class="btn btn-gold" type="button" data-act="save-event">Salvar evento</button>
         <button class="btn btn-ghost" type="button" data-act="cancel-event">Voltar para a lista</button>
@@ -2585,27 +2595,27 @@ function renderYoutubers() {
     <p style="color:#3a3128;font-size:14px">${esc(y.description || "")}</p>
     ${y.channel_url ? `<p style="font-size:13px"><a href="${escAttr(y.channel_url)}" target="_blank" rel="noopener">Canal ↗</a></p>` : ""}</div>`).join("");
   return `<div class="admin-card" data-section="youtubers"><h2>Youtubers</h2><p>Textos da página de Youtubers e os canais parceiros. Cada canal tem a sua página com banner, botão para o canal e a lista de posts dele.</p>
-    ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
-    ${field("Título da página", "heading", t.heading || "")}
-    ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
-    ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
+    ${adminPlus("Textos da página", field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "") +
+    field("Título da página", "heading", t.heading || "") +
+    field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 }) +
+    imageField("Banner da página", "banner_image_url", t.banner_image_url || ""), true)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="youtubers">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Canais</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-youtuber">+ Novo youtuber</button></div>
-    ${rows || '<p class="admin-empty">Nenhum youtuber ainda.</p>'}</div>`;
+    ${adminPlus("Canais", rows || '<p class="admin-empty">Nenhum youtuber ainda.</p>', true)}</div>`;
 }
 function renderYoutuberEditor() {
   const y = state.editingYoutuber;
   return `<div class="admin-card"><h2>${y.id ? "Editar youtuber" : "Novo youtuber"}</h2>
     <p>Dados do canal. Depois de salvar, use o botão “Posts” na lista para publicar os posts dele.</p>
     <div data-news-form>
-      ${field("Nome do canal", "name", y.name || "")}
-      ${field("Slug (URL)", "slug", y.slug || "", { hint: "Gerado do nome se ficar vazio. A página fica em /youtubers/<slug>." })}
-      ${field("Link do canal (YouTube)", "channel_url", y.channel_url || "")}
-      ${imageField("Banner do canal", "banner_image_url", y.banner_image_url || "")}
-      ${imageField("Foto / avatar do canal", "avatar_image_url", y.avatar_image_url || "")}
-      ${field("Descrição", "description", y.description || "", { type: "textarea", rows: 3 })}
-      ${field("Ordem na lista", "sort", y.sort ?? 0, { type: "number", hint: "Menor aparece primeiro." })}
+      ${adminPlus("Dados do canal", field("Nome do canal", "name", y.name || "") +
+      field("Slug (URL)", "slug", y.slug || "", { hint: "Gerado do nome se ficar vazio. A página fica em /youtubers/<slug>." }) +
+      field("Link do canal (YouTube)", "channel_url", y.channel_url || "") +
+      imageField("Banner do canal", "banner_image_url", y.banner_image_url || "") +
+      imageField("Foto / avatar do canal", "avatar_image_url", y.avatar_image_url || ""), true)}
+      ${adminPlus("Descrição e ordem", field("Descrição", "description", y.description || "", { type: "textarea", rows: 3, hint: "Aparece no verso do card do youtuber, ao virar." }) +
+      field("Ordem na lista", "sort", y.sort ?? 0, { type: "number", hint: "Menor aparece primeiro." }))}
       <div class="admin-actions">
         <button class="btn btn-gold" type="button" data-act="save-youtuber">Salvar youtuber</button>
         <button class="btn btn-ghost" type="button" data-act="cancel-youtuber">Voltar para a lista</button>
@@ -2665,32 +2675,31 @@ function renderYtPosts(individual = false) {
         ? `<a class="btn btn-ghost" href="/youtubers/${escAttr(y ? y.slug : "")}" target="_blank" rel="noopener">Ver minha página ↗</a>`
         : `<button class="btn btn-ghost" type="button" data-act="yt-back">Voltar para Youtubers</button>`}
     </div>
-    ${rows || `<p class="admin-empty">${individual ? "Nenhum post ainda. Clique em + Novo post para publicar no seu canal." : "Nenhum post ainda."}</p>`}</div>`;
+    ${adminPlus("Posts do canal", rows || `<p class="admin-empty">${individual ? "Nenhum post ainda. Clique em + Novo post para publicar no seu canal." : "Nenhum post ainda."}</p>`, true)}</div>`;
 }
 function renderYtPostEditor() {
   const p = state.editingYtPost;
   return `<div class="admin-card"><h2>${p.id ? "Editar post" : "Novo post"}</h2>
     <p>Monte o post com blocos, igual às notícias. Se tiver vídeo do YouTube, ele aparece no topo da página do post.</p>
     <div class="news-editor"><div data-news-form>
-      ${field("Título", "title", p.title || "")}
-      ${field("Slug (URL)", "slug", p.slug || "", { hint: "Gerado do título se ficar vazio." })}
-      ${field("Resumo", "excerpt", p.excerpt || "", { type: "textarea", rows: 2 })}
-      ${field("Link do vídeo (YouTube)", "video_url", p.video_url || "", { hint: "Cole a URL do YouTube, o link de compartilhamento (YouTube, Vimeo, Google Drive), o código <iframe> ou o link direto do vídeo." })}
-      <div class="upload-row"><label class="btn btn-ghost btn-small">Ou enviar arquivo de vídeo<input type="file" data-upload-target="video_url" accept="video/*,audio/*" hidden></label><button type="button" class="btn btn-ghost btn-small" data-act="clear-field" data-target="video_url" title="Remover o vídeo atual e deixar sem">✕ Remover</button><span class="upload-status"></span></div>
-      ${imageField("Imagem de capa", "cover_image_url", p.cover_image_url || "")}
-      <div class="admin-row">
+      ${adminPlus("Dados do post", field("Título", "title", p.title || "") +
+      field("Slug (URL)", "slug", p.slug || "", { hint: "Gerado do título se ficar vazio." }) +
+      field("Resumo", "excerpt", p.excerpt || "", { type: "textarea", rows: 2 }) +
+      field("Link do vídeo (YouTube)", "video_url", p.video_url || "", { hint: "Cole a URL do YouTube, o link de compartilhamento (YouTube, Vimeo, Google Drive), o código <iframe> ou o link direto do vídeo." }) +
+      `<div class="upload-row"><label class="btn btn-ghost btn-small">Ou enviar arquivo de vídeo<input type="file" data-upload-target="video_url" accept="video/*,audio/*" hidden></label><button type="button" class="btn btn-ghost btn-small" data-act="clear-field" data-target="video_url" title="Remover o vídeo atual e deixar sem">✕ Remover</button><span class="upload-status"></span></div>` +
+      imageField("Imagem de capa", "cover_image_url", p.cover_image_url || "") +
+      `<div class="admin-row">
         ${field("Status", "status", p.status || "draft", { type: "select", options: [{ value: "published", label: "Publicado" }, { value: "draft", label: "Rascunho" }] })}
         ${field("Data de publicação", "published_at", p.published_at || "", { type: "date" })}
-      </div>
-      <h3 style="font-family:var(--font-title);color:#f4ead2;font-size:17px;margin:18px 0 10px">Conteúdo do post</h3>
-      <div data-list="blocks">${(p.blocks || []).map(blockItemHTML).join("")}</div>
+      </div>`, true)}
+      ${adminPlus("Conteúdo do post (blocos)", `<div data-list="blocks">${(p.blocks || []).map(blockItemHTML).join("")}</div>
       <div class="block-add">
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="text">+ incluir texto</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="image">+ incluir imagem</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="video">+ incluir vídeo</button>
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
-      </div>
+      </div>`)}
       <div class="admin-actions">
         <button class="btn btn-gold" type="button" data-act="save-yt-post">Salvar post</button>
         <button class="btn btn-ghost" type="button" data-act="cancel-yt-post">Voltar para a lista</button>
@@ -2741,34 +2750,41 @@ function renderApoiadores() {
     <p style="color:#6f6a5e;font-size:13px">${esc(s.role || "")}</p>
     ${s.link ? `<p style="font-size:13px"><a href="${escAttr(s.link)}" target="_blank" rel="noopener">Link ↗</a></p>` : ""}</div>`).join("");
   return `<div class="admin-card" data-section="apoiadores"><h2>Apoiadores</h2><p>Textos da página de Apoiadores e a lista de apoiadores oficiais, no estilo da seção Equipe.</p>
-    ${field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "")}
-    ${field("Título da página", "heading", t.heading || "")}
-    ${field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 })}
-    ${imageField("Banner da página", "banner_image_url", t.banner_image_url || "")}
-    <h3 style="margin:22px 0 4px">Bloco de apoio com QR Code</h3>
-    <p style="color:#6f6a5e;font-size:13px">Bloco épico à esquerda dos cards dos apoiadores, para incentivar o apoio ao AOL. Campo vazio = texto/imagem padrão do site.</p>
-    ${checkField("Mostrar o bloco de apoio com QR Code", "support_enabled", t.support_enabled !== false)}
-    ${field("Título do bloco de apoio", "support_title", t.support_title || "", { placeholder: "Seja um Apoiador" })}
-    ${field("Texto de incentivo", "support_text", t.support_text || "", { type: "textarea", rows: 3, placeholder: "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code ou copie o código Pix…" })}
-    ${field("Aviso abaixo do botão (Brasil / internacional)", "support_notice", t.support_notice || "", { type: "textarea", rows: 2, placeholder: "QR Code válido apenas para o Brasil. Para transferência internacional, fale com o Ozy no Discord." })}
-    ${imageField("Imagem do QR Code", "support_qr_image", t.support_qr_image || "")}
-    ${field("Código Pix copia-e-cola (botão Copiar)", "support_pix_code", t.support_pix_code || "", { type: "textarea", rows: 3, hint: "O mesmo código do QR Code, para quem abre o site no próprio celular copiar e colar no banco. Não aparece escrito na página — só é copiado pelo botão. Deixe vazio para manter o código atual." })}
-    ${imageField("Logotipo do bloco (opcional)", "support_logo", t.support_logo || "")}
+    ${adminPlus("Textos da página", field("Texto pequeno (eyebrow)", "eyebrow", t.eyebrow || "") +
+    field("Título da página", "heading", t.heading || "") +
+    field("Introdução", "intro", t.intro || "", { type: "textarea", rows: 2 }) +
+    imageField("Banner da página", "banner_image_url", t.banner_image_url || ""), true)}
+    ${adminPlus("Bloco de apoio com QR Code", `<p style="color:#6f6a5e;font-size:13px">Bloco épico à esquerda dos cards dos apoiadores, para incentivar o apoio ao AOL. Campo vazio = texto/imagem padrão do site.</p>` +
+    checkField("Mostrar o bloco de apoio com QR Code", "support_enabled", t.support_enabled !== false) +
+    field("Título do bloco de apoio", "support_title", t.support_title || "", { placeholder: "Seja um Apoiador" }) +
+    field("Texto de incentivo", "support_text", t.support_text || "", { type: "textarea", rows: 3, placeholder: "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code ou copie o código Pix…" }) +
+    field("Aviso abaixo do botão (Brasil / internacional)", "support_notice", t.support_notice || "", { type: "textarea", rows: 2, placeholder: "QR Code válido apenas para o Brasil. Para transferência internacional, fale com o Ozy no Discord." }) +
+    imageField("Imagem do QR Code", "support_qr_image", t.support_qr_image || "") +
+    field("Código Pix copia-e-cola (botão Copiar)", "support_pix_code", t.support_pix_code || "", { type: "textarea", rows: 3, hint: "O mesmo código do QR Code, para quem abre o site no próprio celular copiar e colar no banco. Não aparece escrito na página — só é copiado pelo botão. Deixe vazio para manter o código atual." }) +
+    imageField("Logotipo do bloco (opcional)", "support_logo", t.support_logo || ""))}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="apoiadores">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Apoiadores oficiais</h2>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-supporter">+ Novo apoiador</button></div>
-    ${rows || '<p class="admin-empty">Nenhum apoiador ainda.</p>'}</div>`;
+    ${adminPlus("Apoiadores oficiais", rows || '<p class="admin-empty">Nenhum apoiador ainda.</p>', true)}</div>`;
 }
 function renderSupporterEditor() {
   const s = state.editingSupporter;
+  /* Texto do verso do card: a tabela supporters não tem coluna de
+     descrição (Equipe usa desc, Youtubers usa description), então o
+     verso fica na config da página, em supporter_back_texts { id: texto }
+     dentro de site_content/apoiadores — salvar os textos da página
+     mescla com o registro atual e nunca apaga esse mapa. */
+  const backTexts = (contentOf("apoiadores") || {}).supporter_back_texts || {};
+  const backText = s.id ? (backTexts[s.id] || "") : "";
   return `<div class="admin-card"><h2>${s.id ? "Editar apoiador" : "Novo apoiador"}</h2>
     <p>Dados do apoiador, mostrados na página de Apoiadores no estilo da Equipe.</p>
     <div data-news-form>
-      ${field("Nome", "name", s.name || "")}
-      ${field("Cargo / tipo de apoio", "role", s.role || "", { hint: "Ex.: Apoiador Ouro, Apoiador Diamante." })}
-      ${imageField("Foto", "img", s.img || "")}
-      ${field("Link (opcional)", "link", s.link || "", { hint: "Site ou perfil do apoiador. Deixe vazio se não tiver." })}
-      ${field("Ordem na lista", "sort", s.sort ?? 0, { type: "number", hint: "Menor aparece primeiro." })}
+      ${adminPlus("Dados do apoiador", field("Nome", "name", s.name || "") +
+      field("Cargo / tipo de apoio", "role", s.role || "", { hint: "Ex.: Apoiador Ouro, Apoiador Diamante." }) +
+      imageField("Foto", "img", s.img || "") +
+      field("Link (opcional)", "link", s.link || "", { hint: "Site ou perfil do apoiador. Deixe vazio se não tiver." }) +
+      field("Ordem na lista", "sort", s.sort ?? 0, { type: "number", hint: "Menor aparece primeiro." }), true)}
+      ${adminPlus("Verso do card", field("Texto do verso do card", "back_text", backText, { type: "textarea", rows: 4, hint: "Aparece quando o card vira (passar o mouse ou clicar), abaixo do nome — igual à descrição da Equipe. Aceita **negrito**, *itálico* e [palavra](https://...). Vazio = verso como está hoje (cargo e link)." }), true)}
       <div class="admin-actions">
         <button class="btn btn-gold" type="button" data-act="save-supporter">Salvar apoiador</button>
         <button class="btn btn-ghost" type="button" data-act="cancel-supporter">Voltar para a lista</button>
@@ -2788,8 +2804,25 @@ async function saveSupporter() {
     sort: Number(d.sort) || 0,
   };
   try {
+    let supporterId = s.id;
     if (s.id) await sb(`/rest/v1/supporters?id=eq.${s.id}`, { method: "PATCH", body, prefer: "return=representation" });
-    else await sb("/rest/v1/supporters", { method: "POST", body, prefer: "return=representation" });
+    else {
+      const created = await sb("/rest/v1/supporters", { method: "POST", body, prefer: "return=representation" });
+      supporterId = created && created[0] && created[0].id;
+    }
+    /* Verso do card no mapa da config da página (ver renderSupporterEditor):
+       mescla com o registro atual de apoiadores — nenhum outro campo,
+       texto do bloco QR ou verso de outro apoiador é apagado. Texto vazio
+       remove só a entrada deste apoiador (verso volta ao padrão). */
+    if (supporterId) {
+      const current = { ...(contentOf("apoiadores") || {}) };
+      const backTexts = { ...(current.supporter_back_texts || {}) };
+      const backText = String(d.back_text || "").trim();
+      if (backText) backTexts[supporterId] = backText;
+      else delete backTexts[supporterId];
+      current.supporter_back_texts = backTexts;
+      await saveSection("apoiadores", current);
+    }
     state.supporters = await sb("/rest/v1/supporters?select=*&order=sort.asc,created_at.asc");
     state.editingSupporter = null;
     renderTab();
@@ -2818,21 +2851,21 @@ function tickerEditor() {
       <div class="color-row">${colorSwatchHTML(name, value, (String(placeholder).match(/#[0-9a-f]{6}/i) || ["#ffffff"])[0], label)}<input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="${placeholder}"></div></div>`;
   return `<div class="admin-card" data-ticker-card><h2>Barra de Notícias</h2>
     <p>Configuração da barra "Últimas Notícias" entre o Hero e o Download. Vazio = padrão do site.</p>
-    ${field("Título da barra", "ticker_title", t.title || "", { placeholder: "Últimas Notícias" })}
-    <div class="admin-row">
+    ${adminPlus("Barra de notícias", field("Título da barra", "ticker_title", t.title || "", { placeholder: "Últimas Notícias" }) +
+    `<div class="admin-row">
       ${colorRow("Cor do texto do título", "ticker_title_text_color", t.title_text_color || "", "#f0c75e (vazio = padrão)")}
       ${colorRow("Cor de fundo do título", "ticker_title_bg_color", t.title_bg_color || "", "#1c0302 (vazio = padrão)")}
     </div>
     <div class="admin-row">
       ${colorRow("Cor de fundo das notícias", "ticker_news_bg_color", t.news_bg_color || "", "#160202 (vazio = padrão)")}
       ${colorRow("Cor do texto das notícias", "ticker_news_text_color", t.news_text_color || "", "#f4ead2 (vazio = padrão)")}
-    </div>
-    ${imageField("Imagem de fundo das notícias", "ticker_news_bg_image", t.news_bg_image || "")}
-    <div class="admin-row">
+    </div>` +
+    imageField("Imagem de fundo das notícias", "ticker_news_bg_image", t.news_bg_image || "") +
+    `<div class="admin-row">
       ${field("Velocidade (px por segundo)", "ticker_speed", t.speed ?? "", { type: "number", placeholder: "70" })}
       ${field("Quantidade de notícias", "ticker_count", t.count ?? "", { type: "number", placeholder: "3" })}
-    </div>
-    ${checkField("Mostrar o logotipo entre as notícias", "ticker_show_logo", t.show_logo !== false)}
+    </div>` +
+    checkField("Mostrar o logotipo entre as notícias", "ticker_show_logo", t.show_logo !== false), true)}
     <div class="admin-actions">
       <button class="btn btn-gold" type="button" data-act="save-ticker">Salvar barra</button>
       <button class="btn btn-ghost btn-small" type="button" data-act="clear-ticker">Remover</button>
@@ -3001,8 +3034,8 @@ function renderSecoes() {
           </div>
           <div class="menu-item-body" hidden>
             <p>Estilo da seção no site público — ${esc(sectionStyleMeta(key).page)}.</p>
-            ${sectionStyleEditor(key, d)}
-            ${sectionButtonsEditor(key)}
+            ${adminPlus("Estilo da seção", sectionStyleEditor(key, d), true)}
+            ${adminPlus("Botões da seção", sectionButtonsEditor(key))}
             <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section-style" data-key="${key}">Salvar estilo e botões</button></div>
           </div>
         </div>`;
@@ -3019,12 +3052,12 @@ function renderServidor() {
       <div class="dot"></div><strong>${title}</strong><span>${desc}</span></div>`;
   return `<div class="admin-card"><h2>Status do servidor</h2>
     <p>Escolha o status que aparece como uma bolinha colorida no menu do site. Passe o mouse sobre a bolinha para ver o texto.</p>
-    <div class="status-options" id="statusOptions">
+    ${adminPlus("Status do servidor", `<div class="status-options" id="statusOptions">
       ${opt("online", "Server On", "Bolinha verde")}
       ${opt("offline", "Server Off", "Bolinha vermelha")}
       ${opt("maintenance", "Manutenção", "Bolinha amarela")}
-    </div>
-    <div style="margin-top:18px">${field("Texto do status (mostrado ao passar o mouse)", "game_status_label", label, { hint: "Ex.: Server On, Server Off ou Manutenção." })}</div>
+    </div>` +
+    field("Texto do status (mostrado ao passar o mouse)", "game_status_label", label, { hint: "Ex.: Server On, Server Off ou Manutenção." }), true)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-server">Salvar status</button></div></div>`;
 }
 
@@ -3047,13 +3080,13 @@ function renderManutencao() {
       <div class="dot"></div><strong>${title}</strong><span>${desc}</span></div>`;
   return `<div class="admin-card" data-section="manutencao"><h2>Manutenção do site</h2>
     <p>Quando <strong>ativada</strong>, todas as páginas públicas levam os visitantes para a página de manutenção — use para atualizações grandes, sem que ninguém veja bugs no meio do caminho. Você (admin) continua vendo o site normalmente. <strong>Desative</strong> para o site voltar ao normal para todos.</p>
-    <div class="status-options" id="maintOptions">
+    ${adminPlus("Ligar / desligar a manutenção", `<div class="status-options" id="maintOptions">
       ${opt("on", enabled, "Manutenção ativada", "Site travado para visitantes")}
       ${opt("off", !enabled, "Manutenção desativada", "Site normal para todos")}
-    </div>
-    <div style="margin-top:18px">${field("Título da página de manutenção", "title", d.title || "")}</div>
-    ${field("Mensagem da página de manutenção", "message", d.message || "", { type: "textarea", rows: 3 })}
-    ${imageField("Imagem da página de manutenção", "image_url", d.image_url || "")}
+    </div>`, true)}
+    ${adminPlus("Página de manutenção", field("Título da página de manutenção", "title", d.title || "") +
+    field("Mensagem da página de manutenção", "message", d.message || "", { type: "textarea", rows: 3 }) +
+    imageField("Imagem da página de manutenção", "image_url", d.image_url || ""))}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-maintenance">Salvar manutenção</button>
     <a class="btn btn-ghost" href="/manutencao" target="_blank" rel="noopener">Ver página de manutenção</a>
     <a class="btn btn-ghost" href="/" target="_blank" rel="noopener">Ver site durante manutenção</a></div></div>`;
@@ -3084,19 +3117,19 @@ function renderMidia() {
       <p style="color:#6f6a5e;font-size:13px;word-break:break-all">${esc(m.url || "")} • ${esc(m.kind || "image")}</p></div>`).join("");
   return `<div class="admin-card"><h2>Enviar arquivo</h2>
     <p>Envie uma imagem, vídeo, gif ou áudio do seu computador ou celular. O arquivo vai para o Storage do AOL e já fica registrado abaixo, pronto para usar em qualquer campo de mídia do painel.</p>
-    <div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
-    <p class="hint">Tamanho máximo por arquivo: 100 MB. Para vídeos grandes, prefira colar o link do YouTube.</p></div>
+    ${adminPlus("Enviar arquivo", `<div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
+    <p class="hint">Tamanho máximo por arquivo: 100 MB. Para vídeos grandes, prefira colar o link do YouTube.</p>`, true)}</div>
   <div class="admin-card"><h2>Mídia</h2>
     <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados para o Storage. Clique num item para copiar o caminho ou a URL e usar no painel.</p>
-    <div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}${state.media.map(galleryItemHTML).join("")}</div></div>
+    ${adminPlus("Galeria de mídia", `<div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}${state.media.map(galleryItemHTML).join("")}</div>`, true)}</div>
   <div class="admin-card"><h2>Registro de mídia (site_media)</h2><p>Links de imagem, vídeo ou gif cadastrados para uso nas notícias.</p>
-    <div class="admin-row">
+    ${adminPlus("Adicionar mídia por URL", `<div class="admin-row">
       ${field("Nome", "media_name", "", { placeholder: "Ex.: arte do evento" })}
       ${field("Tipo", "media_kind", "image", { type: "select", options: [{ value: "image", label: "Imagem" }, { value: "video", label: "Vídeo" }, { value: "gif", label: "GIF" }, { value: "audio", label: "Áudio" }] })}
-    </div>
-    ${field("URL", "media_url", "", { placeholder: "https://... ou assets/..." })}
-    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="add-media">Adicionar à mídia</button></div>
-    <div style="margin-top:16px">${items || '<p class="admin-empty">Nenhum item registrado.</p>'}</div></div>`;
+    </div>` +
+    field("URL", "media_url", "", { placeholder: "https://... ou assets/..." }) +
+    `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="add-media">Adicionar à mídia</button></div>`)}
+    ${adminPlus("Mídia registrada", items || '<p class="admin-empty">Nenhum item registrado.</p>')}</div>`;
 }
 
 /* ---------- acessos (só admin total) ---------- */
@@ -3139,22 +3172,22 @@ function renderAcessos() {
       <p class="access-meta">Acesso revogado em ${esc(r.when)} — não entra mais no painel.</p></div>`).join("");
   return `<div class="admin-card"><h2>Criar acesso de moderador</h2>
     <p>Defina o login e a senha da pessoa e marque o que ela poderá mudar. A senha vai direto do formulário para o Supabase — ela não fica salva em nenhum arquivo.</p>
-    <div class="admin-note">A confirmação de e-mail está desligada no projeto: o acesso criado já nasce pronto para entrar, sem precisar confirmar nada.</div>
+    ${adminPlus("Novo acesso de moderador", `<div class="admin-note">A confirmação de e-mail está desligada no projeto: o acesso criado já nasce pronto para entrar, sem precisar confirmar nada.</div>
     <div class="admin-row">
       ${field("Login do moderador", "new_login", "", { placeholder: "ex.: marcos" })}
       ${field("Senha do moderador", "new_password", "", { type: "password", placeholder: "mínimo 6 caracteres" })}
     </div>
-    <label style="font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)">O que este acesso pode editar</label>
-    ${scopeChecksHTML([], "new")}
-    ${ytChannelField("new_yt_channel", "")}
-    <div class="admin-actions">
+    <label style="font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)">O que este acesso pode editar</label>` +
+    scopeChecksHTML([], "new") +
+    ytChannelField("new_yt_channel", "") +
+    `<div class="admin-actions">
       <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="novidades">Somente Novidades</button>
       <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="yt-posts">Somente Posts de youtuber</button>
       <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="all">Tudo, como o admin</button>
-    </div>
+    </div>`, true)}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="create-access">Criar acesso</button></div></div>
   <div class="admin-card"><h2>Acessos criados</h2><p>Quem pode entrar neste painel e o que cada acesso pode editar.</p>
-    ${rows || '<p class="admin-empty">Nenhum acesso além do admin.</p>'}${revoked}</div>`;
+    ${adminPlus("Acessos criados", (rows || '<p class="admin-empty">Nenhum acesso além do admin.</p>') + revoked, true)}</div>`;
 }
 async function createAccess() {
   const card = $("#adminContent");
@@ -3432,7 +3465,7 @@ document.addEventListener("click", async e => {
     return;
   }
   if (act === "menu-toggle") {
-    const item = btn.closest(".list-item, .secoes-item");
+    const item = btn.closest(".list-item, .secoes-item, .admin-plus");
     const body = item && item.querySelector(":scope > .menu-item-body");
     if (!body) return;
     body.hidden = !body.hidden;
@@ -3553,7 +3586,15 @@ document.addEventListener("click", async e => {
     if (!listEl) return;
     const tmp = document.createElement("div");
     tmp.innerHTML = blockItemHTML({ type: btn.dataset.type || "text", content: "" }, listEl.children.length);
-    listEl.appendChild(tmp.firstElementChild);
+    const blockEl = tmp.firstElementChild;
+    listEl.appendChild(blockEl);
+    const blockBody = blockEl.querySelector(":scope > .menu-item-body");
+    if (blockBody) {
+      blockBody.hidden = false;
+      const toggle = blockEl.querySelector('[data-act="menu-toggle"]');
+      if (toggle) { toggle.textContent = "−"; toggle.setAttribute("aria-expanded", "true"); }
+    }
+    blockEl.scrollIntoView({ behavior: "smooth", block: "center" });
     updateNewsPreview();
     return;
   }
@@ -3590,7 +3631,14 @@ document.addEventListener("click", async e => {
     if (!listEl) return;
     const tmp = document.createElement("div");
     tmp.innerHTML = listItemHTML(`Opção ${listEl.children.length + 1}`, field("Texto da opção", "label", ""), listEl.children.length);
-    listEl.appendChild(tmp.firstElementChild);
+    const optEl = tmp.firstElementChild;
+    listEl.appendChild(optEl);
+    const optBody = optEl.querySelector(":scope > .menu-item-body");
+    if (optBody) {
+      optBody.hidden = false;
+      const toggle = optEl.querySelector('[data-act="menu-toggle"]');
+      if (toggle) { toggle.textContent = "−"; toggle.setAttribute("aria-expanded", "true"); }
+    }
     return;
   }
   if (act === "new-event") {
@@ -3711,6 +3759,14 @@ document.addEventListener("click", async e => {
     if (!confirm("Excluir este apoiador?")) return;
     try {
       await sb(`/rest/v1/supporters?id=eq.${btn.dataset.id}`, { method: "DELETE" });
+      /* Limpa o texto do verso deste apoiador do mapa da config. */
+      const current = { ...(contentOf("apoiadores") || {}) };
+      if (current.supporter_back_texts && current.supporter_back_texts[btn.dataset.id]) {
+        const backTexts = { ...current.supporter_back_texts };
+        delete backTexts[btn.dataset.id];
+        current.supporter_back_texts = backTexts;
+        try { await saveSection("apoiadores", current); } catch (e) { /* apoiador já excluído */ }
+      }
       state.supporters = state.supporters.filter(x => String(x.id) !== String(btn.dataset.id));
       renderTab();
       toast("Apoiador excluído.");

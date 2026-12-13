@@ -386,3 +386,10 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .secoes-head-dots{display:inline-flex;gap:4px;flex:none;margin-left:auto}
 .secoes-dot{width:16px;height:16px;border-radius:5px;border:1px solid rgba(0,0,0,.35);display:inline-block}
 .grad-warn{color:#9a3412;font-weight:700}
+
+/* Bloco "+" de organização do painel inteiro (adminPlus): mesmo visual do
+   item de lista, sem ser .list-item (para o collectForm coletar os campos
+   mesmo com o bloco fechado). */
+.admin-plus{border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; background:#fff}
+.admin-plus>.list-item-head{margin-bottom:0}
+.admin-plus .admin-plus{background:rgba(236,231,219,.45)}
