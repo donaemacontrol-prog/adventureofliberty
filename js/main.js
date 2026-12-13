@@ -248,6 +248,92 @@ const isNovidadesPage = () => document.body.dataset.page === "novidades";
    /equipe, /classes, /mapas, /dungeons, /download e /faq. */
 const SECTION_PATHS = { inicio: "/", equipe: "/equipe", classes: "/classes", mapas: "/mapas", dungeons: "/dungeons", download: "/download", faq: "/faq" };
 const SECTION_IDS = { "/": "inicio", "/inicio": "inicio", "/equipe": "equipe", "/classes": "classes", "/mapas": "mapas", "/dungeons": "dungeons", "/download": "download", "/faq": "faq" };
+
+/* ---------- ordem das seções (aba "Seções Site" do painel) ----------
+   O dono ordena as seções de cada página no painel; a ordem fica em
+   site_content, chave "section_order": { pagina: [ids...] }. Sem a
+   chave (ou sem a página nela), vale a ordem padrão abaixo — a mesma
+   do HTML. Menu e rodapé ficam fixos fora da ordenação; o hero entra.
+   Páginas de detalhe (novidade/evento/youtuber/post) têm um bloco só
+   e ficam fora. A última ordem conhecida fica em cache local para
+   aplicar já no carregamento, sem a página "pular" depois. */
+const SECTION_ORDER_DEFAULTS = {
+  home: ["hero", "ticker", "download", "classes", "dungeons", "equipe", "mapas", "faq"],
+  novidades: ["hero", "novidades"],
+  dev: ["hero", "dev"],
+  eventos: ["hero", "eventos"],
+  youtubers: ["hero", "youtubers"],
+  apoiadores: ["hero", "apoiadores"],
+  suporte: ["hero", "suporte"],
+};
+const SECTION_ORDER_PATHS = {
+  "/": "home", "/inicio": "home", "/download": "home", "/classes": "home",
+  "/dungeons": "home", "/equipe": "home", "/mapas": "home", "/faq": "home",
+  "/novidades": "novidades", "/dev": "dev", "/eventos": "eventos",
+  "/youtubers": "youtubers", "/apoiadores": "apoiadores", "/suporte": "suporte",
+};
+const SECTION_ORDER_CACHE_KEY = "aol-section-order";
+function sectionOrderPage() {
+  const path = location.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+  return SECTION_ORDER_PATHS[path] || null;
+}
+/* Junta a ordem salva com a padrão: id desconhecido é ignorado e
+   seção faltante volta na posição padrão relativa — nenhuma seção
+   some, mesmo se a configuração estiver velha ou incompleta. */
+function resolveSectionOrder(defaults, config) {
+  const known = new Set(defaults);
+  const result = [];
+  (Array.isArray(config) ? config : []).forEach(id => {
+    if (known.has(id) && !result.includes(id)) result.push(id);
+  });
+  defaults.forEach((id, i) => {
+    if (result.includes(id)) return;
+    let prev = null;
+    for (let j = i - 1; j >= 0; j--) if (result.includes(defaults[j])) { prev = defaults[j]; break; }
+    if (prev) { result.splice(result.indexOf(prev) + 1, 0, id); return; }
+    let next = null;
+    for (let j = i + 1; j < defaults.length; j++) if (result.includes(defaults[j])) { next = defaults[j]; break; }
+    if (next) result.splice(result.indexOf(next), 0, id);
+    else result.push(id);
+  });
+  return result;
+}
+/* Move as seções [data-order-section] para a ordem pedida, sempre
+   antes do rodapé. Só mexe no DOM se a ordem atual for diferente —
+   assim o refresh de 5s não reinicia vídeo/carrossel nem tira o foco
+   de quem está preenchendo o formulário de suporte. Mover o nó
+   preserva listeners, estado e valores digitados. */
+function applySectionOrder(config) {
+  const page = sectionOrderPage();
+  if (!page) return false;
+  const defaults = SECTION_ORDER_DEFAULTS[page];
+  const desired = resolveSectionOrder(defaults, config && config[page]);
+  const els = {};
+  $$("[data-order-section]").forEach(el => { els[el.dataset.orderSection] = el; });
+  const present = desired.filter(id => els[id]);
+  const current = $$("[data-order-section]").map(el => el.dataset.orderSection)
+    .filter(id => present.includes(id));
+  if (current.join(",") === present.join(",")) return false;
+  const footer = document.querySelector("footer");
+  present.forEach(id => {
+    if (footer) footer.parentNode.insertBefore(els[id], footer);
+    else document.body.appendChild(els[id]);
+  });
+  return true;
+}
+function cachedSectionOrder() {
+  try {
+    const raw = localStorage.getItem(SECTION_ORDER_CACHE_KEY);
+    const cfg = raw ? JSON.parse(raw) : null;
+    return (cfg && typeof cfg === "object") ? cfg : null;
+  } catch (e) { return null; }
+}
+function cacheSectionOrder(config) {
+  try {
+    if (config && typeof config === "object") localStorage.setItem(SECTION_ORDER_CACHE_KEY, JSON.stringify(config));
+    else localStorage.removeItem(SECTION_ORDER_CACHE_KEY);
+  } catch (e) { /* sem cache: a ordem do banco ainda aplica ao carregar */ }
+}
 const cleanHref = h => {
   if (!h) return "/";
   if (h === "novidades.html" || h === "/novidades.html") return "/novidades";
@@ -1375,6 +1461,8 @@ function applySiteContent(rows) {
   if (d.menu) MENU = d.menu;
   if (d.legal) LEGAL = d.legal;
   if (d.cookies) COOKIE_TEXT = { ...COOKIE_TEXT, ...d.cookies };
+  if ("section_order" in d) { cacheSectionOrder(d.section_order); applySectionOrder(d.section_order); }
+  else { cacheSectionOrder(null); applySectionOrder(null); }
   SLIDES = isNovidadesPage() ? NEWS_HERO_SLIDES : HERO_SLIDES;
 }
 function applySettings(rows) {
@@ -1419,6 +1507,7 @@ async function loadRemote() {
 }
 
 /* ---------- boot: conteúdo local primeiro, depois o do Supabase ---------- */
+applySectionOrder(cachedSectionOrder());
 renderAll();
 renderTicker(NOVIDADES); /* ticker com o fallback até o Supabase responder */
 loadNews();

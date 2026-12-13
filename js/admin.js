@@ -58,7 +58,7 @@ const SCOPE_OPTIONS = [
   { key: "menu", label: "Menu e Links" }, { key: "footer", label: "Rodapé e Legal" },
   { key: "novidades", label: "Novidades" }, { key: "eventos", label: "Eventos" },
   { key: "youtubers", label: "Youtubers" }, { key: "apoiadores", label: "Apoiadores" },
-  { key: "servidor", label: "Servidor" },
+  { key: "servidor", label: "Servidor" }, { key: "secoes-site", label: "Seções Site" },
   { key: "midia", label: "Mídia" },
 ];
 const SCOPE_LABELS = Object.fromEntries(SCOPE_OPTIONS.map(o => [o.key, o.label]));
@@ -577,6 +577,7 @@ const TABS = [
   { id: "menu", label: "Menu e Links", scope: "menu" },
   { id: "footer", label: "Rodapé e Legal", scope: "footer" },
   { id: "secoes", label: "Seções", scope: "secoes" },
+  { id: "secoes-site", label: "Seções Site", scope: "secoes-site" },
   { id: "novidades", label: "Novidades", scope: "novidades" },
   { id: "eventos", label: "Eventos", scope: "eventos" },
   { id: "youtubers", label: "Youtubers", scope: "youtubers" },
@@ -620,11 +621,11 @@ function visibleTabs() {
 const MENU_GROUPS = [
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
   { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "suporte", "faq"] },
-  { label: "Site", ids: ["menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"] },
+  { label: "Site", ids: ["menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "suporte", "menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
 function closeAdminDrops() {
   document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
     d.classList.remove("open");
@@ -670,8 +671,8 @@ function needSetup() {
   return `<div class="admin-note">A tabela <code>site_content</code> ainda não foi criada no Supabase. Rode o arquivo <code>supabase-setup.sql</code> no SQL Editor do projeto aolonline e recarregue esta página para editar esta seção.</div>`;
 }
 
-async function saveSection(key, data) {
-  if (!canEdit(key)) { toast("Seu acesso não pode editar esta seção.", true); return; }
+async function saveSection(key, data, scopeKey) {
+  if (!canEdit(scopeKey || key)) { toast("Seu acesso não pode editar esta seção.", true); return; }
   await sb("/rest/v1/site_content?on_conflict=key", {
     method: "POST", body: { key, data },
     prefer: "resolution=merge-duplicates,return=representation",
@@ -2290,6 +2291,97 @@ function tickerEditor() {
    Um card por seção que o acesso pode editar, só com o editor de estilo.
    O salvar daqui MESCLA o estilo no registro da seção (não apaga slides,
    textos e listas), ao contrário do "save-section" das páginas de conteúdo. */
+
+/* ---------- seções site (ordem das seções de cada página) ----------
+   O dono ordena as seções de cada página pública; a ordem fica em
+   site_content, chave "section_order": { pagina: [ids...] }, e o site
+   (js/main.js) aplica na hora. Menu e rodapé são fixos. Os ids e a
+   ordem padrão aqui têm que espelhar SECTION_ORDER_DEFAULTS do
+   main.js — seção nova no site entra nos dois lugares. */
+const SECTION_ORDER_PAGES = [
+  { id: "home", label: "Página inicial", sections: [
+    ["hero", "Hero (topo)"], ["ticker", "Últimas notícias (barra)"], ["download", "Download"],
+    ["classes", "Classes"], ["dungeons", "Dungeons"], ["equipe", "Equipe"],
+    ["mapas", "Mapas"], ["faq", "FAQ"],
+  ] },
+  { id: "novidades", label: "Novidades", sections: [["hero", "Hero (topo)"], ["novidades", "Lista de novidades"]] },
+  { id: "dev", label: "DEV (progresso)", sections: [["hero", "Hero (topo)"], ["dev", "Progresso do desenvolvimento"]] },
+  { id: "eventos", label: "Eventos", sections: [["hero", "Hero (topo)"], ["eventos", "Eventos (destaque, em breve e anteriores)"]] },
+  { id: "youtubers", label: "Youtubers", sections: [["hero", "Hero (topo)"], ["youtubers", "Carrossel de youtubers"]] },
+  { id: "apoiadores", label: "Apoiadores", sections: [["hero", "Hero (topo)"], ["apoiadores", "Carrossel de apoiadores"]] },
+  { id: "suporte", label: "Suporte", sections: [["hero", "Hero (topo)"], ["suporte", "FAQ e abertura de ticket"]] },
+];
+/* Mesma junção do site público: id desconhecido fora, seção faltante
+   volta na posição padrão relativa — a lista nunca perde seção. */
+function resolveSectionOrderAdmin(defaults, config) {
+  const known = new Set(defaults);
+  const result = [];
+  (Array.isArray(config) ? config : []).forEach(id => {
+    if (known.has(id) && !result.includes(id)) result.push(id);
+  });
+  defaults.forEach((id, i) => {
+    if (result.includes(id)) return;
+    let prev = null;
+    for (let j = i - 1; j >= 0; j--) if (result.includes(defaults[j])) { prev = defaults[j]; break; }
+    if (prev) { result.splice(result.indexOf(prev) + 1, 0, id); return; }
+    let next = null;
+    for (let j = i + 1; j < defaults.length; j++) if (result.includes(defaults[j])) { next = defaults[j]; break; }
+    if (next) result.splice(result.indexOf(next), 0, id);
+    else result.push(id);
+  });
+  return result;
+}
+function sectionOrderItemHTML(page, id, label) {
+  return `<div class="list-item order-item" draggable="true" data-order-id="${escAttr(id)}">
+    <div class="list-item-head menu-item-head">
+      <span class="order-grip" aria-hidden="true" title="Arraste para mover">⠿</span>
+      <strong>${esc(label)}</strong>
+      <span class="list-item-tools">
+        <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima" aria-label="Mover ${escAttr(label)} para cima">↑</button>
+        <button type="button" class="icon-btn" data-act="item-down" title="Mover para baixo" aria-label="Mover ${escAttr(label)} para baixo">↓</button>
+      </span>
+    </div>
+  </div>`;
+}
+function renderSecoesSite() {
+  const saved = contentOf("section_order");
+  const pages = SECTION_ORDER_PAGES.map((page, pi) => {
+    const labels = Object.fromEntries(page.sections);
+    const defaults = page.sections.map(([id]) => id);
+    const order = resolveSectionOrderAdmin(defaults, saved[page.id]);
+    const open = pi === 0;
+    return `<div class="list-item order-page" data-order-page="${escAttr(page.id)}">
+      <div class="list-item-head menu-item-head">
+        <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="${open}" title="Abrir/fechar">${open ? "−" : "+"}</button>
+        <strong>${esc(page.label)}</strong>
+        <span class="list-item-tools">
+          <button type="button" class="btn btn-ghost btn-small" data-act="order-restore" data-page="${escAttr(page.id)}">Restaurar ordem padrão</button>
+        </span>
+      </div>
+      <div class="menu-item-body"${open ? "" : " hidden"}>
+        <div data-list="page_${escAttr(page.id)}">${order.map(id => sectionOrderItemHTML(page, id, labels[id])).join("")}</div>
+      </div>
+    </div>`;
+  }).join("");
+  return `<div class="admin-card" data-section="section_order">
+    <h2>Seções Site</h2>
+    <p>Ordene as seções de cada página do site: abra a página no +, mova as seções com as setas ↑ ↓ (ou arrastando) e salve — o site principal muda na hora. O menu do topo e o rodapé são fixos e não entram na ordenação. "Restaurar ordem padrão" volta a página para a ordem original (ainda precisa salvar).</p>
+    ${pages}
+    <div class="admin-actions">
+      <button class="btn btn-gold" type="button" data-act="save-section-order">Salvar e publicar</button>
+    </div>
+  </div>`;
+}
+/* Lê a ordem atual dos blocos da aba: { pagina: [ids...] }. */
+function collectSectionOrder(root) {
+  const data = {};
+  (root || document).querySelectorAll("[data-order-page]").forEach(pageEl => {
+    data[pageEl.dataset.orderPage] = [...pageEl.querySelectorAll(".order-item")]
+      .map(el => el.dataset.orderId).filter(Boolean);
+  });
+  return data;
+}
+
 function renderSecoes() {
   const keys = SECTION_STYLE_KEYS.filter(k => canEdit(k) && !(isLinkedYoutuberMod() && k === "youtubers"));
   /* A barra de notícias fica no topo da aba; só quem pode editá-la a vê. */
@@ -2556,7 +2648,7 @@ async function changePassword() {
 const RENDERERS = {
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
   equipe: renderEquipe, download: renderDownload, progresso: renderProgresso, suporte: renderSuporte,
-  faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, novidades: renderNovidades,
+  faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, "secoes-site": renderSecoesSite, novidades: renderNovidades,
   eventos: renderEventos, youtubers: renderYoutubers, posts: renderPosts, apoiadores: renderApoiadores,
   servidor: renderServidor, manutencao: renderManutencao, midia: renderMidia, acessos: renderAcessos,
 };
@@ -2673,6 +2765,30 @@ document.addEventListener("click", async e => {
     try { await saveSection("legal", legal); }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }
     finally { btn.disabled = false; btn.textContent = "Salvar e publicar"; }
+    return;
+  }
+  if (act === "save-section-order") {
+    if (!state.contentReady) { toast("Os dados desta página ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
+    if (!canEdit("secoes-site")) { toast("Seu acesso não pode editar esta seção.", true); return; }
+    const card = btn.closest("[data-section]");
+    const data = collectSectionOrder(card || document);
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try { await saveSection("section_order", data, "secoes-site"); }
+    catch (err) { toast("Erro ao salvar: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Salvar e publicar"; }
+    return;
+  }
+  if (act === "order-restore") {
+    const pageEl = btn.closest("[data-order-page]");
+    const page = SECTION_ORDER_PAGES.find(p => p.id === btn.dataset.page);
+    if (!pageEl || !page) return;
+    const list = pageEl.querySelector("div[data-list]");
+    if (!list) return;
+    page.sections.forEach(([id]) => {
+      const item = list.querySelector(`.order-item[data-order-id="${id}"]`);
+      if (item) list.appendChild(item);
+    });
+    toast("Ordem padrão restaurada nesta página — salve para publicar.");
     return;
   }
   if (act === "menu-toggle") {
@@ -3578,4 +3694,30 @@ async function boot() {
       <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="retry-boot">Tentar novamente</button></div></div>`;
   }
 }
+
+/* Arrastar para ordenar na aba "Seções Site" (as setas ↑ ↓ continuam
+   valendo e são o caminho no celular, onde arrastar não funciona). */
+let orderDragItem = null;
+document.addEventListener("dragstart", e => {
+  const item = e.target.closest && e.target.closest(".order-item");
+  if (!item) return;
+  orderDragItem = item;
+  item.classList.add("dragging");
+  if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", item.dataset.orderId || ""); } catch (err) {} }
+});
+document.addEventListener("dragover", e => {
+  if (!orderDragItem) return;
+  const over = e.target.closest && e.target.closest(".order-item");
+  if (!over || over === orderDragItem) return;
+  if (over.closest("[data-order-page]") !== orderDragItem.closest("[data-order-page]")) return;
+  e.preventDefault();
+  const r = over.getBoundingClientRect();
+  const after = (e.clientY - r.top) > r.height / 2;
+  over.parentNode.insertBefore(orderDragItem, after ? over.nextSibling : over);
+});
+document.addEventListener("dragend", () => {
+  if (orderDragItem) orderDragItem.classList.remove("dragging");
+  orderDragItem = null;
+});
+
 boot();

@@ -317,3 +317,10 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .class-icon-edit{flex:1;min-width:0}
 .class-icon-edit textarea{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
 @media (max-width:640px){.class-icon-row{flex-direction:column}.class-icon-preview{width:72px;height:72px}}
+
+/* Aba "Seções Site": lista ordenável de seções por página. */
+.order-page{margin-bottom:12px}
+.order-item{cursor:grab}
+.order-item.dragging{opacity:.55}
+.order-item .list-item-head{margin-bottom:0}
+.order-grip{color:var(--muted,#8a7a5c);font-size:15px;line-height:1;flex:none}
