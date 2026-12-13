@@ -1045,9 +1045,45 @@ function refreshSectionBlends() {
     if (el.dataset.blendTop === undefined) {
       el.dataset.blendTop = el.style.getPropertyValue("--prev") ? "1" : "";
     }
-    if (!el.dataset.blendTop || i === 0) return;
-    el.style.setProperty("--prev", sectionEffectiveBg(els[i - 1]));
+    if (el.dataset.blendTop && i > 0) {
+      el.style.setProperty("--prev", sectionEffectiveBg(els[i - 1]));
+    }
+    /* O topo padrão do gradiente sobre a imagem acompanha a vizinha. */
+    syncSectionOverlay(el);
   });
+}
+/* Gradiente sobre a camada de imagem interna (Download/Mapas): o
+   background da seção fica atrás de .dl-bg/.map-bg, então sem isto o
+   gradiente de baixo (e o de cima personalizado) some atrás da imagem.
+   O pseudo-elemento .section::after (css/style.css) pinta por cima da
+   imagem e atrás do conteúdo (.wrap z-index 2). */
+const sectionOverlayData = new WeakMap();
+function syncSectionOverlay(el) {
+  const o = sectionOverlayData.get(el);
+  if (!o || !o.hasImageLayer) {
+    el.style.removeProperty("--grad-top-overlay");
+    el.style.removeProperty("--grad-bottom-overlay");
+    el.style.removeProperty("--grad-overlay-top-h");
+    el.style.removeProperty("--grad-overlay-bottom-h");
+    return;
+  }
+  const top = o.topMode === "custom" ? o.topColor
+    : o.topMode === "prev" ? (el.style.getPropertyValue("--prev").trim() || null)
+    : null;
+  if (top) {
+    el.style.setProperty("--grad-top-overlay", top);
+    el.style.setProperty("--grad-overlay-top-h", gradientHeightPx(o.topH, 150) + "px");
+  } else {
+    el.style.removeProperty("--grad-top-overlay");
+    el.style.removeProperty("--grad-overlay-top-h");
+  }
+  if (o.bottomColor) {
+    el.style.setProperty("--grad-bottom-overlay", o.bottomColor);
+    el.style.setProperty("--grad-overlay-bottom-h", gradientHeightPx(o.bottomH, 150) + "px");
+  } else {
+    el.style.removeProperty("--grad-bottom-overlay");
+    el.style.removeProperty("--grad-overlay-bottom-h");
+  }
 }
 function gradientHeightPx(v, fallback) {
   const n = parseInt(String(v == null ? "" : v).replace(/px$/i, ""), 10);
@@ -1061,6 +1097,15 @@ function sectionGradientCSS(bg, top, topH, bottom, bottomH) {
   const th = top ? gradientHeightPx(topH, 150) : 0;
   const bh = bottom ? gradientHeightPx(bottomH, 150) : 0;
   return `linear-gradient(180deg, ${t} 0, ${bg} ${th}px, ${bg} calc(100% - ${bh}px), ${b} 100%)`;
+}
+/* Gradiente POR CIMA da imagem de fundo: transparente no miolo (a
+   imagem aparece), mesclando só nas bordas. Cor com opacidade <100%
+   (rgba) deixa a imagem transparecer também na mescla. top/bottom
+   null = aquele lado desligado (transparente). */
+function sectionOverlayGradientCSS(top, topH, bottom, bottomH) {
+  const th = top ? gradientHeightPx(topH, 150) : 0;
+  const bh = bottom ? gradientHeightPx(bottomH, 150) : 0;
+  return `linear-gradient(180deg, ${top || "transparent"} 0, transparent ${th}px, transparent calc(100% - ${bh}px), ${bottom || "transparent"} 100%)`;
 }
 function legacyGradientCSS(st) {
   if (!st.gradient_enabled || !st.gradient_color1 || !st.gradient_color2) return "";
@@ -1107,19 +1152,39 @@ function applySectionStyle(el, data) {
     el.style.removeProperty("--grad-bottom");
     el.style.removeProperty("--grad-bottom-h");
   }
+  /* Topo efetivo: personalizado, padrão acompanhando a vizinha
+     (--prev) onde a seção tem blend, ou desligado. */
+  if (el.dataset && el.dataset.blendTop === undefined) {
+    el.dataset.blendTop = el.style.getPropertyValue("--prev") ? "1" : "";
+  }
+  const topColor = String(st.gradient_top_color || "").trim();
+  const topMode = legacy || topOff ? null
+    : topColor ? "custom"
+    : (el.dataset && el.dataset.blendTop) || topOn ? "prev"
+    : null;
+  const topH = topOn ? st.gradient_top_height
+    : (el.classList && el.classList.contains("blend-short") ? 90 : 150);
+  const bottomColor = !legacy && bottomOn ? String(st.gradient_bottom_color).trim() : null;
+  /* Camada de imagem interna (Download/Mapas) cobre o background da
+     seção: o gradiente vai no pseudo-elemento, por cima da imagem e
+     atrás do conteúdo. Sem camada interna, o background já resolve. */
+  const hasImageLayer = !!(el.querySelector && el.querySelector(".dl-bg, .map-bg"));
+  sectionOverlayData.set(el, {
+    hasImageLayer, topMode, topColor, topH,
+    bottomColor, bottomH: st.gradient_bottom_height,
+  });
+  syncSectionOverlay(el);
   const layers = [];
   if (legacy) layers.push(legacy);
   else if (st.background_image && el.classList && el.classList.contains("section")) {
-    /* Com imagem, o gradiente precisa ser camada explícita por cima:
-       topo personalizado, ou o padrão (cor da vizinha / desligado). */
+    /* Imagem de fundo escolhida no painel: gradiente como primeira
+       camada (por cima da imagem), transparente no miolo para a
+       imagem aparecer; só as bordas mesclam. */
     const effBg = bg || sectionEffectiveBg(el);
-    const top = topOff ? null
-      : String(st.gradient_top_color || "").trim()
-      || (el.dataset.blendTop || topOn ? (el.style.getPropertyValue("--prev").trim() || effBg) : null);
-    const topH = topOn ? st.gradient_top_height
-      : (el.classList.contains("blend-short") ? 90 : 150);
-    const bottom = bottomOn ? String(st.gradient_bottom_color).trim() : null;
-    layers.push(sectionGradientCSS(effBg, top, topH, bottom, st.gradient_bottom_height));
+    const top = topMode === "custom" ? topColor
+      : topMode === "prev" ? (el.style.getPropertyValue("--prev").trim() || effBg)
+      : null;
+    layers.push(sectionOverlayGradientCSS(top, topH, bottomColor, st.gradient_bottom_height));
   }
   if (st.background_image) layers.push(`url(${aolImg(st.background_image)})`);
   if (layers.length) {

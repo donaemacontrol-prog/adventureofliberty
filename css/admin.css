@@ -376,3 +376,13 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .order-item.dragging{opacity:.55}
 .order-item .list-item-head{margin-bottom:0}
 .order-grip{color:var(--muted,#8a7a5c);font-size:15px;line-height:1;flex:none}
+
+/* Aba "Seções": grupos por página, cada seção num bloco "+" fechado. */
+.secoes-group-title{font-family:var(--font-title);color:var(--ink);font-size:18px;
+  margin:26px 0 12px;padding-bottom:6px;border-bottom:2px solid rgba(212,164,55,.55)}
+.secoes-item{margin-bottom:12px}
+.secoes-head{margin-bottom:0}
+.secoes-head-page{color:var(--muted);font-size:13px;flex:none}
+.secoes-head-dots{display:inline-flex;gap:4px;flex:none;margin-left:auto}
+.secoes-dot{width:16px;height:16px;border-radius:5px;border:1px solid rgba(0,0,0,.35);display:inline-block}
+.grad-warn{color:#9a3412;font-weight:700}

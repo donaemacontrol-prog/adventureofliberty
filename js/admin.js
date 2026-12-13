@@ -808,9 +808,9 @@ function sectionStyleEditor(key, d) {
       <span>topo</span><span>miolo</span><span>base</span>
     </div>
     <div class="grad-swatches">
-      ${swatchHTML(eff.top || eff.bg, "Topo")}
-      ${swatchHTML(eff.bg, "Fundo (miolo)")}
-      ${swatchHTML(eff.bottom || eff.bg, "Base")}
+      <span data-grad-swatch="top">${swatchHTML(eff.top || eff.bg, "Topo")}</span>
+      <span data-grad-swatch="bg">${swatchHTML(eff.bg, "Fundo (miolo)")}</span>
+      <span data-grad-swatch="bottom">${swatchHTML(eff.bottom || eff.bg, "Base")}</span>
     </div>
     ${legacy ? `<p class="hint"><strong>Gradiente antigo ativo</strong> (tela cheia, de <code>${esc(s.gradient_color1)}</code> para <code>${esc(s.gradient_color2)}</code>). Ele continua valendo e é preservado ao salvar — só é substituído se você ligar o gradiente de cima ou de baixo abaixo.</p>
     <input type="hidden" data-field="section_style_legacy_gradient" value="${escAttr(JSON.stringify({ gradient_enabled: true, gradient_type: s.gradient_type || "linear", gradient_color1: s.gradient_color1, gradient_color2: s.gradient_color2, gradient_angle: s.gradient_angle || "" }))}">` : ""}
@@ -826,12 +826,15 @@ function sectionStyleEditor(key, d) {
       ${field("Altura do gradiente de cima (px)", "section_style_gradient_top_height", s.gradient_top_height ?? "", { type: "number", placeholder: String(meta.top ? meta.top[2] : 150) })}
     </div>
     <h3 style="margin-top:14px">Gradiente de baixo</h3>
-    <p class="hint">Mescla o fundo com a cor da base nos últimos X px da seção — desligado por padrão (base sólida na cor do fundo).</p>
+    <p class="hint">Mescla o fundo com a cor da base nos últimos X px da seção — desligado por padrão (base sólida na cor do fundo). Com imagem de fundo, o gradiente fica por cima da imagem (e o texto sempre por cima de tudo).</p>
     ${checkField("Usar gradiente de baixo", "section_style_gradient_bottom_enabled", bottomChecked)}
     <div class="admin-row">
-      ${colorFieldHTML("Cor da base", "section_style_gradient_bottom_color", bottomColor, eff.bg, "vazio = cor do fundo")}
+      ${colorFieldHTML("Cor da base", "section_style_gradient_bottom_color", bottomColor, eff.bg, "escolha uma cor diferente do fundo")}
       ${field("Altura do gradiente de baixo (px)", "section_style_gradient_bottom_height", s.gradient_bottom_height ?? "", { type: "number", placeholder: "150" })}
     </div>
+    <p class="hint grad-warn" data-grad-bottom-warn${bottomChecked && !bottomColor ? `>⚠ Gradiente de baixo ligado, mas sem cor da base ele fica invisível — escolha uma cor diferente do fundo para a mescla aparecer.</p>`
+      : bottomChecked && bottomColor.toLowerCase() === eff.bg.toLowerCase() ? `>⚠ A cor da base é igual à cor do fundo — a mescla fica invisível. Escolha uma cor diferente para aparecer.</p>`
+      : " hidden></p>"}
     ${imageField("Imagem de fundo", "section_style_background_image", s.background_image || "")}
     <div class="admin-row">
       ${field("Tamanho do fundo", "section_style_background_size", s.background_size || "", { type: "select", options: [{ value: "", label: "Padrão (cover)" }, { value: "cover", label: "Cover (preencher)" }, { value: "contain", label: "Contain (caber inteiro)" }] })}
@@ -858,6 +861,28 @@ function updateGradPreview(box) {
   };
   const prev = box.querySelector("[data-grad-preview]");
   if (prev) prev.style.background = gradPreviewCSS(c);
+  /* Amostras acompanham a edição (antes só a faixa mudava). */
+  const setSwatch = (name, color) => {
+    const el = box.querySelector(`[data-grad-swatch="${name}"]`);
+    if (el) el.innerHTML = swatchHTML(color, name === "top" ? "Topo" : name === "bg" ? "Fundo (miolo)" : "Base");
+  };
+  setSwatch("top", c.top || c.bg);
+  setSwatch("bg", c.bg);
+  setSwatch("bottom", c.bottom || c.bg);
+  /* Base ligada sem cor (ou com a cor do fundo) é invisível no site:
+     avisa na hora, em vez de parecer que "não funciona". */
+  const warn = box.querySelector("[data-grad-bottom-warn]");
+  if (warn) {
+    const bottomColor = val("gradient_bottom_color");
+    let msg = "";
+    if (checked("gradient_bottom_enabled") && !bottomColor) {
+      msg = "⚠ Gradiente de baixo ligado, mas sem cor da base ele fica invisível — escolha uma cor diferente do fundo para a mescla aparecer.";
+    } else if (checked("gradient_bottom_enabled") && bottomColor.toLowerCase() === bg.toLowerCase()) {
+      msg = "⚠ A cor da base é igual à cor do fundo — a mescla fica invisível. Escolha uma cor diferente para aparecer.";
+    }
+    warn.textContent = msg;
+    warn.hidden = !msg;
+  }
 }
 /* Junta os campos section_style_* do formulário no objeto aninhado
    data.section_style; campos vazios não entram (padrão do site).
@@ -882,15 +907,16 @@ function collectSectionStyle(data, key) {
     delete data[`section_style_gradient_${side}_color`];
     delete data[`section_style_gradient_${side}_height`];
     if (enabled === true) {
-      /* Ligado sem cor e sem altura = padrão da seção (topo acompanha
-         a vizinha): não grava nada. Com cor ou altura, grava. */
+      /* Ligado sempre grava o enabled (antes, ligar o de baixo sem
+         preencher cor/altura não gravava nada e parecia não funcionar).
+         Cor/altura só entram quando preenchidas: topo sem cor acompanha
+         a vizinha; baixo sem cor fica invisível até escolher uma cor
+         (o editor avisa). */
       const h = parseInt(heightRaw, 10);
-      if (color || Number.isFinite(h)) {
-        newGradientOn = true;
-        style[`gradient_${side}_enabled`] = true;
-        if (color) style[`gradient_${side}_color`] = color;
-        if (Number.isFinite(h)) style[`gradient_${side}_height`] = Math.min(600, Math.max(0, h));
-      }
+      if (color || Number.isFinite(h)) newGradientOn = true;
+      style[`gradient_${side}_enabled`] = true;
+      if (color) style[`gradient_${side}_color`] = color;
+      if (Number.isFinite(h)) style[`gradient_${side}_height`] = Math.min(600, Math.max(0, h));
     } else if (enabled === false && side === "top" && sectionStyleMeta(key).top) {
       /* Desligar só precisa ser gravado onde o padrão é ligado. */
       style.gradient_top_enabled = false;
@@ -2796,17 +2822,78 @@ function collectSectionOrder(root) {
   return data;
 }
 
+/* Aba "Seções" agrupada por página, na ordem das páginas e, dentro de
+   cada uma, na ordem em que as seções aparecem no site (a home respeita
+   a ordem atual da aba Ordem Site). Função pura para teste. */
+const SECTION_STYLE_GROUPS = [
+  { page: "home", label: "Página inicial", items: ["hero", "ticker", "download", "classes", "dungeons", "equipe", "mapas", "faq"] },
+  { page: "novidades", label: "Novidades", items: ["novidades"] },
+  { page: "dev", label: "DEV", items: ["progresso"] },
+  { page: "eventos", label: "Eventos", items: ["eventos"] },
+  { page: "youtubers", label: "Youtubers", items: ["youtubers"] },
+  { page: "apoiadores", label: "Apoiadores", items: ["apoiadores"] },
+  { page: "suporte", label: "Suporte", items: ["suporte"] },
+  { page: "outros", label: "Todas as páginas e outros", items: ["menu", "footer", "servidor", "midia"] },
+];
+const SECTION_STYLE_ITEM_LABELS = { ticker: "Últimas Notícias (barra)", progresso: "Progresso" };
+function buildSectionStyleGroups(savedOrder, allowed) {
+  const ok = new Set(allowed || []);
+  return SECTION_STYLE_GROUPS.map(group => {
+    let items = group.items;
+    if (group.page === "home") {
+      items = resolveSectionOrderAdmin(group.items, savedOrder && savedOrder.home);
+    }
+    return {
+      page: group.page, label: group.label,
+      items: items.filter(k => ok.has(k))
+        .map(k => ({ key: k, label: SECTION_STYLE_ITEM_LABELS[k] || SCOPE_LABELS[k] || k })),
+    };
+  }).filter(g => g.items.length);
+}
+/* Cabeçalho do bloco "+": nome + página + amostras topo/fundo/base. */
+function sectionStyleHeadHTML(key, label, pageLabel) {
+  if (key === "ticker") {
+    return `<strong>${esc(label)}</strong><span class="secoes-head-page">${esc(pageLabel)}</span>`;
+  }
+  const eff = sectionEffectiveColors(key, (contentOf(key) || {}).section_style || {});
+  const dot = (color, title) => `<i class="secoes-dot" title="${escAttr(title)}: ${escAttr(color)}" style="background:${escAttr(color)}"></i>`;
+  return `<strong>${esc(label)}</strong><span class="secoes-head-page">${esc(pageLabel)}</span>
+    <span class="secoes-head-dots" aria-hidden="true">${dot(eff.top || eff.bg, "Topo")}${dot(eff.bg, "Fundo")}${dot(eff.bottom || eff.bg, "Base")}</span>`;
+}
 function renderSecoes() {
   const keys = SECTION_STYLE_KEYS.filter(k => canEdit(k) && !(isLinkedYoutuberMod() && k === "youtubers"));
-  /* A barra de notícias fica no topo da aba; só quem pode editá-la a vê. */
-  const tickerCard = canEdit("ticker") ? tickerEditor() : "";
-  if (!keys.length && !tickerCard) return `<div class="admin-card"><h2>Sem permissão</h2><p>Este acesso não pode editar o estilo de nenhuma seção.</p></div>`;
-  return tickerCard + keys.map(key => {
-    const d = contentOf(key);
-    return `<div class="admin-card" data-section-style="${key}"><h2>${esc(SCOPE_LABELS[key] || key)}</h2><p>Estilo da seção no site público — ${esc(sectionStyleMeta(key).page)}.</p>
-    ${sectionStyleEditor(key, d)}
-    <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section-style" data-key="${key}">Salvar estilo</button></div></div>`;
-  }).join("");
+  const allowed = canEdit("ticker") ? [...keys, "ticker"] : keys;
+  if (!allowed.length) return `<div class="admin-card"><h2>Sem permissão</h2><p>Este acesso não pode editar o estilo de nenhuma seção.</p></div>`;
+  const groups = buildSectionStyleGroups(contentOf("section_order"), allowed);
+  /* Cada seção num bloco "+" fechado; abrir/fechar só esconde o corpo
+     (hidden), sem re-renderizar — edições não salvas ficam intactas e
+     abrir um não fecha os outros. */
+  return `<div class="admin-card"><h2>Seções</h2>
+    <p>Estilo de cada seção do site público, agrupado por página e na ordem em que aparecem no site. Abra a seção no + para editar fundo e gradientes.</p></div>`
+    + groups.map(group => `<h3 class="secoes-group-title">${esc(group.label)}</h3>`
+      + group.items.map(({ key, label }) => {
+        if (key === "ticker") {
+          return `<div class="admin-card secoes-item">
+            <div class="list-item-head menu-item-head secoes-head">
+              <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
+              ${sectionStyleHeadHTML(key, label, group.label)}
+            </div>
+            <div class="menu-item-body" hidden>${tickerEditor()}</div>
+          </div>`;
+        }
+        const d = contentOf(key);
+        return `<div class="admin-card secoes-item" data-section-style="${key}">
+          <div class="list-item-head menu-item-head secoes-head">
+            <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
+            ${sectionStyleHeadHTML(key, label, group.label)}
+          </div>
+          <div class="menu-item-body" hidden>
+            <p>Estilo da seção no site público — ${esc(sectionStyleMeta(key).page)}.</p>
+            ${sectionStyleEditor(key, d)}
+            <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section-style" data-key="${key}">Salvar estilo</button></div>
+          </div>
+        </div>`;
+      }).join("")).join("");
 }
 
 /* ---------- servidor ---------- */
@@ -3206,7 +3293,7 @@ document.addEventListener("click", async e => {
     return;
   }
   if (act === "menu-toggle") {
-    const item = btn.closest(".list-item");
+    const item = btn.closest(".list-item, .secoes-item");
     const body = item && item.querySelector(":scope > .menu-item-body");
     if (!body) return;
     body.hidden = !body.hidden;

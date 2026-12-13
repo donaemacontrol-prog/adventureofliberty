@@ -37,6 +37,18 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
    pouco mais escuro (.shade-alt). */
 .section{padding:96px 20px;position:relative;--bg:var(--parchment);
   background:linear-gradient(180deg,var(--grad-top,var(--prev,var(--bg))) 0,var(--bg) var(--grad-top-h,150px),var(--bg) calc(100% - var(--grad-bottom-h,0px)),var(--grad-bottom,var(--bg)) 100%)}
+/* Hierarquia de camadas da seção: imagem de fundo embaixo, gradiente
+   de cima/baixo POR CIMA da imagem e conteúdo sempre no topo. Seções
+   com camada de imagem interna (Download/Mapas: .dl-bg/.map-bg) cobrem
+   o background da seção, então o gradiente vai neste pseudo-elemento
+   (transparente no miolo: a imagem aparece; cor com opacidade <100%
+   deixa a imagem transparecer na mescla). As variáveis --grad-*-overlay
+   só são ligadas pelo JS nessas seções; nas demais ficam transparentes
+   e vale só o gradiente do background acima. */
+.section::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,var(--grad-top-overlay,transparent) 0,transparent var(--grad-overlay-top-h,0px),transparent calc(100% - var(--grad-overlay-bottom-h,0px)),var(--grad-bottom-overlay,transparent) 100%)}
+/* Texto/conteúdo nunca fica sob imagem ou gradiente. */
+.section>.wrap{position:relative;z-index:2}
 .shade-alt{--bg:var(--parchment-dark)}
 /* Seção logo após um hero: o degrade de cima é mais curto (90px) e a
    introdução é mais escura, para o texto não ficar cinza sobre a zona
