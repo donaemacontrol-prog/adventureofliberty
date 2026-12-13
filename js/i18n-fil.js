@@ -633,8 +633,8 @@ window.AOL_DICT = {
  "Escolha o tópico": "Piliin ang paksa",
  "Tipo de suporte": "Uri ng suporta",
  "Escolha o tipo de suporte": "Piliin ang uri ng suporta",
- "Seja um Apoiador do AOL durante os testes e seja eternizado": "Maging Tagasuporta ng AOL sa panahon ng mga pagsubok at manatili sa kasaysayan",
- "Aponte a câmera para o QR Code e faça sua contribuição. Quem apoia agora, na aurora de Liberty, terá o nome gravado para sempre entre os que ergueram este mundo.": "Itutok ang iyong camera sa QR Code at mag-ambag. Ang mga sumusuporta ngayon, sa bukang-liwayway ng Liberty, ay magkakaroon ng pangalang nakaukit magpakailanman kasama ng mga nagtayo ng mundong ito.",
+ "Seja um Apoiador": "Maging Tagasuporta",
+ "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code e faça sua contribuição. Quem apoia agora, na aurora de Liberty, terá o nome gravado para sempre entre os que ergueram este mundo.": "Suportahan ang AOL sa panahon ng mga pagsubok at manatili sa kasaysayan. Itutok ang iyong camera sa QR Code at mag-ambag. Ang mga sumusuporta ngayon, sa bukang-liwayway ng Liberty, ay magkakaroon ng pangalang nakaukit magpakailanman kasama ng mga nagtayo ng mundong ito.",
  "QR Code para apoiar o AOL": "QR Code para suportahan ang AOL",
  "Ampliar QR Code de apoio ao AOL": "Palakihin ang QR Code ng suporta sa AOL",
 };

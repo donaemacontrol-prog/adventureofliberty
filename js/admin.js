@@ -2748,8 +2748,8 @@ function renderApoiadores() {
     <h3 style="margin:22px 0 4px">Bloco de apoio com QR Code</h3>
     <p style="color:#6f6a5e;font-size:13px">Bloco épico à esquerda dos cards dos apoiadores, para incentivar o apoio ao AOL. Campo vazio = texto/imagem padrão do site.</p>
     ${checkField("Mostrar o bloco de apoio com QR Code", "support_enabled", t.support_enabled !== false)}
-    ${field("Título do bloco de apoio", "support_title", t.support_title || "", { placeholder: "Seja um Apoiador do AOL durante os testes e seja eternizado" })}
-    ${field("Texto de incentivo", "support_text", t.support_text || "", { type: "textarea", rows: 3, placeholder: "Aponte a câmera para o QR Code e faça sua contribuição…" })}
+    ${field("Título do bloco de apoio", "support_title", t.support_title || "", { placeholder: "Seja um Apoiador" })}
+    ${field("Texto de incentivo", "support_text", t.support_text || "", { type: "textarea", rows: 3, placeholder: "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code…" })}
     ${imageField("Imagem do QR Code", "support_qr_image", t.support_qr_image || "")}
     ${imageField("Logotipo do bloco (opcional)", "support_logo", t.support_logo || "")}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="apoiadores">Salvar textos da página</button></div></div>

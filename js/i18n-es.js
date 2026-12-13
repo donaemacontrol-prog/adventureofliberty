@@ -633,8 +633,8 @@ window.AOL_DICT = {
  "Escolha o tópico": "Elige el tema",
  "Tipo de suporte": "Tipo de soporte",
  "Escolha o tipo de suporte": "Elige el tipo de soporte",
- "Seja um Apoiador do AOL durante os testes e seja eternizado": "Sé un Patrocinador del AOL durante las pruebas y sé eternizado",
- "Aponte a câmera para o QR Code e faça sua contribuição. Quem apoia agora, na aurora de Liberty, terá o nome gravado para sempre entre os que ergueram este mundo.": "Apunta tu cámara al código QR y haz tu contribución. Quienes apoyen ahora, en el amanecer de Liberty, tendrán su nombre grabado para siempre entre los que levantaron este mundo.",
+ "Seja um Apoiador": "Sé un Patrocinador",
+ "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code e faça sua contribuição. Quem apoia agora, na aurora de Liberty, terá o nome gravado para sempre entre os que ergueram este mundo.": "Apoya al AOL durante las pruebas y sé eternizado. Apunta tu cámara al código QR y haz tu contribución. Quienes apoyen ahora, en el amanecer de Liberty, tendrán su nombre grabado para siempre entre los que levantaron este mundo.",
  "QR Code para apoiar o AOL": "Código QR para apoyar al AOL",
  "Ampliar QR Code de apoio ao AOL": "Ampliar el código QR de apoyo al AOL",
 };
