@@ -300,6 +300,13 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .dev-admin-bar i{display:block;height:100%;border-radius:999px;
   background:linear-gradient(90deg,#1e7a34,#35b558 55%,#63d97e);transition:width .25s ease}
 .dev-item-preview,.dev-cat-preview{font-family:var(--font-title);font-weight:700;color:#1e7a34}
+/* Texto livre da DEV: botões de formatação quebram linha no celular e a
+   prévia usa os estilos .dev-text do site sobre o pergaminho da seção. */
+.fmt-toolbar{flex-wrap:wrap}
+.dev-preview-label{display:block;font-family:var(--font-rune);font-size:11px;font-weight:700;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--gold-dark);margin:14px 0 6px}
+.dev-text-preview{max-width:none;margin:0;background:var(--parchment,#f2eee3);
+  border:1px solid rgba(138,100,32,.4);border-radius:14px;padding:18px 20px;min-height:56px}
 
 /* Ícone da classe (imagem/SVG/preset): prévia ao lado do código SVG. */
 .class-icon-row{display:flex;gap:16px;align-items:flex-start}

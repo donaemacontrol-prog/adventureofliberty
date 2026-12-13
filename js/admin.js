@@ -993,14 +993,81 @@ function progressoCatHTML(cat, i) {
     </div>
   </div>`;
 }
+/* Texto livre da página DEV: mesmo markdown simples do site
+   (js/dev.js devTextHTML) — manter os dois iguais. # Título,
+   ## Subtítulo, ### Título menor, **negrito**, *itálico*,
+   [palavra](https://...) link, "- item" lista, parágrafos por linha
+   em branco. HTML cru é escapado; só a marcação vira HTML. */
+const devInlineHTML = s => esc(s)
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+  .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+function devMarkdownHTML(text) {
+  const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const out = [];
+  let para = [];
+  let list = null;
+  const flushPara = () => {
+    if (para.length) out.push(`<p>${para.map(devInlineHTML).join("<br>")}</p>`);
+    para = [];
+  };
+  const flushList = () => {
+    if (list) out.push(`<ul>${list.map(item => `<li>${devInlineHTML(item)}</li>`).join("")}</ul>`);
+    list = null;
+  };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { flushPara(); flushList(); continue; }
+    const head = line.match(/^(#{1,3})\s+(.+)$/);
+    if (head) {
+      flushPara(); flushList();
+      const level = head[1].length;
+      out.push(`<h${level + 1} class="dev-text-h${level}">${devInlineHTML(head[2].trim())}</h${level + 1}>`);
+      continue;
+    }
+    const item = line.match(/^[-•]\s+(.+)$/);
+    if (item) {
+      flushPara();
+      if (!list) list = [];
+      list.push(item[1].trim());
+      continue;
+    }
+    flushList();
+    para.push(line);
+  }
+  flushPara(); flushList();
+  return out.join("");
+}
+/* Campo do texto livre com botões de formatação e prévia ao vivo.
+   Continua sendo o campo "text" de sempre (collectForm/normalize
+   inalterados) — só a edição e a exibição ganham a formatação. */
+function progressoTextField(value) {
+  const btn = (act, label, title) =>
+    `<button type="button" class="btn btn-ghost btn-small" data-act="${act}" title="${title}">${label}</button>`;
+  return `<div class="admin-field"><label>Texto abaixo do subtítulo (livre, com títulos)</label>
+    <div class="fmt-toolbar">
+      ${btn("fmt-h1", "Título", "Título — põe # no começo da linha")}
+      ${btn("fmt-h2", "Subtítulo", "Subtítulo — põe ## no começo da linha")}
+      ${btn("fmt-h3", "Título menor", "Título menor — põe ### no começo da linha")}
+      ${btn("fmt-bold", "B", "Negrito — envolve o texto selecionado com **")}
+      ${btn("fmt-italic", "I", "Itálico — envolve o texto selecionado com *")}
+      ${btn("fmt-link", "Link", "Link — transforma o texto selecionado em [texto](https://...)")}
+      ${btn("fmt-list", "Lista", "Lista — põe - no começo de cada linha selecionada")}
+    </div>
+    <textarea data-field="text" data-dev-text rows="8">${esc(value || "")}</textarea>
+    <p class="hint">Texto livre: <b># Título</b>, <b>## Subtítulo</b>, <b>### Título menor</b>, <b>**negrito**</b>, <b>*itálico*</b>, <b>[palavra](https://...)</b> vira link clicável, <b>- item</b> vira lista e uma linha em branco separa parágrafos. Use os botões acima ou digite a marcação — a prévia abaixo mostra como fica no site.</p>
+    <label class="dev-preview-label">Prévia</label>
+    <div class="dev-text dev-text-preview" data-dev-text-preview>${devMarkdownHTML(value || "")}</div>
+  </div>`;
+}
 function renderProgresso() {
   const saved = contentOf("progresso");
   const d = saved && Object.keys(saved).length ? saved : PROGRESSO_DEFAULT;
   const cats = Array.isArray(d.categories) ? d.categories : [];
-  return sectionHead("Progresso", "A página DEV do site: o progresso de desenvolvimento do jogo, por categoria. Clique no + de cada categoria para editar os itens, as imagens e a % de cada um. A % da categoria e o progresso geral são calculados automaticamente.", "progresso") +
+  return sectionHead("Progresso", "A página DEV do site: o progresso de desenvolvimento do jogo, por categoria. O texto abaixo do subtítulo é livre (títulos, negrito, listas e links pelos botões de formatação). Clique no + de cada categoria para editar os itens, as imagens e a % de cada um. A % da categoria e o progresso geral são calculados automaticamente.", "progresso") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "title"], ["Subtítulo", "subtitle"],
-      ["Texto abaixo do subtítulo", "text", { type: "textarea", rows: 3 }]]) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "title"], ["Subtítulo", "subtitle"]]) +
+    progressoTextField(d.text || "") +
     imageField("Imagem de fundo do topo (hero)", "hero_image", d.hero_image || "") +
     checkField("Mostrar a barra de progresso geral", "show_overall", d.show_overall !== false) +
     `<div data-list="categories">${cats.map((c, i) => progressoCatHTML(c, i)).join("")}</div>
@@ -2488,18 +2555,46 @@ document.addEventListener("click", async e => {
     catch (err) { toast("URL: " + url); }
     return;
   }
-  if (act === "fmt-bold" || act === "fmt-italic") {
-    /* Botões B / I dos campos de texto: envolvem o trecho selecionado
-       com ** (negrito) ou * (itálico). O site formata na hora de exibir. */
+  if (act === "fmt-bold" || act === "fmt-italic" || act === "fmt-link" ||
+      act === "fmt-h1" || act === "fmt-h2" || act === "fmt-h3" || act === "fmt-list") {
+    /* Botões de formatação dos campos de texto: B/I envolvem o trecho
+       selecionado com ** ou *; Link vira [texto](https://...); Título/
+       Subtítulo/Título menor e Lista põem a marcação (#, ##, ###, -)
+       no começo de cada linha selecionada (ou da linha do cursor),
+       trocando a marcação que já houver. O site formata ao exibir. */
     const fieldEl = btn.closest(".admin-field")?.querySelector("textarea[data-field], input[data-field]");
     if (!fieldEl) return;
-    const marker = act === "fmt-bold" ? "**" : "*";
     const start = fieldEl.selectionStart ?? fieldEl.value.length;
     const end = fieldEl.selectionEnd ?? fieldEl.value.length;
-    const sel = fieldEl.value.slice(start, end) || "texto";
-    fieldEl.value = fieldEl.value.slice(0, start) + marker + sel + marker + fieldEl.value.slice(end);
-    fieldEl.focus();
-    fieldEl.setSelectionRange(start + marker.length, start + marker.length + sel.length);
+    if (act === "fmt-bold" || act === "fmt-italic") {
+      const marker = act === "fmt-bold" ? "**" : "*";
+      const sel = fieldEl.value.slice(start, end) || "texto";
+      fieldEl.value = fieldEl.value.slice(0, start) + marker + sel + marker + fieldEl.value.slice(end);
+      fieldEl.focus();
+      fieldEl.setSelectionRange(start + marker.length, start + marker.length + sel.length);
+    } else if (act === "fmt-link") {
+      const sel = fieldEl.value.slice(start, end) || "palavra";
+      const url = "https://exemplo.com";
+      fieldEl.value = fieldEl.value.slice(0, start) + `[${sel}](${url})` + fieldEl.value.slice(end);
+      fieldEl.focus();
+      const urlStart = start + sel.length + 3;
+      fieldEl.setSelectionRange(urlStart, urlStart + url.length);
+    } else {
+      const prefix = { "fmt-h1": "# ", "fmt-h2": "## ", "fmt-h3": "### ", "fmt-list": "- " }[act];
+      const lineStart = fieldEl.value.lastIndexOf("\n", start - 1) + 1;
+      let lineEnd = fieldEl.value.indexOf("\n", Math.max(end - 1, start));
+      if (lineEnd === -1) lineEnd = fieldEl.value.length;
+      const block = fieldEl.value.slice(lineStart, lineEnd);
+      const marked = block.split("\n").map(line => {
+        if (!line.trim()) return line;
+        const bare = line.replace(/^\s*(#{1,3}|[-•])\s+/, "");
+        /* Clicar de novo na mesma marcação remove (volta a parágrafo). */
+        return line.startsWith(prefix) ? bare : prefix + bare;
+      }).join("\n");
+      fieldEl.value = fieldEl.value.slice(0, lineStart) + marked + fieldEl.value.slice(lineEnd);
+      fieldEl.focus();
+      fieldEl.setSelectionRange(lineStart, lineStart + marked.length);
+    }
     fieldEl.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
@@ -2795,6 +2890,11 @@ document.addEventListener("input", e => {
     }
     const devItem = e.target.closest(".dev-item, .dev-cat");
     if (devItem) updateProgressoPreview(devItem);
+    /* Texto livre da DEV: a prévia acompanha a digitação/formatação. */
+    if (e.target.matches && e.target.matches("[data-dev-text]")) {
+      const preview = e.target.closest(".admin-field")?.querySelector("[data-dev-text-preview]");
+      if (preview) preview.innerHTML = devMarkdownHTML(e.target.value);
+    }
   }
   if ((state.editingNews || state.editingEvent) && e.target.closest("[data-news-form]")) updateNewsPreview();
 });

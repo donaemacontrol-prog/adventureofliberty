@@ -15,6 +15,49 @@
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  /* Texto livre da página DEV (progresso.text), markdown simples:
+     # Título, ## Subtítulo, ### Título menor, **negrito**, *itálico*,
+     [palavra](https://...) link, "- item" lista e parágrafos separados
+     por linha em branco. HTML cru é sempre escapado (linkifyHtml escapa
+     antes de formatar) — só a marcação acima vira HTML. Texto sem
+     marcação continua um parágrafo só, igual a antes. Os títulos e
+     parágrafos são nós de texto normais, então o i18n traduz igual. */
+  function devTextHTML(text) {
+    const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+    const out = [];
+    let para = [];
+    let list = null;
+    const flushPara = () => {
+      if (para.length) out.push(`<p>${para.map(linkifyHtml).join("<br>")}</p>`);
+      para = [];
+    };
+    const flushList = () => {
+      if (list) out.push(`<ul>${list.map(item => `<li>${linkifyHtml(item)}</li>`).join("")}</ul>`);
+      list = null;
+    };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { flushPara(); flushList(); continue; }
+      const head = line.match(/^(#{1,3})\s+(.+)$/);
+      if (head) {
+        flushPara(); flushList();
+        const level = head[1].length;
+        out.push(`<h${level + 1} class="dev-text-h${level}">${linkifyHtml(head[2].trim())}</h${level + 1}>`);
+        continue;
+      }
+      const item = line.match(/^[-•]\s+(.+)$/);
+      if (item) {
+        flushPara();
+        if (!list) list = [];
+        list.push(item[1].trim());
+        continue;
+      }
+      flushList();
+      para.push(line);
+    }
+    flushPara(); flushList();
+    return out.join("");
+  }
 
   const FALLBACK = {
     eyebrow: "DEV",
@@ -131,7 +174,7 @@
   }
 
   /* Exportado para os testes em Node (sem DOM). */
-  const api = { FALLBACK, clampPercent, categoryPercent, overallPercent, barHTML, itemHTML, categoryHTML, overallHTML, categoriesHTML };
+  const api = { FALLBACK, clampPercent, categoryPercent, overallPercent, barHTML, itemHTML, categoryHTML, overallHTML, categoriesHTML, devTextHTML, renderMarkdown: devTextHTML };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
 
@@ -172,7 +215,7 @@
     if (data.eyebrow) $("#devEyebrow").textContent = data.eyebrow;
     if (data.title) $("#devTitle").textContent = data.title;
     if (data.subtitle) $("#devSubtitle").textContent = data.subtitle;
-    $("#devText").innerHTML = linkifyHtml(data.text || "");
+    $("#devText").innerHTML = devTextHTML(data.text || "");
     $("#devText").hidden = !String(data.text || "").trim();
     setHeroMedia(data.hero_image || "");
     $("#devOverall").innerHTML = overallHTML(data);

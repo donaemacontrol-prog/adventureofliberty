@@ -758,8 +758,25 @@ footer a:hover{color:var(--gold-light)}
 }
 
 /* ---------- Página DEV: progresso de desenvolvimento ---------- */
+/* Sem o degrade de divisão de seção: o fundo é sólido (pergaminho) do
+   topo ao fim, para o texto introdutório não ficar sobre a faixa escura
+   do blend com o hero. Só nesta página — as outras mantêm o degrade. */
+.section.dev-section{background:var(--bg)}
 .dev-section .wrap{max-width:980px}
 .dev-text{text-align:left;color:#4a3d2c;font-size:17px;line-height:1.65;max-width:860px;margin:0 0 34px}
+.dev-text p{margin:0 0 16px}
+.dev-text p:last-child{margin-bottom:0}
+.dev-text .dev-text-h1{font-family:var(--font-title);font-weight:700;text-align:left;
+  font-size:clamp(28px,4vw,40px);line-height:1.15;color:var(--ink);margin:30px 0 14px}
+.dev-text .dev-text-h2{font-family:var(--font-title);font-weight:700;text-align:left;
+  font-size:clamp(22px,3vw,30px);line-height:1.2;color:var(--gold-dark);margin:26px 0 12px}
+.dev-text .dev-text-h3{font-family:var(--font-rune);font-weight:700;text-align:left;
+  font-size:19px;line-height:1.25;letter-spacing:.04em;color:var(--ink);margin:22px 0 10px}
+.dev-text .dev-text-h1:first-child,.dev-text .dev-text-h2:first-child,
+.dev-text .dev-text-h3:first-child{margin-top:0}
+.dev-text ul{margin:0 0 16px;padding-left:24px}
+.dev-text li{margin-bottom:6px}
+.dev-text li::marker{color:var(--gold-dark)}
 .dev-overall{display:flex;align-items:center;gap:18px;background:#fffdf6;border:1px solid rgba(138,100,32,.4);
   border-radius:var(--radius);padding:20px 24px;box-shadow:var(--shadow);margin-bottom:26px}
 .dev-overall-label{font-family:var(--font-title);font-weight:700;font-size:18px;color:var(--gold-dark);white-space:nowrap}
