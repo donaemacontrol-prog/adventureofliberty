@@ -419,7 +419,15 @@ async function sendEmail(email, fetchImpl) {
       html: email.html,
     }),
   });
-  if (!res.ok) throw new Error("resend " + res.status);
+  if (!res.ok) {
+    /* Diagnóstico no log do servidor: só status + código/nome do erro
+       do Resend. Nunca a chave, o destino nem a mensagem completa
+       (que pode conter o e-mail de destino). */
+    const data = await res.json().catch(() => ({}));
+    const code = str(data && (data.name || data.code || data.error)).slice(0, 80) || "unknown";
+    console.error("[ticket] resend failed status=" + res.status + " code=" + code);
+    throw new Error("resend " + res.status + " " + code);
+  }
   return res.json().catch(() => ({}));
 }
 
@@ -473,6 +481,7 @@ async function handler(req, res) {
       await sendEmail(email, fetchImpl);
       return json(res, 200, { ok: true, protocol });
     } catch (e) {
+      console.error("[ticket] submit failed: " + str(e && e.message).slice(0, 120));
       return json(res, 502, { ok: false, error: "send" });
     }
   }
