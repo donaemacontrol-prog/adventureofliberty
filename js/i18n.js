@@ -162,20 +162,64 @@
   /* ---------- tradução ---------- */
   var dict = {};
   var cache = {};
-  var cacheKey = "aol-i18n-cache-" + current.code;
+  /* v2: invalida caches antigos (podiam guardar tradução de outro idioma
+     ou lote parcial). Cache é sempre por idioma + texto-fonte PT. */
+  var cacheKey = "aol-i18n-cache-v2-" + current.code;
   try { cache = JSON.parse(localStorage.getItem(cacheKey) || "{}") || {}; } catch (e) { cache = {}; }
-  var BRAND_ONLY = /^(AOL|Adventure of Liberty|Red Forest|Red Fungo|Discord|Wiki|FAQ|DotzKurt|Rynzuk|Black Doom|CRIS|DEMON KURT|EVERTON|HINA|KAUE - OZY|LAPLACE - BARDO|OZY|RYNZUK)$/;
+  /* Só estes nomes ficam sem traduzir. Palavra comum de uma palavra só
+     (classe, cargo, estado) TEM que traduzir: Necromante, Paladino etc. */
+  var BRAND_ONLY = /^(AOL|Adventure of Liberty|Red Forest|Red Fungo|Discord|Wiki|FAQ|DEV|DotzKurt|Rynzuk|Black Doom|CRIS|Cris|DEMON KURT|Demon Kurt|EVERTON|Everton|HINA|Hina|KAUE - OZY|LAPLACE - BARDO|OZY|Ozy|RYNZUK|BOUDICCEA|Boudicea)$/;
   var applying = false;
   /* Nós de texto que NÓS escrevemos (valor final), para o observer não
      retraduzir a própria tradução nem mandá-la para a tradução automática. */
   var ownWrites = new WeakMap();
-  /* Valores já traduzidos (dicionário + cache): se um re-render copiar um
-     texto já no idioma de destino, ele fica como está. */
+  /* Valores já traduzidos NESTE idioma (dicionário + cache deste idioma):
+     se um re-render copiar um texto já no idioma de destino, ele fica
+     como está. Nunca misturar valores de outro idioma aqui. */
   var translatedValues = new Set(Object.values(cache));
 
+  /* Textos compostos dinâmicos (aria-label/alt com nome, status, título):
+     traduz o molde e, quando dá, a parte variável pelo dicionário. */
+  var PATTERNS = [
+    [/^Status do servidor: (.+)$/, { en: "Server status: $1", es: "Estado del servidor: $1", fil: "Status ng server: $1" }],
+    [/^Ver destaque (.+)$/, { en: "View highlight $1", es: "Ver destacado $1", fil: "Tingnan ang tampok na $1" }],
+    [/^Abrir notícia: (.+)$/, { en: "Open news: $1", es: "Abrir noticia: $1", fil: "Buksan ang balita: $1" }],
+    [/^← Voltar para (.+)$/, { en: "← Back to $1", es: "← Volver a $1", fil: "← Bumalik sa $1" }],
+    [/^Banner do canal (.+)$/, { en: "$1 channel banner", es: "Banner del canal $1", fil: "Banner ng channel ni $1" }],
+    [/^(.+) — masculino e feminino lado a lado$/, { en: "$1 — male and female side by side", es: "$1 — masculino y femenino uno al lado del otro", fil: "$1 — lalaki at babae na magkatabi" }],
+    [/^(.+) — seu voto$/, { en: "$1 — your vote", es: "$1 — tu voto", fil: "$1 — boto mo" }]
+  ];
+  function lookupPattern(text) {
+    for (var i = 0; i < PATTERNS.length; i++) {
+      var m = text.match(PATTERNS[i][0]);
+      if (!m) continue;
+      var rest = m[1].trim();
+      var restDst = lookup(rest);
+      if (restDst == null) {
+        /* Parte variável desconhecida com cara de texto PT (frase ou
+           acento): deixa o texto inteiro para a tradução automática.
+           Nome próprio solto entra como está no molde traduzido. */
+        if (/\s/.test(rest) && /[À-ÿ]/.test(rest)) return null;
+        restDst = rest;
+      }
+      return PATTERNS[i][1][current.code].replace("$1", restDst);
+    }
+    /* "Nome — Cargo": traduz o cargo quando ele está no dicionário. */
+    var dash = text.match(/^(.+?) — (.+)$/);
+    if (dash) {
+      var right = lookup(dash[2].trim());
+      if (right != null) {
+        var left = lookup(dash[1].trim());
+        return (left != null ? left : dash[1].trim()) + " — " + right;
+      }
+    }
+    return null;
+  }
   function lookup(text) {
     if (Object.prototype.hasOwnProperty.call(dict, text)) return dict[text];
     if (Object.prototype.hasOwnProperty.call(cache, text)) return cache[text];
+    var pat = lookupPattern(text);
+    if (pat != null) return pat;
     if (translatedValues.has(text)) return text;
     var m = text.match(/^(\d[\d.,]*)\s+(.+)$/);
     if (m) {
@@ -190,58 +234,114 @@
     if (/^(https?:\/\/|www\.|\/|#|assets\/|data:)/.test(text)) return false;
     if (/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(text)) return false;
     if (BRAND_ONLY.test(text)) return false;
-    if (!/\s/.test(text) && /^[A-Z][a-z]+$/.test(text)) return false; /* nome próprio solto */
     return true;
   }
 
   /* fila da tradução automática (só para textos fora do dicionário) */
   var pending = new Map(); /* texto -> [{node, attr}] */
   var autoTimer = null;
+  var autoRunning = false;
   function queueAuto(text, node, attr) {
+    var known = lookup(text);
+    if (known != null) { if (known !== text) applyTo(node, attr, text, known); return; }
     if (!translatable(text)) return;
     if (!pending.has(text)) pending.set(text, []);
     pending.get(text).push({ node: node, attr: attr });
     clearTimeout(autoTimer);
     autoTimer = setTimeout(flushAuto, 450);
   }
+  function saveCache() {
+    try {
+      var keys = Object.keys(cache);
+      if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(function (k) { delete cache[k]; });
+      localStorage.setItem(cacheKey, JSON.stringify(cache));
+    } catch (e) {}
+  }
+  /* Traduz um lote; se a resposta vier inconsistente (separador perdido,
+     parte faltando) ou a rede falhar, divide o lote ao meio e tenta de
+     novo, até string única com retry. Nenhuma string é descartada em
+     silêncio só porque o lote era grande. */
+  function translateBatch(batch, jobs, tl, attempt) {
+    var sep = "\n@@@AOL@@@\n";
+    var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=pt&tl=" +
+      encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(batch.join(sep));
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (!data || !data[0]) throw new Error("empty");
+      var joined = data[0].map(function (seg) { return seg[0] || ""; }).join("");
+      var parts = joined.split(/\s*@@@\s*AOL\s*@@@\s*/);
+      if (parts.length !== batch.length) throw new Error("parts " + parts.length + "/" + batch.length);
+      var applied = 0;
+      applying = true;
+      batch.forEach(function (src, i) {
+        var dst = (parts[i] || "").trim();
+        if (!dst) return;
+        cache[src] = dst;
+        translatedValues.add(dst);
+        applied++;
+        (jobs.get(src) || []).forEach(function (ref) { applyTo(ref.node, ref.attr, src, dst); });
+      });
+      applying = false;
+      saveCache();
+      return applied;
+    }).catch(function () {
+      if (batch.length > 1) {
+        var mid = Math.ceil(batch.length / 2);
+        return translateBatch(batch.slice(0, mid), jobs, tl, 0).then(function (a) {
+          return translateBatch(batch.slice(mid), jobs, tl, 0).then(function (b) { return a + b; });
+        });
+      }
+      if (attempt < 2) {
+        return new Promise(function (resolve) { setTimeout(resolve, 700 * (attempt + 1)); })
+          .then(function () { return translateBatch(batch, jobs, tl, attempt + 1); });
+      }
+      return 0; /* falha persistente: fica em PT, sem travar o resto */
+    });
+  }
   function flushAuto() {
-    var texts = Array.from(pending.keys());
+    if (autoRunning) { /* já traduzindo: reagenda para pegar o que chegou */
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(flushAuto, 600);
+      return;
+    }
     var jobs = pending;
     pending = new Map();
+    /* O que já entrou no cache/dicionário nesse meio-tempo aplica direto,
+       sem nova chamada (string repetida traduz uma vez, vale para todas). */
+    var texts = [];
+    jobs.forEach(function (refs, text) {
+      var known = lookup(text);
+      if (known != null) {
+        if (known !== text) refs.forEach(function (ref) { applyTo(ref.node, ref.attr, text, known); });
+      } else if (translatable(text)) texts.push(text);
+    });
     if (!texts.length) return;
+    autoRunning = true;
     var tl = current.code === "fil" ? "tl" : current.code;
     var batches = [];
     var batch = [], size = 0;
     texts.forEach(function (t) {
-      if (size + t.length > 3400 && batch.length) { batches.push(batch); batch = []; size = 0; }
-      batch.push(t); size += t.length + 8;
+      if (size + t.length > 2400 && batch.length) { batches.push(batch); batch = []; size = 0; }
+      batch.push(t); size += t.length + 12;
     });
     if (batch.length) batches.push(batch);
+    /* Lotes em sequência (não em paralelo) para não tomar rate-limit e
+       perder parte das strings quando há muito texto novo na página. */
+    var chain = Promise.resolve(0);
     batches.forEach(function (b) {
-      var sep = "\n@@@\n";
-      var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=pt&tl=" +
-        encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(b.join(sep));
-      fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
-        if (!data || !data[0]) return;
-        var joined = data[0].map(function (seg) { return seg[0] || ""; }).join("");
-        var parts = joined.split(/\s*@@@\s*/);
-        if (parts.length !== b.length) return; /* lote inconsistente: mantém PT */
-        applying = true;
-        b.forEach(function (src, i) {
-          var dst = (parts[i] || "").trim();
-          if (!dst || dst === src) return;
-          cache[src] = dst;
-          translatedValues.add(dst);
-          (jobs.get(src) || []).forEach(function (ref) { applyTo(ref.node, ref.attr, src, dst); });
-        });
-        applying = false;
-        try {
-          var keys = Object.keys(cache);
-          if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(function (k) { delete cache[k]; });
-          localStorage.setItem(cacheKey, JSON.stringify(cache));
-        } catch (e) {}
-      }).catch(function () { /* falha silenciosa: fica em PT */ });
+      chain = chain.then(function (total) {
+        return translateBatch(b, jobs, tl, 0).then(function (n) { return total + n; });
+      });
     });
+    chain.then(function (applied) {
+      autoRunning = false;
+      /* Re-render pode ter trocado os nós enquanto a tradução vinha:
+         varre a página uma vez para aplicar o cache nos nós atuais. */
+      if (applied > 0 && document.body) translateTree(document.body);
+      if (pending.size) { clearTimeout(autoTimer); autoTimer = setTimeout(flushAuto, 300); }
+    }).catch(function () { autoRunning = false; });
   }
   function applyTo(node, attr, src, dst) {
     if (attr) {
