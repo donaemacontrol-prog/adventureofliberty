@@ -634,7 +634,10 @@ window.AOL_DICT = {
  "Tipo de suporte": "Uri ng suporta",
  "Escolha o tipo de suporte": "Piliin ang uri ng suporta",
  "Seja um Apoiador": "Maging Tagasuporta",
- "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code e grave seu nome entre os que ergueram este mundo.": "Suportahan ang AOL sa panahon ng mga pagsubok at manatili sa kasaysayan. Itutok ang iyong camera sa QR Code at iukit ang iyong pangalan kasama ng mga nagtayo ng mundong ito.",
+ "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code ou copie o código Pix e grave seu nome entre os que ergueram este mundo.": "Suportahan ang AOL sa panahon ng mga pagsubok at manatili sa kasaysayan. Itutok ang iyong camera sa QR Code o kopyahin ang Pix code at iukit ang iyong pangalan kasama ng mga nagtayo ng mundong ito.",
  "QR Code para apoiar o AOL": "QR Code para suportahan ang AOL",
  "Ampliar QR Code de apoio ao AOL": "Palakihin ang QR Code ng suporta sa AOL",
+ "Copiar código Pix": "Kopyahin ang Pix code",
+ "Código copiado!": "Nakopya ang code!",
+ "QR Code válido apenas para o Brasil. Para transferência internacional, fale com o Ozy no Discord.": "Balido lang sa Brazil ang QR Code. Para sa international transfer, makipag-usap kay Ozy sa Discord.",
 };

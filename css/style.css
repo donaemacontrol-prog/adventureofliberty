@@ -467,7 +467,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   border:1px solid rgba(212,164,55,.65);
   box-shadow:0 34px 80px -30px rgba(13,10,8,.8),0 0 0 1px rgba(232,179,60,.25),0 0 54px rgba(232,179,60,.16)}
 .sup-support::before{content:"";position:absolute;inset:8px;border:1px solid rgba(212,164,55,.35);border-radius:14px;pointer-events:none}
-.sup-support-logo{width:112px;max-width:58%;height:auto;flex:none;display:block;margin:0 auto 4px;
+.sup-support-logo{width:100px;max-width:58%;height:auto;flex:none;display:block;margin:0 auto 4px;
   filter:drop-shadow(0 0 20px rgba(232,179,60,.45))}
 /* Especificidade maior que ".section h2" para o título caber no bloco. */
 .section .sup-support-title{font-family:var(--font-title);font-size:clamp(18px,1.6vw,21px);font-weight:900;
@@ -476,21 +476,34 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   text-shadow:0 2px 14px rgba(0,0,0,.75),0 0 22px rgba(232,179,60,.35);margin:6px 0 0;flex:none}
 .sup-support-title::after{content:"";display:block;width:64px;height:2px;margin:9px auto 0;
   background:linear-gradient(90deg,transparent,var(--gold),transparent)}
-.sup-support-text{color:#f3ead2;font-size:12.5px;line-height:1.5;margin:9px 0 11px;overflow-wrap:break-word}
-.sup-support-qr{display:block;background:#fff;border-radius:14px;padding:10px;width:min(216px,82%);flex:none;margin:0 auto;
+.sup-support-text{color:#f3ead2;font-size:12.5px;line-height:1.5;margin:8px 0 10px;overflow-wrap:break-word}
+.sup-support-qr{display:block;background:#fff;border-radius:14px;padding:10px;width:min(166px,74%);flex:none;margin:0 auto;
   border:2px solid rgba(212,164,55,.8);
   box-shadow:0 18px 44px -16px rgba(0,0,0,.85),0 0 34px rgba(232,179,60,.35);
   transition:transform .3s ease,box-shadow .3s ease}
 .sup-support-qr:hover{transform:translateY(-3px) scale(1.015);
   box-shadow:0 24px 54px -16px rgba(0,0,0,.9),0 0 48px rgba(232,179,60,.55)}
 .sup-support-qr img{width:100%;height:auto;display:block}
+/* Botão branco/dourado para copiar o código Pix (celular não escaneia
+   a própria tela). Compacto para o bloco seguir do tamanho do card. */
+.sup-support-copy{flex:none;margin-top:12px;padding:9px 18px;border-radius:999px;cursor:pointer;
+  font-family:var(--font-title);font-size:12.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;
+  color:#3a2a08;background:linear-gradient(180deg,#fffdf4,#f3e2ae);
+  border:1px solid rgba(212,164,55,.9);
+  box-shadow:0 12px 28px -12px rgba(0,0,0,.8),0 0 22px rgba(232,179,60,.28);
+  transition:transform .25s ease,box-shadow .25s ease}
+.sup-support-copy:hover{transform:translateY(-2px);
+  box-shadow:0 16px 32px -12px rgba(0,0,0,.85),0 0 30px rgba(232,179,60,.45)}
+.sup-support-copy:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.sup-support-copy.copied{background:linear-gradient(180deg,#f7e7b8,#e8c96a)}
+.sup-support-notice{color:#cbbd97;font-size:11px;line-height:1.45;margin:10px 0 0;overflow-wrap:break-word}
 @media (max-width:1020px){
   .sup-layout{grid-template-columns:calc(var(--cf-card-w)*var(--cf-center-scale)) minmax(0,1fr);gap:26px}
 }
 @media (max-width:860px){
   .sup-layout{grid-template-columns:minmax(0,1fr);gap:44px}
   .sup-support{width:min(300px,92vw);min-height:410px;margin:0 auto}
-  .sup-support-qr{width:min(200px,74%)}
+  .sup-support-qr{width:min(160px,68%)}
   /* No mobile valem os deslocamentos padrão do coverflow. */
   .sup-layout .cf-pos-1{transform:translate3d(145px,0,-40px) rotateY(-42deg) scale(.84)}
   .sup-layout .cf-pos-n1{transform:translate3d(-145px,0,-40px) rotateY(42deg) scale(.84)}
@@ -501,7 +514,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 @media (max-width:480px){
   .sup-support{width:min(284px,92vw);min-height:392px;padding:18px 20px}
   .sup-support-logo{width:98px}
-  .sup-support-qr{width:min(186px,74%)}
+  .sup-support-qr{width:min(154px,68%)}
   .sup-layout .cf-pos-1{transform:translate3d(100px,0,-60px) rotateY(-40deg) scale(.76)}
   .sup-layout .cf-pos-n1{transform:translate3d(-100px,0,-60px) rotateY(40deg) scale(.76)}
   .sup-layout .cf-pos-2,.sup-layout .cf-pos-n2{opacity:0;pointer-events:none}

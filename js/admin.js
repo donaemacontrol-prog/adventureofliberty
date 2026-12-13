@@ -2749,8 +2749,10 @@ function renderApoiadores() {
     <p style="color:#6f6a5e;font-size:13px">Bloco épico à esquerda dos cards dos apoiadores, para incentivar o apoio ao AOL. Campo vazio = texto/imagem padrão do site.</p>
     ${checkField("Mostrar o bloco de apoio com QR Code", "support_enabled", t.support_enabled !== false)}
     ${field("Título do bloco de apoio", "support_title", t.support_title || "", { placeholder: "Seja um Apoiador" })}
-    ${field("Texto de incentivo", "support_text", t.support_text || "", { type: "textarea", rows: 3, placeholder: "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code…" })}
+    ${field("Texto de incentivo", "support_text", t.support_text || "", { type: "textarea", rows: 3, placeholder: "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code ou copie o código Pix…" })}
+    ${field("Aviso abaixo do botão (Brasil / internacional)", "support_notice", t.support_notice || "", { type: "textarea", rows: 2, placeholder: "QR Code válido apenas para o Brasil. Para transferência internacional, fale com o Ozy no Discord." })}
     ${imageField("Imagem do QR Code", "support_qr_image", t.support_qr_image || "")}
+    ${field("Código Pix copia-e-cola (botão Copiar)", "support_pix_code", t.support_pix_code || "", { type: "textarea", rows: 3, hint: "O mesmo código do QR Code, para quem abre o site no próprio celular copiar e colar no banco. Não aparece escrito na página — só é copiado pelo botão. Deixe vazio para manter o código atual." })}
     ${imageField("Logotipo do bloco (opcional)", "support_logo", t.support_logo || "")}
     <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="apoiadores">Salvar textos da página</button></div></div>
   <div class="admin-card"><h2>Apoiadores oficiais</h2>
@@ -3306,7 +3308,12 @@ document.addEventListener("click", async e => {
     /* Apoiadores: mescla com o registro atual para o salvar dos textos
        nunca apagar o estilo da seção (section_style, editado na aba
        Seções) nem outras chaves já salvas. */
-    if (key === "apoiadores") data = { ...(contentOf("apoiadores") || {}), ...data };
+    if (key === "apoiadores") {
+      /* Código Pix vazio não apaga o salvo: campo limpo = manter o atual. */
+      if (!String(data.support_pix_code || "").trim()) delete data.support_pix_code;
+      else data.support_pix_code = String(data.support_pix_code).trim();
+      data = { ...(contentOf("apoiadores") || {}), ...data };
+    }
     btn.disabled = true; btn.textContent = "Salvando…";
     try { await saveSection(key, data); }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }

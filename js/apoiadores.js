@@ -6,6 +6,11 @@
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const aolImg = u => { const s = String(u || ""); return s.startsWith("assets/") ? "/" + s : s; };
+  /* Código Pix copia-e-cola do bloco de apoio (mesmo conteúdo do QR
+     publicado): padrão quando a config do painel não traz outro.
+     Não é exibido na página — só é copiado pelo botão. */
+  const SUPPORT_PIX_FALLBACK = "00020126580014BR.GOV.BCB.PIX0136f8c242ae-3d9b-4687-906b-e7df703db5505204000053039865802BR592564.391.416 KAUE APEZATO V6009SAO PAULO61080540900062250521JF4cQK9MVNjAxUHd9w4q263045BB8";
+  let supportPixCode = SUPPORT_PIX_FALLBACK;
 
   /* Mídia por tipo (imagem/gif/vídeo/áudio): usa js/main.js quando carregou,
      senão o fallback local (por extensão e link do Giphy). */
@@ -269,7 +274,49 @@
     supRender(0);
     if (rows.length > 1) supArm(5000);
   }
+  /* Botão "Copiar código Pix": quem abre no próprio celular não
+     consegue escanear a tela que está vendo. Clipboard API com
+     fallback para textarea temporária (navegadores antigos). */
+  function initSupportCopy() {
+    const btn = $("#supSupportCopy");
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    let timer = null;
+    btn.addEventListener("click", async () => {
+      const code = String(supportPixCode || "").trim();
+      if (!code) return;
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+          ok = true;
+        }
+      } catch (e) { ok = false; }
+      if (!ok) {
+        const ta = document.createElement("textarea");
+        ta.value = code;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, code.length);
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        ta.remove();
+      }
+      if (!ok) return;
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+      btn.textContent = "Código copiado!";
+      btn.classList.add("copied");
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        btn.textContent = btn.dataset.label;
+        btn.classList.remove("copied");
+      }, 2600);
+    });
+  }
   (async function boot() {
+    initSupportCopy();
     const loading = $("#supLoading"), empty = $("#supEmpty");
     try {
       const headers = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
@@ -291,11 +338,14 @@
       } else if (support) {
         if (texts.support_title) $("#supSupportTitle").textContent = texts.support_title;
         if (texts.support_text) $("#supSupportText").textContent = texts.support_text;
+        if (texts.support_notice) $("#supSupportNotice").textContent = texts.support_notice;
         if (texts.support_logo) $("#supSupportLogo").src = aolImg(texts.support_logo);
         if (texts.support_qr_image) {
           $("#supSupportQr").src = aolImg(texts.support_qr_image);
           $("#supSupportQrLink").href = aolImg(texts.support_qr_image);
         }
+        if (String(texts.support_pix_code || "").trim()) supportPixCode = String(texts.support_pix_code).trim();
+        initSupportCopy();
       }
       applySectionStyle($("#apoiadores"), texts);
       if (texts.banner_image_url) {

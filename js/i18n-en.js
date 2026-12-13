@@ -634,7 +634,10 @@ window.AOL_DICT = {
  "Tipo de suporte": "Support type",
  "Escolha o tipo de suporte": "Choose a support type",
  "Seja um Apoiador": "Become a Supporter",
- "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code e grave seu nome entre os que ergueram este mundo.": "Support AOL during the tests and be immortalized. Point your camera at the QR Code and engrave your name among those who raised this world.",
+ "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code ou copie o código Pix e grave seu nome entre os que ergueram este mundo.": "Support AOL during the tests and be immortalized. Point your camera at the QR Code or copy the Pix code and engrave your name among those who raised this world.",
  "QR Code para apoiar o AOL": "QR Code to support AOL",
  "Ampliar QR Code de apoio ao AOL": "Enlarge the AOL support QR Code",
+ "Copiar código Pix": "Copy Pix code",
+ "Código copiado!": "Code copied!",
+ "QR Code válido apenas para o Brasil. Para transferência internacional, fale com o Ozy no Discord.": "QR Code valid in Brazil only. For an international transfer, talk to Ozy on Discord.",
 };
