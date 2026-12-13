@@ -495,9 +495,24 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
   font-size:11px; font-weight:700; letter-spacing:.34em; text-transform:uppercase; color:var(--gold-light)}
 .sidenav-links{gap:14px}
 .sidenav-group{display:flex; flex-direction:column; gap:2px}
-.sidenav-group-title{font-family:var(--font-rune); font-size:10.5px; font-weight:700;
+/* Título do grupo = botão do dropdown recolhível, com setinha. */
+.sidenav-group-title{display:flex; align-items:center; justify-content:space-between;
+  width:100%; background:none; border:0; cursor:pointer; text-align:left;
+  font-family:var(--font-rune); font-size:10.5px; font-weight:700;
   letter-spacing:.3em; text-transform:uppercase; color:rgba(240,199,94,.62);
-  padding:2px 12px 6px}
+  padding:6px 12px; border-radius:10px; transition:color .18s, background .18s}
+.sidenav-group-title:hover{color:#ffe9a8; background:rgba(232,179,60,.1)}
+.sidenav-group-title.has-active{color:var(--gold-light)}
+.sidenav-group-title:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+.sidenav-group-title .caret{font-size:10px; letter-spacing:0; flex:none;
+  transition:transform .3s ease}
+.sidenav-group.open .sidenav-group-title .caret{transform:rotate(180deg)}
+/* Abrir/fechar suave: a grade anima de 0fr para 1fr. */
+.sidenav-group-menu{display:grid; grid-template-rows:0fr;
+  transition:grid-template-rows .32s ease}
+.sidenav-group.open .sidenav-group-menu{grid-template-rows:1fr}
+.sidenav-group-inner{display:flex; flex-direction:column; gap:2px;
+  overflow:hidden; min-height:0}
 .sidenav-links a{display:flex; align-items:center; border-left:0; border-radius:12px;
   padding:10px 12px; color:#e6d9ba; transition:background .18s, color .18s, transform .18s}
 .sidenav-links a:hover{color:#fff; background:rgba(232,179,60,.13); transform:translateX(2px)}
@@ -515,6 +530,13 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
   border:1px solid rgba(232,179,60,.45)}
 .mobile-panel a{color:#e6d9ba}
 .mobile-drop-btn{color:#ffe9a8}
+.mobile-drop-btn:focus-visible{outline:2px solid var(--gold); outline-offset:-2px}
+/* Mesmo abrir/fechar suave da sidebar (substitui o display none/block
+   do css/style.css, que é carregado antes deste arquivo). */
+.mobile-drop-menu{display:grid; grid-template-rows:0fr;
+  transition:grid-template-rows .32s ease}
+.mobile-drop.open .mobile-drop-menu{grid-template-rows:1fr}
+.mobile-drop-inner{overflow:hidden; min-height:0}
 .mobile-drop-menu a.active{color:#171210; background:linear-gradient(90deg,#ffe9a8,#e8b33c); border-radius:10px}
 /* ---------- Dashboard Admin ---------- */
 .dash-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px;

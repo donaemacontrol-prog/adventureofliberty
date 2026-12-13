@@ -1235,6 +1235,39 @@ function closeAdminDrops() {
     d.querySelector(".nav-drop-btn")?.setAttribute("aria-expanded", "false");
   });
 }
+/* Grupos do menu como dropdowns recolhíveis (sidebar desktop e menu
+   mobile): clicar no título abre/fecha os itens. O estado é lembrado
+   entre páginas no localStorage — separado por superfície, porque no
+   desktop os grupos nascem abertos e no celular só o da página atual.
+   O grupo da página atual sempre nasce aberto, mesmo se foi fechado
+   antes, para o item ativo nunca ficar escondido. */
+const NAV_GROUP_STATE_KEY = "aol-admin-nav-groups";
+function navGroupState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NAV_GROUP_STATE_KEY) || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch (e) { return {}; }
+}
+function navGroupOpen(surface, label, hasActive) {
+  if (hasActive) return true;
+  const saved = (navGroupState()[surface] || {})[label];
+  if (typeof saved === "boolean") return saved;
+  return surface === "side";
+}
+function saveNavGroupState(surface, label, open) {
+  try {
+    const all = navGroupState();
+    all[surface] = { ...(all[surface] || {}), [label]: open };
+    localStorage.setItem(NAV_GROUP_STATE_KEY, JSON.stringify(all));
+  } catch (e) { /* sem localStorage: o grupo só não lembra o estado */ }
+}
+function toggleNavGroup(btn) {
+  const group = btn.closest("[data-nav-group]");
+  if (!group) return;
+  const open = group.classList.toggle("open");
+  btn.setAttribute("aria-expanded", String(open));
+  saveNavGroupState(btn.dataset.navSurface, btn.dataset.navGroup, open);
+}
 function renderTopMenu() {
   const tabs = visibleTabs();
   /* NÃO trocar state.tab aqui: URL direta sem permissão precisa cair na
@@ -1251,19 +1284,25 @@ function renderTopMenu() {
   }).join("") + account;
   const panel = $("#adminMobilePanel");
   if (panel) panel.innerHTML = groups.map(g => {
-    const open = g.items.some(t => t.id === state.tab);
-    return `<div class="mobile-drop${open ? " open" : ""}"><button type="button" class="mobile-drop-btn" aria-expanded="${open}">${g.label} <span class="caret">▾</span></button><div class="mobile-drop-menu">${g.items.map(tabLink).join("")}</div></div>`;
+    const open = navGroupOpen("mobile", g.label, g.items.some(t => t.id === state.tab));
+    return `<div class="mobile-drop${open ? " open" : ""}" data-nav-group="${escAttr(g.label)}"><button type="button" class="mobile-drop-btn" data-nav-surface="mobile" data-nav-group="${escAttr(g.label)}" aria-expanded="${open}">${g.label} <span class="caret" aria-hidden="true">▾</span></button><div class="mobile-drop-menu"><div class="mobile-drop-inner">${g.items.map(tabLink).join("")}</div></div></div>`;
   }).join("") + `<a href="/" target="_blank" rel="noopener">Ver site</a>` + account;
   /* Side nav do DESKTOP: agrupada igual ao menu do celular (MENU_GROUPS),
-     com ícones, logo oficial do AOL e item ativo dourado. Filtrada pelo
-     escopo do acesso: cada um só vê as áreas que pode abrir. */
+     com ícones, logo oficial do AOL e item ativo dourado. Cada grupo é
+     um dropdown recolhível (título clicável com setinha). Filtrada pelo
+     escopo do acesso: cada um só vê as áreas que pode abrir, e grupo
+     sem item permitido nem aparece. */
   const side = $("#adminSideNav");
   if (side) {
-    const grouped = groups.map(g => `
-      <div class="sidenav-group">
-        <span class="sidenav-group-title">${g.label}</span>
-        ${g.items.map(tabLink).join("")}
-      </div>`).join("");
+    const grouped = groups.map(g => {
+      const hasActive = g.items.some(t => t.id === state.tab);
+      const open = navGroupOpen("side", g.label, hasActive);
+      return `
+      <div class="sidenav-group${open ? " open" : ""}" data-nav-group="${escAttr(g.label)}">
+        <button type="button" class="sidenav-group-title${hasActive ? " has-active" : ""}" data-nav-surface="side" data-nav-group="${escAttr(g.label)}" aria-expanded="${open}"><span>${g.label}</span><span class="caret" aria-hidden="true">▾</span></button>
+        <div class="sidenav-group-menu"><div class="sidenav-group-inner">${g.items.map(tabLink).join("")}</div></div>
+      </div>`;
+    }).join("");
     side.innerHTML = `<a class="sidenav-logo" href="/admin" aria-label="Painel Administrativo AOL">
         <img src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty">
         <span class="sidenav-logo-sub">Painel Admin</span>
@@ -4710,9 +4749,12 @@ function wireShellEvents() {
   });
   $("#adminMobilePanel").addEventListener("click", e => {
     const btn = e.target.closest(".mobile-drop-btn");
-    if (!btn) return;
-    const open = btn.parentElement.classList.toggle("open");
-    btn.setAttribute("aria-expanded", open);
+    if (btn) toggleNavGroup(btn);
+  });
+  /* Sidebar desktop: título do grupo abre/fecha o dropdown dele. */
+  $("#adminSideNav")?.addEventListener("click", e => {
+    const btn = e.target.closest(".sidenav-group-title");
+    if (btn) toggleNavGroup(btn);
   });
   document.addEventListener("click", e => {
     if (!e.target.closest("#adminNav .nav-drop")) closeAdminDrops();
