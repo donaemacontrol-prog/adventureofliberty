@@ -652,6 +652,10 @@ footer::before{content:"";display:block;height:1px;max-width:1180px;margin:0 aut
 footer h4{color:var(--footer-heading,var(--gold));font-family:var(--font-rune);letter-spacing:.28em;font-size:11px;font-weight:700;margin-bottom:14px;text-transform:uppercase}
 footer ul{list-style:none}
 footer li{margin-bottom:8px}
+/* Acesso rápido: links em duas colunas lado a lado (metade em cada),
+   para a coluna não ficar extensa para baixo. */
+#footQuickLinks{columns:2;column-gap:24px}
+#footQuickLinks li{break-inside:avoid;overflow-wrap:break-word}
 footer a{color:var(--footer-text,#c9b896);font-size:14px}
 footer a:hover{color:var(--gold-light)}
 .foot-bottom{max-width:1180px;margin:40px auto 0;padding-top:20px;border-top:1px solid rgba(212,164,55,.25);
