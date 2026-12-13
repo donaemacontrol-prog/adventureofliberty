@@ -148,6 +148,14 @@
     {
       "source": "/admin/manutencao",
       "destination": "/admin/manutencao.html"
+    },
+    {
+      "source": "/dev",
+      "destination": "/dev.html"
+    },
+    {
+      "source": "/admin/progresso",
+      "destination": "/admin/progresso.html"
     }
   ],
   "redirects": [
@@ -174,6 +182,11 @@
     {
       "source": "/atualizacoes",
       "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/dev.html",
+      "destination": "/dev",
       "permanent": true
     }
   ]

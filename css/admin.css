@@ -289,3 +289,14 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .menu-children .admin-actions{margin-top:4px}
 .menu-child{margin-left:18px;background:rgba(236,231,219,.45)}
 @media (max-width:640px){.menu-child{margin-left:6px}.menu-item-preview{max-width:110px}}
+
+/* ---------- editor de Progresso (página DEV) ---------- */
+.percent-row{display:flex;gap:12px;align-items:center}
+.percent-row input[type="range"]{flex:1;min-width:0;accent-color:#2e9e4f;height:28px}
+.percent-row input[type="number"]{width:84px;flex:none}
+.percent-sign{font-weight:700;color:var(--ink)}
+.dev-admin-bar{height:12px;border-radius:999px;background:#e9dfc4;border:1px solid rgba(138,100,32,.45);
+  overflow:hidden;margin-top:8px}
+.dev-admin-bar i{display:block;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#1e7a34,#35b558 55%,#63d97e);transition:width .25s ease}
+.dev-item-preview,.dev-cat-preview{font-family:var(--font-title);font-weight:700;color:#1e7a34}

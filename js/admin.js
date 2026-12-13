@@ -52,7 +52,8 @@ const SCOPE_OPTIONS = [
   { key: "hero", label: "Hero" }, { key: "classes", label: "Classes" },
   { key: "mapas", label: "Mapas" }, { key: "dungeons", label: "Dungeons" },
   { key: "equipe", label: "Equipe" },
-  { key: "download", label: "Download" }, { key: "faq", label: "FAQ" },
+  { key: "download", label: "Download" }, { key: "progresso", label: "Progresso" },
+  { key: "faq", label: "FAQ" },
   { key: "menu", label: "Menu e Links" }, { key: "footer", label: "Rodapé e Legal" },
   { key: "novidades", label: "Novidades" }, { key: "eventos", label: "Eventos" },
   { key: "youtubers", label: "Youtubers" }, { key: "apoiadores", label: "Apoiadores" },
@@ -569,6 +570,7 @@ const TABS = [
   { id: "dungeons", label: "Dungeons", scope: "dungeons" },
   { id: "equipe", label: "Equipe", scope: "equipe" },
   { id: "download", label: "Download", scope: "download" },
+  { id: "progresso", label: "Progresso", scope: "progresso" },
   { id: "faq", label: "FAQ", scope: "faq" },
   { id: "menu", label: "Menu e Links", scope: "menu" },
   { id: "footer", label: "Rodapé e Legal", scope: "footer" },
@@ -615,12 +617,12 @@ function visibleTabs() {
    Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
 const MENU_GROUPS = [
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
-  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "faq"] },
+  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["hero", "novidades", "download", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"];
 function closeAdminDrops() {
   document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
     d.classList.remove("open");
@@ -798,6 +800,170 @@ function renderDownload() {
       `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo para o Storage e coloca a URL pública no "Link do botão".</span></div>`, i)) +
     sectionFoot("download");
 }
+/* ---------- progresso (página DEV) ----------
+   Categorias com itens, cada um com imagem e % digitável. A % da
+   categoria é a média dos itens e o progresso geral é a média de
+   todos — calculados no site (js/dev.js) e aqui só para a prévia.
+   O padrão abaixo é igual à semente do banco e ao fallback do site;
+   só aparece se a chave "progresso" ainda não existir. */
+const PROGRESSO_DEFAULT = {
+  eyebrow: "DEV",
+  title: "Progresso do Desenvolvimento",
+  subtitle: "Acompanhe a criação de Adventure of Liberty",
+  text: "Veja, categoria por categoria, como o mundo de Adventure of Liberty está sendo construído: mapas, dungeons, história, classes e mobs. As barras sobem conforme cada parte do jogo avança — volte sempre para conferir o que mudou.",
+  hero_image: "assets/hero-mundo.webp",
+  show_overall: true,
+  categories: [
+    { name: "Mundo", items: [
+      { title: "Red Forest", image: "", percent: 80, description: "O primeiro mapa do jogo, com suas árvores vermelhas gigantes." },
+      { title: "Ninho da Aranha (Dungeon)", image: "", percent: 65, description: "Dungeon para 8 jogadores nas profundezas tomadas por teias." },
+      { title: "Novos mapas", image: "", percent: 20, description: "Novas regiões do mundo em criação." },
+    ]},
+    { name: "História", items: [
+      { title: "História principal", image: "", percent: 40, description: "A trama central de Adventure of Liberty." },
+      { title: "Quests", image: "", percent: 35, description: "Missões e objetivos espalhados pelo mundo." },
+    ]},
+    { name: "Classes", items: [
+      { title: "Guerreiro", image: "", percent: 85, description: "Tanque de linha de frente, armadura prateada e capa vermelha." },
+      { title: "Mago", image: "", percent: 70, description: "Dano mágico de longo alcance com cajado de cristal." },
+      { title: "Curandeiro", image: "", percent: 65, description: "Cura e suporte para manter o grupo de pé." },
+      { title: "Assassino", image: "", percent: 75, description: "Ataques rápidos e precisos vindos das sombras." },
+      { title: "Arcano", image: "", percent: 60, description: "Magia angelical em branco, azul e ouro." },
+    ]},
+    { name: "Mobs", items: [
+      { title: "Red Fungo", image: "", percent: 90, description: "O primeiro mob do jogo, habitante da Red Forest." },
+      { title: "Aranhas do Ninho", image: "", percent: 55, description: "As criaturas que guardam o Ninho da Aranha." },
+      { title: "Bosses", image: "", percent: 30, description: "Chefões colossais das dungeons e do mundo." },
+    ]},
+  ],
+};
+const clampPercent = v => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+};
+const progressoCatPercent = items =>
+  !items || !items.length ? 0 : Math.round(items.reduce((sum, it) => sum + clampPercent(it.percent), 0) / items.length);
+function percentField(value) {
+  const p = clampPercent(value);
+  return `<div class="admin-field"><label>Progresso (%)</label>
+    <div class="percent-row">
+      <input type="range" data-percent-range min="0" max="100" step="1" value="${p}" aria-label="Progresso em porcentagem">
+      <input type="number" data-field="percent" min="0" max="100" step="1" value="${p}">
+      <span class="percent-sign">%</span>
+    </div>
+    <div class="dev-admin-bar"><i style="width:${p}%"></i></div>
+    <p class="hint">Digite a % ou arraste a barrinha. A % da categoria e o progresso geral são calculados sozinhos.</p></div>`;
+}
+function progressoItemHTML(it, i) {
+  const p = clampPercent(it.percent);
+  return `<div class="list-item menu-item dev-item" data-idx="${i}">
+    <div class="list-item-head menu-item-head">
+      <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
+      <strong data-dev-title>Item — ${esc(it.title || "sem título")}</strong>
+      <span class="menu-item-preview dev-item-preview" data-dev-preview>${p}%</span>
+      <span class="list-item-tools">
+        <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima">↑</button>
+        <button type="button" class="icon-btn" data-act="item-down" title="Mover para baixo">↓</button>
+        <button type="button" class="icon-btn danger" data-act="item-del" title="Excluir">✕</button>
+      </span>
+    </div>
+    <div class="menu-item-body" hidden>
+      ${field("Título", "title", it.title || "")}
+      ${imageField("Imagem do card", "image", it.image || "")}
+      ${percentField(it.percent)}
+      ${field("Descrição (opcional)", "description", it.description || "", { type: "textarea", rows: 2, hint: "Texto curto ao lado da imagem, acima da barra. Dica: [palavra](https://...) vira link clicável." })}
+    </div>
+  </div>`;
+}
+function progressoCatHTML(cat, i) {
+  const items = Array.isArray(cat.items) ? cat.items : [];
+  return `<div class="list-item menu-item dev-cat" data-idx="${i}">
+    <div class="list-item-head menu-item-head">
+      <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
+      <strong data-dev-title>Categoria — ${esc(cat.name || "sem nome")}</strong>
+      <span class="menu-item-preview dev-cat-preview" data-dev-preview>${progressoCatPercent(items)}%</span>
+      <span class="list-item-tools">
+        <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima">↑</button>
+        <button type="button" class="icon-btn" data-act="item-down" title="Mover para baixo">↓</button>
+        <button type="button" class="icon-btn danger" data-act="item-del" title="Excluir">✕</button>
+      </span>
+    </div>
+    <div class="menu-item-body" hidden>
+      ${field("Nome da categoria", "name", cat.name || "", { hint: "Ex.: Mundo, História, Classes, Mobs. A % da categoria é a média dos itens e aparece sozinha no site." })}
+      <div class="menu-children">
+        <h4>Itens</h4>
+        <div data-list="items">${items.map((it, j) => progressoItemHTML(it, j)).join("")}</div>
+        <template class="dev-item-blank">${progressoItemHTML({}, items.length)}</template>
+        <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="dev-item-add">+ Adicionar item</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+function renderProgresso() {
+  const saved = contentOf("progresso");
+  const d = saved && Object.keys(saved).length ? saved : PROGRESSO_DEFAULT;
+  const cats = Array.isArray(d.categories) ? d.categories : [];
+  return sectionHead("Progresso", "A página DEV do site: o progresso de desenvolvimento do jogo, por categoria. Clique no + de cada categoria para editar os itens, as imagens e a % de cada um. A % da categoria e o progresso geral são calculados automaticamente.", "progresso") +
+    (state.contentReady ? "" : needSetup()) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "title"], ["Subtítulo", "subtitle"],
+      ["Texto abaixo do subtítulo", "text", { type: "textarea", rows: 3 }]]) +
+    imageField("Imagem de fundo do topo (hero)", "hero_image", d.hero_image || "") +
+    checkField("Mostrar a barra de progresso geral", "show_overall", d.show_overall !== false) +
+    `<div data-list="categories">${cats.map((c, i) => progressoCatHTML(c, i)).join("")}</div>
+     <template class="list-blank" data-for="categories">${progressoCatHTML({}, cats.length)}</template>
+     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="categories">+ Adicionar categoria</button></div>` +
+    sectionFoot("progresso");
+}
+/* Normaliza o progresso coletado antes de salvar: % inteira entre 0 e
+   100, item sem título fora, categoria sem nome e sem itens fora. */
+function normalizeProgressoData(data) {
+  data.eyebrow = String(data.eyebrow || "").trim();
+  data.title = String(data.title || "").trim();
+  data.subtitle = String(data.subtitle || "").trim();
+  data.text = String(data.text || "").trim();
+  data.hero_image = String(data.hero_image || "").trim();
+  data.show_overall = data.show_overall === true;
+  data.categories = (Array.isArray(data.categories) ? data.categories : [])
+    .map(cat => ({
+      name: String(cat.name || "").trim(),
+      items: (Array.isArray(cat.items) ? cat.items : [])
+        .map(it => ({
+          title: String(it.title || "").trim(),
+          image: String(it.image || "").trim(),
+          percent: clampPercent(it.percent),
+          description: String(it.description || "").trim(),
+        }))
+        .filter(it => it.title),
+    }))
+    .filter(cat => cat.name || cat.items.length)
+    .map(cat => ({ ...cat, name: cat.name || "Categoria" }));
+  return data;
+}
+/* Prévia ao vivo: nome e % no cabeçalho do item/categoria acompanham a
+   edição (a % da categoria é a média dos itens dela). */
+function updateProgressoPreview(item) {
+  if (!item) return;
+  const own = {};
+  item.querySelectorAll("[data-field]").forEach(el => {
+    if (el.closest(".list-item") !== item) return;
+    own[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value;
+  });
+  const isCat = item.classList.contains("dev-cat");
+  const title = item.querySelector(":scope > .menu-item-head [data-dev-title]");
+  if (title) title.textContent = `${isCat ? "Categoria" : "Item"} — ${(isCat ? own.name : own.title) || (isCat ? "sem nome" : "sem título")}`;
+  const preview = item.querySelector(":scope > .menu-item-head [data-dev-preview]");
+  if (preview) {
+    if (isCat) {
+      const percents = [...item.querySelectorAll('.dev-item [data-field="percent"]')].map(el => ({ percent: el.value }));
+      preview.textContent = progressoCatPercent(percents) + "%";
+    } else {
+      preview.textContent = clampPercent(own.percent) + "%";
+    }
+  }
+  /* A categoria mãe também atualiza a média dela. */
+  const parentCat = item.parentElement && item.parentElement.closest(".dev-cat");
+  if (parentCat && parentCat !== item) updateProgressoPreview(parentCat);
+}
 function renderFaq() {
   const d = contentOf("faq");
   return sectionHead("FAQ", "As perguntas e respostas do site.", "faq") +
@@ -822,6 +988,7 @@ const MENU_SECTION_OPTIONS = [
   { value: "/mapas", label: "Mapas" },
   { value: "/dungeons", label: "Dungeons" },
   { value: "/download", label: "Download" },
+  { value: "/dev", label: "DEV (progresso)" },
   { value: "/faq", label: "FAQ" },
   { value: "https://aolwiki.vercel.app", label: "Wiki (site externo)" },
 ];
@@ -1783,7 +1950,7 @@ async function changePassword() {
 /* ---------- dispatcher de abas ---------- */
 const RENDERERS = {
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
-  equipe: renderEquipe, download: renderDownload,
+  equipe: renderEquipe, download: renderDownload, progresso: renderProgresso,
   faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, novidades: renderNovidades,
   eventos: renderEventos, youtubers: renderYoutubers, posts: renderPosts, apoiadores: renderApoiadores,
   servidor: renderServidor, manutencao: renderManutencao, midia: renderMidia, acessos: renderAcessos,
@@ -1823,6 +1990,7 @@ document.addEventListener("click", async e => {
        não há o que gravar — evita criar uma chave vazia no banco. */
     if (!Object.keys(data).length) { toast("Nada para salvar: preencha ao menos um campo do estilo.", true); return; }
     if (key === "menu") normalizeMenuData(data);
+    if (key === "progresso") normalizeProgressoData(data);
     btn.disabled = true; btn.textContent = "Salvando…";
     try { await saveSection(key, data); }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }
@@ -1913,6 +2081,20 @@ document.addEventListener("click", async e => {
     const parent = btn.closest(".menu-item:not(.menu-child)");
     const listEl = parent && parent.querySelector('div[data-list="children"]');
     const tpl = parent && parent.querySelector("template.menu-child-blank");
+    if (!listEl || !tpl || !tpl.content.firstElementChild) return;
+    const clone = tpl.content.firstElementChild.cloneNode(true);
+    listEl.appendChild(clone);
+    const body = clone.querySelector(":scope > .menu-item-body");
+    if (body) body.hidden = false;
+    const toggle = clone.querySelector('[data-act="menu-toggle"]');
+    if (toggle) { toggle.textContent = "−"; toggle.setAttribute("aria-expanded", "true"); }
+    clone.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (act === "dev-item-add") {
+    const parent = btn.closest(".dev-cat");
+    const listEl = parent && parent.querySelector('div[data-list="items"]');
+    const tpl = parent && parent.querySelector("template.dev-item-blank");
     if (!listEl || !tpl || !tpl.content.firstElementChild) return;
     const clone = tpl.content.firstElementChild.cloneNode(true);
     listEl.appendChild(clone);
@@ -2478,6 +2660,24 @@ document.addEventListener("input", e => {
   /* Editor de menu: nome e prévia do item/subitem acompanham a edição. */
   const menuItem = e.target.closest && e.target.closest(".menu-item");
   if (menuItem && e.target.closest('[data-section="menu"]')) updateMenuPreview(menuItem);
+  /* Editor de progresso: slider e número da % andam juntos, a barrinha
+     de prévia acompanha e nome/% do item e da categoria atualizam. */
+  if (e.target.closest && e.target.closest('[data-section="progresso"]')) {
+    const range = e.target.closest("[data-percent-range]");
+    const num = e.target.closest('[data-field="percent"]');
+    const row = e.target.closest(".percent-row");
+    if (row && (range || num)) {
+      const p = clampPercent(e.target.value);
+      const rangeEl = row.querySelector("[data-percent-range]");
+      const numEl = row.querySelector('[data-field="percent"]');
+      if (rangeEl && rangeEl !== e.target) rangeEl.value = p;
+      if (numEl && numEl !== e.target) numEl.value = p;
+      const bar = row.parentElement.querySelector(".dev-admin-bar i");
+      if (bar) bar.style.width = p + "%";
+    }
+    const devItem = e.target.closest(".dev-item, .dev-cat");
+    if (devItem) updateProgressoPreview(devItem);
+  }
   if ((state.editingNews || state.editingEvent) && e.target.closest("[data-news-form]")) updateNewsPreview();
 });
 function updateNewsPreview() {
