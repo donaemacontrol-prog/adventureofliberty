@@ -25,7 +25,17 @@
       <img class="epic-image" id="maintImage" src="" alt="" hidden>
     </div>
   </main>
+<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Consentimento de cookies">
+  <h3 id="cookieTitle">Sua privacidade, sua escolha</h3>
+  <p id="cookieText">Usamos armazenamento local essencial para o site funcionar e lembrar suas preferências (idioma e esta escolha). Hoje não usamos cookies opcionais de análise ou publicidade. Você pode aceitar, manter somente o essencial ou negar os opcionais; sua escolha fica registrada e pode ser alterada em “Gerenciar cookies”, no rodapé.</p>
+  <div class="cookie-actions">
+    <button class="btn btn-gold" type="button" data-cookie-choice="all">Aceitar tudo</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="essential">Somente o Essencial</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="none">Negar tudo</button>
+  </div>
+</div>
   <script src="/js/i18n.js"></script>
+  <script src="/js/cookies.js"></script>
 <script>
   /* Página de manutenção: busca título, mensagem e imagem editáveis no
      Supabase (site_content, chave "manutencao"). Se a leitura falhar,
