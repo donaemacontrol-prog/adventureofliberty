@@ -168,11 +168,19 @@
   try { cache = JSON.parse(localStorage.getItem(cacheKey) || "{}") || {}; } catch (e) { cache = {}; }
   /* Só estes nomes ficam sem traduzir. Palavra comum de uma palavra só
      (classe, cargo, estado) TEM que traduzir: Necromante, Paladino etc. */
-  var BRAND_ONLY = /^(AOL|Adventure of Liberty|Red Forest|Red Fungo|Discord|Wiki|FAQ|DEV|DotzKurt|Rynzuk|Black Doom|CRIS|Cris|DEMON KURT|Demon Kurt|EVERTON|Everton|HINA|Hina|KAUE - OZY|LAPLACE - BARDO|OZY|Ozy|RYNZUK|BOUDICCEA|Boudicea)$/;
+  var BRAND_ONLY = /^(AOL|Adventure of Liberty|Red Forest|Red Fungo|Discord|Wiki|FAQ|DEV|DotzKurt|Rynzuk|Black Doom|CRIS|Cris|DEMON KURT|Demon Kurt|EVERTON|Everton|HINA|Hina|KAUE - OZY|OZY|Ozy|RYNZUK|BOUDICCEA|Boudicea)$/;
   var applying = false;
   /* Nós de texto que NÓS escrevemos (valor final), para o observer não
      retraduzir a própria tradução nem mandá-la para a tradução automática. */
   var ownWrites = new WeakMap();
+  /* Valores de atributos que NÓS escrevemos, por elemento/atributo. Sem
+     isto, observar atributos criaria loop com a nossa própria escrita. */
+  var ownAttrWrites = new WeakMap();
+  /* Índice minúsculo do dicionário: títulos vindos do painel podem vir
+     em CAIXA ALTA (ex.: NECROMANTE) enquanto a chave é "Necromante".
+     Sem isto eles caíam na tradução automática e, em filipino, voltavam
+     em inglês (Necromancer/Vampire) em vez da forma do dicionário. */
+  var dictLower = {};
   /* Valores já traduzidos NESTE idioma (dicionário + cache deste idioma):
      se um re-render copiar um texto já no idioma de destino, ele fica
      como está. Nunca misturar valores de outro idioma aqui. */
@@ -189,6 +197,15 @@
     [/^(.+) — masculino e feminino lado a lado$/, { en: "$1 — male and female side by side", es: "$1 — masculino y femenino uno al lado del otro", fil: "$1 — lalaki at babae na magkatabi" }],
     [/^(.+) — seu voto$/, { en: "$1 — your vote", es: "$1 — tu voto", fil: "$1 — boto mo" }]
   ];
+  function lookupDict(text) {
+    if (Object.prototype.hasOwnProperty.call(dict, text)) return dict[text];
+    var dst = dictLower[text.toLocaleLowerCase("pt-BR")];
+    if (dst == null) return null;
+    /* Fonte toda em caixa alta mantém a tradução em caixa alta. */
+    if (/[A-Za-zÀ-ÿ]/.test(text) && text === text.toLocaleUpperCase("pt-BR"))
+      return dst.toLocaleUpperCase(current.locale);
+    return dst;
+  }
   function lookupPattern(text) {
     for (var i = 0; i < PATTERNS.length; i++) {
       var m = text.match(PATTERNS[i][0]);
@@ -204,19 +221,21 @@
       }
       return PATTERNS[i][1][current.code].replace("$1", restDst);
     }
-    /* "Nome — Cargo": traduz o cargo quando ele está no dicionário. */
-    var dash = text.match(/^(.+?) — (.+)$/);
+    /* "Nome — Cargo" e "Nome - Cargo": traduz o cargo quando ele está
+       no dicionário, sem mexer no nome da pessoa. */
+    var dash = text.match(/^(.+?)(\s+[—–-]\s+)(.+)$/);
     if (dash) {
-      var right = lookup(dash[2].trim());
+      var right = lookup(dash[3].trim());
       if (right != null) {
         var left = lookup(dash[1].trim());
-        return (left != null ? left : dash[1].trim()) + " — " + right;
+        return (left != null ? left : dash[1].trim()) + dash[2] + right;
       }
     }
     return null;
   }
   function lookup(text) {
-    if (Object.prototype.hasOwnProperty.call(dict, text)) return dict[text];
+    var fromDict = lookupDict(text);
+    if (fromDict != null) return fromDict;
     if (Object.prototype.hasOwnProperty.call(cache, text)) return cache[text];
     var pat = lookupPattern(text);
     if (pat != null) return pat;
@@ -343,9 +362,17 @@
       if (pending.size) { clearTimeout(autoTimer); autoTimer = setTimeout(flushAuto, 300); }
     }).catch(function () { autoRunning = false; });
   }
+  function rememberAttr(el, attr, value) {
+    var byAttr = ownAttrWrites.get(el);
+    if (!byAttr) { byAttr = {}; ownAttrWrites.set(el, byAttr); }
+    byAttr[attr] = value;
+  }
   function applyTo(node, attr, src, dst) {
     if (attr) {
-      if (node.getAttribute && (node.getAttribute(attr) || "").trim() === src) node.setAttribute(attr, dst);
+      if (node.getAttribute && (node.getAttribute(attr) || "").trim() === src) {
+        rememberAttr(node, attr, dst);
+        node.setAttribute(attr, dst);
+      }
     } else if (node.nodeValue != null && node.nodeValue.trim() === src) {
       node.nodeValue = node.nodeValue.replace(src, dst);
       ownWrites.set(node, node.nodeValue);
@@ -373,7 +400,9 @@
       if (!v || !v.trim()) return;
       var text = v.trim().replace(/\s+/g, " ");
       var dst = lookup(text);
-      if (dst != null) { if (dst !== text) el.setAttribute(attr, dst); }
+      if (dst != null) {
+        if (dst !== text) { rememberAttr(el, attr, dst); el.setAttribute(attr, dst); }
+      }
       else queueAuto(text, el, attr);
     });
   }
@@ -442,8 +471,10 @@
       translateMeta();
       var roots = [];
       var charTargets = [];
+      var attrTargets = [];
       mutations.forEach(function (m) {
         if (m.type === "characterData") charTargets.push(m.target);
+        else if (m.type === "attributes") attrTargets.push(m);
         else m.addedNodes.forEach(function (n) { roots.push(n); });
       });
       /* Descarta raízes contidas em outra raiz do mesmo flush. */
@@ -454,6 +485,21 @@
       });
       roots.forEach(function (n) {
         if (n.isConnected !== false) translateTree(n);
+      });
+      /* Atributos reescritos pelo site (ex.: aria-label/title da bolinha
+         de status a cada refresh) voltam em PT: retraduzir. A nossa
+         própria escrita é reconhecida pelo ownAttrWrites e ignorada. */
+      var seenAttr = new Set();
+      attrTargets.forEach(function (m) {
+        var el = m.target;
+        if (!el || el.isConnected === false || skipped(el)) return;
+        var own = ownAttrWrites.get(el);
+        if (own && own[m.attributeName] === el.getAttribute(m.attributeName)) return;
+        if (seenAttr.has(el)) return;
+        seenAttr.add(el);
+        applying = true;
+        translateAttrs(el);
+        applying = false;
       });
       charTargets.forEach(function (node) {
         if (node.isConnected === false) return;
@@ -473,14 +519,22 @@
       mutations.forEach(function (m) { queued.push(m); });
       if (!flushTimer) flushTimer = setTimeout(flushMutations, 50);
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true,
+      attributeFilter: ["placeholder", "title", "aria-label", "alt"]
+    });
   }
 
   var script = document.createElement("script");
   script.src = "/js/i18n-" + current.code + ".js";
   script.onload = function () {
     dict = window.AOL_DICT || {};
-    Object.values(dict).forEach(function (v) { translatedValues.add(v); });
+    Object.keys(dict).forEach(function (k) {
+      var lower = k.toLocaleLowerCase("pt-BR");
+      if (!Object.prototype.hasOwnProperty.call(dictLower, lower)) dictLower[lower] = dict[k];
+      translatedValues.add(dict[k]);
+    });
     if (document.body) start();
     else document.addEventListener("DOMContentLoaded", start);
   };
