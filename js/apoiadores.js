@@ -280,6 +280,23 @@
       if (texts.eyebrow) $("#supEyebrow").textContent = texts.eyebrow;
       if (texts.heading) $("#supHeading").textContent = texts.heading;
       if (texts.intro) $("#supIntro").textContent = texts.intro;
+      /* Bloco épico de apoio (QR) à esquerda dos cards — editável na
+         aba Apoiadores do painel. Sem config, valem os padrões do HTML;
+         support_enabled === false esconde o bloco e os cards voltam
+         a ocupar a largura toda. */
+      const support = $("#supSupport"), layout = $("#supLayout");
+      if (support && texts.support_enabled === false) {
+        support.hidden = true;
+        if (layout) layout.classList.add("sup-no-support");
+      } else if (support) {
+        if (texts.support_title) $("#supSupportTitle").textContent = texts.support_title;
+        if (texts.support_text) $("#supSupportText").textContent = texts.support_text;
+        if (texts.support_logo) $("#supSupportLogo").src = aolImg(texts.support_logo);
+        if (texts.support_qr_image) {
+          $("#supSupportQr").src = aolImg(texts.support_qr_image);
+          $("#supSupportQrLink").href = aolImg(texts.support_qr_image);
+        }
+      }
       applySectionStyle($("#apoiadores"), texts);
       if (texts.banner_image_url) {
         setHeroMedia($("#supHeroImg"), texts.banner_image_url);
