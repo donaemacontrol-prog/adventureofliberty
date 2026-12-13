@@ -3423,8 +3423,12 @@ function dashDayKey(offset) {
 }
 function dashDay(offset) {
   return (dashData?.days || {})[dashDayKey(offset)]
-    || { views: 0, uniques: 0, pages: {}, clicks: {}, countries: {}, tickets: 0 };
+    || { visits: 0, pageviews: 0, views: 0, uniques: 0, pages: {}, clicks: {}, countries: {}, tickets: 0 };
 }
+/* Visita = 1 por dispositivo/navegador por dia (visitante único);
+   páginas vistas = cada página aberta. Fallbacks p/ dados antigos. */
+function dashVisits(d) { return d.visits ?? d.uniques ?? 0; }
+function dashPageviews(d) { return d.pageviews ?? d.views ?? 0; }
 function dashDelta(today, yesterday) {
   if (!yesterday) return today ? `<span class="dash-delta up">novo</span><small>vs. ontem</small>` : `<small>vs. ontem</small>`;
   const pct = Math.round(((today - yesterday) / yesterday) * 1000) / 10;
@@ -3480,7 +3484,7 @@ function paintDashboard() {
   const body = $("#dashBody");
   if (!body || !dashData) return;
   const today = dashDay(0), yesterday = dashDay(-1);
-  const totalViews = Object.values(dashData.days || {}).reduce((a, d) => a + (d.views || 0), 0);
+  const totalViews = Object.values(dashData.days || {}).reduce((a, d) => a + dashVisits(d), 0);
   const started = dashData.started_at
     ? new Date(dashData.started_at + "T12:00:00").toLocaleDateString("pt-BR")
     : null;
@@ -3496,8 +3500,8 @@ function paintDashboard() {
   body.innerHTML = `
     ${emptyNote}
     <div class="dash-kpis">
-      ${kpi("mapas", "Visitas hoje", today.views, dashDelta(today.views, yesterday.views))}
-      ${kpi("equipe", "Visitantes únicos", today.uniques, dashDelta(today.uniques, yesterday.uniques))}
+      ${kpi("mapas", "Visitas hoje", dashVisits(today), dashDelta(dashVisits(today), dashVisits(yesterday)))}
+      ${kpi("equipe", "Páginas vistas", dashPageviews(today), dashDelta(dashPageviews(today), dashPageviews(yesterday)))}
       ${kpi("download", "Cliques em Download", today.clicks.download || 0, dashDelta(today.clicks.download || 0, yesterday.clicks.download || 0))}
       ${kpi("suporte", "Tickets de suporte", today.tickets, dashDelta(today.tickets, yesterday.tickets))}
     </div>
@@ -3518,7 +3522,8 @@ function paintDashboard() {
       </section>
     </div>
     <div class="dash-grid-bottom">
-      <section class="dash-card"><header><h3>Páginas mais visitadas</h3></header>
+      <section class="dash-card"><header><h3>Páginas mais visitadas</h3>
+        <span class="dash-live">visualizações</span></header>
         <div id="dashPages"></div></section>
       <section class="dash-card"><header><h3>Cliques importantes</h3></header>
         <div id="dashClicks"></div></section>
@@ -3532,7 +3537,7 @@ function paintDashboard() {
 function dashSeries() {
   const out = [];
   for (let i = -(dashPeriod - 1); i <= 0; i++) {
-    out.push({ key: dashDayKey(i), views: dashDay(i).views || 0 });
+    out.push({ key: dashDayKey(i), visits: dashVisits(dashDay(i)) });
   }
   return out;
 }
@@ -3541,11 +3546,11 @@ function paintDashChart() {
   if (!canvas) return;
   const series = dashSeries();
   const foot = $("#dashChartFoot");
-  const total = series.reduce((a, p) => a + p.views, 0);
-  const peak = series.reduce((a, p) => (p.views > a.views ? p : a), series[0] || { views: 0, key: "" });
+  const total = series.reduce((a, p) => a + p.visits, 0);
+  const peak = series.reduce((a, p) => (p.visits > a.visits ? p : a), series[0] || { visits: 0, key: "" });
   if (foot) {
     foot.textContent = total
-      ? `Média: ${dashFmt(Math.round(total / series.length))} visitas/dia · Pico: ${dashFmt(peak.views)} em ${new Date(peak.key + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`
+      ? `Média: ${dashFmt(Math.round(total / series.length))} visitas/dia · Pico: ${dashFmt(peak.visits)} em ${new Date(peak.key + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`
       : "Ainda sem visitas contadas neste período.";
   }
   const wrap = canvas.parentElement;
@@ -3558,10 +3563,10 @@ function paintDashChart() {
   ctx.scale(dpr, dpr);
   const padL = 44, padR = 14, padT = 18, padB = 30;
   const iw = W - padL - padR, ih = H - padT - padB;
-  const max = Math.max(4, ...series.map(p => p.views)) * 1.15;
+  const max = Math.max(4, ...series.map(p => p.visits)) * 1.15;
   const X = i => padL + (series.length === 1 ? iw / 2 : (i / (series.length - 1)) * iw);
   const Y = v => padT + ih - (v / max) * ih;
-  const points = series.map((p, i) => ({ x: X(i), y: Y(p.views), ...p }));
+  const points = series.map((p, i) => ({ x: X(i), y: Y(p.visits), ...p }));
 
   function smoothPath(pts, dy) {
     ctx.beginPath();
@@ -3647,7 +3652,7 @@ function paintDashChart() {
     for (const p of points) { const d = Math.abs(p.x - mx); if (d < bd) { bd = d; best = p; } }
     if (!best || !tip) return;
     const when = new Date(best.key + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
-    tip.innerHTML = `<strong>${dashFmt(best.views)}</strong> visitas<br><small>${when}</small>`;
+    tip.innerHTML = `<strong>${dashFmt(best.visits)}</strong> visitas<br><small>${when}</small>`;
     tip.hidden = false;
     tip.style.left = Math.min(W - 110, Math.max(4, best.x - 50)) + "px";
     tip.style.top = Math.max(2, best.y - 58) + "px";
@@ -3661,7 +3666,7 @@ function paintDashWeek() {
   const sums = [0, 0, 0, 0, 0, 0, 0];
   for (let i = -29; i <= 0; i++) {
     const d = new Date(dashDayKey(i) + "T12:00:00Z");
-    sums[d.getUTCDay()] += dashDay(i).views || 0;
+    sums[d.getUTCDay()] += dashVisits(dashDay(i));
   }
   const max = Math.max(1, ...sums);
   const peak = sums.indexOf(Math.max(...sums));

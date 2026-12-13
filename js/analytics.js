@@ -1,7 +1,10 @@
 /* AOL — contagem própria e anônima de visitas/cliques (Dashboard Admin).
    Sem Google Analytics, sem rastreador de terceiros, sem cookie novo e
    sem guardar IP: só manda "página X foi vista" / "botão Y foi clicado"
-   para /api/analytics, que agrega por dia. Respeita Do Not Track e
+   para /api/analytics, que agrega por dia: "visita" conta 1x por
+   dispositivo/navegador no dia (trocar de página não soma visita;
+   cada página só alimenta o ranking de páginas vistas). Respeita
+   Do Not Track e
    nunca quebra a página (fire-and-forget). Ver Política de Privacidade. */
 (function () {
   "use strict";

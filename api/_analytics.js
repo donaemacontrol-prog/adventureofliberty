@@ -6,7 +6,13 @@
    guardamos IP cru nem perfil: o visitante único do dia é um hash
    irreversível (dia + IP + navegador + segredo do servidor) que muda
    todo dia e não identifica ninguém. O país vem do cabeçalho geo da
-   Vercel e entra só como contador agregado. */
+   Vercel e entra só como contador agregado.
+
+   Semântica (pedido do dono): "visita" = 1 por dispositivo/navegador
+   por dia (o hash único) — trocar de página NÃO soma visita nova.
+   Visualizações de página (views/pages) contam cada página aberta e
+   servem só para o ranking "Páginas mais visitadas" e o card
+   "Páginas vistas". País também conta 1 por visitante único/dia. */
 "use strict";
 
 const crypto = require("crypto");
@@ -42,7 +48,8 @@ function emptyDay() {
 function normalizeStore(raw) {
   const store = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const days = store.days && typeof store.days === "object" && !Array.isArray(store.days) ? store.days : {};
-  const out = { days: {}, started_at: typeof store.started_at === "string" ? store.started_at : null };
+  const legacy = !(Number(store.version) >= 2);
+  const out = { version: 2, days: {}, started_at: typeof store.started_at === "string" ? store.started_at : null };
   for (const [day, value] of Object.entries(days)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !value || typeof value !== "object") continue;
     const d = emptyDay();
@@ -58,9 +65,30 @@ function normalizeStore(raw) {
         if (num > 0) d[field][String(k).slice(0, 90)] = num;
       }
     }
+    if (legacy) migrateLegacyCountries(d);
     out.days[day] = d;
   }
   return out;
+}
+/* Migração v1 -> v2: na v1 o país somava a cada página vista, então o
+   total de países podia passar do nº de visitantes únicos do dia.
+   Corrige reduzindo proporcionalmente até caber nos visitantes únicos
+   (sem inventar histórico: só encolhe o excesso da contagem antiga). */
+function migrateLegacyCountries(d) {
+  const entries = Object.entries(d.countries);
+  const total = entries.reduce((a, [, n]) => a + n, 0);
+  const cap = d.visitors.length;
+  if (!total || total <= cap) return;
+  if (!cap) { d.countries = {}; return; }
+  const scaled = entries.map(([k, n]) => {
+    const exact = (n / total) * cap;
+    return { k, base: Math.floor(exact), frac: exact - Math.floor(exact) };
+  });
+  let rest = cap - scaled.reduce((a, s) => a + s.base, 0);
+  scaled.sort((a, b) => b.frac - a.frac);
+  for (const s of scaled) { if (rest > 0) { s.base += 1; rest -= 1; } }
+  d.countries = {};
+  for (const s of scaled) if (s.base > 0) d.countries[s.k] = s.base;
 }
 function pruneStore(store, today) {
   const cutoff = shiftDay(today, -(KEEP_DAYS - 1));
@@ -102,11 +130,13 @@ function applyEvent(store, evt, today) {
     if (d.pages[path] != null || Object.keys(d.pages).length < MAX_PAGES_PER_DAY) {
       d.pages[path] = (d.pages[path] || 0) + 1;
     }
-    if (evt.visitor && !d.visitors.includes(evt.visitor) && d.visitors.length < MAX_VISITOR_HASHES_PER_DAY) {
+    const isNewVisitor = !!evt.visitor && !d.visitors.includes(evt.visitor);
+    if (isNewVisitor && d.visitors.length < MAX_VISITOR_HASHES_PER_DAY) {
       d.visitors.push(evt.visitor);
     }
+    /* País 1x por visitante único do dia (não a cada página). */
     const country = cleanCountry(evt.country);
-    if (country) d.countries[country] = (d.countries[country] || 0) + 1;
+    if (country && isNewVisitor) d.countries[country] = (d.countries[country] || 0) + 1;
     return true;
   }
   if (evt.type === "click") {
@@ -127,6 +157,10 @@ function summarize(store, today) {
   const days = {};
   for (const [key, d] of Object.entries(store.days)) {
     days[key] = {
+      /* visits = visitantes únicos do dia (1 por dispositivo/navegador);
+         pageviews = páginas abertas. views/uniques ficam como aliases. */
+      visits: d.visitors.length,
+      pageviews: d.views,
       views: d.views,
       uniques: d.visitors.length,
       pages: d.pages,
