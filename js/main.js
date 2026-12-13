@@ -100,6 +100,45 @@ const CLASS_ICONS = {
   arcano: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="24" cy="8" rx="8" ry="3"/><path d="M36 13c-10 1-18 8-20 18-.8 5 1.5 8 5.5 7C30 35 36 24 36 13z"/><path d="M21 37l-7 7"/></svg>',
 };
 
+/* SVG personalizado do ícone da classe (campo "SVG do ícone" do admin):
+   só desenho entra. Remove script, foreignObject, iframe/object/embed,
+   style, animações SMIL, atributos on*, href/src externos ou
+   javascript: e qualquer coisa executável. A mesma função existe no
+   js/admin.js (sanitiza ao salvar) — manter as duas iguais. */
+function sanitizeSvgIcon(svg) {
+  let s = String(svg || "").trim();
+  if (!s) return "";
+  const m = s.match(/<svg[\s>][\s\S]*<\/svg\s*>/i);
+  if (!m) return "";
+  s = m[0];
+  s = s.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+  s = s.replace(/<\s*(script|foreignObject|iframe|object|embed|style|link|meta|base|form|animate|animateTransform|animateMotion|set|mpath|handler|listener)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "");
+  s = s.replace(/<\s*(script|foreignObject|iframe|object|embed|style|link|meta|base|form|input|button|animate|animateTransform|animateMotion|set|mpath|handler|listener)\b[^>]*\/?>/gi, "");
+  s = s.replace(/<\s*\/?\s*a\b[^>]*>/gi, "");
+  /* atributos: fora on*, src e href que não seja âncora interna (#id) */
+  s = s.replace(/\s([a-zA-Z_:][\w:.-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s"'`=<>]+)/g, (full, name, rawVal) => {
+    const n = name.toLowerCase();
+    const val = rawVal.replace(/^["']|["']$/g, "").trim();
+    if (n.startsWith("on")) return "";
+    if (n === "src") return "";
+    if ((n === "href" || n === "xlink:href") && !val.startsWith("#")) return "";
+    if (/^(javascript|vbscript|data\s*:\s*text\/html)/i.test(val.replace(/[\s\u0000-\u0020]+/g, ""))) return "";
+    if (n === "style" && /(url\s*\(|expression|javascript|behavior|-moz-binding)/i.test(val)) return "";
+    return full;
+  });
+  return s;
+}
+/* Ícone do card da classe, na ordem de prioridade: imagem do ícone
+   (icon_image) > SVG personalizado (icon_svg) > preset do select. */
+function classIconHTML(c) {
+  if (c && String(c.icon_image || "").trim()) {
+    return `<img class="class-icon-img" src="${escapeHtml(aolImg(String(c.icon_image).trim()))}" alt="">`;
+  }
+  const custom = sanitizeSvgIcon(c && c.icon_svg);
+  if (custom) return custom;
+  return CLASS_ICONS[(c && (c.icon || c.id))] || "";
+}
+
 let CLASSES = [
   { id: "mago", name: "Mago", icon: "mago", img: "", tag: "Dano mágico • Longo alcance",
     desc: "Domine as artes arcanas com o Mago: cajado de cristal azul, chamas espectrais e feitiços capazes de rasgar o labirinto em luz e fogo." },
@@ -173,7 +212,7 @@ let LEGAL = {
 };
 
 let SECTION_TEXTS = {
-  classes: { eyebrow: "Escolha o seu destino", heading: "Classes", intro: "Em Adventure of Liberty, cinco classes lendárias aguardam por você — cada uma com versão masculina e feminina. Domine as artes arcanas como Mago, restaure seus aliados como Curandeiro, ataque das sombras como Assassino, esmague a linha de frente como Guerreiro ou desperte a magia angelical do Arcano, cercado por penas de luz.", hint: "Escolha um personagem e explore as habilidades" },
+  classes: { eyebrow: "Escolha o seu destino", heading: "Classes", intro: "Em Adventure of Liberty, cinco classes lendárias aguardam por você — cada uma com versão masculina e feminina. Domine as artes arcanas como Mago, restaure seus aliados como Curandeiro, ataque das sombras como Assassino, esmague a linha de frente como Guerreiro ou desperte a magia angelical do Arcano, cercado por penas de luz.", hint: "Novas Classes em Desenvolvimento" },
   dungeons: { eyebrow: "Desafios para 8 jogadores", heading: "Dungeons" },
   equipe: { eyebrow: "Quem faz o jogo", heading: "Equipe", intro: "Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia." },
   mapas: { eyebrow: "Explore o mundo", heading: "Mapas" },
@@ -532,7 +571,7 @@ function initClasses() {
   CLASSES.forEach((c, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.innerHTML = `<span class="class-icon" aria-hidden="true">${CLASS_ICONS[c.icon || c.id] || ""}</span><span>${escapeHtml(c.name)}</span>`;
+    b.innerHTML = `<span class="class-icon" aria-hidden="true">${classIconHTML(c)}</span><span>${escapeHtml(c.name)}</span>`;
     b.addEventListener("click", () => { classPausedUntil = Date.now() + 12000; renderClass(i); });
     classGrid.appendChild(b);
   });

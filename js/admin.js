@@ -738,11 +738,104 @@ function renderHero() {
       checkField("Mostrar o botão neste slide", "show_button", s.show_button !== false), i)) +
     sectionFoot("hero");
 }
+/* ---------- ícone da classe: imagem, SVG editável ou preset ----------
+   Prioridade no site: imagem do ícone (icon_image) > SVG personalizado
+   (icon_svg) > preset do select "Ícone do card". Os presets abaixo são
+   os mesmos do js/main.js (CLASS_ICONS) — manter os dois iguais. */
+const CLASS_ICON_PRESETS = {
+  mago: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="11" r="5"/><path d="M24 16v24"/><path d="M18 44h12"/><path d="M37 5l2-2M11 5l-2-2M41 14h3M4 14h3"/></svg>',
+  curandeiro: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M24 15v18M15 24h18"/></svg>',
+  assassino: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M33 5l9 9-14 14-9-9z"/><path d="M35 9l-8 8"/><path d="M17 29l4 4"/><path d="M14 33l-6 6"/></svg>',
+  guerreiro: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 5l15 5v12c0 10-6.5 17-15 21C15.5 39 9 32 9 22V10z"/><path d="M24 13v22"/><path d="M18 19l6 5 6-5"/></svg>',
+  arcano: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="24" cy="8" rx="8" ry="3"/><path d="M36 13c-10 1-18 8-20 18-.8 5 1.5 8 5.5 7C30 35 36 24 36 13z"/><path d="M21 37l-7 7"/></svg>',
+};
+/* Só desenho entra no SVG do ícone: remove script, foreignObject,
+   iframe/object/embed, style, animações SMIL, atributos on*, href/src
+   externos ou javascript: e qualquer coisa executável. A mesma função
+   existe no js/main.js (sanitiza ao renderizar) — manter iguais. */
+function sanitizeSvgIcon(svg) {
+  let s = String(svg || "").trim();
+  if (!s) return "";
+  const m = s.match(/<svg[\s>][\s\S]*<\/svg\s*>/i);
+  if (!m) return "";
+  s = m[0];
+  s = s.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+  s = s.replace(/<\s*(script|foreignObject|iframe|object|embed|style|link|meta|base|form|animate|animateTransform|animateMotion|set|mpath|handler|listener)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "");
+  s = s.replace(/<\s*(script|foreignObject|iframe|object|embed|style|link|meta|base|form|input|button|animate|animateTransform|animateMotion|set|mpath|handler|listener)\b[^>]*\/?>/gi, "");
+  s = s.replace(/<\s*\/?\s*a\b[^>]*>/gi, "");
+  s = s.replace(/\s([a-zA-Z_:][\w:.-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s"'`=<>]+)/g, (full, name, rawVal) => {
+    const n = name.toLowerCase();
+    const val = rawVal.replace(/^["']|["']$/g, "").trim();
+    if (n.startsWith("on")) return "";
+    if (n === "src") return "";
+    if ((n === "href" || n === "xlink:href") && !val.startsWith("#")) return "";
+    if (/^(javascript|vbscript|data\s*:\s*text\/html)/i.test(val.replace(/[\s\u0000-\u0020]+/g, ""))) return "";
+    if (n === "style" && /(url\s*\(|expression|javascript|behavior|-moz-binding)/i.test(val)) return "";
+    return full;
+  });
+  return s;
+}
+function classIconPreset(c) {
+  return CLASS_ICON_PRESETS[(c && (c.icon || c.id))] || CLASS_ICON_PRESETS.mago;
+}
+/* Prévia do ícone na mesma prioridade do site: imagem > SVG > preset. */
+function classIconPreviewHTML(c) {
+  if (c && String(c.icon_image || "").trim()) {
+    return `<img src="${escAttr(assetUrl(String(c.icon_image).trim()))}" alt="">`;
+  }
+  const custom = sanitizeSvgIcon(c && c.icon_svg);
+  return custom || classIconPreset(c);
+}
+function classIconFieldsHTML(c) {
+  const preset = classIconPreset(c);
+  const svgValue = String(c.icon_svg || "").trim() ? c.icon_svg : preset;
+  return imageField("Imagem do ícone (opcional — tem prioridade sobre o SVG)", "icon_image", c.icon_image || "") +
+    `<div class="admin-field"><label>SVG do ícone</label>
+      <div class="class-icon-row">
+        <div class="class-icon-preview" data-class-icon-preview>${classIconPreviewHTML(c)}</div>
+        <div class="class-icon-edit">
+          <textarea data-field="icon_svg" rows="4" spellcheck="false">${esc(svgValue)}</textarea>
+          <div class="admin-actions" style="margin-top:8px">
+            <button class="btn btn-ghost btn-small" type="button" data-act="restore-class-icon">Restaurar padrão</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Código SVG do ícone do card. Edite à vontade — a prévia ao lado mostra como fica. Se houver imagem do ícone acima, ela aparece no lugar do SVG. "Restaurar padrão" volta ao desenho do preset escolhido em "Ícone do card". Só desenho é aceito: scripts e links são removidos ao salvar.</p></div>`;
+}
+/* Prévia ao vivo enquanto edita imagem/SVG/preset da classe. */
+function updateClassIconPreview(item) {
+  if (!item) return;
+  const own = {};
+  item.querySelectorAll("[data-field]").forEach(el => {
+    if (el.closest(".list-item") !== item) return;
+    own[el.dataset.field] = el.value;
+  });
+  const preview = item.querySelector("[data-class-icon-preview]");
+  if (preview) preview.innerHTML = classIconPreviewHTML(own);
+}
+/* Normaliza as classes coletadas antes de salvar: mescla com o registro
+   atual (nenhum campo da classe se perde), sanitiza o SVG e só grava
+   icon_svg quando ele difere do preset (igual ao preset = padrão, o
+   select continua mandando). */
+function normalizeClassesData(data) {
+  const base = { ...(contentOf("classes") || {}), ...data };
+  const existing = Array.isArray(contentOf("classes").items) ? contentOf("classes").items : [];
+  base.items = (Array.isArray(data.items) ? data.items : []).map(it => {
+    const prev = it.id ? existing.find(x => x && x.id === it.id) : null;
+    const item = { ...(prev || {}), ...it };
+    item.icon_image = String(item.icon_image || "").trim();
+    const clean = sanitizeSvgIcon(item.icon_svg);
+    if (!clean || clean === classIconPreset(item)) delete item.icon_svg;
+    else item.icon_svg = clean;
+    return item;
+  });
+  return base;
+}
 function renderClasses() {
   const d = contentOf("classes");
   return sectionHead("Classes", "As 5 classes do AOL. Edite textos, imagens e ordem — ou adicione/remova classes.", "classes") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 3 }], ["Dica abaixo das classes", "hint"]]) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 3 }], ["Texto do botão para a página DEV (abaixo das classes)", "hint"]]) +
     itemsList("items", d.items || [], (c, i) => listItemHTML(`Classe — ${esc(c.name || "sem nome")}`,
       `<div class="admin-row">${field("ID", "id", c.id || "", { hint: "Identificador interno, sem espaços (ex.: mago)." })}${field("Nome", "name", c.name || "")}</div>` +
       imageField("Imagem (masculino + feminino lado a lado)", "img", c.img || "") +
@@ -750,6 +843,7 @@ function renderClasses() {
         { value: "mago", label: "Cajado (Mago)" }, { value: "curandeiro", label: "Cruz de cura (Curandeiro)" },
         { value: "assassino", label: "Adaga (Assassino)" }, { value: "guerreiro", label: "Escudo (Guerreiro)" },
         { value: "arcano", label: "Pena angelical (Arcano)" }] }) +
+      classIconFieldsHTML(c) +
       field("Tag (ex.: Dano mágico • Longo alcance)", "tag", c.tag || "") +
       field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i)) +
     sectionFoot("classes");
@@ -810,7 +904,7 @@ const PROGRESSO_DEFAULT = {
   eyebrow: "DEV",
   title: "Progresso do Desenvolvimento",
   subtitle: "Acompanhe a criação de Adventure of Liberty",
-  text: "Veja, categoria por categoria, como o mundo de Adventure of Liberty está sendo construído: mapas, dungeons, história, classes e mobs. As barras sobem conforme cada parte do jogo avança — volte sempre para conferir o que mudou.",
+  text: "Abra categoria por categoria e acompanhe como o mundo de Adventure of Liberty está sendo construído: mapas, dungeons, história, classes e mobs. As barras sobem conforme cada parte do jogo avança — volte sempre para conferir o que mudou.",
   hero_image: "assets/hero-mundo.webp",
   show_overall: true,
   categories: [
@@ -1984,12 +2078,13 @@ document.addEventListener("click", async e => {
        ao vivo. */
     if (!state.contentReady) { toast("Os dados desta página ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
     const card = btn.closest("[data-section]");
-    const data = collectForm(card);
+    let data = collectForm(card);
     collectSectionStyle(data);
     /* Cartões só de estilo (novidades/servidor/mídia): sem nada preenchido
        não há o que gravar — evita criar uma chave vazia no banco. */
     if (!Object.keys(data).length) { toast("Nada para salvar: preencha ao menos um campo do estilo.", true); return; }
     if (key === "menu") normalizeMenuData(data);
+    if (key === "classes") data = normalizeClassesData(data);
     if (key === "progresso") normalizeProgressoData(data);
     btn.disabled = true; btn.textContent = "Salvando…";
     try { await saveSection(key, data); }
@@ -2111,6 +2206,22 @@ document.addEventListener("click", async e => {
       textInput.value = "";
       textInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
+    return;
+  }
+  if (act === "restore-class-icon") {
+    /* Volta o SVG ao preset escolhido no select "Ícone do card" e
+       atualiza a prévia (a imagem do ícone, se houver, continua tendo
+       prioridade — remova-a no ✕ para o SVG aparecer). */
+    const item = btn.closest(".list-item");
+    if (!item) return;
+    const own = {};
+    item.querySelectorAll("[data-field]").forEach(el => {
+      if (el.closest(".list-item") !== item) return;
+      own[el.dataset.field] = el.value;
+    });
+    const ta = item.querySelector('textarea[data-field="icon_svg"]');
+    if (ta) { ta.value = classIconPreset(own); ta.dispatchEvent(new Event("input", { bubbles: true })); }
+    updateClassIconPreview(item);
     return;
   }
   if (act === "item-add") {
@@ -2556,6 +2667,8 @@ document.addEventListener("click", async e => {
 /* seleção de imagem existente / status do servidor / prévia da notícia */
 document.addEventListener("change", async e => {
   /* Editor de menu: fonte/negrito também atualizam a prévia. */
+  const classItemCh = e.target.closest && e.target.closest(".list-item");
+  if (classItemCh && e.target.closest('[data-section="classes"]')) updateClassIconPreview(classItemCh);
   const menuItemCh = e.target.closest && e.target.closest(".menu-item");
   if (menuItemCh && e.target.closest('[data-section="menu"]')) updateMenuPreview(menuItemCh);
   /* Escolher a seção no editor de menu preenche o link do item/subitem
@@ -2656,6 +2769,11 @@ document.addEventListener("input", e => {
   if (colorPick) {
     const textInput = colorPick.closest(".color-row")?.querySelector(`[data-field="${colorPick.dataset.colorFor}"]`);
     if (textInput) textInput.value = colorPick.value;
+  }
+  /* Editor de classes: prévia do ícone acompanha imagem/SVG/preset. */
+  if (e.target.closest && e.target.closest('[data-section="classes"]')) {
+    const classItem = e.target.closest(".list-item");
+    if (classItem) updateClassIconPreview(classItem);
   }
   /* Editor de menu: nome e prévia do item/subitem acompanham a edição. */
   const menuItem = e.target.closest && e.target.closest(".menu-item");

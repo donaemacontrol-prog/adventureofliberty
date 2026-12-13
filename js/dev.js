@@ -20,7 +20,7 @@
     eyebrow: "DEV",
     title: "Progresso do Desenvolvimento",
     subtitle: "Acompanhe a criação de Adventure of Liberty",
-    text: "Veja, categoria por categoria, como o mundo de Adventure of Liberty está sendo construído: mapas, dungeons, história, classes e mobs. As barras sobem conforme cada parte do jogo avança — volte sempre para conferir o que mudou.",
+    text: "Abra categoria por categoria e acompanhe como o mundo de Adventure of Liberty está sendo construído: mapas, dungeons, história, classes e mobs. As barras sobem conforme cada parte do jogo avança — volte sempre para conferir o que mudou.",
     hero_image: "assets/hero-mundo.webp",
     show_overall: true,
     categories: [
@@ -111,7 +111,7 @@
       <button type="button" class="dev-cat-head" data-dev-toggle aria-expanded="${open ? "true" : "false"}">
         <span class="dev-cat-name">${escapeHtml(cat.name || "")}</span>
         ${barHTML(pct, "dev-bar-cat")}
-        <span class="dev-cat-caret" aria-hidden="true">▾</span>
+        <span class="dev-cat-caret" aria-hidden="true"><img src="/assets/seta-esquerda.webp" alt=""></span>
       </button>
       <div class="dev-cat-body"${open ? "" : " hidden"}>
         ${items.length ? items.map(itemHTML).join("") : `<p class="dev-empty">Nenhum item nesta categoria ainda.</p>`}
@@ -127,7 +127,7 @@
   }
   function categoriesHTML(data, openState) {
     const cats = data && Array.isArray(data.categories) ? data.categories : [];
-    return cats.map((cat, i) => categoryHTML(cat, i, !openState || openState[i] !== false)).join("");
+    return cats.map((cat, i) => categoryHTML(cat, i, !!(openState && openState[i] === true))).join("");
   }
 
   /* Exportado para os testes em Node (sem DOM). */

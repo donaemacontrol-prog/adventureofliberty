@@ -225,6 +225,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .class-grid button img{width:100%;height:120px;object-fit:cover;object-position:top}
 .class-grid button .class-icon{display:flex;align-items:center;justify-content:center;height:120px;color:var(--gold-dark)}
 .class-grid button .class-icon svg{width:64px;height:64px}
+.class-grid button .class-icon img.class-icon-img{width:64px;height:64px;object-fit:contain}
 .class-grid button span{display:block;padding:8px 4px;font-family:var(--font-title);font-weight:800;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
 .class-grid button:hover{transform:translateY(-4px)}
 .class-grid button.active{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,164,55,.35)}
@@ -656,6 +657,7 @@ footer a:hover{color:var(--gold-light)}
   .class-grid button img{height:72px}
   .class-grid button .class-icon{height:72px}
   .class-grid button .class-icon svg{width:44px;height:44px}
+  .class-grid button .class-icon img.class-icon-img{width:44px;height:44px}
   .class-grid button span{font-size:10px}
   .download-grid{grid-template-columns:1fr}
   .faq-grid{grid-template-columns:repeat(2,1fr)}
@@ -780,8 +782,15 @@ footer a:hover{color:var(--gold-light)}
 .dev-cat-head:hover{background:linear-gradient(180deg,#fff8e6,#f9efda)}
 .dev-cat-name{font-family:var(--font-title);font-weight:700;font-size:clamp(19px,2.6vw,25px);color:var(--ink);white-space:nowrap}
 .dev-bar-cat .dev-bar{height:14px}
-.dev-cat-caret{flex:none;font-size:16px;color:var(--gold-dark);transition:transform .25s}
-.dev-cat.open .dev-cat-caret{transform:rotate(180deg)}
+/* Seta dourada do dono (arte aponta para a esquerda, sem fundo):
+   fechado gira -90deg e aponta para baixo (abrir); aberto gira
+   +90deg e aponta para cima (fechar). */
+.dev-cat-caret{flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center}
+.dev-cat-caret img{width:100%;height:100%;object-fit:contain;display:block;
+  filter:drop-shadow(0 2px 6px rgba(138,100,32,.45));
+  transform:rotate(-90deg);transition:transform .35s ease}
+.dev-cat.open .dev-cat-caret img{transform:rotate(90deg)}
+.dev-cat-head:hover .dev-cat-caret img{filter:drop-shadow(0 2px 10px rgba(232,179,60,.8))}
 .dev-cat-body{padding:8px 24px 14px}
 .dev-item{display:flex;gap:20px;align-items:center;text-align:left;padding:16px 0;border-bottom:1px solid rgba(138,100,32,.18)}
 .dev-item:last-child{border-bottom:0}
@@ -798,7 +807,7 @@ footer a:hover{color:var(--gold-light)}
   .dev-overall .dev-bar-row{flex-basis:100%}
   .dev-cat-head{flex-wrap:wrap;gap:10px;padding:16px 18px}
   .dev-cat-head .dev-bar-cat{order:3;flex-basis:100%}
-  .dev-cat-caret{margin-left:auto}
+  .dev-cat-caret{margin-left:auto;width:38px;height:38px}
   .dev-cat-body{padding:4px 18px 10px}
   .dev-item{gap:14px;align-items:flex-start}
   .dev-item-media{width:104px;height:88px;border-radius:12px}

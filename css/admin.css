@@ -300,3 +300,13 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .dev-admin-bar i{display:block;height:100%;border-radius:999px;
   background:linear-gradient(90deg,#1e7a34,#35b558 55%,#63d97e);transition:width .25s ease}
 .dev-item-preview,.dev-cat-preview{font-family:var(--font-title);font-weight:700;color:#1e7a34}
+
+/* Ícone da classe (imagem/SVG/preset): prévia ao lado do código SVG. */
+.class-icon-row{display:flex;gap:16px;align-items:flex-start}
+.class-icon-preview{flex:none;width:88px;height:88px;display:flex;align-items:center;justify-content:center;
+  background:#fbf3dd;border:2px solid rgba(212,164,55,.65);border-radius:14px;color:#8a6420;overflow:hidden}
+.class-icon-preview svg{width:56px;height:56px}
+.class-icon-preview img{width:56px;height:56px;object-fit:contain}
+.class-icon-edit{flex:1;min-width:0}
+.class-icon-edit textarea{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+@media (max-width:640px){.class-icon-row{flex-direction:column}.class-icon-preview{width:72px;height:72px}}
