@@ -571,7 +571,7 @@ function initClasses() {
   CLASSES.forEach((c, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.innerHTML = `<span class="class-icon" aria-hidden="true">${classIconHTML(c)}</span><span>${escapeHtml(c.name)}</span>`;
+    b.innerHTML = `<span class="class-icon" aria-hidden="true">${classIconHTML(c)}</span><span class="class-name">${escapeHtml(c.name)}</span>`;
     b.addEventListener("click", () => { classPausedUntil = Date.now() + 12000; renderClass(i); });
     classGrid.appendChild(b);
   });

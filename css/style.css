@@ -220,15 +220,24 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .epic-ltr{animation:epicLtr .9s cubic-bezier(.2,.7,.2,1) both}
 @keyframes epicLtr{0%{clip-path:inset(0 100% 0 0);transform:translateX(-60px);opacity:0;filter:blur(8px)}
   55%{filter:blur(0)}100%{clip-path:inset(0 0 0 0);transform:translateX(0);opacity:1;filter:blur(0)}}
+/* Card do seletor de classe: o ícone (SVG ou imagem) ocupa o card todo;
+   o nome da classe fica fora do card, centrado abaixo dele. O botão é
+   transparente e clicável inteiro (card + nome); quem tem fundo/borda é
+   a área do ícone. */
 .class-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:28px}
-.class-grid button{border:2px solid transparent;border-radius:14px;overflow:hidden;background:#fbf3dd;cursor:pointer;padding:0;transition:transform .2s,border-color .2s}
-.class-grid button img{width:100%;height:120px;object-fit:cover;object-position:top}
-.class-grid button .class-icon{display:flex;align-items:center;justify-content:center;height:120px;color:var(--gold-dark)}
-.class-grid button .class-icon svg{width:64px;height:64px}
-.class-grid button .class-icon img.class-icon-img{width:64px;height:64px;object-fit:contain}
-.class-grid button span{display:block;padding:8px 4px;font-family:var(--font-title);font-weight:800;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
-.class-grid button:hover{transform:translateY(-4px)}
-.class-grid button.active{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,164,55,.35)}
+.class-grid button{border:0;background:transparent;cursor:pointer;padding:0;font:inherit;color:inherit}
+.class-grid button .class-icon{display:flex;align-items:center;justify-content:center;height:140px;padding:10px;
+  background:#fbf3dd;border:2px solid transparent;border-radius:14px;overflow:hidden;color:var(--gold-dark);
+  transition:transform .2s,border-color .2s,box-shadow .2s}
+.class-grid button .class-icon svg{width:100%;height:100%}
+.class-grid button .class-icon img.class-icon-img{width:100%;height:100%;object-fit:contain}
+.class-grid button .class-name{display:block;padding:8px 2px 0;text-align:center;font-family:var(--font-title);
+  font-weight:800;font-size:13px;letter-spacing:.05em;text-transform:uppercase;transition:color .2s}
+.class-grid button:hover .class-icon{transform:translateY(-4px)}
+.class-grid button.active .class-icon{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,164,55,.35)}
+.class-grid button.active .class-name{color:var(--gold-dark)}
+.class-grid button:focus-visible{outline:none}
+.class-grid button:focus-visible .class-icon{outline:2px solid var(--gold);outline-offset:2px}
 
 /* ---------- Dungeons / Mapas ---------- */
 .dungeon-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
@@ -654,11 +663,8 @@ footer a:hover{color:var(--gold-light)}
   .class-art video{height:420px}
   .class-art.has-video{max-height:420px}
   .class-grid{grid-template-columns:repeat(5,1fr);gap:8px}
-  .class-grid button img{height:72px}
-  .class-grid button .class-icon{height:72px}
-  .class-grid button .class-icon svg{width:44px;height:44px}
-  .class-grid button .class-icon img.class-icon-img{width:44px;height:44px}
-  .class-grid button span{font-size:10px}
+  .class-grid button .class-icon{height:104px;padding:8px}
+  .class-grid button .class-name{font-size:11px;letter-spacing:.02em}
   .download-grid{grid-template-columns:1fr}
   .faq-grid{grid-template-columns:repeat(2,1fr)}
   .foot-grid{grid-template-columns:1fr 1fr}
@@ -675,7 +681,8 @@ footer a:hover{color:var(--gold-light)}
    Esta regra vem DEPOIS do bloco de 900px de propósito: lá a grade é
    de 5 colunas, e a regra posterior é a que vale. */
 @media (max-width:640px){
-  .class-grid{grid-template-columns:repeat(3,1fr);gap:10px}
+  .class-grid{grid-template-columns:repeat(3,1fr);gap:16px 10px}
+  .class-grid button .class-icon{height:120px;padding:8px}
 }
 
 /* ---------- Bolinha de status do servidor (no menu) ---------- */
