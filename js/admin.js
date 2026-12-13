@@ -508,10 +508,288 @@ function gradPreviewCSS(c) {
 function swatchHTML(color, label) {
   return `<span class="grad-swatch"><i style="background:${escAttr(color)}"></i>${esc(label)} <code>${esc(color)}</code></span>`;
 }
+/* ---------- seletor de cor do painel (quadrado saturação×brilho) ----------
+   Substitui o input type=color nativo (limitado no celular) em TODOS os
+   campos .color-row: clicar na amostra abre um popover com quadrado de
+   saturação × brilho (ponto arrastável, mouse e toque), barra de matiz,
+   barra de opacidade e campo para digitar o hex com #. O campo de texto
+   [data-field] continua sendo a fonte do valor salvo (coleta intacta);
+   campo vazio = padrão da seção/menu (abrir o seletor NÃO preenche). */
+/* color-picker-pure:start */
+function cpClamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+/* Aceita #rgb, #rgba, #rrggbb, #rrggbbaa (com ou sem #) e rgb()/rgba().
+   Retorna {r,g,b,a} (0-255, alfa 0-1) ou null se inválido. */
+function cpParseColor(str) {
+  const s = String(str == null ? "" : str).trim().toLowerCase();
+  if (!s) return null;
+  const hex = s.replace(/^#/, "");
+  if (/^[0-9a-f]+$/.test(hex) && [3, 4, 6, 8].includes(hex.length)) {
+    const full = hex.length <= 4 ? hex.split("").map(c => c + c).join("") : hex;
+    return {
+      r: parseInt(full.slice(0, 2), 16),
+      g: parseInt(full.slice(2, 4), 16),
+      b: parseInt(full.slice(4, 6), 16),
+      a: full.length === 8 ? parseInt(full.slice(6, 8), 16) / 255 : 1,
+    };
+  }
+  const m = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/);
+  if (m) {
+    const a = m[4] === undefined ? 1 : (m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+    if (![m[1], m[2], m[3]].every(v => Number.isFinite(parseFloat(v))) || !Number.isFinite(a)) return null;
+    return {
+      r: Math.round(cpClamp(parseFloat(m[1]), 0, 255)),
+      g: Math.round(cpClamp(parseFloat(m[2]), 0, 255)),
+      b: Math.round(cpClamp(parseFloat(m[3]), 0, 255)),
+      a: cpClamp(a, 0, 1),
+    };
+  }
+  return null;
+}
+/* Cor nomeada (red, gold...) via canvas do navegador; fora dele, null. */
+function cpParseNamed(str) {
+  const s = String(str == null ? "" : str).trim().toLowerCase();
+  if (!/^[a-z]+$/.test(s) || typeof document === "undefined") return null;
+  try {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.fillStyle = "#010203";
+    ctx.fillStyle = s;
+    if (ctx.fillStyle === "#010203" && s !== "transparent") return null;
+    return cpParseColor(ctx.fillStyle);
+  } catch (e) { return null; }
+}
+function cpParseAny(str) { return cpParseColor(str) || cpParseNamed(str); }
+function cpRgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  return { h, s: max === 0 ? 0 : d / max, v: max };
+}
+function cpHsvToRgb(h, s, v) {
+  h = ((h % 360) + 360) % 360;
+  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  return {
+    r: Math.round((r + m) * 255),
+    g: Math.round((g + m) * 255),
+    b: Math.round((b + m) * 255),
+  };
+}
+function cpToHex(r, g, b) {
+  const p = n => Math.round(cpClamp(n, 0, 255)).toString(16).padStart(2, "0");
+  return "#" + p(r) + p(g) + p(b);
+}
+/* Valor salvo: hex de 6 dígitos; com opacidade < 100%, rgba(). */
+function cpFormat(r, g, b, a) {
+  if (a === undefined || a >= 0.999) return cpToHex(r, g, b);
+  const alpha = Math.round(cpClamp(a, 0, 1) * 100) / 100;
+  return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})`;
+}
+/* color-picker-pure:end */
+
+/* Amostra clicável que abre o seletor. Mostra a cor atual; se o campo
+   está vazio, mostra a cor padrão (com marca de "padrão") sem gravar nada. */
+function colorSwatchHTML(name, value, defaultColor, label) {
+  const parsed = cpParseAny(value);
+  const shown = parsed ? cpFormat(parsed.r, parsed.g, parsed.b, parsed.a) : (defaultColor || "#ffffff");
+  const empty = !String(value || "").trim();
+  return `<button type="button" class="color-swatch${empty ? " is-default" : ""}" data-color-for="${escAttr(name)}" data-color-default="${escAttr(defaultColor || "#ffffff")}" aria-label="Escolher ${escAttr(String(label || "cor").toLowerCase())} — arrastar o ponto ou digitar o código #" title="Escolher cor: arrastar o ponto ou digitar o #"><i style="background:${escAttr(shown)}"></i></button>`;
+}
+function syncColorSwatch(row) {
+  if (!row) return;
+  const btn = row.querySelector("[data-color-for]");
+  const input = row.querySelector("[data-field]");
+  if (!btn || !input) return;
+  const parsed = cpParseAny(input.value);
+  const shown = parsed ? cpFormat(parsed.r, parsed.g, parsed.b, parsed.a) : (btn.dataset.colorDefault || "#ffffff");
+  const fill = btn.querySelector("i");
+  if (fill) fill.style.background = shown;
+  btn.classList.toggle("is-default", !String(input.value || "").trim());
+}
+
+let cpPop = null;      /* popover único, reaproveitado */
+let cpState = null;    /* {btn, input, h, s, v, a, applying} */
+function cpEnsurePop() {
+  if (cpPop) return cpPop;
+  cpPop = document.createElement("div");
+  cpPop.className = "aol-color-pop";
+  cpPop.hidden = true;
+  cpPop.innerHTML = `
+    <div class="cp-sv" data-cp="sv" role="slider" aria-label="Saturação e brilho"><span class="cp-thumb" data-cp-thumb="sv"></span></div>
+    <div class="cp-bar cp-hue" data-cp="hue" role="slider" aria-label="Matiz"><span class="cp-thumb" data-cp-thumb="hue"></span></div>
+    <div class="cp-bar cp-alpha" data-cp="alpha" role="slider" aria-label="Opacidade"><span class="cp-thumb" data-cp-thumb="alpha"></span></div>
+    <div class="cp-row">
+      <span class="cp-preview"><i data-cp-preview></i></span>
+      <input type="text" class="cp-hex" data-cp-hex maxlength="9" spellcheck="false" autocomplete="off" aria-label="Código hexadecimal da cor" placeholder="#rrggbb">
+      <label class="cp-alpha-num"><input type="number" data-cp-alpha-num min="0" max="100" step="1" aria-label="Opacidade em porcentagem">%</label>
+    </div>
+    <div class="cp-actions">
+      <button type="button" class="btn btn-ghost btn-small" data-cp-clear>Limpar (usar padrão)</button>
+      <button type="button" class="btn btn-gold btn-small" data-cp-close>Fechar</button>
+    </div>`;
+  document.body.appendChild(cpPop);
+  ["sv", "hue", "alpha"].forEach(kind => {
+    const el = cpPop.querySelector(`[data-cp="${kind}"]`);
+    el.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: move no próprio elemento */ }
+      cpDragTo(kind, el, e);
+      const move = ev => cpDragTo(kind, el, ev);
+      const up = () => {
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", up);
+      };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+    });
+  });
+  const hexInput = cpPop.querySelector("[data-cp-hex]");
+  hexInput.addEventListener("input", () => {
+    if (!cpState) return;
+    const parsed = cpParseColor(hexInput.value);
+    hexInput.classList.toggle("cp-invalid", !!hexInput.value.trim() && !parsed);
+    if (!parsed) return; /* só aplica quando válido */
+    const hsv = cpRgbToHsv(parsed.r, parsed.g, parsed.b);
+    if (hsv.s > 0) cpState.h = hsv.h;
+    cpState.s = hsv.s; cpState.v = hsv.v; cpState.a = parsed.a;
+    cpRender(true);
+    cpApply();
+  });
+  hexInput.addEventListener("blur", () => { if (cpState) cpRender(false); });
+  const alphaNum = cpPop.querySelector("[data-cp-alpha-num]");
+  alphaNum.addEventListener("input", () => {
+    if (!cpState || alphaNum.value === "") return;
+    const n = parseFloat(alphaNum.value);
+    if (!Number.isFinite(n)) return;
+    cpState.a = cpClamp(n, 0, 100) / 100;
+    cpRender(true);
+    cpApply();
+  });
+  cpPop.querySelector("[data-cp-clear]").addEventListener("click", () => {
+    if (!cpState) return;
+    cpState.input.value = "";
+    cpState.applying = true;
+    cpState.input.dispatchEvent(new Event("input", { bubbles: true }));
+    cpState.applying = false;
+    const def = cpParseAny(cpState.btn.dataset.colorDefault) || { r: 255, g: 255, b: 255, a: 1 };
+    const hsv = cpRgbToHsv(def.r, def.g, def.b);
+    cpState.h = hsv.h; cpState.s = hsv.s; cpState.v = hsv.v; cpState.a = def.a;
+    cpRender(false);
+  });
+  cpPop.querySelector("[data-cp-close]").addEventListener("click", cpClose);
+  return cpPop;
+}
+function cpDragTo(kind, el, e) {
+  if (!cpState) return;
+  const rect = el.getBoundingClientRect();
+  const x = cpClamp((e.clientX - rect.left) / rect.width, 0, 1);
+  const y = cpClamp((e.clientY - rect.top) / rect.height, 0, 1);
+  if (kind === "sv") { cpState.s = x; cpState.v = 1 - y; }
+  else if (kind === "hue") { cpState.h = x * 360; }
+  else { cpState.a = x; }
+  cpRender(false);
+  cpApply();
+}
+function cpCurrentRgb() { return cpHsvToRgb(cpState.h, cpState.s, cpState.v); }
+function cpRender(keepHexTyping) {
+  if (!cpPop || !cpState) return;
+  const { h, s, v, a } = cpState;
+  const rgb = cpCurrentRgb();
+  const sv = cpPop.querySelector('[data-cp="sv"]');
+  sv.style.backgroundColor = `hsl(${h}, 100%, 50%)`;
+  const svThumb = cpPop.querySelector('[data-cp-thumb="sv"]');
+  svThumb.style.left = (s * 100) + "%";
+  svThumb.style.top = ((1 - v) * 100) + "%";
+  svThumb.style.background = cpToHex(rgb.r, rgb.g, rgb.b);
+  const hueThumb = cpPop.querySelector('[data-cp-thumb="hue"]');
+  hueThumb.style.left = ((h % 360) / 360 * 100) + "%";
+  hueThumb.style.background = `hsl(${h}, 100%, 50%)`;
+  const alphaBar = cpPop.querySelector('[data-cp="alpha"]');
+  alphaBar.style.backgroundImage =
+    `linear-gradient(90deg, rgba(${rgb.r},${rgb.g},${rgb.b},0), rgb(${rgb.r},${rgb.g},${rgb.b}))`;
+  const alphaThumb = cpPop.querySelector('[data-cp-thumb="alpha"]');
+  alphaThumb.style.left = (a * 100) + "%";
+  alphaThumb.style.background = cpFormat(rgb.r, rgb.g, rgb.b, a);
+  cpPop.querySelector("[data-cp-preview]").style.background = cpFormat(rgb.r, rgb.g, rgb.b, a);
+  const hexInput = cpPop.querySelector("[data-cp-hex]");
+  if (!keepHexTyping) {
+    hexInput.value = a >= 0.999 ? cpToHex(rgb.r, rgb.g, rgb.b)
+      : cpToHex(rgb.r, rgb.g, rgb.b) + Math.round(a * 255).toString(16).padStart(2, "0");
+    hexInput.classList.remove("cp-invalid");
+  }
+  const alphaNum = cpPop.querySelector("[data-cp-alpha-num]");
+  if (document.activeElement !== alphaNum) alphaNum.value = Math.round(a * 100);
+}
+function cpApply() {
+  if (!cpState) return;
+  const rgb = cpCurrentRgb();
+  cpState.input.value = cpFormat(rgb.r, rgb.g, rgb.b, cpState.a);
+  cpState.applying = true;
+  cpState.input.dispatchEvent(new Event("input", { bubbles: true }));
+  cpState.applying = false;
+}
+function cpPosition() {
+  if (!cpPop || !cpState) return;
+  const rect = cpState.btn.getBoundingClientRect();
+  const w = cpPop.offsetWidth, hgt = cpPop.offsetHeight;
+  let left = cpClamp(rect.left, 8, Math.max(8, innerWidth - w - 8));
+  let top = rect.bottom + 8;
+  if (top + hgt > innerHeight - 8) top = Math.max(8, rect.top - hgt - 8);
+  cpPop.style.left = left + "px";
+  cpPop.style.top = top + "px";
+}
+function cpOpen(btn) {
+  const row = btn.closest(".color-row");
+  const input = row && row.querySelector(`[data-field="${btn.dataset.colorFor}"]`);
+  if (!input) return;
+  cpEnsurePop();
+  const parsed = cpParseAny(input.value) || cpParseAny(btn.dataset.colorDefault) || { r: 255, g: 255, b: 255, a: 1 };
+  const hsv = cpRgbToHsv(parsed.r, parsed.g, parsed.b);
+  cpState = { btn, input, h: hsv.h, s: hsv.s, v: hsv.v, a: parsed.a, applying: false };
+  cpPop.hidden = false;
+  cpRender(false);
+  cpPosition();
+}
+function cpClose() {
+  if (cpPop) cpPop.hidden = true;
+  cpState = null;
+}
+/* Delegação: funciona em campos gerados dinamicamente (templates, listas). */
+document.addEventListener("click", e => {
+  const btn = e.target.closest && e.target.closest("button[data-color-for]");
+  if (!btn) return;
+  e.preventDefault();
+  if (cpState && cpState.btn === btn && cpPop && !cpPop.hidden) cpClose();
+  else cpOpen(btn);
+});
+document.addEventListener("pointerdown", e => {
+  if (!cpState || !cpPop || cpPop.hidden) return;
+  if (cpPop.contains(e.target)) return;
+  if (e.target.closest && e.target.closest("button[data-color-for]")) return; /* o clique alterna/troca */
+  cpClose();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && cpState) cpClose();
+});
+addEventListener("resize", () => { if (cpState) cpPosition(); });
+addEventListener("scroll", () => { if (cpState) cpPosition(); }, { passive: true, capture: true });
 function colorFieldHTML(label, name, value, defaultColor, placeholder) {
-  const picker = /^#[0-9a-f]{6}$/i.test((value || "").trim()) ? value.trim() : defaultColor;
   return `<div class="admin-field"><label>${label}</label>
-    <div class="color-row"><input type="color" data-color-for="${name}" value="${escAttr(picker)}" aria-label="Escolher ${escAttr(label.toLowerCase())}"><input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="${escAttr(placeholder)}"></div></div>`;
+    <div class="color-row">${colorSwatchHTML(name, value, defaultColor, label)}<input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="${escAttr(placeholder)}"></div></div>`;
 }
 function sectionStyleEditor(key, d) {
   const s = (d && d.section_style) || {};
@@ -1762,7 +2040,7 @@ function menuPreviewStyle(it) {
 }
 function menuColorField(label, name, value, pickerDefault) {
   return `<div class="admin-field"><label>${label}</label>
-    <div class="color-row"><input type="color" data-color-for="${name}" value="${escAttr(menuColorOk(value) ? String(value).trim() : pickerDefault)}" aria-label="Escolher ${label.toLowerCase()}"><input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="Padrão"><button type="button" class="btn btn-ghost btn-small" data-act="clear-color" title="Voltar à cor padrão do menu">Padrão</button></div></div>`;
+    <div class="color-row">${colorSwatchHTML(name, value, pickerDefault, label)}<input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="Padrão"><button type="button" class="btn btn-ghost btn-small" data-act="clear-color" title="Voltar à cor padrão do menu">Padrão</button></div></div>`;
 }
 function menuStyleFields(it) {
   return `<div class="menu-style-fields">
@@ -2399,7 +2677,7 @@ function tickerEditor() {
   const t = { ...TICKER_DEFAULTS_ADMIN, ...(contentOf("ticker") || {}) };
   const colorRow = (label, name, value, placeholder) => `
     <div class="admin-field"><label>${label}</label>
-      <div class="color-row"><input type="color" data-color-for="${name}" value="${escAttr(value || "#ffffff")}" aria-label="Escolher ${label.toLowerCase()}"><input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="${placeholder}"></div></div>`;
+      <div class="color-row">${colorSwatchHTML(name, value, (String(placeholder).match(/#[0-9a-f]{6}/i) || ["#ffffff"])[0], label)}<input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="${placeholder}"></div></div>`;
   return `<div class="admin-card" data-ticker-card><h2>Barra de Notícias</h2>
     <p>Configuração da barra "Últimas Notícias" entre o Hero e o Download. Vazio = padrão do site.</p>
     ${field("Título da barra", "ticker_title", t.title || "", { placeholder: "Últimas Notícias" })}
@@ -3570,11 +3848,20 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("input", e => {
-  /* Seletor de cor do estilo da seção: preenche o campo de texto ao lado. */
-  const colorPick = e.target.closest("[data-color-for]");
-  if (colorPick) {
-    const textInput = colorPick.closest(".color-row")?.querySelector(`[data-field="${colorPick.dataset.colorFor}"]`);
-    if (textInput) textInput.value = colorPick.value;
+  /* Campo de cor: digitar o # (ou limpar) atualiza a amostra ao lado e,
+     se o seletor estiver aberto neste campo, move o ponto/barras. */
+  const colorText = e.target.closest && e.target.closest(".color-row [data-field]");
+  if (colorText) {
+    syncColorSwatch(colorText.closest(".color-row"));
+    if (cpState && cpState.input === colorText && !cpState.applying) {
+      const parsed = cpParseAny(colorText.value);
+      if (parsed) {
+        const hsv = cpRgbToHsv(parsed.r, parsed.g, parsed.b);
+        if (hsv.s > 0) cpState.h = hsv.h;
+        cpState.s = hsv.s; cpState.v = hsv.v; cpState.a = parsed.a;
+        cpRender(false);
+      }
+    }
   }
   /* Editor de gradiente da seção: prévia topo/miolo/base ao vivo. */
   const gradBox = e.target.closest && e.target.closest("[data-grad-editor]");
