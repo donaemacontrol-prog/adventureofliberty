@@ -1386,12 +1386,30 @@ function applySectionTexts() {
   $$('a[href="https://aolwiki.vercel.app"]').forEach(a => { a.href = LINKS.wiki; });
   const footQuick = $("#footQuickLinks");
   if (footQuick && MENU) {
+    /* Acesso rápido não repete a coluna Comunidade: o grupo Comunidade
+       (e Youtubers/Apoiadores) mora só na coluna Comunidade do rodapé.
+       A Wiki continua no Acesso rápido. */
+    const communityHrefs = ["/youtubers", "/apoiadores"];
+    const isCommunity = it =>
+      String(it.label || "").trim().toLowerCase() === "comunidade" ||
+      communityHrefs.includes(String(it.href || "").replace(/\/$/, ""));
     const flat = [];
     MENU.items.forEach(it => {
-      flat.push({ label: it.label, href: it.href });
-      (it.children || []).forEach(c => flat.push(c));
+      if (isCommunity(it)) return;
+      flat.push(it);
+      (it.children || []).forEach(c => { if (!isCommunity(c)) flat.push(c); });
     });
-    footQuick.innerHTML = flat.map(it => `<li><a href="${escapeHtml(sectionHref(it.href))}">${escapeHtml(it.label)}</a></li>`).join("");
+    footQuick.innerHTML = flat.map(it => {
+      const target = it.target === "_blank" ? ` target="_blank" rel="noopener"` : "";
+      return `<li><a href="${escapeHtml(sectionHref(it.href))}"${target}>${escapeHtml(it.label)}</a></li>`;
+    }).join("");
+  }
+  const footCommunity = $("#footCommunityLinks");
+  if (footCommunity) {
+    footCommunity.innerHTML =
+      `<li><a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord</a></li>` +
+      `<li><a href="/youtubers">Youtubers</a></li>` +
+      `<li><a href="/apoiadores">Apoiadores</a></li>`;
   }
 }
 
