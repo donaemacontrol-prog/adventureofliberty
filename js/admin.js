@@ -49,6 +49,7 @@ const state = {
 
 /* Escopos que um acesso pode ter (chaves de site_content + especiais). */
 const SCOPE_OPTIONS = [
+  { key: "dashboard", label: "Dashboard" },
   { key: "hero", label: "Hero" }, { key: "classes", label: "Classes" },
   { key: "mapas", label: "Mapas" }, { key: "dungeons", label: "Dungeons" },
   { key: "equipe", label: "Equipe" },
@@ -1125,6 +1126,7 @@ function fromLocalInput(v) {
 
 /* ---------- abas (filtradas pelo escopo do acesso) ---------- */
 const TABS = [
+  { id: "dashboard", label: "Dashboard", scope: "dashboard" },
   { id: "hero", label: "Hero", scope: "hero" },
   { id: "classes", label: "Classes", scope: "classes" },
   { id: "mapas", label: "Mapas", scope: "mapas" },
@@ -1179,13 +1181,54 @@ function visibleTabs() {
    17 páginas numa linha só ficavam cortadas, principalmente no celular.
    Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
 const MENU_GROUPS = [
+  { label: "Painel", ids: ["dashboard"] },
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
   { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "suporte", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
+/* Ícones do menu do painel (SVG inline na identidade dourada do AOL). */
+const TAB_ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  hero: '<path d="M12 3l2.2 5.3L20 9l-4.2 3.9 1.2 5.6L12 15.7 7 18.5l1.2-5.6L4 9l5.8-.7z"/>',
+  novidades: '<path d="M4 11v3l13 5V6L4 11z"/><path d="M7 14v5a2 2 0 0 0 4 0v-3.5"/>',
+  download: '<path d="M12 4v11"/><path d="M6 11l6 6 6-6"/><path d="M4 20h16"/>',
+  progresso: '<path d="M4 19L9 12l4 3 7-9"/><path d="M15 6h5v5"/>',
+  eventos: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  youtubers: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M10.5 9.8l4.5 2.7-4.5 2.7z"/>',
+  posts: '<path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>',
+  apoiadores: '<path d="M12 20s-7-4.3-9-9c-1.2-3 .8-6.5 4-6.5 2 0 3.7 1.2 5 3 1.3-1.8 3-3 5-3 3.2 0 5.2 3.5 4 6.5-2 4.7-9 9-9 9z"/>',
+  equipe: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.4.1 4.3 1.5 4.9 4.4"/>',
+  classes: '<path d="M5 19L16.5 7.5"/><path d="M14 4l6 6-2.5 1L15 8.5z"/><path d="M4 16l4 4"/>',
+  mapas: '<path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>',
+  dungeons: '<path d="M5 21V9l3-4 4 3 4-3 3 4v12"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/>',
+  faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.5V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
+  suporte: '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19a3 3 0 0 1-3 2h-2"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  footer: '<path d="M5 4h14v16H5z"/><path d="M5 16h14"/>',
+  secoes: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/>',
+  "secoes-site": '<path d="M8 5h12M8 12h12M8 19h12"/><path d="M4 5h.01M4 12h.01M4 19h.01"/>',
+  servidor: '<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><circle cx="8" cy="7.5" r=".8" fill="currentColor"/><circle cx="8" cy="16.5" r=".8" fill="currentColor"/>',
+  manutencao: '<path d="M14.5 6.5a4.5 4.5 0 0 1 5.7-4.3l-3 3 1.3 2.7 3-1a4.5 4.5 0 0 1-5.9 4.4L8 19.2a2.1 2.1 0 0 1-3-3l7.9-7.6a4.5 4.5 0 0 1 1.6-2.1z"/>',
+  midia: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5.5-4.5L14 17l3-2.5L21 18"/>',
+  acessos: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/>',
+};
+function tabIcon(id) {
+  const paths = TAB_ICONS[id];
+  if (!paths) return "";
+  return `<svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+/* Primeira área que este acesso pode ver: Dashboard (quem tem a
+   permissão), senão os Posts do youtuber vinculado, senão a 1ª aba. */
+function firstAllowedTab() {
+  const tabs = visibleTabs();
+  return tabs.find(t => t.id === "dashboard")
+    || (isLinkedYoutuberMod() && tabs.find(t => t.id === "posts"))
+    || NAV_ORDER.map(id => tabs.find(t => t.id === id)).find(Boolean)
+    || tabs[0] || null;
+}
 function closeAdminDrops() {
   document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
     d.classList.remove("open");
@@ -1194,9 +1237,10 @@ function closeAdminDrops() {
 }
 function renderTopMenu() {
   const tabs = visibleTabs();
-  if (!tabs.some(t => t.id === state.tab)) state.tab = tabs.length ? tabs[0].id : "hero";
+  /* NÃO trocar state.tab aqui: URL direta sem permissão precisa cair na
+     página "Acesso não permitido", não deslizar para outra aba. */
   const byId = Object.fromEntries(tabs.map(t => [t.id, t]));
-  const tabLink = t => `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`;
+  const tabLink = t => `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${tabIcon(t.id)}<span>${t.label}</span></a>`;
   const groups = MENU_GROUPS.map(g => ({ label: g.label, items: g.ids.map(id => byId[id]).filter(Boolean) })).filter(g => g.items.length);
   const account = `<a href="#" class="nav-action" data-act="open-pass">Alterar senha</a>` +
     `<a href="#" class="nav-action nav-logout" data-act="logout">Sair</a>`;
@@ -1210,16 +1254,23 @@ function renderTopMenu() {
     const open = g.items.some(t => t.id === state.tab);
     return `<div class="mobile-drop${open ? " open" : ""}"><button type="button" class="mobile-drop-btn" aria-expanded="${open}">${g.label} <span class="caret">▾</span></button><div class="mobile-drop-menu">${g.items.map(tabLink).join("")}</div></div>`;
   }).join("") + `<a href="/" target="_blank" rel="noopener">Ver site</a>` + account;
-  /* Side nav do DESKTOP: lista plana na ordem do menu do site, filtrada
-     pelo escopo do acesso (moderador vê só o que pode editar). */
+  /* Side nav do DESKTOP: agrupada igual ao menu do celular (MENU_GROUPS),
+     com ícones, logo oficial do AOL e item ativo dourado. Filtrada pelo
+     escopo do acesso: cada um só vê as áreas que pode abrir. */
   const side = $("#adminSideNav");
   if (side) {
-    const links = NAV_ORDER.map(id => byId[id]).filter(Boolean)
-      .map(t => `<a href="/admin/${t.id}" class="${state.tab === t.id ? "active" : ""}">${t.label}</a>`).join("");
-    side.innerHTML = `<a class="sidenav-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol.webp" alt="AOL"></a>
-      <nav class="sidenav-links" aria-label="Páginas do painel">${links}</nav>
+    const grouped = groups.map(g => `
+      <div class="sidenav-group">
+        <span class="sidenav-group-title">${g.label}</span>
+        ${g.items.map(tabLink).join("")}
+      </div>`).join("");
+    side.innerHTML = `<a class="sidenav-logo" href="/admin" aria-label="Painel Administrativo AOL">
+        <img src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty">
+        <span class="sidenav-logo-sub">Painel Admin</span>
+      </a>
+      <nav class="sidenav-links" aria-label="Páginas do painel">${grouped}</nav>
       <div class="sidenav-foot">
-        <span class="sidenav-user">${esc((state.userEmail || "").split("@")[0])}</span>
+        <span class="sidenav-user"><i class="sidenav-dot" aria-hidden="true"></i>${esc((state.userEmail || "").split("@")[0])}</span>
         <a href="/" target="_blank" rel="noopener">Ver site ↗</a>
         <a href="#" data-act="open-pass">Alterar senha</a>
         <a href="#" class="sidenav-logout" data-act="logout">Sair</a>
@@ -3181,6 +3232,7 @@ function renderAcessos() {
     scopeChecksHTML([], "new") +
     ytChannelField("new_yt_channel", "") +
     `<div class="admin-actions">
+      <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="dashboard">Somente Dashboard</button>
       <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="novidades">Somente Novidades</button>
       <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="yt-posts">Somente Posts de youtuber</button>
       <button class="btn btn-ghost btn-small" type="button" data-act="preset-access" data-preset="all">Tudo, como o admin</button>
@@ -3291,8 +3343,351 @@ async function changePassword() {
   finally { btn.disabled = false; btn.textContent = "Salvar nova senha"; }
 }
 
+/* ---------- acesso não permitido (URL direta sem permissão) ---------- */
+function renderAccessDenied() {
+  const first = firstAllowedTab();
+  const back = first
+    ? `<a class="btn btn-gold" href="/admin/${first.id}">Voltar para ${esc(first.label)}</a>`
+    : `<a class="btn btn-gold" href="/">Voltar para o site</a>`;
+  return `<div class="denied-wrap">
+    <div class="denied-card">
+      <img class="denied-logo" src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty">
+      <span class="denied-seal" aria-hidden="true">${tabIcon("acessos")}</span>
+      <h2>Acesso não permitido</h2>
+      <p>Esta área do painel não está liberada para o seu acesso.<br>
+      Solicite ao adm para liberar esta permissão para você.</p>
+      <div class="admin-actions denied-actions">${back}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Dashboard Admin (tráfego do site) ----------
+   Dados da contagem própria e anônima (api/analytics.js): agregados
+   por dia, sem IP, sem rastreador de terceiros. Só vê quem tem o
+   escopo "dashboard" (ou admin total) — o servidor confere de novo. */
+let dashData = null;
+let dashPeriod = 30;
+const DASH_CLICKS = [
+  ["download", "Download"], ["discord", "Discord"],
+  ["pix", "Copiar código Pix"], ["jogar", "Jogar agora"],
+];
+function dashFmt(n) { return Number(n || 0).toLocaleString("pt-BR"); }
+function dashDayKey(offset) {
+  const base = dashData?.today || new Date().toISOString().slice(0, 10);
+  const d = new Date(base + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+function dashDay(offset) {
+  return (dashData?.days || {})[dashDayKey(offset)]
+    || { views: 0, uniques: 0, pages: {}, clicks: {}, countries: {}, tickets: 0 };
+}
+function dashDelta(today, yesterday) {
+  if (!yesterday) return today ? `<span class="dash-delta up">novo</span><small>vs. ontem</small>` : `<small>vs. ontem</small>`;
+  const pct = Math.round(((today - yesterday) / yesterday) * 1000) / 10;
+  const cls = pct >= 0 ? "up" : "down";
+  const arrow = pct >= 0 ? "▲" : "▼";
+  return `<span class="dash-delta ${cls}">${arrow} ${Math.abs(pct).toLocaleString("pt-BR")}%</span><small>vs. ontem</small>`;
+}
+function renderDashboard() {
+  return `<div class="dash-head">
+      <div>
+        <h2>Dashboard Admin</h2>
+        <p>Tráfego e desempenho do site</p>
+      </div>
+      <div class="dash-head-actions">
+        <div class="dash-period" role="group" aria-label="Período do gráfico">
+          <button type="button" data-dash-period="7" class="${dashPeriod === 7 ? "active" : ""}">7 dias</button>
+          <button type="button" data-dash-period="30" class="${dashPeriod === 30 ? "active" : ""}">30 dias</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-small" data-dash-refresh>Atualizar</button>
+      </div>
+    </div>
+    <div id="dashBody"><p class="admin-loading">Carregando os números do reino…</p></div>`;
+}
+async function initDashboard() {
+  const body = $("#dashBody");
+  if (!body) return;
+  $$("[data-dash-period]").forEach(btn => btn.addEventListener("click", () => {
+    dashPeriod = Number(btn.dataset.dashPeriod) || 30;
+    $$("[data-dash-period]").forEach(b => b.classList.toggle("active", b === btn));
+    if (dashData) paintDashboard();
+  }));
+  $("[data-dash-refresh]")?.addEventListener("click", () => { dashData = null; initDashboard(); });
+  if (dashData) { paintDashboard(); return; }
+  try {
+    const token = await getValidToken();
+    const res = await fetch("/api/analytics", {
+      headers: { Authorization: "Bearer " + token },
+      cache: "no-store",
+    });
+    if (res.status === 401 || res.status === 403) {
+      body.innerHTML = renderAccessDenied();
+      return;
+    }
+    if (!res.ok) throw new Error("falha");
+    dashData = await res.json();
+    paintDashboard();
+  } catch (e) {
+    body.innerHTML = `<div class="admin-card"><h2>Não consegui carregar o Dashboard</h2>
+      <p>A conexão com o servidor falhou. Tente o botão Atualizar em instantes.</p></div>`;
+  }
+}
+function paintDashboard() {
+  const body = $("#dashBody");
+  if (!body || !dashData) return;
+  const today = dashDay(0), yesterday = dashDay(-1);
+  const totalViews = Object.values(dashData.days || {}).reduce((a, d) => a + (d.views || 0), 0);
+  const started = dashData.started_at
+    ? new Date(dashData.started_at + "T12:00:00").toLocaleDateString("pt-BR")
+    : null;
+  const emptyNote = totalViews === 0
+    ? `<div class="dash-empty">✦ A contagem começou ${started ? "em " + started : "agora"} — os gráficos enchem conforme o site recebe visitas. Nenhum número aqui é inventado.</div>`
+    : "";
+  const kpi = (icon, label, value, delta) => `<div class="dash-kpi">
+      <span class="dash-kpi-ico">${tabIcon(icon)}</span>
+      <span class="dash-kpi-label">${label}</span>
+      <strong>${dashFmt(value)}</strong>
+      <span class="dash-kpi-delta">${delta}</span>
+    </div>`;
+  body.innerHTML = `
+    ${emptyNote}
+    <div class="dash-kpis">
+      ${kpi("mapas", "Visitas hoje", today.views, dashDelta(today.views, yesterday.views))}
+      ${kpi("equipe", "Visitantes únicos", today.uniques, dashDelta(today.uniques, yesterday.uniques))}
+      ${kpi("download", "Cliques em Download", today.clicks.download || 0, dashDelta(today.clicks.download || 0, yesterday.clicks.download || 0))}
+      ${kpi("suporte", "Tickets de suporte", today.tickets, dashDelta(today.tickets, yesterday.tickets))}
+    </div>
+    <div class="dash-grid-main">
+      <section class="dash-card dash-chart-card">
+        <header><h3>Visitas nos últimos ${dashPeriod} dias</h3>
+          <span class="dash-live"><i></i>Contagem própria do AOL</span></header>
+        <div class="dash-chart-wrap">
+          <canvas id="dashChart" aria-label="Gráfico de visitas por dia"></canvas>
+          <div class="dash-tooltip" id="dashTooltip" hidden></div>
+        </div>
+        <footer id="dashChartFoot"></footer>
+      </section>
+      <section class="dash-card">
+        <header><h3>Visitas por dia da semana</h3></header>
+        <div class="dash-week" id="dashWeek"></div>
+        <footer id="dashWeekFoot"></footer>
+      </section>
+    </div>
+    <div class="dash-grid-bottom">
+      <section class="dash-card"><header><h3>Páginas mais visitadas</h3></header>
+        <div id="dashPages"></div></section>
+      <section class="dash-card"><header><h3>Cliques importantes</h3></header>
+        <div id="dashClicks"></div></section>
+      <section class="dash-card"><header><h3>De onde vêm</h3></header>
+        <div id="dashCountries"></div></section>
+    </div>`;
+  paintDashChart();
+  paintDashWeek();
+  paintDashLists();
+}
+function dashSeries() {
+  const out = [];
+  for (let i = -(dashPeriod - 1); i <= 0; i++) {
+    out.push({ key: dashDayKey(i), views: dashDay(i).views || 0 });
+  }
+  return out;
+}
+function paintDashChart() {
+  const canvas = $("#dashChart");
+  if (!canvas) return;
+  const series = dashSeries();
+  const foot = $("#dashChartFoot");
+  const total = series.reduce((a, p) => a + p.views, 0);
+  const peak = series.reduce((a, p) => (p.views > a.views ? p : a), series[0] || { views: 0, key: "" });
+  if (foot) {
+    foot.textContent = total
+      ? `Média: ${dashFmt(Math.round(total / series.length))} visitas/dia · Pico: ${dashFmt(peak.views)} em ${new Date(peak.key + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`
+      : "Ainda sem visitas contadas neste período.";
+  }
+  const wrap = canvas.parentElement;
+  const W = Math.max(280, wrap.clientWidth || 640);
+  const H = 300;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  const padL = 44, padR = 14, padT = 18, padB = 30;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const max = Math.max(4, ...series.map(p => p.views)) * 1.15;
+  const X = i => padL + (series.length === 1 ? iw / 2 : (i / (series.length - 1)) * iw);
+  const Y = v => padT + ih - (v / max) * ih;
+  const points = series.map((p, i) => ({ x: X(i), y: Y(p.views), ...p }));
+
+  function smoothPath(pts, dy) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y + dy);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      ctx.bezierCurveTo(
+        p1.x + (p2.x - p0.x) / 6, p1.y + dy + (p2.y - p0.y) / 6,
+        p2.x - (p3.x - p1.x) / 6, p2.y + dy - (p3.y - p1.y) / 6,
+        p2.x, p2.y + dy);
+    }
+  }
+  function draw(progress) {
+    ctx.clearRect(0, 0, W, H);
+    /* grade */
+    ctx.strokeStyle = "rgba(232,179,60,.14)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "rgba(244,234,210,.55)"; ctx.font = "11px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    for (let g = 0; g <= 4; g++) {
+      const v = (max / 4) * g, y = Y(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(dashFmt(Math.round(v)), padL - 8, y + 4);
+    }
+    ctx.textAlign = "center";
+    const step = Math.ceil(series.length / 6);
+    series.forEach((p, i) => {
+      if (i % step && i !== series.length - 1) return;
+      const label = new Date(p.key + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      ctx.fillText(label, X(i), H - 8);
+    });
+    /* recorte da animação de entrada */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, padL + iw * progress + 2, H); ctx.clip();
+    /* camadas deslocadas = profundidade 3D dourada */
+    const layers = [
+      { dy: 16, alpha: .10 }, { dy: 10, alpha: .16 }, { dy: 5, alpha: .24 },
+    ];
+    for (const layer of layers) {
+      smoothPath(points, layer.dy);
+      ctx.lineTo(points[points.length - 1].x, padT + ih);
+      ctx.lineTo(points[0].x, padT + ih);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + ih);
+      grad.addColorStop(0, `rgba(255,214,110,${layer.alpha + .12})`);
+      grad.addColorStop(1, "rgba(138,100,32,0)");
+      ctx.fillStyle = grad; ctx.fill();
+    }
+    /* área principal */
+    smoothPath(points, 0);
+    ctx.lineTo(points[points.length - 1].x, padT + ih);
+    ctx.lineTo(points[0].x, padT + ih);
+    ctx.closePath();
+    const main = ctx.createLinearGradient(0, padT, 0, padT + ih);
+    main.addColorStop(0, "rgba(255,224,138,.75)");
+    main.addColorStop(.55, "rgba(232,179,60,.38)");
+    main.addColorStop(1, "rgba(138,100,32,.02)");
+    ctx.fillStyle = main; ctx.fill();
+    /* linha brilhante */
+    smoothPath(points, 0);
+    ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 2.4;
+    ctx.shadowColor = "rgba(255,201,71,.9)"; ctx.shadowBlur = 14;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) { draw(1); }
+  else {
+    const t0 = performance.now();
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / 950);
+      draw(1 - Math.pow(1 - p, 3));
+      if (p < 1 && document.body.contains(canvas)) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  /* hover com valores */
+  const tip = $("#dashTooltip");
+  canvas.addEventListener("mousemove", e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    let best = points[0], bd = Infinity;
+    for (const p of points) { const d = Math.abs(p.x - mx); if (d < bd) { bd = d; best = p; } }
+    if (!best || !tip) return;
+    const when = new Date(best.key + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
+    tip.innerHTML = `<strong>${dashFmt(best.views)}</strong> visitas<br><small>${when}</small>`;
+    tip.hidden = false;
+    tip.style.left = Math.min(W - 110, Math.max(4, best.x - 50)) + "px";
+    tip.style.top = Math.max(2, best.y - 58) + "px";
+  });
+  canvas.addEventListener("mouseleave", () => { if (tip) tip.hidden = true; });
+}
+function paintDashWeek() {
+  const el = $("#dashWeek");
+  if (!el) return;
+  const names = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const sums = [0, 0, 0, 0, 0, 0, 0];
+  for (let i = -29; i <= 0; i++) {
+    const d = new Date(dashDayKey(i) + "T12:00:00Z");
+    sums[d.getUTCDay()] += dashDay(i).views || 0;
+  }
+  const max = Math.max(1, ...sums);
+  const peak = sums.indexOf(Math.max(...sums));
+  el.innerHTML = sums.map((v, i) => `
+    <div class="dash-week-col${i === peak && v > 0 ? " peak" : ""}">
+      <span class="dash-week-value">${v ? dashFmt(v) : ""}</span>
+      <div class="dash-week-track"><i style="--h:${Math.max(3, Math.round((v / max) * 100))}%"></i></div>
+      <span class="dash-week-name">${names[i]}</span>
+    </div>`).join("");
+  const foot = $("#dashWeekFoot");
+  if (foot) {
+    const total = sums.reduce((a, b) => a + b, 0);
+    foot.textContent = total
+      ? `${["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][peak]} com maior movimento nos últimos 30 dias.`
+      : "Os dias da semana aparecem conforme as visitas chegam.";
+  }
+  requestAnimationFrame(() => el.classList.add("in"));
+}
+function dashAggregate(field) {
+  const out = {};
+  for (let i = -29; i <= 0; i++) {
+    for (const [k, n] of Object.entries(dashDay(i)[field] || {})) out[k] = (out[k] || 0) + n;
+  }
+  return out;
+}
+function dashBarRows(rows, emptyText) {
+  if (!rows.length) return `<p class="dash-none">${emptyText}</p>`;
+  const max = Math.max(1, ...rows.map(r => r.value));
+  return rows.map(r => `<div class="dash-row">
+      <span class="dash-row-label">${r.label}</span>
+      <span class="dash-row-value">${dashFmt(r.value)}</span>
+      <span class="dash-row-bar"><i style="width:${Math.max(2, Math.round((r.value / max) * 100))}%"></i></span>
+    </div>`).join("");
+}
+function paintDashLists() {
+  const pages = Object.entries(dashAggregate("pages"))
+    .sort((a, b) => b[1] - a[1]).slice(0, 6)
+    .map(([path, value]) => ({ label: esc(path), value }));
+  const pagesEl = $("#dashPages");
+  if (pagesEl) pagesEl.innerHTML = dashBarRows(pages, "Nenhuma página contada ainda.");
+  const clicksAgg = dashAggregate("clicks");
+  const clicksEl = $("#dashClicks");
+  if (clicksEl) {
+    clicksEl.innerHTML = DASH_CLICKS.map(([key, label]) => `
+      <div class="dash-click-row">
+        <span class="dash-click-ico">${tabIcon(key === "pix" ? "apoiadores" : key === "jogar" ? "hero" : key)}</span>
+        <span>${label}</span><strong>${dashFmt(clicksAgg[key] || 0)}</strong>
+      </div>`).join("") + `<p class="dash-none">Últimos 30 dias.</p>`;
+  }
+  const countries = Object.entries(dashAggregate("countries")).sort((a, b) => b[1] - a[1]);
+  const totalCountries = countries.reduce((a, [, n]) => a + n, 0);
+  let names = null;
+  try { names = new Intl.DisplayNames(["pt-BR"], { type: "region" }); } catch (e) {}
+  const flag = code => /^[A-Z]{2}$/.test(code)
+    ? String.fromCodePoint(...[...code].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : "🌐";
+  const rows = countries.slice(0, 6).map(([code, value]) => ({
+    label: `${flag(code)} ${esc(names?.of(code) || code)} · ${totalCountries ? Math.round((value / totalCountries) * 100) : 0}%`,
+    value,
+  }));
+  const countriesEl = $("#dashCountries");
+  if (countriesEl) {
+    countriesEl.innerHTML = dashBarRows(rows, "O país de origem aparece com as primeiras visitas.")
+      + (totalCountries ? `<p class="dash-none">Total: ${dashFmt(totalCountries)} visitas com país · últimos 30 dias.</p>` : "");
+  }
+}
+
 /* ---------- dispatcher de abas ---------- */
 const RENDERERS = {
+  dashboard: renderDashboard,
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
   equipe: renderEquipe, download: renderDownload, progresso: renderProgresso, suporte: renderSuporte,
   faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, "secoes-site": renderSecoesSite, novidades: renderNovidades,
@@ -3304,13 +3699,14 @@ function renderTab() {
   const tabs = visibleTabs();
   const current = tabs.find(t => t.id === state.tab);
   if (!current) {
-    document.title = "Sem permissão — Painel Administrativo AOL";
-    $("#adminContent").innerHTML = '<div class="admin-card"><h2>Sem permissão</h2><p>Este acesso não pode editar esta página. Use o menu acima para ir a uma página liberada para você.</p></div>';
+    document.title = "Acesso não permitido — Painel Administrativo AOL";
+    $("#adminContent").innerHTML = renderAccessDenied();
     return;
   }
   document.title = `${current.label} — Painel Administrativo AOL`;
   const fn = RENDERERS[state.tab];
   $("#adminContent").innerHTML = fn ? fn() : '<p class="admin-empty">Seção indisponível para este acesso.</p>';
+  if (state.tab === "dashboard") initDashboard();
 }
 
 /* ---------- eventos ---------- */
@@ -3954,7 +4350,7 @@ document.addEventListener("click", async e => {
   }
   if (act === "preset-access") {
     const boxes = $$('[data-scope="new"]');
-    const presetScope = { novidades: "novidades", "yt-posts": "youtubers" }[btn.dataset.preset];
+    const presetScope = { dashboard: "dashboard", novidades: "novidades", "yt-posts": "youtubers" }[btn.dataset.preset];
     boxes.forEach(c => { c.checked = btn.dataset.preset === "all" ? true : c.value === presetScope; });
     return;
   }
@@ -4338,9 +4734,10 @@ function wireShellEvents() {
 function enterApp() {
   showApp();
   if (!PAGE_ID) {
-    const tabs = visibleTabs();
-    /* O youtuber vinculado cai direto nos Posts do canal dele. */
-    const first = (isLinkedYoutuberMod() && tabs.find(t => t.id === "posts")) || tabs[0];
+    /* Abre no Dashboard quem tem a permissão dele (desktop e celular);
+       quem não tem cai na primeira área permitida (Posts do youtuber
+       vinculado ou a 1ª aba do escopo). */
+    const first = firstAllowedTab();
     if (first) {
       try { history.replaceState(null, "", `/admin/${first.id}`); } catch (e) {}
       state.tab = first.id;
@@ -4348,7 +4745,9 @@ function enterApp() {
       return;
     }
   }
-  state.tab = PAGE_ID || visibleTabs()[0]?.id || "hero";
+  /* Página direta por URL: se o acesso não tem permissão nela, o
+     renderTab mostra a página premium "Acesso não permitido". */
+  state.tab = PAGE_ID || firstAllowedTab()?.id || "dashboard";
   renderTab();
 }
 

@@ -16,6 +16,8 @@
    nunca aparece no site, no código público nem nas respostas. */
 "use strict";
 
+const { recordEvent } = require("./_analytics");
+
 const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 const BUCKET = "tickets";
@@ -479,6 +481,9 @@ async function handler(req, res) {
       const links = ticket.media.length ? await signedDownloadLinks(ticket.media, fetchImpl) : [];
       const email = buildEmail(config, ticket, protocol, links);
       await sendEmail(email, fetchImpl);
+      /* Contagem anônima do Dashboard: só +1 ticket no dia, sem dados
+         de quem abriu. Falha aqui nunca derruba o ticket já enviado. */
+      try { await recordEvent({ type: "ticket" }, fetchImpl); } catch (e) {}
       return json(res, 200, { ok: true, protocol });
     } catch (e) {
       console.error("[ticket] submit failed: " + str(e && e.message).slice(0, 120));

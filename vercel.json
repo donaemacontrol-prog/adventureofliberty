@@ -10,6 +10,10 @@
       "source": "/admin"
     },
     {
+      "source": "/admin/dashboard",
+      "destination": "/admin/dashboard.html"
+    },
+    {
       "destination": "/admin.html",
       "source": "/admin/"
     },
