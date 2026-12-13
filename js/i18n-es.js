@@ -277,7 +277,6 @@ window.AOL_DICT = {
  "Ver Canal": "Ver canal",
  "Ver evento": "Ver evento",
  "Ver evento e votar": "Ver evento y votar",
- "Ver no mapa": "Ver en el mapa",
  "Ver página de manutenção": "Ver página de mantenimiento",
  "Ver site durante manutenção": "Ver el sitio web durante el mantenimiento",
  "Ver todas as novidades": "Ver todas las novedades",

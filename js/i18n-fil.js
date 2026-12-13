@@ -277,7 +277,6 @@ window.AOL_DICT = {
  "Ver Canal": "Tingnan ang Channel",
  "Ver evento": "Tingnan ang event",
  "Ver evento e votar": "Tingnan ang event at bumoto",
- "Ver no mapa": "Tingnan sa mapa",
  "Ver página de manutenção": "Tingnan ang pahina ng maintenance",
  "Ver site durante manutenção": "Tingnan ang website habang nasa maintenance",
  "Ver todas as novidades": "Tingnan ang lahat ng balita",

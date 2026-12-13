@@ -924,3 +924,12 @@ footer a:hover{color:var(--gold-light)}
   .sup-faq-q{padding:14px 16px;font-size:15px}
   .sup-faq-q .dev-cat-caret{width:32px;height:32px}
 }
+
+/* Botões das seções (editáveis no painel, aba Seções): linha de botões
+   por posição/alinhamento, sempre acima de imagem/gradiente. */
+.section-buttons{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:14px;margin:22px 0}
+.section-buttons.align-left{justify-content:flex-start}
+.section-buttons.align-center{justify-content:center}
+.section-buttons.align-right{justify-content:flex-end}
+.hero-content .section-buttons{margin-top:26px}
+footer .section-buttons{margin:16px 0 0}

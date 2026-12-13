@@ -953,6 +953,97 @@ function collectSectionStyle(data, key) {
   if (Object.keys(style).length) data.section_style = style;
   return data;
 }
+
+/* ---------- botões das seções (aba "Seções") ----------
+   Todos os botões de link de cada seção são editáveis aqui: texto,
+   destino (rota /dev, âncora #faq ou link https://), mesma aba ou
+   nova, posição, alinhamento, estilo, ordem (↑↓), remover e
+   adicionar. Config em site_content, chave "section_buttons":
+   { secao: [botões] }. Sem a chave, o editor mostra os padrões do
+   site (os mesmos de js/main.js — manter os dois iguais). Botões
+   funcionais (baixar nos cards, votar, enviar ticket, setas,
+   cookies) não entram: executam ação, não são link de seção. */
+/* section-buttons-pure:start */
+const SECTION_BUTTON_KEYS = ["hero", "download", "classes", "dungeons", "equipe", "mapas", "faq",
+  "novidades", "progresso", "eventos", "youtubers", "apoiadores", "suporte", "footer"];
+const SECTION_BUTTONS_DEFAULTS = {
+  hero: [{ id: "hero-principal", label: "Jogar agora", href: "#download", target: "_self", position: "bottom", align: "center", style: "hero" }],
+  download: [],
+  classes: [{ id: "classes-dev", label: "Novas Classes em Desenvolvimento", href: "/dev", target: "_self", position: "bottom", align: "center", style: "hero" }],
+  dungeons: [],
+  equipe: [],
+  mapas: [],
+  faq: [],
+  novidades: [],
+  progresso: [],
+  eventos: [],
+  youtubers: [],
+  apoiadores: [],
+  suporte: [],
+  footer: [{ id: "footer-discord", label: "Entre no Discord", href: "https://discord.gg/CAfmBDkgA", target: "_blank", position: "bottom", align: "left", style: "discord" }],
+};
+function sectionButtonHrefOk(href) {
+  const h = String(href || "").trim();
+  return /^(#[\w-]+|\/(?!\/)[^\s]*|https?:\/\/[^\s]+|mailto:[^\s]+)$/i.test(h);
+}
+function normalizeSectionButtons(config) {
+  const out = {};
+  const src = (config && typeof config === "object") ? config : {};
+  SECTION_BUTTON_KEYS.forEach(key => {
+    const list = Array.isArray(src[key]) ? src[key] : [];
+    out[key] = list.filter(b => b && String(b.label || "").trim() && sectionButtonHrefOk(b.href)).map((b, i) => ({
+      id: String(b.id || (key + "-" + (i + 1))).trim() || (key + "-" + (i + 1)),
+      label: String(b.label).trim(),
+      href: String(b.href).trim(),
+      target: b.target === "_blank" ? "_blank" : "_self",
+      position: ["top", "title", "bottom"].includes(b.position) ? b.position : "bottom",
+      align: ["left", "center", "right"].includes(b.align) ? b.align : "center",
+      style: ["hero", "gold", "ghost", "discord"].includes(b.style) ? b.style : "gold",
+    }));
+  });
+  return out;
+}
+/* section-buttons-pure:end */
+function sectionButtonsOf(key) {
+  const saved = contentOf("section_buttons");
+  const has = saved && Object.keys(saved).length > 0;
+  const cfg = normalizeSectionButtons(has ? saved : SECTION_BUTTONS_DEFAULTS);
+  return cfg[key] || [];
+}
+function sectionButtonItemHTML(b, i) {
+  b = b || {};
+  return listItemHTML(`Botão — ${esc(b.label || "novo botão")}`,
+    `<input type="hidden" data-field="id" value="${escAttr(b.id || "")}">` +
+    `<div class="admin-row">${field("Texto do botão", "label", b.label || "")}` +
+    `${field("Destino (rota, âncora ou link)", "href", b.href || "", { placeholder: "/dev, #faq ou https://...", hint: "Rota interna: /dev. Âncora de seção: #faq, #download. Link externo: https://..." })}</div>` +
+    `<div class="admin-row">` +
+    field("Posição na seção", "position", b.position || "bottom", { type: "select", options: [
+      { value: "top", label: "Acima do conteúdo" },
+      { value: "title", label: "Abaixo do título" },
+      { value: "bottom", label: "Abaixo do conteúdo" }] }) +
+    field("Alinhamento", "align", b.align || "center", { type: "select", options: [
+      { value: "left", label: "Esquerda" }, { value: "center", label: "Centro" },
+      { value: "right", label: "Direita" }] }) +
+    `</div><div class="admin-row">` +
+    field("Estilo do botão", "style", b.style || "gold", { type: "select", options: [
+      { value: "hero", label: "Branco do hero (com losangos)" },
+      { value: "gold", label: "Branco/dourado" },
+      { value: "ghost", label: "Fantasma (contorno)" },
+      { value: "discord", label: "Discord (rodapé)" }] }) +
+    field("Abrir o destino", "target", b.target || "_self", { type: "select", options: [
+      { value: "_self", label: "Na mesma aba" }, { value: "_blank", label: "Em nova aba" }] }) +
+    `</div>`, i);
+}
+function sectionButtonsEditor(key) {
+  if (!SECTION_BUTTON_KEYS.includes(key)) return "";
+  const listName = "section_buttons_" + key;
+  const buttons = sectionButtonsOf(key);
+  return `<div class="section-buttons-editor">
+    <h3 style="margin-top:18px">Botões da seção</h3>
+    <p class="hint">Botões de link desta seção no site: mude o texto, o destino (rota, âncora ou link), a posição e o alinhamento, reordene com ↑ ↓, remova com ✕ ou adicione novos. Salvar publica na hora. Botões que executam ação (baixar nos cards, votar, enviar ticket, setas do carrossel) não ficam aqui — eles continuam nas suas abas.</p>
+    ${itemsList(listName, buttons, sectionButtonItemHTML, "+ Adicionar botão")}
+  </div>`;
+}
 /* serializa um formulário de seção: campos fora de listas + listas [data-list].
    Listas podem ser aninhadas (subitens do menu dentro do item): cada item
    coleta só os campos dele mesmo (closest(".list-item") === item) e as
@@ -1165,31 +1256,31 @@ function sectionFields(d, defs) {
    e, com a lista vazia, não deixava adicionar nada ("A lista está vazia").
    O template fica fora do <div data-list>, então não entra na hora de
    salvar. */
-function itemsList(listName, items, itemHTML) {
+function itemsList(listName, items, itemHTML, addLabel) {
   return `<div data-list="${listName}">${items.map((it, i) => itemHTML(it, i)).join("")}</div>
   <template class="list-blank" data-for="${listName}">${itemHTML({}, items.length)}</template>
-  <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="${listName}">+ Adicionar item</button></div>`;
+  <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="${listName}">${addLabel || "+ Adicionar item"}</button></div>`;
 }
-const PRIMARY_OPTIONS = [
-  { value: "discord", label: "Discord" }, { value: "classes", label: "Classes" },
-  { value: "dungeons", label: "Dungeons" }, { value: "mapas", label: "Mapas" },
-  { value: "download", label: "Download" }, { value: "equipe", label: "Equipe" },
-  { value: "faq", label: "FAQ" },
-];
 
+/* Salvar o hero não apaga campos antigos dos slides (cta/primary/
+   show_button de quando o botão era por slide): mescla por posição. */
+function normalizeHeroData(data) {
+  const base = { ...(contentOf("hero") || {}), ...data };
+  const existing = Array.isArray(contentOf("hero").slides) ? contentOf("hero").slides : [];
+  base.slides = (Array.isArray(data.slides) ? data.slides : []).map((s, i) => ({ ...(existing[i] || {}), ...s }));
+  return base;
+}
 function renderHero() {
   const d = contentOf("hero");
   const slides = d.slides || [];
-  return sectionHead("Hero", "Slides do topo do site, na ordem em que aparecem. Cada slide tem imagem (ou vídeo, colando a URL do vídeo no campo da imagem), textos e botão.", "hero") +
+  return sectionHead("Hero", "Slides do topo do site, na ordem em que aparecem. Cada slide tem imagem (ou vídeo, colando a URL do vídeo no campo da imagem) e textos. O botão do hero fica na aba Seções, dentro do + do Hero (Botões da seção).", "hero") +
     (state.contentReady ? "" : needSetup()) +
     imageField("Logotipo do hero", "logo", d.logo || "") +
     itemsList("slides", slides, (s, i) => listItemHTML(`Slide ${i + 1} — ${esc(s.title || "sem título")}`,
       imageField("Imagem / vídeo do slide", "img", s.img || "") +
       `<div class="admin-row">${field("Kicker (texto pequeno)", "kicker", s.kicker || "")}${field("Título", "title", s.title || "")}</div>` +
       field("Texto", "text", s.text || "", { type: "textarea", rows: 2 }) +
-      `<div class="admin-row">${field("Texto do botão", "cta", s.cta || "")}${field("Destino do botão", "primary", s.primary || "discord", { type: "select", options: PRIMARY_OPTIONS })}</div>` +
-      `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}</div>` +
-      checkField("Mostrar o botão neste slide", "show_button", s.show_button !== false), i)) +
+      `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}</div>`, i)) +
     sectionFoot("hero");
 }
 /* ---------- ícone da classe: imagem, SVG editável ou preset ----------
@@ -1289,7 +1380,8 @@ function renderClasses() {
   const d = contentOf("classes");
   return sectionHead("Classes", "As 5 classes do AOL. Edite textos, imagens e ordem — ou adicione/remova classes.", "classes") +
     (state.contentReady ? "" : needSetup()) +
-    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 3 }], ["Texto do botão para a página DEV (abaixo das classes)", "hint"]]) +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 3 }]]) +
+    `<p class="hint">O botão abaixo das classes fica na aba Seções, dentro do + das Classes (Botões da seção).</p>` +
     itemsList("items", d.items || [], (c, i) => listItemHTML(`Classe — ${esc(c.name || "sem nome")}`,
       `<div class="admin-row">${field("ID", "id", c.id || "", { hint: "Identificador interno, sem espaços (ex.: mago)." })}${field("Nome", "name", c.name || "")}</div>` +
       imageField("Imagem (masculino + feminino lado a lado)", "img", c.img || "") +
@@ -2880,7 +2972,7 @@ function renderSecoes() {
      (hidden), sem re-renderizar — edições não salvas ficam intactas e
      abrir um não fecha os outros. */
   return `<div class="admin-card"><h2>Seções</h2>
-    <p>Estilo de cada seção do site público, agrupado por página e na ordem em que aparecem no site. Abra a seção no + para editar fundo e gradientes.</p></div>`
+    <p>Estilo e botões de cada seção do site público, agrupado por página e na ordem em que aparecem no site. Abra a seção no + para editar fundo, gradientes e os botões da seção.</p></div>`
     + groups.map(group => `<h3 class="secoes-group-title">${esc(group.label)}</h3>`
       + group.items.map(({ key, label }) => {
         if (key === "ticker") {
@@ -2901,7 +2993,8 @@ function renderSecoes() {
           <div class="menu-item-body" hidden>
             <p>Estilo da seção no site público — ${esc(sectionStyleMeta(key).page)}.</p>
             ${sectionStyleEditor(key, d)}
-            <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section-style" data-key="${key}">Salvar estilo</button></div>
+            ${sectionButtonsEditor(key)}
+            <div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section-style" data-key="${key}">Salvar estilo e botões</button></div>
           </div>
         </div>`;
       }).join("")).join("");
@@ -3199,6 +3292,7 @@ document.addEventListener("click", async e => {
        não há o que gravar — evita criar uma chave vazia no banco. */
     if (!Object.keys(data).length) { toast("Nada para salvar: preencha ao menos um campo do estilo.", true); return; }
     if (key === "menu") normalizeMenuData(data);
+    if (key === "hero") data = normalizeHeroData(data);
     if (key === "classes") data = normalizeClassesData(data);
     if (key === "progresso") normalizeProgressoData(data);
     if (key === "suporte") data = normalizeSuporteData(data);
@@ -3218,6 +3312,19 @@ document.addEventListener("click", async e => {
     if (!card) return;
     const data = collectForm(card);
     collectSectionStyle(data, key);
+    /* Botões da seção: a lista coletada vira a entrada desta seção na
+       chave section_buttons, mesclada com as demais seções já salvas
+       (ou com os padrões, na primeira vez) — salvar uma seção nunca
+       apaga os botões das outras. */
+    const buttonsList = data["section_buttons_" + key];
+    delete data["section_buttons_" + key];
+    let buttonsConfig = null;
+    if (SECTION_BUTTON_KEYS.includes(key) && Array.isArray(buttonsList)) {
+      const saved = contentOf("section_buttons");
+      const has = saved && Object.keys(saved).length > 0;
+      buttonsConfig = normalizeSectionButtons(has ? saved : SECTION_BUTTONS_DEFAULTS);
+      buttonsConfig[key] = normalizeSectionButtons({ [key]: buttonsList })[key];
+    }
     /* MESCLAGEM: o saveSection substitui o objeto data inteiro do registro,
        então parte do conteúdo atual da seção e só troca o section_style —
        sem isso, salvar o estilo apagaria slides, textos e listas. */
@@ -3229,11 +3336,14 @@ document.addEventListener("click", async e => {
     const hadRecord = Object.keys(base).length > 0;
     if (data.section_style) base.section_style = data.section_style;
     else delete base.section_style;
-    if (!Object.keys(base).length && !hadRecord) { toast("Nada para salvar", true); return; }
+    if (!Object.keys(base).length && !hadRecord && !buttonsConfig) { toast("Nada para salvar", true); return; }
     btn.disabled = true; btn.textContent = "Salvando…";
-    try { await saveSection(key, base); }
+    try {
+      if (buttonsConfig) await saveSection("section_buttons", buttonsConfig, key);
+      if (Object.keys(base).length || hadRecord) await saveSection(key, base);
+    }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }
-    finally { btn.disabled = false; btn.textContent = "Salvar estilo"; }
+    finally { btn.disabled = false; btn.textContent = "Salvar estilo e botões"; }
     return;
   }
   if (act === "save-ticker") {

@@ -347,6 +347,120 @@ const cleanHref = h => {
   return h;
 };
 const sectionHref = h => cleanHref(h);
+
+/* ---------- botões das seções (aba "Seções" do painel) ----------
+   Todos os botões de link das seções são editáveis no painel: texto,
+   destino (rota /dev, âncora #faq ou link https://), mesma aba ou
+   nova, posição (acima do conteúdo / abaixo do título / abaixo do
+   conteúdo), alinhamento, estilo e ordem. A configuração fica em
+   site_content, chave "section_buttons": { secao: [botões] }.
+   Sem a chave, valem os padrões abaixo (os botões que o site já
+   tinha). Botões funcionais (baixar arquivo nos cards, votar,
+   enviar ticket, setas de carrossel, cookies/pop-up) não entram
+   aqui: executam ação, não são link de seção. */
+/* section-buttons-pure:start */
+const SECTION_BUTTON_KEYS = ["hero", "download", "classes", "dungeons", "equipe", "mapas", "faq",
+  "novidades", "progresso", "eventos", "youtubers", "apoiadores", "suporte", "footer"];
+const SECTION_BUTTONS_DEFAULTS = {
+  hero: [{ id: "hero-principal", label: "Jogar agora", href: "#download", target: "_self", position: "bottom", align: "center", style: "hero" }],
+  download: [],
+  classes: [{ id: "classes-dev", label: "Novas Classes em Desenvolvimento", href: "/dev", target: "_self", position: "bottom", align: "center", style: "hero" }],
+  dungeons: [],
+  equipe: [],
+  mapas: [],
+  faq: [],
+  novidades: [],
+  progresso: [],
+  eventos: [],
+  youtubers: [],
+  apoiadores: [],
+  suporte: [],
+  footer: [{ id: "footer-discord", label: "Entre no Discord", href: "https://discord.gg/CAfmBDkgA", target: "_blank", position: "bottom", align: "left", style: "discord" }],
+};
+/* Destino aceito: âncora (#faq), rota interna (/dev), link http(s) ou
+   e-mail (mailto:). javascript:/data: e afins nunca viram botão. */
+function sectionButtonHrefOk(href) {
+  const h = String(href || "").trim();
+  return /^(#[\w-]+|\/(?!\/)[^\s]*|https?:\/\/[^\s]+|mailto:[^\s]+)$/i.test(h);
+}
+/* Normaliza a config (do banco ou do painel): só seções conhecidas,
+   botão sem texto ou sem destino válido sai, enums caem no padrão. */
+function normalizeSectionButtons(config) {
+  const out = {};
+  const src = (config && typeof config === "object") ? config : {};
+  SECTION_BUTTON_KEYS.forEach(key => {
+    const list = Array.isArray(src[key]) ? src[key] : [];
+    out[key] = list.filter(b => b && String(b.label || "").trim() && sectionButtonHrefOk(b.href)).map((b, i) => ({
+      id: String(b.id || (key + "-" + (i + 1))).trim() || (key + "-" + (i + 1)),
+      label: String(b.label).trim(),
+      href: String(b.href).trim(),
+      target: b.target === "_blank" ? "_blank" : "_self",
+      position: ["top", "title", "bottom"].includes(b.position) ? b.position : "bottom",
+      align: ["left", "center", "right"].includes(b.align) ? b.align : "center",
+      style: ["hero", "gold", "ghost", "discord"].includes(b.style) ? b.style : "gold",
+    }));
+  });
+  return out;
+}
+/* section-buttons-pure:end */
+let SECTION_BUTTONS = normalizeSectionButtons(SECTION_BUTTONS_DEFAULTS);
+const SECTION_BUTTON_SELECTORS = {
+  hero: "#inicio.hero", download: "#download", classes: "#classes", dungeons: "#dungeons",
+  equipe: "#equipe", mapas: "#mapas", faq: "#faq", novidades: "#novidades", progresso: "#dev",
+  eventos: "#eventos", youtubers: "#youtubers", apoiadores: "#apoiadores", suporte: "#suporte",
+  footer: "footer",
+};
+function sectionButtonHTML(b) {
+  const cls = { hero: "btn btn-hero", gold: "btn btn-gold", ghost: "btn btn-ghost", discord: "btn btn-discord" }[b.style];
+  const dia = b.style === "hero"
+    ? '<i class="dia dia-l" aria-hidden="true"></i>' : "";
+  const diaR = b.style === "hero"
+    ? '<i class="dia dia-r" aria-hidden="true"></i>' : "";
+  const target = b.target === "_blank" ? ' target="_blank" rel="noopener"' : "";
+  return `<a class="${cls}" href="${escapeHtml(sectionHref(b.href))}"${target}>${dia}<span>${escapeHtml(b.label)}</span>${diaR}</a>`;
+}
+/* Desenha os botões de cada seção presente na página, agrupados por
+   posição. Recomeça do zero a cada render (refresh de 5s), então
+   editar/remover no painel reflete sem duplicar botão antigo. */
+function renderSectionButtons() {
+  $$(".section-buttons").forEach(el => el.remove());
+  SECTION_BUTTON_KEYS.forEach(key => {
+    const buttons = SECTION_BUTTONS[key] || [];
+    if (!buttons.length) return;
+    const section = document.querySelector(SECTION_BUTTON_SELECTORS[key]);
+    if (!section) return;
+    const container = key === "footer"
+      ? (section.querySelector(".foot-grid > div") || section)
+      : (section.querySelector(".wrap, .hero-content") || section);
+    ["top", "title", "bottom"].forEach(position => {
+      const group = buttons.filter(b => b.position === position);
+      if (!group.length) return;
+      /* Um grupo por alinhamento, na ordem dos botões. */
+      const aligns = [];
+      group.forEach(b => { if (!aligns.includes(b.align)) aligns.push(b.align); });
+      aligns.forEach(align => {
+        const row = document.createElement("div");
+        row.className = "section-buttons align-" + align;
+        row.dataset.buttonsSection = key;
+        row.dataset.buttonsPosition = position;
+        row.innerHTML = group.filter(b => b.align === align).map(sectionButtonHTML).join("");
+        if (position === "top") {
+          container.insertBefore(row, container.firstChild);
+        } else if (position === "title") {
+          const title = container.querySelector("h1, h2");
+          let anchor = title;
+          if (title && title.nextElementSibling && title.nextElementSibling.classList.contains("gold-line")) {
+            anchor = title.nextElementSibling;
+          }
+          if (anchor) anchor.after(row);
+          else container.insertBefore(row, container.firstChild);
+        } else {
+          container.appendChild(row);
+        }
+      });
+    });
+  });
+}
 /* Palavras com link: [Vídeo](https://...) vira link clicável em qualquer texto. */
 /* Texto rico: [palavra](url) vira link, quebra de linha vira linha nova,
    **negrito** e *itálico* formatam. O escape vem antes de tudo, então
@@ -506,8 +620,7 @@ function renderServerBall() {
 
 /* ---------- hero slideshow ---------- */
 const heroBg = $("#heroBg"), heroKicker = $("#heroKicker"), heroTitle = $("#heroTitle"),
-      heroText = $("#heroText"), heroPrimary = $("#heroPrimary"), heroThumbs = $("#heroThumbs"),
-      heroPrimaryText = $("#heroPrimaryText"), heroPrimaryIcon = $("#heroPrimaryIcon"),
+      heroText = $("#heroText"), heroThumbs = $("#heroThumbs"),
       heroLogo = $(".hero-logo");
 let SLIDES = isNovidadesPage() ? NEWS_HERO_SLIDES : HERO_SLIDES;
 let slide = 0, timer = null, pausedUntil = 0, embersDone = false;
@@ -537,21 +650,6 @@ function renderSlide(i, restart = true) {
   if (heroKicker) heroKicker.textContent = s.kicker || "";
   if (heroTitle) heroTitle.textContent = s.title || "";
   if (heroText) heroText.textContent = s.text || "";
-  if (heroPrimary) {
-    if (s.show_button === false) { heroPrimary.style.display = "none"; }
-    else {
-      heroPrimary.style.display = "";
-      if (s.primary === "discord") {
-        heroPrimary.href = LINKS.discord; heroPrimary.target = "_blank"; heroPrimary.rel = "noopener";
-        if (heroPrimaryText) heroPrimaryText.textContent = s.cta || "Participe do Alpha Fechado";
-        if (heroPrimaryIcon) heroPrimaryIcon.style.display = "";
-      } else {
-        heroPrimary.href = sectionHref("#" + s.primary); heroPrimary.removeAttribute("target"); heroPrimary.removeAttribute("rel");
-        if (heroPrimaryText) heroPrimaryText.textContent = s.cta || "Ver";
-        if (heroPrimaryIcon) heroPrimaryIcon.style.display = "none";
-      }
-    }
-  }
   $$("button", heroThumbs).forEach((b, j) => b.classList.toggle("active", j === slide));
   /* Com um único slide não há para onde navegar: as setas "<" ">" e as
      miniaturas ficam escondidas. */
@@ -916,7 +1014,6 @@ function renderDungeons() {
       <h3>${escapeHtml(d.name)}</h3>
       <p>${linkifyHtml(d.desc || "")}</p>
       ${d.desc2 ? `<p>${linkifyHtml(d.desc2)}</p>` : ""}
-      <a class="btn btn-gold" href="${sectionHref("#mapas")}">Ver no mapa</a>
     </div>`).join("");
 }
 
@@ -1272,7 +1369,7 @@ function setText(id, value) { const el = document.getElementById(id); if (el && 
 function applySectionTexts() {
   const t = SECTION_TEXTS;
   setText("classesEyebrow", t.classes.eyebrow); setText("classesHeading", t.classes.heading);
-  setText("classesIntro", t.classes.intro); setText("classesHint", t.classes.hint);
+  setText("classesIntro", t.classes.intro);
   setText("dungeonsEyebrow", t.dungeons.eyebrow); setText("dungeonsHeading", t.dungeons.heading);
   setText("equipeEyebrow", t.equipe.eyebrow); setText("equipeHeading", t.equipe.heading);
   setText("equipeIntro", t.equipe.intro);
@@ -1286,7 +1383,6 @@ function applySectionTexts() {
   setText("footNote", FOOTER.note); setText("footCopyright", FOOTER.copyright);
   setText("cookieTitle", COOKIE_TEXT.title); setText("cookieText", COOKIE_TEXT.text);
   $$(".discord-ico").forEach(a => { a.href = LINKS.discord; });
-  $$(".discord-foot").forEach(a => { a.href = LINKS.discord; });
   $$('a[href="https://aolwiki.vercel.app"]').forEach(a => { a.href = LINKS.wiki; });
   const footQuick = $("#footQuickLinks");
   if (footQuick && MENU) {
@@ -1707,6 +1803,8 @@ function applySiteContent(rows) {
   if (d.menu) MENU = d.menu;
   if (d.legal) LEGAL = d.legal;
   if (d.cookies) COOKIE_TEXT = { ...COOKIE_TEXT, ...d.cookies };
+  if ("section_buttons" in d) SECTION_BUTTONS = normalizeSectionButtons(d.section_buttons);
+  else SECTION_BUTTONS = normalizeSectionButtons(SECTION_BUTTONS_DEFAULTS);
   if ("section_order" in d) { cacheSectionOrder(d.section_order); applySectionOrder(d.section_order); }
   else { cacheSectionOrder(null); applySectionOrder(null); }
   SLIDES = isNovidadesPage() ? NEWS_HERO_SLIDES : HERO_SLIDES;
@@ -1731,6 +1829,7 @@ function renderAll() {
   renderDownloads();
   initFaq();
   applySectionTexts();
+  renderSectionButtons();
   if (window.aolSyncCookiesLegal) window.aolSyncCookiesLegal();
   observeEpicImages();
   revealInView();
