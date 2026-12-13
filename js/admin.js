@@ -1262,7 +1262,11 @@ function saveNavGroupState(surface, label, open) {
   } catch (e) { /* sem localStorage: o grupo só não lembra o estado */ }
 }
 function toggleNavGroup(btn) {
-  const group = btn.closest("[data-nav-group]");
+  /* O botão também carrega data-nav-group (para salvar o estado), então
+     closest("[data-nav-group]") devolveria o próprio botão e a classe
+     "open" alternaria nele — sem efeito visual, só aparecendo no reload.
+     O grupo de verdade é o contêiner .sidenav-group/.mobile-drop. */
+  const group = btn.closest(".sidenav-group, .mobile-drop");
   if (!group) return;
   const open = group.classList.toggle("open");
   btn.setAttribute("aria-expanded", String(open));
