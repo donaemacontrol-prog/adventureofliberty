@@ -53,6 +53,7 @@ const SCOPE_OPTIONS = [
   { key: "mapas", label: "Mapas" }, { key: "dungeons", label: "Dungeons" },
   { key: "equipe", label: "Equipe" },
   { key: "download", label: "Download" }, { key: "progresso", label: "Progresso" },
+  { key: "suporte", label: "Suporte" },
   { key: "faq", label: "FAQ" },
   { key: "menu", label: "Menu e Links" }, { key: "footer", label: "Rodapé e Legal" },
   { key: "novidades", label: "Novidades" }, { key: "eventos", label: "Eventos" },
@@ -571,6 +572,7 @@ const TABS = [
   { id: "equipe", label: "Equipe", scope: "equipe" },
   { id: "download", label: "Download", scope: "download" },
   { id: "progresso", label: "Progresso", scope: "progresso" },
+  { id: "suporte", label: "Suporte", scope: "suporte" },
   { id: "faq", label: "FAQ", scope: "faq" },
   { id: "menu", label: "Menu e Links", scope: "menu" },
   { id: "footer", label: "Rodapé e Legal", scope: "footer" },
@@ -586,7 +588,7 @@ const TABS = [
   { id: "acessos", label: "Acessos", scope: "*", adminOnly: true },
 ];
 /* Seções que têm estilo editável na aba "Seções". */
-const SECTION_STYLE_KEYS = ["hero", "classes", "mapas", "dungeons", "equipe", "download", "faq", "menu", "footer", "novidades", "eventos", "youtubers", "apoiadores", "servidor", "midia"];
+const SECTION_STYLE_KEYS = ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "suporte", "faq", "menu", "footer", "novidades", "eventos", "youtubers", "apoiadores", "servidor", "midia"];
 function visibleTabs() {
   return TABS.filter(t => {
     if (t.adminOnly && !state.isAdmin) return false;
@@ -617,12 +619,12 @@ function visibleTabs() {
    Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
 const MENU_GROUPS = [
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
-  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "faq"] },
+  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "suporte", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "suporte", "menu", "footer", "secoes", "servidor", "manutencao", "midia", "acessos"];
 function closeAdminDrops() {
   document.querySelectorAll("#adminNav .nav-drop.open").forEach(d => {
     d.classList.remove("open");
@@ -1041,10 +1043,10 @@ function devMarkdownHTML(text) {
 /* Campo do texto livre com botões de formatação e prévia ao vivo.
    Continua sendo o campo "text" de sempre (collectForm/normalize
    inalterados) — só a edição e a exibição ganham a formatação. */
-function progressoTextField(value) {
+function progressoTextField(value, label = "Texto abaixo do subtítulo (livre, com títulos)", name = "text") {
   const btn = (act, label, title) =>
     `<button type="button" class="btn btn-ghost btn-small" data-act="${act}" title="${title}">${label}</button>`;
-  return `<div class="admin-field"><label>Texto abaixo do subtítulo (livre, com títulos)</label>
+  return `<div class="admin-field"><label>${label}</label>
     <div class="fmt-toolbar">
       ${btn("fmt-h1", "Título", "Título — põe # no começo da linha")}
       ${btn("fmt-h2", "Subtítulo", "Subtítulo — põe ## no começo da linha")}
@@ -1054,7 +1056,7 @@ function progressoTextField(value) {
       ${btn("fmt-link", "Link", "Link — transforma o texto selecionado em [texto](https://...)")}
       ${btn("fmt-list", "Lista", "Lista — põe - no começo de cada linha selecionada")}
     </div>
-    <textarea data-field="text" data-dev-text rows="8">${esc(value || "")}</textarea>
+    <textarea data-field="${name}" data-dev-text rows="8">${esc(value || "")}</textarea>
     <p class="hint">Texto livre: <b># Título</b>, <b>## Subtítulo</b>, <b>### Título menor</b>, <b>**negrito**</b>, <b>*itálico*</b>, <b>[palavra](https://...)</b> vira link clicável, <b>- item</b> vira lista e uma linha em branco separa parágrafos. Use os botões acima ou digite a marcação — a prévia abaixo mostra como fica no site.</p>
     <label class="dev-preview-label">Prévia</label>
     <div class="dev-text dev-text-preview" data-dev-text-preview>${devMarkdownHTML(value || "")}</div>
@@ -1125,6 +1127,447 @@ function updateProgressoPreview(item) {
   const parentCat = item.parentElement && item.parentElement.closest(".dev-cat");
   if (parentCat && parentCat !== item) updateProgressoPreview(parentCat);
 }
+/* ---------- suporte (página /suporte: FAQ + ticket) ----------
+   Tudo editável aqui: textos da página, FAQ por categoria, tipos de
+   suporte com tópicos, questionário (campos configuráveis), textos do
+   formulário e limites de mídia. O padrão abaixo é igual à semente do
+   banco e ao fallback do site; só aparece se a chave "suporte" ainda
+   não existir. O destino do ticket NUNCA fica aqui nem no site: é
+   variável de ambiente da função /api/ticket. */
+const SUPORTE_DEFAULT = {
+  "eyebrow": "SUPORTE",
+  "faq_categories": [
+    {
+      "name": "Ajuda com a conta",
+      "questions": [
+        {
+          "a": "Na tela de login do jogo, use a opção de recuperar a senha e siga as instruções enviadas para o e-mail da conta. Confira também a caixa de spam/lixo eletrônico.\n\nSe o e-mail não chegar ou você não tiver mais acesso a ele, abra um ticket em **Ajuda com a conta → Recuperar conta** informando o nome no jogo e o e-mail cadastrado. Nunca envie a sua senha no ticket.",
+          "q": "Esqueci minha senha. Como recupero o acesso?"
+        },
+        {
+          "a": "Com a conta logada, abra as configurações do jogo e altere a senha ou o e-mail confirmando pelo e-mail atual.\n\nSe você perdeu o acesso ao e-mail antigo, abra um ticket em **Ajuda com a conta → Alterar e-mail** explicando a situação. A equipe pode pedir informações para confirmar que a conta é sua.",
+          "q": "Como altero a senha ou o e-mail da conta?"
+        },
+        {
+          "a": "Troque a senha imediatamente, se ainda conseguir entrar, e não compartilhe códigos de verificação com ninguém.\n\nDepois abra um ticket em **Ajuda com a conta → Conta hackeada/roubada** contando quando percebeu o problema e o que mudou (itens, gold, personagem). Quanto antes você avisar, maior a chance de recuperar tudo.",
+          "q": "Acho que minha conta foi hackeada. O que faço?"
+        },
+        {
+          "a": "Confira se o servidor está online (a bolinha de status fica no menu do site), se a sua internet está estável e se o jogo está atualizado na versão mais recente.\n\nSe aparecer uma mensagem de erro, tire uma foto/print dela e abra um ticket em **Ajuda com a conta → Não consigo entrar**, anexando a imagem.",
+          "q": "Não consigo entrar no jogo. O que pode ser?"
+        }
+      ]
+    },
+    {
+      "name": "Ajuda com jogo",
+      "questions": [
+        {
+          "a": "Feche outros aplicativos, prefira Wi-Fi estável ou rede móvel forte e reinicie o jogo. Evite baixar arquivos grandes enquanto joga.\n\nSe continuar, anote o horário, o mapa onde estava e abra um ticket em **Ajuda com jogo → Lag ou desconexão** — isso ajuda a equipe a encontrar o problema no servidor.",
+          "q": "O jogo está com lag ou desconectando. Como resolvo?"
+        },
+        {
+          "a": "Tente sair e entrar de novo no personagem. Se ele continuar travado no mapa, não force fechamentos repetidos.\n\nAbra um ticket em **Ajuda com jogo → Bug ou erro no jogo** (ou **Personagem travado**) dizendo onde estava, o que estava fazendo e anexando foto ou vídeo do problema, se conseguir.",
+          "q": "Encontrei um bug ou o personagem travou. E agora?"
+        },
+        {
+          "a": "O download oficial fica na página **Download** deste site. Baixe somente daqui ou dos links oficiais do Discord — arquivos de outros lugares podem ser falsos e roubar sua conta.\n\nSe a instalação falhar, libere espaço no aparelho, reinicie e tente de novo. Persistindo, abra um ticket em **Ajuda com jogo → Download e instalação** com o modelo do aparelho.",
+          "q": "Como baixo e instalo o jogo?"
+        },
+        {
+          "a": "O AOL está em desenvolvimento e os requisitos podem mudar a cada atualização. Se o jogo fechar sozinho ou ficar muito lento, reduza a qualidade gráfica nas configurações e feche aplicativos em segundo plano.\n\nInforme o modelo do aparelho e a versão do sistema em um ticket de **Ajuda com jogo → Requisitos do aparelho** para a equipe avaliar.",
+          "q": "Meu aparelho roda o AOL? Quais são os requisitos?"
+        }
+      ]
+    },
+    {
+      "name": "Ajuda com itens/inventário",
+      "questions": [
+        {
+          "a": "Primeiro confira se o item não está em outro personagem, no banco/cofre ou equipado. Veja também se ele não foi vendido ou descartado sem querer.\n\nSe realmente sumiu, abra um ticket em **Ajuda com itens/inventário → Item sumiu** com o nome do item, quando você o viu pela última vez e uma imagem, se tiver.",
+          "q": "Um item sumiu do meu inventário. Dá para recuperar?"
+        },
+        {
+          "a": "Confira compras recentes, reparos, taxas e trocas com outros jogadores — muitas vezes o gold foi gasto sem perceber.\n\nSe não reconhecer a movimentação, abra um ticket em **Ajuda com itens/inventário → Gold zerou ou sumiu** informando o valor aproximado e quando percebeu. Se desconfiar de invasão, troque a senha antes.",
+          "q": "Meu gold zerou ou diminuiu sozinho. O que aconteceu?"
+        },
+        {
+          "a": "Aguarde alguns minutos e reinicie o jogo: entregas podem atrasar. Confira o inventário, o correio do jogo e se o inventário não estava cheio.\n\nSe não chegar, abra um ticket em **Ajuda com itens/inventário → Compra não chegou** com a data, o item comprado e o comprovante (sem dados do cartão).",
+          "q": "Fiz uma compra e o item não chegou. E agora?"
+        },
+        {
+          "a": "Venda itens comuns, guarde o que é importante no banco/cofre e descarte o que não usa. Itens de missão e equipamentos raros devem ser guardados.\n\nSe algum item importante foi perdido por falta de espaço, abra um ticket em **Ajuda com itens/inventário → Inventário cheio** explicando o que aconteceu.",
+          "q": "Meu inventário está cheio e não consigo pegar itens."
+        }
+      ]
+    }
+  ],
+  "faq_intro": "Escolha uma categoria e clique na pergunta para ver a resposta.",
+  "faq_title": "Perguntas frequentes",
+  "fields": [
+    {
+      "help": "",
+      "key": "nome",
+      "label": "Seu nome",
+      "max": 80,
+      "options": "",
+      "placeholder": "Como podemos te chamar?",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "help": "É para este e-mail que a equipe vai responder.",
+      "key": "email",
+      "label": "E-mail usado na conta",
+      "max": 120,
+      "options": "",
+      "placeholder": "voce@email.com",
+      "required": true,
+      "type": "email"
+    },
+    {
+      "help": "",
+      "key": "nome_jogo",
+      "label": "Nome no jogo",
+      "max": 40,
+      "options": "",
+      "placeholder": "Nome do seu personagem",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "help": "Máximo de 50 caracteres.",
+      "key": "titulo",
+      "label": "Título do ticket",
+      "max": 50,
+      "options": "",
+      "placeholder": "Resuma o problema em poucas palavras",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "help": "Máximo de 300 caracteres. Nunca envie sua senha.",
+      "key": "descricao",
+      "label": "Descreva o problema",
+      "max": 300,
+      "options": "",
+      "placeholder": "Conte o que aconteceu, quando aconteceu e o que você já tentou.",
+      "required": true,
+      "type": "textarea"
+    },
+    {
+      "help": "Ajuda a equipe a te encontrar mais rápido na comunidade.",
+      "key": "discord",
+      "label": "Nome de usuário do Discord (opcional, mas preferencial)",
+      "max": 60,
+      "options": "",
+      "placeholder": "usuario#0000 ou @usuario",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "help": "",
+      "key": "telefone",
+      "label": "Telefone para contato (WhatsApp) (opcional)",
+      "max": 25,
+      "options": "",
+      "placeholder": "(00) 90000-0000",
+      "required": false,
+      "type": "tel"
+    }
+  ],
+  "form_texts": {
+    "consent": "Autorizo o uso dos dados e mídias enviados apenas para atender este ticket, conforme a Política de Privacidade e a LGPD.",
+    "error": "Não foi possível enviar o ticket agora. Confira os campos e tente de novo — seu preenchimento foi mantido.",
+    "error_config": "O envio de tickets está temporariamente indisponível. Tente de novo mais tarde ou fale com a equipe no Discord oficial.",
+    "media_add": "Adicionar mídias",
+    "media_error": "Confira as mídias: até 5 arquivos, imagens comuns ou vídeo MP4, até 50 MB cada.",
+    "media_help": "Até 5 arquivos: imagens (JPG, JPEG, PNG, GIF, WEBP ou BMP) e vídeos somente MP4, até 50 MB cada.",
+    "media_label": "Mídias (opcional, mas ajuda)",
+    "required_error": "Preencha os campos obrigatórios marcados com *.",
+    "sending": "Enviando…",
+    "submit": "Enviar ticket",
+    "success": "Ticket enviado com sucesso! Guarde o seu protocolo:",
+    "success_note": "A equipe vai responder no e-mail informado. Confira também a caixa de spam.",
+    "topic_label": "Tópico",
+    "topic_placeholder": "Escolha o tópico",
+    "type_label": "Tipo de suporte",
+    "type_placeholder": "Escolha o tipo de suporte"
+  },
+  "hero_image": "assets/hero-mundo.webp",
+  "media": {
+    "max_files": 5,
+    "max_mb": 50
+  },
+  "subtitle": "Encontre a solução ou abra um ticket com a equipe do AOL",
+  "text": "Antes de abrir um ticket, confira as respostas abaixo: a maioria dos problemas de conta, jogo e itens se resolve em poucos minutos. Se mesmo assim não resolver, abra um ticket no formulário desta página — a equipe responde direto no seu e-mail.\n\n**Importante:** a equipe do AOL **nunca** pede a sua senha, nem por ticket, nem pelo Discord. Não envie sua senha para ninguém.",
+  "ticket_text": "Preencha o formulário abaixo com o máximo de detalhes. A equipe responde direto no e-mail informado — confira se ele está correto.\n\n- **Nunca envie sua senha.** A equipe não precisa dela para ajudar.\n- Fotos e vídeos do problema ajudam muito (até 5 mídias).\n- Guarde o número do protocolo que aparece ao enviar.",
+  "ticket_title": "Não resolveu? Abra um ticket",
+  "title": "Central de Suporte",
+  "types": [
+    {
+      "description": "Recuperar conta, alterar senha, alterar e-mail e acesso.",
+      "name": "Ajuda com a conta",
+      "topics": [
+        {
+          "name": "Recuperar conta"
+        },
+        {
+          "name": "Alterar senha"
+        },
+        {
+          "name": "Alterar e-mail"
+        },
+        {
+          "name": "Conta hackeada/roubada"
+        },
+        {
+          "name": "Não consigo entrar"
+        },
+        {
+          "name": "Outro assunto de conta"
+        }
+      ]
+    },
+    {
+      "description": "Bugs, lag, download, instalação e funcionamento do jogo.",
+      "name": "Ajuda com jogo",
+      "topics": [
+        {
+          "name": "Lag ou desconexão"
+        },
+        {
+          "name": "Bug ou erro no jogo"
+        },
+        {
+          "name": "Download e instalação"
+        },
+        {
+          "name": "Requisitos do aparelho"
+        },
+        {
+          "name": "Personagem travado"
+        },
+        {
+          "name": "Outro assunto do jogo"
+        }
+      ]
+    },
+    {
+      "description": "Itens sumidos, gold, compras e inventário.",
+      "name": "Ajuda com itens/inventário",
+      "topics": [
+        {
+          "name": "Item sumiu"
+        },
+        {
+          "name": "Gold zerou ou sumiu"
+        },
+        {
+          "name": "Compra não chegou"
+        },
+        {
+          "name": "Inventário cheio"
+        },
+        {
+          "name": "Item trocado/vendido sem querer"
+        },
+        {
+          "name": "Outro assunto de itens"
+        }
+      ]
+    }
+  ]
+};
+function supItemHead(title) {
+  return `<div class="list-item-head menu-item-head">
+      <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
+      <strong>${esc(title)}</strong>
+      <span class="list-item-tools">
+        <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima">↑</button>
+        <button type="button" class="icon-btn" data-act="item-down" title="Mover para baixo">↓</button>
+        <button type="button" class="icon-btn danger" data-act="item-del" title="Excluir">✕</button>
+      </span>
+    </div>`;
+}
+function supQuestionHTML(item, i) {
+  return `<div class="list-item menu-item" data-idx="${i}">
+    ${supItemHead(`Pergunta — ${item.q || "sem pergunta"}`)}
+    <div class="menu-item-body" hidden>
+      ${field("Pergunta", "q", item.q || "")}
+      ${field("Resposta (aceita **negrito**, *itálico*, [link](https://...), - lista e ## título)", "a", item.a || "", { type: "textarea", rows: 5 })}
+    </div>
+  </div>`;
+}
+function supFaqCatHTML(cat, i) {
+  const questions = Array.isArray(cat.questions) ? cat.questions : [];
+  return `<div class="list-item menu-item sup-faq-cat" data-idx="${i}">
+    ${supItemHead(`Categoria do FAQ — ${cat.name || "sem nome"}`)}
+    <div class="menu-item-body" hidden>
+      ${field("Nome da categoria", "name", cat.name || "")}
+      <div class="menu-children">
+        <h4>Perguntas</h4>
+        <div data-list="questions">${questions.map((q, j) => supQuestionHTML(q, j)).join("")}</div>
+        <template class="sup-child-blank">${supQuestionHTML({}, questions.length)}</template>
+        <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="sup-child-add" data-add-list="questions">+ Adicionar pergunta</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+function supTopicHTML(topic, i) {
+  return `<div class="list-item menu-item" data-idx="${i}">
+    ${supItemHead(`Tópico — ${topic.name || "sem nome"}`)}
+    <div class="menu-item-body" hidden>
+      ${field("Nome do tópico", "name", topic.name || "")}
+    </div>
+  </div>`;
+}
+function supTypeHTML(type, i) {
+  const topics = Array.isArray(type.topics) ? type.topics : [];
+  return `<div class="list-item menu-item sup-type" data-idx="${i}">
+    ${supItemHead(`Tipo — ${type.name || "sem nome"}`)}
+    <div class="menu-item-body" hidden>
+      ${field("Nome do tipo de suporte", "name", type.name || "")}
+      ${field("Descrição curta (aparece ao escolher o tipo)", "description", type.description || "", { type: "textarea", rows: 2 })}
+      <div class="menu-children">
+        <h4>Tópicos deste tipo</h4>
+        <div data-list="topics">${topics.map((t, j) => supTopicHTML(t, j)).join("")}</div>
+        <template class="sup-child-blank">${supTopicHTML({}, topics.length)}</template>
+        <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="sup-child-add" data-add-list="topics">+ Adicionar tópico</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+function supFieldHTML(f, i) {
+  return `<div class="list-item menu-item" data-idx="${i}">
+    ${supItemHead(`Campo — ${f.label || f.key || "sem rótulo"}`)}
+    <div class="menu-item-body" hidden>
+      ${field("Chave do campo (identificador, sem espaços)", "key", f.key || "", { hint: "Ex.: nome, email, nome_jogo, titulo, descricao. Não mude a chave de campos já usados sem necessidade." })}
+      ${field("Rótulo (texto que a pessoa vê)", "label", f.label || "")}
+      ${field("Tipo do campo", "type", f.type || "text", { type: "select", options: [
+        { value: "text", label: "Texto curto" }, { value: "email", label: "E-mail" },
+        { value: "tel", label: "Telefone" }, { value: "textarea", label: "Texto longo" },
+        { value: "select", label: "Lista de opções" },
+      ] })}
+      ${checkField("Campo obrigatório", "required", f.required === true)}
+      ${field("Máximo de caracteres (0 = sem limite)", "max", f.max ?? 0, { type: "number" })}
+      ${field("Placeholder (texto de exemplo dentro do campo)", "placeholder", f.placeholder || "")}
+      ${field("Ajuda (texto pequeno abaixo do campo)", "help", f.help || "")}
+      ${field("Opções da lista (só para tipo Lista, uma por linha)", "options", f.options || "", { type: "textarea", rows: 3 })}
+    </div>
+  </div>`;
+}
+function renderSuporte() {
+  const saved = contentOf("suporte");
+  const d = saved && Object.keys(saved).length ? saved : SUPORTE_DEFAULT;
+  const ft = d.form_texts || {};
+  const media = d.media || {};
+  const faqCats = Array.isArray(d.faq_categories) ? d.faq_categories : [];
+  const types = Array.isArray(d.types) ? d.types : [];
+  const fields = Array.isArray(d.fields) ? d.fields : [];
+  return sectionHead("Suporte", "A página /suporte do site: FAQ por categoria e abertura de ticket por e-mail. Edite textos, perguntas, tipos, tópicos, questionário, textos do formulário e limites de mídia — salvar publica em tempo real. O e-mail que recebe os tickets fica só nas variáveis de ambiente da Vercel, nunca aparece no site.", "suporte") +
+    (state.contentReady ? "" : needSetup()) +
+    `<h3>Topo da página</h3>` +
+    sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "title"], ["Subtítulo", "subtitle"]]) +
+    progressoTextField(d.text || "", "Texto abaixo do subtítulo (livre, com títulos)", "text") +
+    imageField("Imagem de fundo do topo (hero)", "hero_image", d.hero_image || "") +
+    `<h3 style="margin-top:22px">FAQ</h3>` +
+    sectionFields(d, [["Título do FAQ", "faq_title"], ["Introdução do FAQ", "faq_intro", { type: "textarea", rows: 2 }]]) +
+    `<div data-list="faq_categories">${faqCats.map((c, i) => supFaqCatHTML(c, i)).join("")}</div>
+     <template class="list-blank" data-for="faq_categories">${supFaqCatHTML({}, faqCats.length)}</template>
+     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="faq_categories">+ Adicionar categoria do FAQ</button></div>` +
+    `<h3 style="margin-top:22px">Ticket</h3>` +
+    sectionFields(d, [["Título do ticket", "ticket_title"]]) +
+    progressoTextField(d.ticket_text || "", "Texto antes do formulário (livre, com títulos)", "ticket_text") +
+    `<h4>Tipos de suporte e tópicos</h4>
+     <div data-list="types">${types.map((t, i) => supTypeHTML(t, i)).join("")}</div>
+     <template class="list-blank" data-for="types">${supTypeHTML({}, types.length)}</template>
+     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="types">+ Adicionar tipo de suporte</button></div>` +
+    `<h4 style="margin-top:18px">Questionário (campos do formulário)</h4>
+     <div data-list="fields">${fields.map((f, i) => supFieldHTML(f, i)).join("")}</div>
+     <template class="list-blank" data-for="fields">${supFieldHTML({}, fields.length)}</template>
+     <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="item-add" data-add-list="fields">+ Adicionar campo</button></div>` +
+    `<h4 style="margin-top:18px">Textos do formulário</h4>` +
+    field("Rótulo do tipo de suporte", "form_type_label", ft.type_label || "") +
+    field("Placeholder do tipo", "form_type_placeholder", ft.type_placeholder || "") +
+    field("Rótulo do tópico", "form_topic_label", ft.topic_label || "") +
+    field("Placeholder do tópico", "form_topic_placeholder", ft.topic_placeholder || "") +
+    field("Rótulo das mídias", "form_media_label", ft.media_label || "") +
+    field("Ajuda das mídias", "form_media_help", ft.media_help || "", { type: "textarea", rows: 2 }) +
+    field("Botão de adicionar mídias", "form_media_add", ft.media_add || "") +
+    field("Texto do consentimento (LGPD)", "form_consent", ft.consent || "", { type: "textarea", rows: 2 }) +
+    field("Botão de enviar", "form_submit", ft.submit || "") +
+    field("Texto enquanto envia", "form_sending", ft.sending || "") +
+    field("Mensagem de sucesso (antes do protocolo)", "form_success", ft.success || "", { type: "textarea", rows: 2 }) +
+    field("Nota após o sucesso", "form_success_note", ft.success_note || "", { type: "textarea", rows: 2 }) +
+    field("Mensagem de erro genérica", "form_error", ft.error || "", { type: "textarea", rows: 2 }) +
+    field("Mensagem quando o envio está indisponível", "form_error_config", ft.error_config || "", { type: "textarea", rows: 2 }) +
+    field("Mensagem de campos obrigatórios", "form_required_error", ft.required_error || "") +
+    field("Mensagem de erro de mídia", "form_media_error", ft.media_error || "", { type: "textarea", rows: 2 }) +
+    `<h4 style="margin-top:18px">Limites de mídia</h4>` +
+    field("Máximo de arquivos por ticket", "media_max_files", media.max_files ?? 5, { type: "number", hint: "Imagens JPG, JPEG, PNG, GIF, WEBP ou BMP e vídeos somente MP4." }) +
+    field("Tamanho máximo por arquivo (MB)", "media_max_mb", media.max_mb ?? 50, { type: "number", hint: "Até 50 MB por arquivo." }) +
+    sectionStyleEditor("suporte", d) +
+    sectionFoot("suporte");
+}
+/* Normaliza o suporte coletado antes de salvar: textos aparados, itens
+   vazios fora, chaves de campo únicas e seguras, limites de mídia
+   dentro do permitido. Preserva section_style. */
+function normalizeSuporteData(data) {
+  const str = v => String(v ?? "").trim();
+  const out = {};
+  ["eyebrow", "title", "subtitle", "text", "hero_image", "faq_title", "faq_intro", "ticket_title", "ticket_text"]
+    .forEach(k => { out[k] = str(data[k]); });
+  out.faq_categories = (Array.isArray(data.faq_categories) ? data.faq_categories : [])
+    .map(cat => ({
+      name: str(cat.name),
+      questions: (Array.isArray(cat.questions) ? cat.questions : [])
+        .map(q => ({ q: str(q.q), a: str(q.a) }))
+        .filter(q => q.q),
+    }))
+    .filter(cat => cat.name || cat.questions.length)
+    .map(cat => ({ ...cat, name: cat.name || "Categoria" }));
+  out.types = (Array.isArray(data.types) ? data.types : [])
+    .map(type => ({
+      name: str(type.name),
+      description: str(type.description),
+      topics: (Array.isArray(type.topics) ? type.topics : [])
+        .map(t => ({ name: str(t.name) }))
+        .filter(t => t.name),
+    }))
+    .filter(type => type.name);
+  const seenKeys = new Set();
+  out.fields = (Array.isArray(data.fields) ? data.fields : [])
+    .map(f => {
+      let key = str(f.key).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+      if (!key) key = slugify(f.label || "campo").replace(/-/g, "_");
+      let unique = key;
+      let n = 2;
+      while (seenKeys.has(unique)) unique = `${key}_${n++}`;
+      seenKeys.add(unique);
+      return {
+        key: unique,
+        label: str(f.label) || unique,
+        type: ["text", "email", "tel", "textarea", "select"].includes(f.type) ? f.type : "text",
+        required: f.required === true,
+        max: Math.max(0, Math.round(Number(f.max)) || 0),
+        placeholder: str(f.placeholder),
+        help: str(f.help),
+        options: str(f.options),
+      };
+    })
+    .filter(f => f.label);
+  out.form_texts = {};
+  ["type_label", "type_placeholder", "topic_label", "topic_placeholder", "media_label", "media_help",
+   "media_add", "consent", "submit", "sending", "success", "success_note", "error", "error_config",
+   "required_error", "media_error"].forEach(k => { out.form_texts[k] = str(data["form_" + k]); });
+  out.media = {
+    max_files: Math.min(10, Math.max(0, Math.round(Number(data.media_max_files)) || 5)),
+    max_mb: Math.min(50, Math.max(1, Number(data.media_max_mb) || 50)),
+  };
+  if (data.section_style) out.section_style = data.section_style;
+  return out;
+}
 function renderFaq() {
   const d = contentOf("faq");
   return sectionHead("FAQ", "As perguntas e respostas do site.", "faq") +
@@ -1150,6 +1593,7 @@ const MENU_SECTION_OPTIONS = [
   { value: "/dungeons", label: "Dungeons" },
   { value: "/download", label: "Download" },
   { value: "/dev", label: "DEV (progresso)" },
+  { value: "/suporte", label: "Suporte" },
   { value: "/faq", label: "FAQ" },
   { value: "https://aolwiki.vercel.app", label: "Wiki (site externo)" },
 ];
@@ -2111,7 +2555,7 @@ async function changePassword() {
 /* ---------- dispatcher de abas ---------- */
 const RENDERERS = {
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
-  equipe: renderEquipe, download: renderDownload, progresso: renderProgresso,
+  equipe: renderEquipe, download: renderDownload, progresso: renderProgresso, suporte: renderSuporte,
   faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, novidades: renderNovidades,
   eventos: renderEventos, youtubers: renderYoutubers, posts: renderPosts, apoiadores: renderApoiadores,
   servidor: renderServidor, manutencao: renderManutencao, midia: renderMidia, acessos: renderAcessos,
@@ -2153,6 +2597,7 @@ document.addEventListener("click", async e => {
     if (key === "menu") normalizeMenuData(data);
     if (key === "classes") data = normalizeClassesData(data);
     if (key === "progresso") normalizeProgressoData(data);
+    if (key === "suporte") data = normalizeSuporteData(data);
     btn.disabled = true; btn.textContent = "Salvando…";
     try { await saveSection(key, data); }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }
@@ -2257,6 +2702,20 @@ document.addEventListener("click", async e => {
     const parent = btn.closest(".dev-cat");
     const listEl = parent && parent.querySelector('div[data-list="items"]');
     const tpl = parent && parent.querySelector("template.dev-item-blank");
+    if (!listEl || !tpl || !tpl.content.firstElementChild) return;
+    const clone = tpl.content.firstElementChild.cloneNode(true);
+    listEl.appendChild(clone);
+    const body = clone.querySelector(":scope > .menu-item-body");
+    if (body) body.hidden = false;
+    const toggle = clone.querySelector('[data-act="menu-toggle"]');
+    if (toggle) { toggle.textContent = "−"; toggle.setAttribute("aria-expanded", "true"); }
+    clone.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (act === "sup-child-add") {
+    const parent = btn.closest(".list-item");
+    const listEl = parent && parent.querySelector(`div[data-list="${btn.dataset.addList}"]`);
+    const tpl = parent && parent.querySelector("template.sup-child-blank");
     if (!listEl || !tpl || !tpl.content.firstElementChild) return;
     const clone = tpl.content.firstElementChild.cloneNode(true);
     listEl.appendChild(clone);
@@ -2890,11 +3349,11 @@ document.addEventListener("input", e => {
     }
     const devItem = e.target.closest(".dev-item, .dev-cat");
     if (devItem) updateProgressoPreview(devItem);
-    /* Texto livre da DEV: a prévia acompanha a digitação/formatação. */
-    if (e.target.matches && e.target.matches("[data-dev-text]")) {
-      const preview = e.target.closest(".admin-field")?.querySelector("[data-dev-text-preview]");
-      if (preview) preview.innerHTML = devMarkdownHTML(e.target.value);
-    }
+  }
+  /* Texto livre (DEV e Suporte): a prévia acompanha a digitação. */
+  if (e.target.matches && e.target.matches("[data-dev-text]")) {
+    const preview = e.target.closest(".admin-field")?.querySelector("[data-dev-text-preview]");
+    if (preview) preview.innerHTML = devMarkdownHTML(e.target.value);
   }
   if ((state.editingNews || state.editingEvent) && e.target.closest("[data-news-form]")) updateNewsPreview();
 });

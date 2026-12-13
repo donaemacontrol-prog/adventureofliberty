@@ -220,13 +220,15 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .epic-ltr{animation:epicLtr .9s cubic-bezier(.2,.7,.2,1) both}
 @keyframes epicLtr{0%{clip-path:inset(0 100% 0 0);transform:translateX(-60px);opacity:0;filter:blur(8px)}
   55%{filter:blur(0)}100%{clip-path:inset(0 0 0 0);transform:translateX(0);opacity:1;filter:blur(0)}}
-/* Card do seletor de classe: o ícone (SVG ou imagem) ocupa o card todo;
-   o nome da classe fica fora do card, centrado abaixo dele. O botão é
-   transparente e clicável inteiro (card + nome); quem tem fundo/borda é
-   a área do ícone. */
+/* Card do seletor de classe: card quadrado (aspect-ratio 1/1, teto de
+   172px para a grade de 5 não ficar gigante) e o ícone (SVG ou imagem)
+   ocupa o card todo, com respiro pequeno; o nome da classe fica fora do
+   card, centrado abaixo dele. O botão é transparente e clicável inteiro
+   (card + nome); quem tem fundo/borda é a área do ícone. */
 .class-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:28px}
 .class-grid button{border:0;background:transparent;cursor:pointer;padding:0;font:inherit;color:inherit}
-.class-grid button .class-icon{display:flex;align-items:center;justify-content:center;height:140px;padding:10px;
+.class-grid button .class-icon{display:flex;align-items:center;justify-content:center;
+  width:min(100%,172px);aspect-ratio:1/1;margin:0 auto;padding:8px;
   background:#fbf3dd;border:2px solid transparent;border-radius:14px;overflow:hidden;color:var(--gold-dark);
   transition:transform .2s,border-color .2s,box-shadow .2s}
 .class-grid button .class-icon svg{width:100%;height:100%}
@@ -663,7 +665,6 @@ footer a:hover{color:var(--gold-light)}
   .class-art video{height:420px}
   .class-art.has-video{max-height:420px}
   .class-grid{grid-template-columns:repeat(5,1fr);gap:8px}
-  .class-grid button .class-icon{height:104px;padding:8px}
   .class-grid button .class-name{font-size:11px;letter-spacing:.02em}
   .download-grid{grid-template-columns:1fr}
   .faq-grid{grid-template-columns:repeat(2,1fr)}
@@ -682,7 +683,6 @@ footer a:hover{color:var(--gold-light)}
    de 5 colunas, e a regra posterior é a que vale. */
 @media (max-width:640px){
   .class-grid{grid-template-columns:repeat(3,1fr);gap:16px 10px}
-  .class-grid button .class-icon{height:120px;padding:8px}
 }
 
 /* ---------- Bolinha de status do servidor (no menu) ---------- */
@@ -839,3 +839,55 @@ footer a:hover{color:var(--gold-light)}
   .dev-pct{min-width:46px;font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){.dev-fill{width:var(--pct,0%);transition:none}}
+
+/* ---------- Página SUPORTE: FAQ + ticket ---------- */
+.sup-section .wrap{max-width:980px}
+.sup-h2{text-align:left;font-size:clamp(26px,3.6vw,38px);margin:38px 0 10px;color:var(--ink)}
+.sup-intro{color:#4a3d2c;font-size:16px;margin:0 0 22px}
+.sup-faq-cat{margin-bottom:26px}
+.sup-faq-cat-name{font-family:var(--font-rune);font-size:20px;letter-spacing:.04em;color:var(--gold-dark);margin:0 0 12px}
+.sup-faq-item{background:#fffdf6;border:1px solid rgba(138,100,32,.35);border-radius:var(--radius);
+  box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.sup-faq-q{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
+  background:linear-gradient(180deg,#fdf6e0,#f6ecd2);border:0;padding:16px 20px;
+  font-family:var(--font-body);font-size:16px;font-weight:700;color:var(--ink)}
+.sup-faq-q span:first-child{flex:1;min-width:0}
+.sup-faq-q .dev-cat-caret{width:36px;height:36px}
+.sup-faq-item.open .dev-cat-caret img{transform:rotate(90deg)}
+.sup-faq-a{padding:18px 20px 6px;margin:0;max-width:none}
+.sup-form-card{background:#fffdf6;border:1px solid rgba(138,100,32,.4);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:26px;margin-bottom:10px}
+.sup-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+.sup-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sup-field label{font-family:var(--font-rune);font-weight:700;font-size:14px;letter-spacing:.03em;color:var(--ink)}
+.sup-required{color:var(--red)}
+.sup-field input[type="text"],.sup-field input[type="email"],.sup-field input[type="tel"],
+.sup-field select,.sup-field textarea{width:100%;padding:12px 14px;border:1px solid rgba(138,100,32,.45);
+  border-radius:12px;background:#fff;font-family:var(--font-body);font-size:15px;color:var(--ink)}
+.sup-field textarea{resize:vertical;min-height:110px}
+.sup-field input:focus,.sup-field select:focus,.sup-field textarea:focus{outline:2px solid rgba(212,164,55,.65);outline-offset:1px}
+.sup-field .sup-invalid{border-color:var(--red);box-shadow:0 0 0 2px rgba(200,16,46,.18)}
+.sup-field-foot{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sup-help{color:var(--muted);font-size:13px;line-height:1.45}
+.sup-counter{color:var(--muted);font-size:12px;white-space:nowrap;margin-left:auto}
+.sup-media-field{margin-top:20px}
+.sup-media-add{align-self:flex-start;cursor:pointer}
+.sup-media-list{list-style:none;margin:12px 0 6px;padding:0}
+.sup-media-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 12px;border:1px solid rgba(138,100,32,.3);border-radius:10px;background:#fff;margin-bottom:8px;
+  font-size:14px;word-break:break-all}
+.sup-media-remove{flex:none;border:0;background:transparent;color:var(--red);font-size:16px;cursor:pointer;padding:4px 8px}
+.sup-consent{display:flex;gap:10px;align-items:flex-start;margin:20px 0 6px;font-size:14px;color:#4a3d2c;cursor:pointer}
+.sup-consent input{margin-top:3px;width:18px;height:18px;accent-color:var(--gold-dark);flex:none}
+.sup-honeypot{position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden}
+.sup-feedback{border-radius:12px;padding:14px 16px;margin:16px 0;font-size:15px;line-height:1.55}
+.sup-feedback-success{background:#e6f4e9;border:1px solid #35b558;color:#14532d}
+.sup-feedback-error{background:#fdecec;border:1px solid rgba(200,16,46,.5);color:#7a0c22}
+.sup-protocol{font-family:var(--font-rune);letter-spacing:.04em}
+.sup-submit{margin-top:14px}
+@media (max-width:640px){
+  .sup-grid{grid-template-columns:1fr}
+  .sup-form-card{padding:20px 16px}
+  .sup-faq-q{padding:14px 16px;font-size:15px}
+  .sup-faq-q .dev-cat-caret{width:32px;height:32px}
+}

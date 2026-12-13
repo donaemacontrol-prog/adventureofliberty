@@ -156,6 +156,14 @@
     {
       "source": "/admin/progresso",
       "destination": "/admin/progresso.html"
+    },
+    {
+      "source": "/suporte",
+      "destination": "/suporte.html"
+    },
+    {
+      "source": "/admin/suporte",
+      "destination": "/admin/suporte.html"
     }
   ],
   "redirects": [
@@ -187,6 +195,11 @@
     {
       "source": "/dev.html",
       "destination": "/dev",
+      "permanent": true
+    },
+    {
+      "source": "/suporte.html",
+      "destination": "/suporte",
       "permanent": true
     }
   ]
