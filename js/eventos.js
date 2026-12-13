@@ -119,16 +119,9 @@
         setHeroMedia($("#evHeroImg"), texts.banner_image_url);
         $("#evHero").hidden = false;
       }
-      /* Estilo da seção (data.section_style): só aplica quando existe. */
-      const ss = texts.section_style;
-      if (ss && typeof ss === "object") {
-        const sec = document.querySelector("#eventos");
-        if (sec) {
-          if (ss.background_color) sec.style.backgroundColor = ss.background_color;
-          if (ss.background_image) sec.style.backgroundImage = `url("${ss.background_image}")`;
-          if (ss.text_color) sec.style.color = ss.text_color;
-        }
-      }
+      /* Estilo da seção (data.section_style): helper genérico do
+         main.js (miolo + gradiente de cima/baixo + imagem). */
+      if (window.aolApplySectionStyle) window.aolApplySectionStyle(document.querySelector("#eventos"), texts);
       const evs = rows.map(ev => ({ ...ev, _st: effStatus(ev) }));
       const active = evs.filter(e => e._st === "active");
       const upcoming = evs.filter(e => e._st === "upcoming");

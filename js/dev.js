@@ -218,6 +218,7 @@
     $("#devText").innerHTML = devTextHTML(data.text || "");
     $("#devText").hidden = !String(data.text || "").trim();
     setHeroMedia(data.hero_image || "");
+    if (window.aolApplySectionStyle) window.aolApplySectionStyle(document.querySelector("#dev"), data);
     $("#devOverall").innerHTML = overallHTML(data);
     $("#devCategories").innerHTML = categoriesHTML(data, openState);
     animateBars(document);

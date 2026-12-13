@@ -28,16 +28,20 @@ section{scroll-margin-top:110px}
    deixa o nome do card central longe da barra ao navegar para #equipe. */
 #equipe{scroll-margin-top:150px}
 h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
-/* Cada seção tem sua cor (--bg) e a cor da seção anterior (--prev): o topo
-   da seção é um degrade de 150px que mescla uma cor na outra, sem bloco
-   dividido. Seções claras alternam pergaminho normal e um pouco mais
-   escuro (.shade-alt). É só CSS, sem JS — custo quase zero. */
+/* Cada seção tem sua cor de fundo (--bg, o "miolo"), um gradiente de
+   CIMA (--grad-top, mescla nos primeiros --grad-top-h px; por padrão a
+   cor da seção acima, --prev, em 150px) e um gradiente de BAIXO
+   (--grad-bottom nos últimos --grad-bottom-h px; desligado por padrão).
+   O dono edita os três na aba "Seções" do painel; sem personalização o
+   visual é o de sempre. Seções claras alternam pergaminho normal e um
+   pouco mais escuro (.shade-alt). */
 .section{padding:96px 20px;position:relative;--bg:var(--parchment);
-  background:linear-gradient(180deg,var(--prev,var(--bg)) 0,var(--bg) 150px,var(--bg) 100%)}
+  background:linear-gradient(180deg,var(--grad-top,var(--prev,var(--bg))) 0,var(--bg) var(--grad-top-h,150px),var(--bg) calc(100% - var(--grad-bottom-h,0px)),var(--grad-bottom,var(--bg)) 100%)}
 .shade-alt{--bg:var(--parchment-dark)}
-/* Seção logo após um hero: o degrade é mais curto (90px) e a introdução é
-   mais escura, para o texto não ficar cinza sobre a zona do degrade. */
-.section.blend-short{background:linear-gradient(180deg,var(--prev,var(--bg)) 0,var(--bg) 90px,var(--bg) 100%)}
+/* Seção logo após um hero: o degrade de cima é mais curto (90px) e a
+   introdução é mais escura, para o texto não ficar cinza sobre a zona
+   do degrade. */
+.section.blend-short{--grad-top-h:90px}
 .blend-short .sub{color:#4a3d2c}
 .wrap{max-width:1180px;margin:0 auto}
 .eyebrow{font-family:var(--font-rune);color:var(--gold-dark);letter-spacing:.35em;font-size:12px;text-transform:uppercase;font-weight:700;text-align:center}
@@ -775,7 +779,7 @@ footer a:hover{color:var(--gold-light)}
 /* Sem o degrade de divisão de seção: o fundo é sólido (pergaminho) do
    topo ao fim, para o texto introdutório não ficar sobre a faixa escura
    do blend com o hero. Só nesta página — as outras mantêm o degrade. */
-.section.dev-section{background:var(--bg)}
+.section.dev-section{--grad-top-h:0px;background:linear-gradient(180deg,var(--grad-top,var(--bg)) 0,var(--bg) var(--grad-top-h),var(--bg) calc(100% - var(--grad-bottom-h,0px)),var(--grad-bottom,var(--bg)) 100%)}
 .dev-section .wrap{max-width:980px}
 .dev-text{text-align:left;color:#4a3d2c;font-size:17px;line-height:1.65;max-width:860px;margin:0 0 34px}
 .dev-text p{margin:0 0 16px}

@@ -237,6 +237,16 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .color-row input[type="color"]{width:44px; height:40px; padding:2px; border:1px solid rgba(138,100,32,.5);
   border-radius:8px; background:#fff; cursor:pointer; flex:none}
 .color-row input[type="text"]{flex:1; width:auto; min-width:0}
+/* Prévia do gradiente da seção: faixa topo -> miolo -> base + swatches
+   das cores que estão valendo hoje. */
+.grad-preview{height:110px;border-radius:10px;border:1px solid rgba(138,100,32,.55);
+  display:flex;flex-direction:column;justify-content:space-between;padding:6px 10px;margin:10px 0 8px}
+.grad-preview span{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 8px rgba(0,0,0,.55)}
+.grad-swatches{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:13px}
+.grad-swatch{display:inline-flex;align-items:center;gap:6px}
+.grad-swatch i{width:18px;height:18px;border-radius:5px;border:1px solid rgba(0,0,0,.35);display:inline-block}
+.grad-swatch code{font-size:12px}
 
 /* ---------- mídia enviada: botão ✕ para excluir (tarefa 7) ---------- */
 .media-item{position:relative}
@@ -318,7 +328,7 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .class-icon-edit textarea{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
 @media (max-width:640px){.class-icon-row{flex-direction:column}.class-icon-preview{width:72px;height:72px}}
 
-/* Aba "Seções Site": lista ordenável de seções por página. */
+/* Aba "Ordem Site": lista ordenável de seções por página. */
 .order-page{margin-bottom:12px}
 .order-item{cursor:grab}
 .order-item.dragging{opacity:.55}

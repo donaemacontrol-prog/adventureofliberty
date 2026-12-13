@@ -66,6 +66,10 @@
       "source": "/admin/secoes-site"
     },
     {
+      "destination": "/admin/ordem-site.html",
+      "source": "/admin/ordem-site"
+    },
+    {
       "destination": "/admin/midia.html",
       "source": "/admin/midia"
     },

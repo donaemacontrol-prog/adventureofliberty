@@ -249,7 +249,7 @@ const isNovidadesPage = () => document.body.dataset.page === "novidades";
 const SECTION_PATHS = { inicio: "/", equipe: "/equipe", classes: "/classes", mapas: "/mapas", dungeons: "/dungeons", download: "/download", faq: "/faq" };
 const SECTION_IDS = { "/": "inicio", "/inicio": "inicio", "/equipe": "equipe", "/classes": "classes", "/mapas": "mapas", "/dungeons": "dungeons", "/download": "download", "/faq": "faq" };
 
-/* ---------- ordem das seções (aba "Seções Site" do painel) ----------
+/* ---------- ordem das seções (aba "Ordem Site" do painel) ----------
    O dono ordena as seções de cada página no painel; a ordem fica em
    site_content, chave "section_order": { pagina: [ids...] }. Sem a
    chave (ou sem a página nela), vale a ordem padrão abaixo — a mesma
@@ -313,12 +313,15 @@ function applySectionOrder(config) {
   const present = desired.filter(id => els[id]);
   const current = $$("[data-order-section]").map(el => el.dataset.orderSection)
     .filter(id => present.includes(id));
-  if (current.join(",") === present.join(",")) return false;
+  if (current.join(",") === present.join(",")) { refreshSectionBlends(); return false; }
   const footer = document.querySelector("footer");
   present.forEach(id => {
     if (footer) footer.parentNode.insertBefore(els[id], footer);
     else document.body.appendChild(els[id]);
   });
+  /* A ordem mudou: o gradiente de cima de quem não personalizou passa
+     a mesclar a cor da seção que ficou acima agora. */
+  refreshSectionBlends();
   return true;
 }
 function cachedSectionOrder() {
@@ -994,17 +997,72 @@ function initFaq() {
   });
 }
 
-/* Estilo editável de uma seção (painel admin): data.section_style =
-   {background_color, background_image, text_color, gradient_enabled,
-   gradient_type, gradient_color1, gradient_color2, gradient_angle,
-   background_size, background_position}. Aplica cada campo como estilo
-   inline no elemento da seção; campo ausente/vazio LIMPA o estilo inline
-   (volta ao padrão do CSS), para "Remover estilo" valer sem recarregar.
-   Gradiente: só vale com gradient_enabled e as duas cores. Com gradiente
-   E imagem, o gradiente fica por cima da imagem (primeira camada). As
-   páginas (evento, notícia, youtuber...) usam o mesmo helper via
-   window.aolApplySectionStyle. */
-function gradientCSS(st) {
+/* Estilo editável de uma seção (painel admin, aba "Seções"):
+   data.section_style = { background_color (o miolo), background_image,
+   text_color, gradient_top_enabled/color/height (gradiente de CIMA),
+   gradient_bottom_enabled/color/height (gradiente de BAIXO),
+   background_size, background_position }.
+   Sem personalização, vale o padrão do CSS: topo mescla a cor da seção
+   acima (--prev, atualizado por refreshSectionBlends quando a ordem
+   muda na aba "Ordem Site") nos primeiros 150px (90px em .blend-short)
+   e a base é sólida. Campo ausente LIMPA o estilo inline (volta ao
+   padrão), para "Remover estilo" valer sem recarregar.
+   Legado: gradient_enabled + gradient_color1/color2 (gradiente de tela
+   cheia antigo) continua renderizando igual e tem prioridade; o novo
+   editor só o substitui quando o dono liga o gradiente de cima/baixo.
+   Com imagem de fundo, o gradiente vai POR CIMA da imagem (primeira
+   camada), como sempre foi. As páginas (evento, notícia, youtuber...)
+   usam o mesmo helper via window.aolApplySectionStyle. */
+/* Cor de fundo padrão (miolo) de cada bloco ordenável — espelho do CSS,
+   para o blend de cima acompanhar a vizinha mesmo sem estilo salvo. */
+const SECTION_DEFAULT_BG = {
+  hero: "#0d0a08", ticker: "#160202", download: "#000000",
+  classes: "#e7dec6", dungeons: "#f2eee3", equipe: "#e7dec6",
+  mapas: "#173f3a", faq: "#f2eee3", novidades: "#f2eee3",
+  dev: "#f2eee3", eventos: "#f2eee3", youtubers: "#f2eee3",
+  apoiadores: "#f2eee3", suporte: "#f2eee3",
+};
+const sectionStyleData = new WeakMap();
+function sectionEffectiveBg(el) {
+  const st = sectionStyleData.get(el) || {};
+  if (st.background_color) return String(st.background_color).trim();
+  const id = el.dataset && el.dataset.orderSection;
+  if (id && SECTION_DEFAULT_BG[id]) return SECTION_DEFAULT_BG[id];
+  try {
+    const v = getComputedStyle(el).getPropertyValue("--bg").trim();
+    if (v && !v.startsWith("var(")) return v;
+  } catch (e) { /* sem computed: cai no pergaminho */ }
+  return "#f2eee3";
+}
+/* Atualiza o --prev (cor do gradiente de cima padrão) de cada seção
+   com blend para a cor de fundo da seção imediatamente acima na ordem
+   atual da página. Seção sem blend no HTML (download, dev, suporte,
+   hero, ticker) não ganha blend novo; topo personalizado no painel
+   (--grad-top inline) não é tocado. */
+function refreshSectionBlends() {
+  const els = $$("[data-order-section]");
+  els.forEach((el, i) => {
+    if (el.dataset.blendTop === undefined) {
+      el.dataset.blendTop = el.style.getPropertyValue("--prev") ? "1" : "";
+    }
+    if (!el.dataset.blendTop || i === 0) return;
+    el.style.setProperty("--prev", sectionEffectiveBg(els[i - 1]));
+  });
+}
+function gradientHeightPx(v, fallback) {
+  const n = parseInt(String(v == null ? "" : v).replace(/px$/i, ""), 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(600, Math.max(0, n));
+}
+/* Monta o linear-gradient topo -> miolo -> base. top/bottom null =
+   desligado (usa a cor do miolo, sem mescla visível). */
+function sectionGradientCSS(bg, top, topH, bottom, bottomH) {
+  const t = top || bg, b = bottom || bg;
+  const th = top ? gradientHeightPx(topH, 150) : 0;
+  const bh = bottom ? gradientHeightPx(bottomH, 150) : 0;
+  return `linear-gradient(180deg, ${t} 0, ${bg} ${th}px, ${bg} calc(100% - ${bh}px), ${b} 100%)`;
+}
+function legacyGradientCSS(st) {
   if (!st.gradient_enabled || !st.gradient_color1 || !st.gradient_color2) return "";
   const c1 = String(st.gradient_color1).trim(), c2 = String(st.gradient_color2).trim();
   if (!c1 || !c2) return "";
@@ -1015,9 +1073,54 @@ function gradientCSS(st) {
 function applySectionStyle(el, data) {
   if (!el || !data || typeof data !== "object") return;
   const st = (data.section_style && typeof data.section_style === "object") ? data.section_style : {};
-  const grad = gradientCSS(st);
+  sectionStyleData.set(el, st);
+  const bg = st.background_color ? String(st.background_color).trim() : "";
+  /* Miolo: --bg alimenta o gradiente do CSS; backgroundColor cobre
+     elementos que não são .section (hero, rodapé, detalhes). */
+  if (bg) el.style.setProperty("--bg", bg); else el.style.removeProperty("--bg");
+  el.style.backgroundColor = bg;
+  el.style.color = st.text_color || "";
+  const legacy = legacyGradientCSS(st);
+  const topOn = st.gradient_top_enabled === true;
+  const topOff = st.gradient_top_enabled === false;
+  const bottomOn = st.gradient_bottom_enabled === true && !!String(st.gradient_bottom_color || "").trim();
+  const bottomOff = st.gradient_bottom_enabled === false;
+  /* Variáveis do gradiente (caminho sem imagem: o CSS monta sozinho e
+     o topo padrão acompanha a vizinha via --prev). */
+  if (topOn) {
+    /* Sem cor: topo continua acompanhando a vizinha (--prev), só a
+       altura muda. */
+    if (String(st.gradient_top_color || "").trim()) el.style.setProperty("--grad-top", String(st.gradient_top_color).trim());
+    else el.style.removeProperty("--grad-top");
+    el.style.setProperty("--grad-top-h", gradientHeightPx(st.gradient_top_height, el.classList && el.classList.contains("blend-short") ? 90 : 150) + "px");
+  } else if (topOff) {
+    el.style.setProperty("--grad-top", "var(--bg)");
+    el.style.removeProperty("--grad-top-h");
+  } else {
+    el.style.removeProperty("--grad-top");
+    el.style.removeProperty("--grad-top-h");
+  }
+  if (bottomOn) {
+    el.style.setProperty("--grad-bottom", String(st.gradient_bottom_color).trim());
+    el.style.setProperty("--grad-bottom-h", gradientHeightPx(st.gradient_bottom_height, 150) + "px");
+  } else {
+    el.style.removeProperty("--grad-bottom");
+    el.style.removeProperty("--grad-bottom-h");
+  }
   const layers = [];
-  if (grad) layers.push(grad);
+  if (legacy) layers.push(legacy);
+  else if (st.background_image && el.classList && el.classList.contains("section")) {
+    /* Com imagem, o gradiente precisa ser camada explícita por cima:
+       topo personalizado, ou o padrão (cor da vizinha / desligado). */
+    const effBg = bg || sectionEffectiveBg(el);
+    const top = topOff ? null
+      : String(st.gradient_top_color || "").trim()
+      || (el.dataset.blendTop || topOn ? (el.style.getPropertyValue("--prev").trim() || effBg) : null);
+    const topH = topOn ? st.gradient_top_height
+      : (el.classList.contains("blend-short") ? 90 : 150);
+    const bottom = bottomOn ? String(st.gradient_bottom_color).trim() : null;
+    layers.push(sectionGradientCSS(effBg, top, topH, bottom, st.gradient_bottom_height));
+  }
   if (st.background_image) layers.push(`url(${aolImg(st.background_image)})`);
   if (layers.length) {
     el.style.backgroundImage = layers.join(", ");
@@ -1036,10 +1139,11 @@ function applySectionStyle(el, data) {
     el.style.backgroundSize = "";
     el.style.backgroundPosition = "";
   }
-  el.style.backgroundColor = st.background_color || "";
-  el.style.color = st.text_color || "";
+  /* A cor desta seção pode ser o topo padrão da vizinha de baixo. */
+  refreshSectionBlends();
 }
 window.aolApplySectionStyle = applySectionStyle;
+window.aolRefreshSectionBlends = refreshSectionBlends;
 /* ---------- textos das seções / rodapé / cookies ---------- */
 function setText(id, value) { const el = document.getElementById(id); if (el && value != null) el.textContent = value; }
 function applySectionTexts() {
