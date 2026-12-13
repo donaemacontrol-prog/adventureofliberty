@@ -296,17 +296,39 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && navDrop) { navDrop.classList.remove("open"); if (navDropBtn) navDropBtn.setAttribute("aria-expanded", "false"); }
 });
 
+/* Estilo individual do item/subitem do menu (editado no painel, igual ao
+   menu da Wiki): bold, font (token), color, hover_color e bg_color são
+   opcionais — ausentes, nenhum estilo extra é gerado e o visual é o
+   atual. As cores vão como variáveis CSS (--item-color/--item-hover/
+   --item-bg) para o hover do css/style.css continuar funcionando por
+   cima da cor escolhida. Manter MENU_FONT_CSS igual ao do js/admin.js. */
+const MENU_FONT_CSS = {
+  "cinzel": '"Cinzel",Georgia,serif',
+  "cinzel-decorative": '"Cinzel Decorative","Cinzel",Georgia,serif',
+  "body": 'system-ui,-apple-system,"Segoe UI",Arial,sans-serif',
+};
+const menuColorOk = v => /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|[a-z]+|rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*(?:,\s*[\d.]+\s*)?\))$/i.test(String(v || "").trim());
+function menuItemStyle(it) {
+  if (!it) return "";
+  const parts = [];
+  if (it.bold) parts.push("font-weight:900");
+  if (MENU_FONT_CSS[it.font]) parts.push(`font-family:${MENU_FONT_CSS[it.font]}`);
+  if (menuColorOk(it.color)) parts.push(`--item-color:${String(it.color).trim()}`);
+  if (menuColorOk(it.hover_color)) parts.push(`--item-hover:${String(it.hover_color).trim()}`);
+  if (menuColorOk(it.bg_color)) parts.push(`--item-bg:${String(it.bg_color).trim()}`);
+  return parts.length ? ` style="${escapeHtml(parts.join(";"))}"` : "";
+}
 function renderMenu() {
   if (!MENU || !Array.isArray(MENU.items) || !MENU.items.length) return;
   const nav = $("#navLinks"), panel = $("#mobilePanel");
   const linkHtml = it => {
     const target = it.target ? ` target="${it.target}" rel="noopener"` : "";
-    return `<a href="${escapeHtml(sectionHref(it.href))}"${target}>${escapeHtml(it.label)}</a>`;
+    return `<a href="${escapeHtml(sectionHref(it.href))}"${target}${menuItemStyle(it)}>${escapeHtml(it.label)}</a>`;
   };
   if (nav) {
     nav.innerHTML = MENU.items.map(it => {
       if (it.children && it.children.length) {
-        return `<div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">${escapeHtml(it.label)} <span class="caret">▾</span></button><div class="nav-drop-menu">${it.children.map(linkHtml).join("")}</div></div>`;
+        return `<div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false"${menuItemStyle(it)}>${escapeHtml(it.label)} <span class="caret">▾</span></button><div class="nav-drop-menu">${it.children.map(linkHtml).join("")}</div></div>`;
       }
       return linkHtml(it);
     }).join("");
@@ -314,7 +336,7 @@ function renderMenu() {
   if (panel) {
     panel.innerHTML = MENU.items.map(it => {
       if (it.children && it.children.length) {
-        return `<div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false">${escapeHtml(it.label)} <span class="caret">▾</span></button><div class="mobile-drop-menu">${it.children.map(linkHtml).join("")}</div></div>`;
+        return `<div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false"${menuItemStyle(it)}>${escapeHtml(it.label)} <span class="caret">▾</span></button><div class="mobile-drop-menu">${it.children.map(linkHtml).join("")}</div></div>`;
       }
       return linkHtml(it);
     }).join("") + `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>`;

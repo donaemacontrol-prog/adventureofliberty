@@ -273,3 +273,19 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
   #adminMenuBar{display:none !important}
   body.admin-logged-in .admin-main{margin-left:260px; padding-top:36px}
 }
+
+/* ---------- editor de menu: itens/subitens no "+" com estilo individual ---------- */
+.menu-item-head{justify-content:flex-start;margin-bottom:0}
+.menu-item-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-toggle{flex:none;width:32px;height:32px;font-size:18px;line-height:1;padding:0}
+.menu-item-body{margin-top:14px}
+.menu-item-preview{flex:none;display:inline-block;padding:6px 12px;border-radius:999px;
+  background:#171210;color:#f4ead2;font-family:var(--font-rune);font-size:12px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;border:1px solid rgba(212,164,55,.5);
+  max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-style-fields{border-top:1px dashed rgba(138,100,32,.6);margin-top:6px;padding-top:14px}
+.menu-children{border-top:1px dashed rgba(138,100,32,.6);margin-top:16px;padding-top:14px}
+.menu-children h4{font-family:var(--font-title);color:var(--ink);font-size:15px;margin-bottom:10px}
+.menu-children .admin-actions{margin-top:4px}
+.menu-child{margin-left:18px;background:rgba(236,231,219,.45)}
+@media (max-width:640px){.menu-child{margin-left:6px}.menu-item-preview{max-width:110px}}

@@ -500,8 +500,24 @@ function collectSectionStyle(data) {
   if (Object.keys(style).length) data.section_style = style;
   return data;
 }
-/* serializa um formulário de seção: campos fora de listas + listas [data-list] */
+/* serializa um formulário de seção: campos fora de listas + listas [data-list].
+   Listas podem ser aninhadas (subitens do menu dentro do item): cada item
+   coleta só os campos dele mesmo (closest(".list-item") === item) e as
+   listas filhas dele — sem isso, os campos do subitem (label, href etc.,
+   mesmos nomes) sobrescreveriam os do item pai. */
 function collectForm(root) {
+  const collectItem = item => {
+    const obj = {};
+    item.querySelectorAll("[data-field]").forEach(el => {
+      if (el.closest(".list-item") !== item) return;
+      obj[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value;
+    });
+    item.querySelectorAll("div[data-list]").forEach(listEl => {
+      if (listEl.closest(".list-item") !== item) return;
+      obj[listEl.dataset.list] = [...listEl.querySelectorAll(":scope > .list-item")].map(collectItem);
+    });
+    return obj;
+  };
   const data = {};
   root.querySelectorAll("[data-field]").forEach(el => {
     if (el.closest(".list-item")) return;
@@ -511,14 +527,10 @@ function collectForm(root) {
     /* Só <div data-list> é lista de verdade: o botão "+ Adicionar item"
        também carrega data-list e, com o seletor antigo ("[data-list]"),
        zerava a lista coletada logo depois de lê-la — salvar o hero (ou
-       classes, mapas etc.) apagava todos os itens do banco. */
-    data[listEl.dataset.list] = [...listEl.querySelectorAll(":scope > .list-item")].map(item => {
-      const obj = {};
-      item.querySelectorAll("[data-field]").forEach(el => {
-        obj[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value;
-      });
-      return obj;
-    });
+       classes, mapas etc.) apagava todos os itens do banco. Listas dentro
+       de um item são coletadas pelo collectItem, não aqui. */
+    if (listEl.closest(".list-item")) return;
+    data[listEl.dataset.list] = [...listEl.querySelectorAll(":scope > .list-item")].map(collectItem);
   });
   return data;
 }
@@ -813,20 +825,120 @@ const MENU_SECTION_OPTIONS = [
   { value: "/faq", label: "FAQ" },
   { value: "https://aolwiki.vercel.app", label: "Wiki (site externo)" },
 ];
+/* ---------- estilo individual dos itens do menu ----------
+   Cada item/subitem pode ter bold, font, color, hover_color e bg_color
+   próprios (igual ao menu da Wiki). Campo ausente/vazio = visual atual
+   do menu; nada é gravado no banco para o padrão. A fonte é guardada
+   como token e traduzida para a família CSS aqui (prévia) e no
+   js/main.js (site público) — manter os dois mapas iguais. */
+const MENU_FONT_OPTIONS = [
+  { value: "", label: "Padrão do menu" },
+  { value: "cinzel", label: "Cinzel" },
+  { value: "cinzel-decorative", label: "Cinzel Decorative" },
+  { value: "body", label: "Fonte de texto" },
+];
+const MENU_FONT_CSS = {
+  "cinzel": '"Cinzel",Georgia,serif',
+  "cinzel-decorative": '"Cinzel Decorative","Cinzel",Georgia,serif',
+  "body": 'system-ui,-apple-system,"Segoe UI",Arial,sans-serif',
+};
+const menuColorOk = v => /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|[a-z]+|rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*(?:,\s*[\d.]+\s*)?\))$/i.test(String(v || "").trim());
+function menuPreviewStyle(it) {
+  const parts = [];
+  if (it.bold) parts.push("font-weight:900");
+  if (MENU_FONT_CSS[it.font]) parts.push(`font-family:${MENU_FONT_CSS[it.font]}`);
+  if (menuColorOk(it.color)) parts.push(`color:${String(it.color).trim()}`);
+  if (menuColorOk(it.bg_color)) parts.push(`background-color:${String(it.bg_color).trim()}`);
+  return parts.join(";");
+}
+function menuColorField(label, name, value, pickerDefault) {
+  return `<div class="admin-field"><label>${label}</label>
+    <div class="color-row"><input type="color" data-color-for="${name}" value="${escAttr(menuColorOk(value) ? String(value).trim() : pickerDefault)}" aria-label="Escolher ${label.toLowerCase()}"><input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="Padrão"><button type="button" class="btn btn-ghost btn-small" data-act="clear-color" title="Voltar à cor padrão do menu">Padrão</button></div></div>`;
+}
+function menuStyleFields(it) {
+  return `<div class="menu-style-fields">
+    <div class="admin-row">${field("Fonte", "font", it.font || "", { type: "select", options: MENU_FONT_OPTIONS })}<div class="admin-field"><label>Negrito</label>${checkField("Texto em negrito", "bold", !!it.bold)}</div></div>
+    <div class="admin-row">${menuColorField("Cor do texto", "color", it.color, "#f4ead2")}${menuColorField("Cor ao passar o mouse", "hover_color", it.hover_color, "#f0c75e")}</div>
+    <div class="admin-row">${menuColorField("Cor de fundo", "bg_color", it.bg_color, "#171210")}</div>
+    <p class="hint">Estilo só deste item, como no menu da Wiki. Campo vazio (ou botão “Padrão”) = visual atual do menu. A prévia ao lado do nome mostra como fica.</p>
+  </div>`;
+}
+/* Um item (ou subitem) do menu dentro de um "+" expansível: fechado mostra
+   o nome e a prévia com o estilo; aberto, os campos de link e de estilo.
+   Subitens são itens de verdade (lista aninhada div[data-list="children"]),
+   cada um no seu "+", com as mesmas opções do pai. */
+function menuItemHTML(m, i, isChild) {
+  const secVal = MENU_SECTION_OPTIONS.some(o => o.value && o.value === (m.href || "")) ? m.href : "";
+  const childrenHTML = isChild ? "" : `
+      <div class="menu-children">
+        <h4>Subitens</h4>
+        <div data-list="children">${(m.children || []).map((c, j) => menuItemHTML(c, j, true)).join("")}</div>
+        <template class="menu-child-blank">${menuItemHTML({}, (m.children || []).length, true)}</template>
+        <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="menu-child-add">+ Adicionar subitem</button></div>
+      </div>`;
+  return `<div class="list-item menu-item${isChild ? " menu-child" : ""}" data-idx="${i}">
+    <div class="list-item-head menu-item-head">
+      <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
+      <strong data-menu-title>${isChild ? "Subitem" : "Item"} — ${esc(m.label || "sem rótulo")}</strong>
+      <span class="menu-item-preview" data-menu-preview style="${escAttr(menuPreviewStyle(m))}">${esc(m.label || "Item")}</span>
+      <span class="list-item-tools">
+        <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima">↑</button>
+        <button type="button" class="icon-btn" data-act="item-down" title="Mover para baixo">↓</button>
+        <button type="button" class="icon-btn danger" data-act="item-del" title="Excluir">✕</button>
+      </span>
+    </div>
+    <div class="menu-item-body" hidden>
+      <div class="admin-row">${field("Rótulo", "label", m.label || "")}${field("Seção (âncora)", "section_select", secVal, { type: "select", options: MENU_SECTION_OPTIONS, hint: "Escolhe a seção e preenche o link — ou deixe em branco e digite um link próprio abaixo." })}</div>
+      ${field("Link (href)", "href", m.href || "", { hint: "Ex.: /novidades, /download ou uma URL completa." })}
+      ${field("Abrir em", "target", m.target || "", { type: "select", options: [{ value: "", label: "Mesma aba" }, { value: "_blank", label: "Nova aba" }] })}
+      ${menuStyleFields(m)}${childrenHTML}
+    </div>
+  </div>`;
+}
+/* Normaliza o menu coletado antes de salvar: só grava o que difere do
+   padrão (sem bold/font/cores vazios), descarta o section_select e
+   subitens sem rótulo. Item sem estilo volta exatamente como era. */
+function normalizeMenuData(data) {
+  const cleanItem = it => {
+    const out = { label: String(it.label || "").trim(), href: String(it.href || "").trim() };
+    if (it.target) out.target = it.target;
+    if (it.bold) out.bold = true;
+    if (MENU_FONT_CSS[it.font]) out.font = it.font;
+    ["color", "hover_color", "bg_color"].forEach(k => {
+      const v = String(it[k] || "").trim();
+      if (menuColorOk(v)) out[k] = v;
+    });
+    return out;
+  };
+  data.items = (data.items || []).map(it => ({
+    ...cleanItem(it),
+    children: (it.children || []).map(cleanItem).filter(c => c.label),
+  }));
+  return data;
+}
+/* Prévia ao vivo do item/subitem do menu: lê só os campos dele mesmo
+   (não os dos subitens) e atualiza o nome e a prévia no cabeçalho. */
+function updateMenuPreview(item) {
+  if (!item) return;
+  const own = {};
+  item.querySelectorAll("[data-field]").forEach(el => {
+    if (el.closest(".list-item") !== item) return;
+    own[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value;
+  });
+  const title = item.querySelector(":scope > .menu-item-head [data-menu-title]");
+  if (title) title.textContent = `${item.classList.contains("menu-child") ? "Subitem" : "Item"} — ${own.label || "sem rótulo"}`;
+  const preview = item.querySelector(":scope > .menu-item-head [data-menu-preview]");
+  if (preview) {
+    preview.textContent = own.label || "Item";
+    preview.setAttribute("style", menuPreviewStyle(own));
+  }
+}
 function renderMenu() {
   const d = contentOf("menu");
   const l = contentOf("links");
-  return sectionHead("Menu e Links", "Os itens do menu do site (incluindo o grupo “O jogo”) e os links principais. Para incluir um item, use “+ Adicionar item” no fim da lista; para remover, o ✕ do item e depois “Salvar e publicar”.", "menu") +
+  return sectionHead("Menu e Links", "Os itens do menu do site (incluindo o grupo “O jogo”) e os links principais. Clique no + de cada item para editar o link, os subitens e o estilo dele (negrito, fonte e cores, como no menu da Wiki). Para incluir um item, use “+ Adicionar item” no fim da lista; para remover, o ✕ do item e depois “Salvar e publicar”.", "menu") +
     (state.contentReady ? "" : needSetup()) +
-    itemsList("items", d.items || [], (m, i) => {
-      const secVal = MENU_SECTION_OPTIONS.some(o => o.value && o.value === (m.href || "")) ? m.href : "";
-      return listItemHTML(`Item — ${esc(m.label || "sem rótulo")}`,
-        `<div class="admin-row">${field("Rótulo", "label", m.label || "")}${field("Seção (âncora)", "section_select", secVal, { type: "select", options: MENU_SECTION_OPTIONS, hint: "Escolhe a seção e preenche o link — ou deixe em branco e digite um link próprio abaixo." })}</div>` +
-        field("Link (href)", "href", m.href || "", { hint: "Ex.: /novidades, /download ou uma URL completa." }) +
-        field("Abrir em", "target", m.target || "", { type: "select", options: [{ value: "", label: "Mesma aba" }, { value: "_blank", label: "Nova aba" }] }) +
-        field("Subitens (um por linha, formato: Rótulo | /secao)", "children_text",
-          (m.children || []).map(c => `${c.label} | ${c.href}`).join("\n"), { type: "textarea", rows: 3, hint: "Seções que podem ser subitem: /novidades, /eventos, /youtubers, /apoiadores, /equipe, /classes, /mapas, /dungeons, /download, /faq." }), i);
-    }) +
+    itemsList("items", d.items || [], (m, i) => menuItemHTML(m, i, false)) +
     sectionFoot("menu") +
     `<div class="admin-card" data-section="links"><h2>Links principais</h2><p>Usados nos botões do site e no rodapé.</p>` +
     field("Convite do Discord", "discord", l.discord || "") +
@@ -1710,15 +1822,7 @@ document.addEventListener("click", async e => {
     /* Cartões só de estilo (novidades/servidor/mídia): sem nada preenchido
        não há o que gravar — evita criar uma chave vazia no banco. */
     if (!Object.keys(data).length) { toast("Nada para salvar: preencha ao menos um campo do estilo.", true); return; }
-    if (key === "menu") {
-      data.items = (data.items || []).map(it => {
-        const children = String(it.children_text || "").split("\n").map(l => l.trim()).filter(Boolean)
-          .map(l => { const parts = l.split("|").map(s => s.trim()); return { label: parts[0], href: parts[1] || "#" }; })
-          .filter(c => c.label);
-        const { children_text, section_select, ...rest } = it;
-        return { ...rest, children };
-      });
-    }
+    if (key === "menu") normalizeMenuData(data);
     btn.disabled = true; btn.textContent = "Salvando…";
     try { await saveSection(key, data); }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }
@@ -1796,6 +1900,37 @@ document.addEventListener("click", async e => {
     finally { btn.disabled = false; btn.textContent = "Salvar e publicar"; }
     return;
   }
+  if (act === "menu-toggle") {
+    const item = btn.closest(".list-item");
+    const body = item && item.querySelector(":scope > .menu-item-body");
+    if (!body) return;
+    body.hidden = !body.hidden;
+    btn.textContent = body.hidden ? "+" : "−";
+    btn.setAttribute("aria-expanded", String(!body.hidden));
+    return;
+  }
+  if (act === "menu-child-add") {
+    const parent = btn.closest(".menu-item:not(.menu-child)");
+    const listEl = parent && parent.querySelector('div[data-list="children"]');
+    const tpl = parent && parent.querySelector("template.menu-child-blank");
+    if (!listEl || !tpl || !tpl.content.firstElementChild) return;
+    const clone = tpl.content.firstElementChild.cloneNode(true);
+    listEl.appendChild(clone);
+    const body = clone.querySelector(":scope > .menu-item-body");
+    if (body) body.hidden = false;
+    const toggle = clone.querySelector('[data-act="menu-toggle"]');
+    if (toggle) { toggle.textContent = "−"; toggle.setAttribute("aria-expanded", "true"); }
+    clone.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (act === "clear-color") {
+    const textInput = btn.closest(".color-row")?.querySelector("[data-field]");
+    if (textInput) {
+      textInput.value = "";
+      textInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return;
+  }
   if (act === "item-add") {
     const section = btn.closest("[data-section], [data-news-form]") || $("#adminContent");
     const listName = btn.dataset.addList;
@@ -1819,6 +1954,13 @@ document.addEventListener("click", async e => {
       clone.querySelectorAll("img.admin-img-preview").forEach(img => img.remove());
     }
     listEl.appendChild(clone);
+    /* Item do menu novo já abre o "+" para editar sem clique extra. */
+    const menuBody = clone.querySelector(":scope > .menu-item-body");
+    if (menuBody) {
+      menuBody.hidden = false;
+      const toggle = clone.querySelector('[data-act="menu-toggle"]');
+      if (toggle) { toggle.textContent = "−"; toggle.setAttribute("aria-expanded", "true"); }
+    }
     clone.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
@@ -2231,10 +2373,16 @@ document.addEventListener("click", async e => {
 });
 /* seleção de imagem existente / status do servidor / prévia da notícia */
 document.addEventListener("change", async e => {
-  /* Escolher a seção no editor de menu preenche o link do item. */
+  /* Editor de menu: fonte/negrito também atualizam a prévia. */
+  const menuItemCh = e.target.closest && e.target.closest(".menu-item");
+  if (menuItemCh && e.target.closest('[data-section="menu"]')) updateMenuPreview(menuItemCh);
+  /* Escolher a seção no editor de menu preenche o link do item/subitem
+     (só o campo href dele mesmo, não o do pai nem o de um subitem). */
   const secSel = e.target.closest('[data-field="section_select"]');
   if (secSel) {
-    const hrefInput = secSel.closest(".list-item")?.querySelector('input[data-field="href"]');
+    const item = secSel.closest(".list-item");
+    const hrefInput = item && [...item.querySelectorAll('input[data-field="href"]')]
+      .find(el => el.closest(".list-item") === item);
     if (hrefInput && secSel.value) hrefInput.value = secSel.value;
     return;
   }
@@ -2327,6 +2475,9 @@ document.addEventListener("input", e => {
     const textInput = colorPick.closest(".color-row")?.querySelector(`[data-field="${colorPick.dataset.colorFor}"]`);
     if (textInput) textInput.value = colorPick.value;
   }
+  /* Editor de menu: nome e prévia do item/subitem acompanham a edição. */
+  const menuItem = e.target.closest && e.target.closest(".menu-item");
+  if (menuItem && e.target.closest('[data-section="menu"]')) updateMenuPreview(menuItem);
   if ((state.editingNews || state.editingEvent) && e.target.closest("[data-news-form]")) updateNewsPreview();
 });
 function updateNewsPreview() {

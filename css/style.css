@@ -60,21 +60,21 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .nav-inner{display:flex;align-items:center;gap:18px;padding:8px 10px 8px 18px}
 .nav-logo img{height:48px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
 .nav-links{display:flex;gap:2px;flex:1;justify-content:center;align-items:center;flex-wrap:wrap}
-.nav-links a{position:relative;color:#f4ead2;font-family:var(--font-rune);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+.nav-links a{position:relative;color:var(--item-color,#f4ead2);background:var(--item-bg,transparent);font-family:var(--font-rune);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   padding:8px 10px;border-radius:999px;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.6);transition:color .2s}
 .nav-links a::after{content:"";position:absolute;left:10px;right:10px;bottom:-5px;height:2px;background:var(--accent);
   transform:scaleX(0);transform-origin:left;transition:transform .3s cubic-bezier(.22,1,.36,1)}
 .nav-links a:hover::after,.nav-links a.active::after{transform:scaleX(1)}
-.nav-links a:hover,.nav-links a.active{color:var(--gold-light);text-shadow:0 0 14px rgba(255,255,255,.65)}
+.nav-links a:hover,.nav-links a.active{color:var(--item-hover,var(--gold-light));text-shadow:0 0 14px rgba(255,255,255,.65)}
 /* drop-down "O jogo" */
 .nav-drop{position:relative}
-.nav-drop-btn{background:none;border:0;cursor:pointer;color:#f4ead2;font-family:var(--font-rune);font-size:12.5px;font-weight:700;
+.nav-drop-btn{background:var(--item-bg,transparent);border:0;cursor:pointer;color:var(--item-color,#f4ead2);font-family:var(--font-rune);font-size:12.5px;font-weight:700;
   letter-spacing:.08em;text-transform:uppercase;padding:8px 10px;border-radius:999px;
   text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.6);transition:color .2s}
 .nav-drop-btn::after{content:"";position:absolute;left:10px;right:10px;bottom:-5px;height:2px;background:var(--accent);
   transform:scaleX(0);transform-origin:left;transition:transform .3s cubic-bezier(.22,1,.36,1)}
 .nav-drop:hover .nav-drop-btn::after,.nav-drop.open .nav-drop-btn::after,.nav-drop-btn:hover::after{transform:scaleX(1)}
-.nav-drop-btn:hover,.nav-drop.open .nav-drop-btn{color:var(--gold-light);text-shadow:0 0 14px rgba(255,255,255,.65)}
+.nav-drop-btn:hover,.nav-drop.open .nav-drop-btn{color:var(--item-hover,var(--gold-light));text-shadow:0 0 14px rgba(255,255,255,.65)}
 .nav-drop-btn .caret{display:inline-block;font-size:10px;margin-left:2px;transition:transform .25s}
 .nav-drop.open .nav-drop-btn .caret{transform:rotate(180deg)}
 .nav-drop-menu{position:absolute;top:calc(100% + 14px);left:50%;transform:translateX(-50%) translateY(8px);min-width:210px;
@@ -83,7 +83,7 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .nav-drop:hover .nav-drop-menu,.nav-drop.open .nav-drop-menu,.nav-drop:focus-within .nav-drop-menu{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 .nav-drop-menu a{display:block;padding:11px 14px;border-radius:10px}
 .nav-drop-menu a::after{display:none}
-.nav-drop-menu a:hover{background:rgba(212,164,55,.18)}
+.nav-drop-menu a:hover{background:var(--item-bg,rgba(212,164,55,.18))}
 /* Discord: só o ícone + "AOL Oficial" pequeno */
 .discord-ico{display:inline-flex;flex-direction:column;align-items:center;gap:1px;color:#fff;flex:none;
   padding:6px 8px;border-radius:12px;text-decoration:none}
@@ -100,12 +100,13 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
   background:var(--glass);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);
   border:1px solid rgba(212,164,55,.45);padding:14px}
 .mobile-panel.open{display:block}
-.mobile-panel a{display:block;color:#f4ead2;font-family:var(--font-rune);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+.mobile-panel a{display:block;color:var(--item-color,#f4ead2);background:var(--item-bg,transparent);font-family:var(--font-rune);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   padding:14px 10px;border-bottom:1px solid rgba(212,164,55,.2);text-shadow:0 1px 3px rgba(0,0,0,.9)}
 .mobile-panel a:last-child{border-bottom:0}
-.mobile-drop-btn{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgba(212,164,55,.2);
-  color:#f4ead2;font-family:var(--font-rune);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+.mobile-drop-btn{display:block;width:100%;text-align:left;background:var(--item-bg,transparent);border:0;border-bottom:1px solid rgba(212,164,55,.2);
+  color:var(--item-color,#f4ead2);font-family:var(--font-rune);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   padding:14px 10px;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.mobile-panel a:hover,.mobile-drop-btn:hover{color:var(--item-hover,var(--gold-light))}
 .mobile-drop-btn .caret{display:inline-block;font-size:10px;margin-left:4px;transition:transform .25s}
 .mobile-drop.open .mobile-drop-btn .caret{transform:rotate(180deg)}
 .mobile-drop-menu{display:none;padding-left:16px}
