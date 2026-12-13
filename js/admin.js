@@ -464,7 +464,7 @@ function sectionFoot(saveKey, extra = "") {
    continua valendo no site e é preservado ao salvar, até o dono ligar
    o gradiente de cima ou de baixo — aí o novo substitui o antigo. */
 const SECTION_STYLE_META = {
-  hero:       { page: "Página inicial (topo)", bg: ["#0d0a08", "escuro do hero"], top: null },
+  hero:       { page: "Página inicial (topo)", bg: ["#000000", "preto atrás da imagem/vídeo"], top: null, text: ["#ffffff", "branco do hero"] },
   classes:    { page: "Página inicial", bg: ["#e7dec6", "pergaminho escuro"], top: ["#000000", "preto do Download", 150] },
   mapas:      { page: "Página inicial", bg: ["#173f3a", "verde-azulado"], top: ["#e7dec6", "pergaminho escuro da Equipe", 150] },
   dungeons:   { page: "Página inicial", bg: ["#f2eee3", "pergaminho"], top: ["#e7dec6", "pergaminho escuro das Classes", 150] },
@@ -473,14 +473,15 @@ const SECTION_STYLE_META = {
   progresso:  { page: "Página DEV", bg: ["#f2eee3", "pergaminho"], top: null },
   suporte:    { page: "Página de Suporte", bg: ["#f2eee3", "pergaminho"], top: null },
   faq:        { page: "Página inicial", bg: ["#f2eee3", "pergaminho"], top: ["#173f3a", "verde-azulado dos Mapas", 150] },
-  menu:       { page: "Menu do topo (todas as páginas)", bg: ["#171210", "escuro do menu"], top: null },
-  footer:     { page: "Rodapé (todas as páginas)", bg: ["#0b0a08", "quase preto"], top: null },
+  menu:       { page: "Menu do topo e menu mobile (todas as páginas)", bg: ["rgba(20,14,10,.55)", "vidro escuro translúcido do menu"], top: null, text: ["#f4ead2", "creme dos itens"] },
+  footer:     { page: "Rodapé (todas as páginas)", bg: ["#0b0a08", "quase preto"], top: null, text: ["#c9b896", "dourado claro do rodapé"] },
   novidades:  { page: "Página de Novidades", bg: ["#f2eee3", "pergaminho"], top: ["#0d0a08", "escuro do hero", 90] },
   eventos:    { page: "Página de Eventos", bg: ["#f2eee3", "pergaminho"], top: ["#0d0a08", "escuro do hero", 150] },
   youtubers:  { page: "Página de Youtubers", bg: ["#f2eee3", "pergaminho"], top: ["#0d0a08", "escuro do hero", 150] },
   apoiadores: { page: "Página de Apoiadores", bg: ["#f2eee3", "pergaminho"], top: ["#0d0a08", "escuro do hero", 150] },
-  servidor:   { page: "Bolinha de status no menu", bg: ["#f2eee3", "pergaminho"], top: null },
-  midia:      { page: "Biblioteca de mídia", bg: ["#f2eee3", "pergaminho"], top: null },
+  servidor:   { page: "Bolinha de status no menu", bg: ["rgba(0,0,0,.35)", "preto translúcido da bolinha"], top: null, text: ["#f4ead2", "creme do rótulo"] },
+  /* "midia" não entra: é só a biblioteca do painel, sem elemento no site
+     público onde fundo/gradiente pudessem valer. */
 };
 function sectionStyleMeta(key) {
   return SECTION_STYLE_META[key] || { page: "Site", bg: ["#f2eee3", "pergaminho"], top: null };
@@ -816,15 +817,16 @@ function sectionStyleEditor(key, d) {
     <input type="hidden" data-field="section_style_legacy_gradient" value="${escAttr(JSON.stringify({ gradient_enabled: true, gradient_type: s.gradient_type || "linear", gradient_color1: s.gradient_color1, gradient_color2: s.gradient_color2, gradient_angle: s.gradient_angle || "" }))}">` : ""}
     <div class="admin-row">
       ${colorFieldHTML("Cor de fundo da seção (o miolo)", "section_style_background_color", s.background_color, meta.bg[0], `${meta.bg[0]} — ${meta.bg[1]} (padrão)`)}
-      ${colorFieldHTML("Cor do texto", "section_style_text_color", s.text_color, "#241f1a", "#241f1a (vazio = padrão)")}
+      ${colorFieldHTML("Cor do texto", "section_style_text_color", s.text_color, meta.text ? meta.text[0] : "#241f1a", meta.text ? `${meta.text[0]} — ${meta.text[1]} (padrão)` : "#241f1a (vazio = padrão)")}
     </div>
     <h3 style="margin-top:14px">Gradiente de cima</h3>
     <p class="hint">Mescla a cor do topo com o fundo nos primeiros X px da seção${meta.top ? ` — por padrão é o <strong>${esc(meta.top[1])}</strong> (<code>${esc(meta.top[0])}</code>) em ${meta.top[2]}px, acompanhando a seção que estiver acima na aba Ordem Site` : " — nesta seção ele vem desligado por padrão"}.</p>
     ${checkField("Usar gradiente de cima", "section_style_gradient_top_enabled", topChecked)}
     <div class="admin-row">
-      ${colorFieldHTML("Cor do topo", "section_style_gradient_top_color", topColor, meta.top ? meta.top[0] : eff.bg, meta.top ? `${meta.top[0]} — ${meta.top[1]} (padrão)` : "vazio = cor do fundo")}
+      ${colorFieldHTML("Cor do topo", "section_style_gradient_top_color", topColor, meta.top ? meta.top[0] : eff.bg, meta.top ? `${meta.top[0]} — ${meta.top[1]} (padrão)` : "escolha a cor do topo")}
       ${field("Altura do gradiente de cima (px)", "section_style_gradient_top_height", s.gradient_top_height ?? "", { type: "number", placeholder: String(meta.top ? meta.top[2] : 150) })}
     </div>
+    <p class="hint grad-warn" data-grad-top-warn${topChecked && !topColor && !meta.top ? `>⚠ Gradiente de cima ligado, mas sem cor do topo ele fica invisível nesta área — escolha uma cor para a mescla aparecer.</p>` : " hidden></p>"}
     <h3 style="margin-top:14px">Gradiente de baixo</h3>
     <p class="hint">Mescla o fundo com a cor da base nos últimos X px da seção — desligado por padrão (base sólida na cor do fundo). Com imagem de fundo, o gradiente fica por cima da imagem (e o texto sempre por cima de tudo).</p>
     ${checkField("Usar gradiente de baixo", "section_style_gradient_bottom_enabled", bottomChecked)}
@@ -871,6 +873,15 @@ function updateGradPreview(box) {
   setSwatch("bottom", c.bottom || c.bg);
   /* Base ligada sem cor (ou com a cor do fundo) é invisível no site:
      avisa na hora, em vez de parecer que "não funciona". */
+  const topWarn = box.querySelector("[data-grad-top-warn]");
+  if (topWarn) {
+    const topColor = val("gradient_top_color");
+    const msg = checked("gradient_top_enabled") && !topColor && !box.dataset.defTop
+      ? "⚠ Gradiente de cima ligado, mas sem cor do topo ele fica invisível nesta área — escolha uma cor para a mescla aparecer."
+      : "";
+    topWarn.textContent = msg;
+    topWarn.hidden = !msg;
+  }
   const warn = box.querySelector("[data-grad-bottom-warn]");
   if (warn) {
     const bottomColor = val("gradient_bottom_color");
@@ -1029,7 +1040,7 @@ const TABS = [
   { id: "acessos", label: "Acessos", scope: "*", adminOnly: true },
 ];
 /* Seções que têm estilo editável na aba "Seções". */
-const SECTION_STYLE_KEYS = ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "suporte", "faq", "menu", "footer", "novidades", "eventos", "youtubers", "apoiadores", "servidor", "midia"];
+const SECTION_STYLE_KEYS = ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "suporte", "faq", "menu", "footer", "novidades", "eventos", "youtubers", "apoiadores", "servidor"];
 function visibleTabs() {
   return TABS.filter(t => {
     if (t.adminOnly && !state.isAdmin) return false;
@@ -2833,7 +2844,7 @@ const SECTION_STYLE_GROUPS = [
   { page: "youtubers", label: "Youtubers", items: ["youtubers"] },
   { page: "apoiadores", label: "Apoiadores", items: ["apoiadores"] },
   { page: "suporte", label: "Suporte", items: ["suporte"] },
-  { page: "outros", label: "Todas as páginas e outros", items: ["menu", "footer", "servidor", "midia"] },
+  { page: "outros", label: "Todas as páginas e outros", items: ["menu", "footer", "servidor"] },
 ];
 const SECTION_STYLE_ITEM_LABELS = { ticker: "Últimas Notícias (barra)", progresso: "Progresso" };
 function buildSectionStyleGroups(savedOrder, allowed) {
@@ -3184,7 +3195,7 @@ document.addEventListener("click", async e => {
     const card = btn.closest("[data-section]");
     let data = collectForm(card);
     collectSectionStyle(data, key);
-    /* Cartões só de estilo (novidades/servidor/mídia): sem nada preenchido
+    /* Cartões só de estilo (novidades/servidor): sem nada preenchido
        não há o que gravar — evita criar uma chave vazia no banco. */
     if (!Object.keys(data).length) { toast("Nada para salvar: preencha ao menos um campo do estilo.", true); return; }
     if (key === "menu") normalizeMenuData(data);
@@ -3211,7 +3222,7 @@ document.addEventListener("click", async e => {
        então parte do conteúdo atual da seção e só troca o section_style —
        sem isso, salvar o estilo apagaria slides, textos e listas. */
     const base = { ...(state.content[key] || {}) };
-    /* Se o registro só tinha o estilo (ex.: novidades/servidor/mídia),
+    /* Se o registro só tinha o estilo (ex.: novidades/servidor),
        remover o estilo deixa o base vazio — e é isso que deve ser salvo
        (limpa o estilo do banco). Só não há nada para salvar quando o
        registro nem existia e não há estilo para gravar. */

@@ -235,6 +235,7 @@ let COOKIE_TEXT = {
 
 let MENU = null; // null = usa o menu estático do HTML
 let SERVER_STATUS = { status: "online", label: "Online" };
+let SERVER_STYLE_DATA = {};
 
 /* ---------- util ---------- */
 const $ = (s, c = document) => c.querySelector(s);
@@ -495,6 +496,12 @@ function renderServerBall() {
   ball.setAttribute("aria-label", "Status do servidor: " + meta.label);
   ball.setAttribute("title", meta.label);
   $(".server-label", ball).textContent = meta.label;
+  /* Estilo editável da bolinha (aba "Seções", chave "servidor"): fundo,
+     gradientes e cor do texto valem aqui; sem personalização, o CSS
+     padrão continua idêntico. */
+  if (typeof applySectionStyle === "function") {
+    applySectionStyle(ball, SERVER_STYLE_DATA, { defaultBg: "rgba(0,0,0,.35)", textVar: "--server-text" });
+  }
 }
 
 /* ---------- hero slideshow ---------- */
@@ -1115,23 +1122,37 @@ function legacyGradientCSS(st) {
   const angle = String(st.gradient_angle || "180deg").trim() || "180deg";
   return `linear-gradient(${angle}, ${c1}, ${c2})`;
 }
-function applySectionStyle(el, data) {
+function applySectionStyle(el, data, opts) {
   if (!el || !data || typeof data !== "object") return;
+  opts = opts || {};
   const st = (data.section_style && typeof data.section_style === "object") ? data.section_style : {};
   sectionStyleData.set(el, st);
   const bg = st.background_color ? String(st.background_color).trim() : "";
-  /* Miolo: --bg alimenta o gradiente do CSS; backgroundColor cobre
-     elementos que não são .section (hero, rodapé, detalhes). */
+  const isSection = !!(el.classList && el.classList.contains("section"));
+  const isHero = !!(el.classList && el.classList.contains("hero"));
+  /* Miolo: --bg alimenta o gradiente do CSS das seções; backgroundColor
+     cobre elementos que não são .section (hero, menu, rodapé, bolinha).
+     Sem cor personalizada, limpa o inline e volta o padrão do CSS. */
   if (bg) el.style.setProperty("--bg", bg); else el.style.removeProperty("--bg");
   el.style.backgroundColor = bg;
   el.style.color = st.text_color || "";
+  ["--footer-text", "--footer-heading", "--menu-text", "--hero-text", "--hero-text-soft", "--server-text"]
+    .forEach(v => { if (v !== opts.textVar && v !== opts.headingTextVar) el.style.removeProperty(v); });
+  if (opts.textVar) {
+    if (st.text_color) el.style.setProperty(opts.textVar, String(st.text_color).trim());
+    else el.style.removeProperty(opts.textVar);
+  }
+  if (opts.headingTextVar) {
+    if (st.text_color) el.style.setProperty(opts.headingTextVar, String(st.text_color).trim());
+    else el.style.removeProperty(opts.headingTextVar);
+  }
   const legacy = legacyGradientCSS(st);
   const topOn = st.gradient_top_enabled === true;
   const topOff = st.gradient_top_enabled === false;
   const bottomOn = st.gradient_bottom_enabled === true && !!String(st.gradient_bottom_color || "").trim();
   const bottomOff = st.gradient_bottom_enabled === false;
-  /* Variáveis do gradiente (caminho sem imagem: o CSS monta sozinho e
-     o topo padrão acompanha a vizinha via --prev). */
+  /* Variáveis do gradiente (caminho sem imagem nas seções: o CSS monta
+     sozinho e o topo padrão acompanha a vizinha via --prev). */
   if (topOn) {
     /* Sem cor: topo continua acompanhando a vizinha (--prev), só a
        altura muda. */
@@ -1153,14 +1174,17 @@ function applySectionStyle(el, data) {
     el.style.removeProperty("--grad-bottom-h");
   }
   /* Topo efetivo: personalizado, padrão acompanhando a vizinha
-     (--prev) onde a seção tem blend, ou desligado. */
+     (--prev) onde a seção tem blend, ou desligado. Fora das seções
+     (rodapé/menu/hero/bolinha) não há vizinha: topo ligado sem cor
+     não inventa mescla nenhuma. */
   if (el.dataset && el.dataset.blendTop === undefined) {
     el.dataset.blendTop = el.style.getPropertyValue("--prev") ? "1" : "";
   }
   const topColor = String(st.gradient_top_color || "").trim();
+  const hasPrev = !!(el.style.getPropertyValue("--prev").trim());
   const topMode = legacy || topOff ? null
     : topColor ? "custom"
-    : (el.dataset && el.dataset.blendTop) || topOn ? "prev"
+    : (el.dataset && el.dataset.blendTop) || (topOn && hasPrev) ? "prev"
     : null;
   const topH = topOn ? st.gradient_top_height
     : (el.classList && el.classList.contains("blend-short") ? 90 : 150);
@@ -1174,17 +1198,51 @@ function applySectionStyle(el, data) {
     bottomColor, bottomH: st.gradient_bottom_height,
   });
   syncSectionOverlay(el);
+  const effBg = bg || opts.defaultBg || sectionEffectiveBg(el);
+  const top = topMode === "custom" ? topColor
+    : topMode === "prev" ? (el.style.getPropertyValue("--prev").trim() || effBg)
+    : null;
+  if (isHero) {
+    /* Hero: a imagem/vídeo vive em .hero-bg (filho absoluto), então o
+       background do próprio hero ficaria atrás dela. A imagem escolhida
+       no painel vai numa camada própria (::before, sobre o .hero-bg) e
+       o gradiente no ::after, por cima da imagem e atrás do conteúdo
+       (.hero-content/.hero-nav têm z-index 3). Sem personalização, as
+       variáveis somem e o hero fica idêntico ao padrão. */
+    if (st.background_image) {
+      el.style.setProperty("--hero-style-image", `url(${aolImg(st.background_image)})`);
+      el.style.setProperty("--hero-style-size", st.background_size || "cover");
+      el.style.setProperty("--hero-style-position", st.background_position || "center");
+    } else {
+      el.style.removeProperty("--hero-style-image");
+      el.style.removeProperty("--hero-style-size");
+      el.style.removeProperty("--hero-style-position");
+    }
+    const heroGradient = legacy || (top || bottomColor)
+      ? (legacy || sectionOverlayGradientCSS(top, topH, bottomColor, st.gradient_bottom_height))
+      : "";
+    if (heroGradient) el.style.setProperty("--hero-style-gradient", heroGradient);
+    else el.style.removeProperty("--hero-style-gradient");
+    el.style.backgroundImage = "";
+    el.style.backgroundSize = "";
+    el.style.backgroundPosition = "";
+    refreshSectionBlends();
+    return;
+  }
   const layers = [];
   if (legacy) layers.push(legacy);
-  else if (st.background_image && el.classList && el.classList.contains("section")) {
+  else if (st.background_image) {
     /* Imagem de fundo escolhida no painel: gradiente como primeira
        camada (por cima da imagem), transparente no miolo para a
-       imagem aparecer; só as bordas mesclam. */
-    const effBg = bg || sectionEffectiveBg(el);
-    const top = topMode === "custom" ? topColor
-      : topMode === "prev" ? (el.style.getPropertyValue("--prev").trim() || effBg)
-      : null;
+       imagem aparecer; só as bordas mesclam. Vale para seções e
+       também para rodapé/menu/bolinha. */
     layers.push(sectionOverlayGradientCSS(top, topH, bottomColor, st.gradient_bottom_height));
+  } else if (!isSection && (top || bottomColor)) {
+    /* Fora das seções o CSS não monta o gradiente sozinho (rodapé,
+       menu e bolinha têm fundo sólido/vidro no CSS): monta aqui a
+       camada topo -> miolo -> base. Sem gradiente personalizado,
+       nenhuma camada entra e o visual padrão fica intacto. */
+    layers.push(sectionGradientCSS(effBg, top, topH, bottomColor, st.gradient_bottom_height));
   }
   if (st.background_image) layers.push(`url(${aolImg(st.background_image)})`);
   if (layers.length) {
@@ -1624,7 +1682,26 @@ function applySiteContent(rows) {
     SECTION_TEXTS.novidades = { ...SECTION_TEXTS.novidades, eyebrow: d.novidades.eyebrow, heading: d.novidades.heading, intro: d.novidades.intro };
     applySectionStyle($("#novidades"), d.novidades);
   }
+  /* Estilos do topo/menu/rodapé/servidor (aba "Seções"): valem em
+     todas as páginas que carregam o main.js. Chave ausente = sem
+     personalização (limpa qualquer inline anterior). O hero editável
+     é o da página inicial; o de Novidades tem slides próprios. */
+  if (!isNovidadesPage()) {
+    applySectionStyle($("#inicio.hero"), d.hero || {}, {
+      defaultBg: "#000000", textVar: "--hero-text", headingTextVar: "--hero-text-soft",
+    });
+  }
+  applySectionStyle($(".nav"), d.menu || {}, {
+    defaultBg: "rgba(20,14,10,.55)", textVar: "--menu-text",
+  });
+  applySectionStyle($("#mobilePanel"), d.menu || {}, {
+    defaultBg: "rgba(20,14,10,.55)", textVar: "--menu-text",
+  });
   if (d.footer) FOOTER = { ...FOOTER, ...d.footer };
+  applySectionStyle($("footer"), d.footer || {}, {
+    defaultBg: "#0b0a08", textVar: "--footer-text", headingTextVar: "--footer-heading",
+  });
+  SERVER_STYLE_DATA = d.servidor || {};
   if (d.ticker) applyTickerConfig(d.ticker);
   if (d.links) LINKS = { discord: d.links.discord || LINKS.discord, wiki: d.links.wiki || LINKS.wiki };
   if (d.menu) MENU = d.menu;
