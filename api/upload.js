@@ -19,6 +19,10 @@ const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 const MAX_BYTES = 100 * 1024 * 1024; // teto por arquivo (bucket antigo: 100 MB)
 
 function env(name) { return String(process.env[name] || "").trim(); }
+/* Blob conectado pela Vercel pode vir por token clássico
+   (BLOB_READ_WRITE_TOKEN) ou pelo modo novo OIDC (BLOB_STORE_ID +
+   VERCEL_OIDC_TOKEN injetado em runtime); @vercel/blob resolve os dois. */
+function blobConfigured() { return Boolean(env("BLOB_READ_WRITE_TOKEN") || env("BLOB_STORE_ID")); }
 function supabaseUrl() { return env("SUPABASE_URL") || SUPABASE_URL_DEFAULT; }
 function anonKey() { return env("SUPABASE_ANON_KEY") || SUPABASE_ANON_DEFAULT; }
 
@@ -54,11 +58,11 @@ async function authorizeAdmin(accessToken) {
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET") {
-    return res.status(200).json({ blob: Boolean(env("BLOB_READ_WRITE_TOKEN")) });
+    return res.status(200).json({ blob: blobConfigured() });
   }
   if (req.method === "DELETE") {
     /* Exclusão de mídia do Blob pela aba Mídia (mesma validação de sessão). */
-    if (!env("BLOB_READ_WRITE_TOKEN")) return res.status(503).json({ error: "not_configured" });
+    if (!blobConfigured()) return res.status(503).json({ error: "not_configured" });
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     if (!(await authorizeAdmin(body.token))) return res.status(403).json({ error: "não autorizado" });
     if (!/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(String(body.url || ""))) {
@@ -75,7 +79,7 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "method_not_allowed" });
   }
-  if (!env("BLOB_READ_WRITE_TOKEN")) {
+  if (!blobConfigured()) {
     return res.status(503).json({ error: "not_configured" });
   }
   try {
