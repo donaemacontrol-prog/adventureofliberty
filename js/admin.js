@@ -416,6 +416,24 @@ function sanitizeUploadName(name) {
 async function uploadMediaFile(file) {
   const { base, ext } = sanitizeUploadName(file.name);
   const path = `uploads/${Date.now()}-${base}.${ext}`;
+  /* Plano B (2026-12-14): mídia nova vai para o Vercel Blob quando a env
+     BLOB_READ_WRITE_TOKEN existe (GET /api/upload diz). Sem ela, cai no
+     caminho antigo (Supabase Storage) e nada quebra. O arquivo vai do
+     navegador direto para o Blob; a sessão é validada em api/upload.js. */
+  try {
+    const probe = await fetch("/api/upload", { cache: "no-store" });
+    const info = probe.ok ? await probe.json().catch(() => null) : null;
+    if (info && info.blob) {
+      const { upload } = await import("https://esm.sh/@vercel/blob@2/client");
+      const blob = await upload(path, file, {
+        access: "public",
+        handleUploadUrl: "/api/upload",
+        clientPayload: await getValidToken(),
+        multipart: file.size > 50 * 1024 * 1024,
+      });
+      return blob.url;
+    }
+  } catch (e) { /* sem Blob configurado: segue para o Supabase abaixo */ }
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${await getValidToken()}`, "Content-Type": file.type || "application/octet-stream", "x-upsert": "true" },
@@ -4389,6 +4407,17 @@ document.addEventListener("click", async e => {
             headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${await getValidToken()}` },
           });
         } catch (e) { /* o registro já foi excluído; o arquivo pode ser removido depois */ }
+      }
+      /* Mídia nova no Vercel Blob: apaga via api/upload.js (validado lá).
+         Arquivos de /assets/media/ são do repositório: só sai o registro. */
+      if (/\.public\.blob\.vercel-storage\.com\//.test(String(row?.url || ""))) {
+        try {
+          await fetch("/api/upload", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: row.url, token: await getValidToken() }),
+          });
+        } catch (e) { /* idem acima */ }
       }
       state.media = state.media.filter(x => String(x.id) !== String(btn.dataset.id));
       renderTab();
