@@ -413,7 +413,65 @@ function sanitizeUploadName(name) {
   const ext = String(name || "").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
   return { base: base || "arquivo", ext };
 }
-async function uploadMediaFile(file) {
+
+/* Compressor automatico de imagens (2026-12-14, pedido do Kaue):
+   imagem raster grande (>300 KB) e otimizada no navegador antes do
+   upload — maximo 2560px no maior lado, WebP q0.82 com transparencia.
+   GIF/SVG/video/audio/PDF/ZIP/download nunca sao tocados; nome com
+   "qr" mantem PNG. Qualquer falha = arquivo original, upload nunca
+   e bloqueado pela compressao. */
+let lastOptimizedUpload = null;
+function fmtBytes(n) {
+  return n >= 1024 * 1024 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB"
+    : Math.max(1, Math.round(n / 1024)) + " KB";
+}
+async function compressImageFile(file) {
+  const ext = String(file.name || "").split(".").pop().toLowerCase();
+  const raster = ["png", "jpg", "jpeg", "webp", "bmp", "avif"].includes(ext)
+    || /^image\/(png|jpe?g|webp|bmp|avif)$/.test(file.type || "");
+  if (!raster || file.size <= 300 * 1024) return file;
+  const isQr = /qr/i.test(file.name || "");
+  let bmp = null, url = null;
+  try {
+    try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch (e) { bmp = await createImageBitmap(file); }
+  } catch (e) {
+    url = URL.createObjectURL(file);
+    bmp = await new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = rej;
+      img.src = url;
+    });
+  }
+  try {
+    const w0 = bmp.naturalWidth || bmp.width, h0 = bmp.naturalHeight || bmp.height;
+    if (!w0 || !h0) return file;
+    if (isQr && Math.max(w0, h0) <= 2560) return file;
+    const scale = Math.min(1, 2560 / Math.max(w0, h0));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w0 * scale));
+    canvas.height = Math.max(1, Math.round(h0 * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const type = isQr ? "image/png" : "image/webp";
+    const blob = await new Promise(res => canvas.toBlob(res, type, 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    const name = String(file.name || "imagem").replace(/\.[^.]+$/, "") + (isQr ? ".png" : ".webp");
+    const out = new File([blob], name, { type, lastModified: Date.now() });
+    lastOptimizedUpload = { from: file.size, to: out.size, name };
+    toast(`Imagem otimizada de ${fmtBytes(file.size)} para ${fmtBytes(out.size)}`);
+    return out;
+  } finally {
+    if (bmp && bmp.close) bmp.close();
+    if (url) URL.revokeObjectURL(url);
+  }
+}
+
+async function uploadMediaFile(originalFile) {
+  lastOptimizedUpload = null;
+  const file = await compressImageFile(originalFile).catch(() => originalFile);
   const { base, ext } = sanitizeUploadName(file.name);
   const path = `uploads/${Date.now()}-${base}.${ext}`;
   /* Plano B (2026-12-14): mídia nova vai para o Vercel Blob quando a env
@@ -4566,7 +4624,7 @@ document.addEventListener("change", async e => {
       /* O envio já deu certo; o registro na Mídia é um passo separado e
          avisa a verdade se falhar, em vez de prometer o que não aconteceu. */
       try {
-        await registerMedia(file.name, url, kind);
+        await registerMedia(lastOptimizedUpload ? lastOptimizedUpload.name : file.name, url, kind);
         setStatus("Enviado ✓");
         toast(target === "midia" ? "Arquivo enviado e registrado na Mídia." : "Arquivo enviado.");
       } catch (regErr) {
