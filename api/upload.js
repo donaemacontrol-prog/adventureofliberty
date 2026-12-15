@@ -83,7 +83,13 @@ module.exports = async (req, res) => {
     return res.status(503).json({ error: "not_configured" });
   }
   try {
-    const { handleUpload } = await import("@vercel/blob/client");
+    /* Presigned (nao handleUpload classico): a conexao OIDC nao tem
+       BLOB_READ_WRITE_TOKEN e o handshake classico falha com "No
+       read-write token found" (causa do fallback silencioso de
+       2026-12-14). handleUploadPresigned usa issueSignedToken, que
+       funciona com OIDC (BLOB_STORE_ID) e com token classico. */
+    const { handleUploadPresigned } = await import("@vercel/blob/client");
+    const { issueSignedToken } = await import("@vercel/blob");
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const proto = String(req.headers["x-forwarded-proto"] || "https");
     const host = String(req.headers.host || "");
@@ -92,20 +98,24 @@ module.exports = async (req, res) => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-    const json = await handleUpload({
+    const json = await handleUploadPresigned({
       body,
       request,
-      onBeforeGenerateToken: async (pathname, clientPayload) => {
+      getSignedToken: async (pathname, clientPayload) => {
         if (!String(pathname || "").startsWith("uploads/")) throw new Error("pathname inválido");
         if (!(await authorizeAdmin(clientPayload))) throw new Error("não autorizado");
         return {
-          allowedContentTypes: [
-            "image/*", "video/*", "audio/*",
-            "application/pdf", "application/zip",
-            "application/octet-stream",
-          ],
-          maximumSizeInBytes: MAX_BYTES,
-          addRandomSuffix: false,
+          token: await issueSignedToken({ pathname, operations: ["put"] }),
+          urlOptions: {
+            allowedContentTypes: [
+              "image/*", "video/*", "audio/*",
+              "application/pdf", "application/zip",
+              "application/octet-stream",
+            ],
+            maximumSizeInBytes: MAX_BYTES,
+            addRandomSuffix: false,
+            allowOverwrite: true,
+          },
         };
       },
       onUploadCompleted: async () => { /* registro em site_media é do painel */ },

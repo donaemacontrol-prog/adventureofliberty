@@ -420,20 +420,26 @@ async function uploadMediaFile(file) {
      BLOB_READ_WRITE_TOKEN existe (GET /api/upload diz). Sem ela, cai no
      caminho antigo (Supabase Storage) e nada quebra. O arquivo vai do
      navegador direto para o Blob; a sessão é validada em api/upload.js. */
-  try {
-    const probe = await fetch("/api/upload", { cache: "no-store" });
-    const info = probe.ok ? await probe.json().catch(() => null) : null;
-    if (info && info.blob) {
-      const { upload } = await import("https://esm.sh/@vercel/blob@2/client");
-      const blob = await upload(path, file, {
+  /* Blob configurado mas falhando NAO cai em silencio no Supabase
+     (foi assim que um upload de 2026-12-14 foi parar no Storage sem
+     ninguem ver): o erro aparece para o admin. Fallback silencioso
+     so quando o Blob nao esta configurado (blob:false). */
+  const probe = await fetch("/api/upload", { cache: "no-store" }).catch(() => null);
+  const info = probe && probe.ok ? await probe.json().catch(() => null) : null;
+  if (info && info.blob) {
+    try {
+      const { uploadPresigned } = await import("https://esm.sh/@vercel/blob@2/client");
+      const blob = await uploadPresigned(path, file, {
         access: "public",
         handleUploadUrl: "/api/upload",
         clientPayload: await getValidToken(),
         multipart: file.size > 50 * 1024 * 1024,
       });
       return blob.url;
+    } catch (e) {
+      throw new Error("Upload para o Vercel Blob falhou: " + String((e && e.message) || e || "erro desconhecido"));
     }
-  } catch (e) { /* sem Blob configurado: segue para o Supabase abaixo */ }
+  }
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${await getValidToken()}`, "Content-Type": file.type || "application/octet-stream", "x-upsert": "true" },
