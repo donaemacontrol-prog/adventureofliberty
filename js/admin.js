@@ -482,9 +482,23 @@ async function uploadMediaFile(originalFile) {
      (foi assim que um upload de 2026-12-14 foi parar no Storage sem
      ninguem ver): o erro aparece para o admin. Fallback silencioso
      so quando o Blob nao esta configurado (blob:false). */
-  const probe = await fetch("/api/upload", { cache: "no-store" }).catch(() => null);
-  const info = probe && probe.ok ? await probe.json().catch(() => null) : null;
-  if (info && info.blob) {
+  /* Sonda com retry (2026-12-16, mesmo furo da Wiki): falha transitória
+     da sonda NÃO manda o upload escondido pro Supabase. 3 tentativas com
+     espera curta; sem confirmação, erro visível pedindo tentar de novo.
+     Fallback Supabase só com blob:false explícito da API. */
+  let blobConfigured = null;
+  for (let attempt = 0; attempt < 3 && blobConfigured === null; attempt++) {
+    if (attempt > 0) await new Promise(r => setTimeout(r, attempt * 800));
+    try {
+      const probe = await fetch("/api/upload", { cache: "no-store" });
+      const info = probe.ok ? await probe.json().catch(() => null) : null;
+      if (info && typeof info.blob === "boolean") blobConfigured = info.blob;
+    } catch (e) { /* tenta de novo */ }
+  }
+  if (blobConfigured === null) {
+    throw new Error("Não consegui confirmar o armazenamento de mídia (Blob). Nada foi enviado — confira a conexão e tente de novo em instantes.");
+  }
+  if (blobConfigured) {
     try {
       const { uploadPresigned } = await import("https://esm.sh/@vercel/blob@2/client");
       const blob = await uploadPresigned(path, file, {
