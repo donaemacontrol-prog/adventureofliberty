@@ -3291,6 +3291,56 @@ function renderManutencao() {
 /* Prévia visual de um item enviado, conforme o tipo: imagem/gif mostra a
    imagem, vídeo mostra o primeiro quadro, áudio mostra o player. */
 const MEDIA_KIND_LABEL = { image: "Imagem", gif: "GIF", video: "Vídeo", audio: "Áudio" };
+/* Assets fixos (lista ASSETS) removidos da galeria: a lista de ocultos
+   fica em site_content, chave "galeria_assets_ocultos" ({ assets: [...] }),
+   para valer em qualquer navegador. Remover da galeria NÃO apaga o
+   arquivo do repositório nem muda onde ele é usado no site. */
+function hiddenGalleryAssets() {
+  const d = state.content?.galeria_assets_ocultos;
+  const list = Array.isArray(d) ? d : (Array.isArray(d?.assets) ? d.assets : []);
+  return list.filter(a => ASSETS.includes(a));
+}
+async function saveHiddenGalleryAssets(list) {
+  await sb("/rest/v1/site_content?on_conflict=key", {
+    method: "POST", body: { key: "galeria_assets_ocultos", data: { assets: list } },
+    prefer: "resolution=merge-duplicates,return=representation",
+  });
+  state.content.galeria_assets_ocultos = { assets: list };
+}
+/* Onde este arquivo aparece no conteúdo carregado (site_content, notícias,
+   eventos, youtubers/posts, apoiadores, configurações). Conta ocorrências
+   do caminho/URL para avisar antes de remover — remover da galeria não
+   troca essas referências. */
+function mediaRefCount(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!url) return 0;
+  const path = url.replace(/^\/+/, "");
+  const needles = [...new Set([url, path, "/" + path])].filter(n => n.length > 3);
+  const content = { ...(state.content || {}) };
+  delete content.galeria_assets_ocultos;
+  const haystack = JSON.stringify([content, state.news, state.events,
+    state.youtubers, state.youtuberPosts, state.supporters, state.settings]);
+  /* "/assets/x" contém "assets/x": conta só pela forma mais longa que
+     aparecer, para não dobrar a mesma referência. */
+  for (const n of needles.sort((a, b) => b.length - a.length)) {
+    const count = haystack.split(n).length - 1;
+    if (count) return count;
+  }
+  return 0;
+}
+function mediaStorageKind(url) {
+  const u = String(url || "");
+  if (/\.public\.blob\.vercel-storage\.com\//.test(u)) return "blob";
+  if (/\/storage\/v1\/object\/public\/site-media\//.test(u)) return "supabase";
+  if (/^\/?assets\//.test(u)) return "assets";
+  return "externo";
+}
+function mediaRefWarning(url) {
+  const refs = mediaRefCount(url);
+  return refs
+    ? `\n\n⚠️ Este arquivo aparece ${refs} ${refs === 1 ? "vez" : "vezes"} no conteúdo do site. Remover da galeria NÃO troca essas referências — onde ele é usado, continua como está.`
+    : "\n\nNão encontrei este arquivo no conteúdo carregado do site.";
+}
 function galleryItemHTML(m) {
   const kind = m.kind || "image";
   const url = m.url || "";
@@ -3300,10 +3350,10 @@ function galleryItemHTML(m) {
     : kind === "audio"
     ? `<audio src="${escAttr(url)}" controls preload="metadata"></audio>`
     : `<img src="${escAttr(url)}" alt="" loading="lazy">`;
-  /* ✕ só nos itens ENVIADOS (linhas de site_media): exclui a linha e o
-     arquivo no Storage (mesma lógica do "Excluir" do registro abaixo).
-     Os itens fixos da lista ASSETS não têm ✕: são arquivos do repositório. */
-  return `<div class="media-item" data-act="copy-media" data-url="${escAttr(url)}" title="Clique para copiar a URL">${preview}<span>${esc(label)}</span><button type="button" class="media-del" data-act="del-media" data-id="${m.id}" title="Excluir esta mídia (apaga o registro e o arquivo)">✕</button></div>`;
+  /* ✕ nos itens de site_media: exclui o registro e, conforme a origem,
+     o arquivo (Blob/Supabase) ou só o registro (assets/ e link externo).
+     A confirmação explica cada caso e avisa as referências no conteúdo. */
+  return `<div class="media-item" data-act="copy-media" data-url="${escAttr(url)}" title="Clique para copiar a URL">${preview}<span>${esc(label)}</span><button type="button" class="media-del" data-act="del-media" data-id="${m.id}" title="Remover esta mídia da galeria">✕</button></div>`;
 }
 function renderMidia() {
   const items = state.media.map(m =>
@@ -3315,8 +3365,9 @@ function renderMidia() {
     ${adminPlus("Enviar arquivo", `<div class="upload-row"><label class="btn btn-gold btn-small">Escolher arquivo<input type="file" data-upload-target="midia" accept="image/*,video/*,audio/*" hidden></label><span class="upload-status"></span></div>
     <p class="hint">Tamanho máximo por arquivo: 100 MB. Para vídeos grandes, prefira colar o link do YouTube.</p>`, true)}</div>
   <div class="admin-card"><h2>Mídia</h2>
-    <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados para o Storage. Clique num item para copiar o caminho ou a URL e usar no painel.</p>
-    ${adminPlus("Galeria de mídia", `<div class="media-grid">${ASSETS.map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span></div>`).join("")}${state.media.map(galleryItemHTML).join("")}</div>`, true)}</div>
+    <p>Imagens do site (pasta <code>assets/</code>) e arquivos enviados. Clique num item para copiar o caminho ou a URL e usar no painel. O ✕ remove o item da galeria — a confirmação explica o que acontece com o arquivo em cada caso.</p>
+    ${adminPlus("Galeria de mídia", `<div class="media-grid">${ASSETS.filter(a => !hiddenGalleryAssets().includes(a)).map(a => `<div class="media-item" data-act="copy-asset" data-asset="${a}" title="Clique para copiar"><img src="${escAttr(assetUrl(a))}" alt="" loading="lazy"><span>${a}</span><button type="button" class="media-del" data-act="del-asset" data-asset="${a}" title="Remover este asset da galeria">✕</button></div>`).join("")}${state.media.map(galleryItemHTML).join("")}</div>` +
+      (hiddenGalleryAssets().length ? `<p class="hint">${hiddenGalleryAssets().length} ${hiddenGalleryAssets().length === 1 ? "asset removido" : "assets removidos"} da galeria (os arquivos continuam no site). <button type="button" class="btn btn-ghost btn-small" data-act="restore-assets">Mostrar de novo na galeria</button></p>` : ""), true)}</div>
   <div class="admin-card"><h2>Registro de mídia (site_media)</h2><p>Links de imagem, vídeo ou gif cadastrados para uso nas notícias.</p>
     ${adminPlus("Adicionar mídia por URL", `<div class="admin-row">
       ${field("Nome", "media_name", "", { placeholder: "Ex.: arte do evento" })}
@@ -4461,6 +4512,26 @@ document.addEventListener("click", async e => {
     scope.querySelectorAll(".admin-img-preview").forEach(el => el.remove());
     return;
   }
+  if (act === "del-asset") {
+    if (!canEdit("midia")) { toast("Seu acesso não pode remover mídia da galeria.", true); return; }
+    const path = btn.dataset.asset;
+    if (!confirm(`Remover "${path}" da galeria de mídia?\n\nEle sai da galeria do painel, mas o arquivo continua no repositório/servidor e o site não muda — apagar o arquivo de verdade só por commit no GitHub.${mediaRefWarning(path)}`)) return;
+    try {
+      await saveHiddenGalleryAssets([...new Set([...hiddenGalleryAssets(), path])]);
+      renderTab();
+      toast("Asset removido da galeria. O arquivo continua no site.");
+    } catch (err) { toast("Erro ao remover da galeria: " + err.message, true); }
+    return;
+  }
+  if (act === "restore-assets") {
+    if (!canEdit("midia")) { toast("Seu acesso não pode mexer na galeria.", true); return; }
+    try {
+      await saveHiddenGalleryAssets([]);
+      renderTab();
+      toast("Assets de volta na galeria.");
+    } catch (err) { toast("Erro ao restaurar: " + err.message, true); }
+    return;
+  }
   if (act === "add-media") {
     if (!canEdit("midia")) { toast("Seu acesso não pode adicionar mídia.", true); return; }
     const name = ($('[data-field="media_name"]')?.value || "").trim();
@@ -4477,9 +4548,14 @@ document.addEventListener("click", async e => {
   }
   if (act === "del-media") {
     if (!canEdit("midia")) { toast("Seu acesso não pode excluir mídia.", true); return; }
-    if (!confirm("Excluir este item de mídia?")) return;
+    const row = state.media.find(x => String(x.id) === String(btn.dataset.id));
+    const kind = mediaStorageKind(row?.url);
+    const what = kind === "blob" ? "O registro sai da galeria e o arquivo é apagado do Vercel Blob de verdade."
+      : kind === "supabase" ? "O registro sai da galeria e o arquivo é apagado do Storage do Supabase de verdade."
+      : kind === "assets" ? "O registro sai da galeria, mas o arquivo continua no repositório/servidor (assets/) e o site não muda — apagar o arquivo de verdade só por commit no GitHub."
+      : "Só o registro sai da galeria; o arquivo externo continua onde está.";
+    if (!confirm(`Remover "${row?.name || row?.url || "esta mídia"}" da galeria?\n\n${what}${mediaRefWarning(row?.url)}`)) return;
     try {
-      const row = state.media.find(x => String(x.id) === String(btn.dataset.id));
       await sb(`/rest/v1/site_media?id=eq.${btn.dataset.id}`, { method: "DELETE" });
       /* Se o arquivo está no Storage do AOL, apaga o arquivo também. */
       const m = String(row?.url || "").match(/\/storage\/v1\/object\/public\/site-media\/(.+)$/);
@@ -4504,7 +4580,9 @@ document.addEventListener("click", async e => {
       }
       state.media = state.media.filter(x => String(x.id) !== String(btn.dataset.id));
       renderTab();
-      toast("Mídia excluída.");
+      toast(kind === "assets" || kind === "externo"
+        ? "Removido da galeria. O arquivo continua no servidor."
+        : "Mídia excluída (registro e arquivo).");
     } catch (err) { toast("Erro ao excluir: " + err.message, true); }
     return;
   }
