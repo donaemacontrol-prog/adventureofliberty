@@ -137,7 +137,7 @@
   function itemHTML(it) {
     const img = it.image
       ? mediaHTMLLocal(it.image, "dev-item-img", it.title || "")
-      : `<img class="dev-item-img dev-item-placeholder" src="/assets/logo-aol.webp" alt="">`;
+      : `<img class="dev-item-img dev-item-placeholder" src="/assets/favicon-2026.png" alt="">`;
     return `<article class="dev-item">
       <div class="dev-item-media">${img}</div>
       <div class="dev-item-body">

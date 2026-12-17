@@ -70,7 +70,7 @@
   const cardMedia = s => {
     const html = s.img ? mediaHTMLLocal(s.img, "", s.name, true) : "";
     if (html) return html;
-    return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
+    return `<div class="cf-ph" aria-hidden="true"><img src="/assets/favicon-2026.png" alt="AOL" class="cf-logo-ph"></div>`;
   };
   let supIdx = 0, supTimer = null, supPausedUntil = 0, supCount = 0, supFlippedIdx = -1, supClickFlip = false, supHoverIdx = -1, supSideMoveAt = 0;
   function supRender(i) {

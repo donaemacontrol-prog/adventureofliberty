@@ -63,7 +63,7 @@
   const cardMedia = y => {
     const html = y.avatar_image_url ? mediaHTMLLocal(y.avatar_image_url, "", y.name, true) : "";
     if (html) return html;
-    return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
+    return `<div class="cf-ph" aria-hidden="true"><img src="/assets/favicon-2026.png" alt="AOL" class="cf-logo-ph"></div>`;
   };
   /* Pausa derivada no tick, sem flag que possa ficar presa: só pausa
      enquanto um card estiver virado no DOM (lendo a descrição) ou

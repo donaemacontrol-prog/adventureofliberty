@@ -84,7 +84,7 @@ let HERO_SLIDES = [
 let NEWS_HERO_SLIDES = [
   { img: "assets/hero-cta.webp", kicker: "Novidades", title: "RUMO AO ALPHA 1.0.0",
     text: "ATUALIZAÇÃO DO PROJETO", primary: "download", cta: "Jogar agora", thumb: "Rumo ao Alpha 1.0.0", show_button: true },
-  { img: "assets/ninho-aranha.webp", kicker: "Novidades", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES",
+  { img: "https://3lutwtkpckpqa3yv.public.blob.vercel-storage.com/uploads/wiki/1797476742224-1000109186.webp", kicker: "Novidades", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES",
     text: "DESIGN NOTES — DUNGEONS", primary: "download", cta: "Jogar agora", thumb: "Ninho da Aranha", show_button: true },
   { img: "assets/red-forest.webp", kicker: "Novidades", title: "RED FOREST: O PRIMEIRO MAPA",
     text: "DESIGN NOTES — MAPAS", primary: "download", cta: "Jogar agora", thumb: "Red Forest", show_button: true },
@@ -155,12 +155,12 @@ let CLASSES = [
 let MAPS = [
   { id: "red-forest", name: "Red Forest", img: "assets/red-forest.webp",
     desc: "Uma floresta encantada de árvores vermelhas gigantes e cogumelos colossais banhados pela luz do sol: explore as trilhas da Red Forest, enfrente suas criaturas e descubra os segredos escondidos entre as raízes." },
-  { id: "ninho", name: "Ninho da Aranha", img: "assets/ninho-aranha.webp",
+  { id: "ninho", name: "Ninho da Aranha", img: "https://3lutwtkpckpqa3yv.public.blob.vercel-storage.com/uploads/wiki/1797476742224-1000109186.webp",
     desc: "Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho." },
 ];
 
 let DUNGEONS = [
-  { id: "ninho", name: "Ninho da Aranha", img: "assets/ninho-aranha.webp",
+  { id: "ninho", name: "Ninho da Aranha", img: "https://3lutwtkpckpqa3yv.public.blob.vercel-storage.com/uploads/wiki/1797476742224-1000109186.webp",
     desc: "Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho.",
     desc2: "Reúna seu grupo e encare as dungeons mais perigosas de Adventure of Liberty: chefes colossais, armadilhas mortais e recompensas lendárias esperam por vocês." },
 ];
@@ -192,7 +192,7 @@ let NOVIDADES = [
   { date: "07/12/2026", slug: "rumo-ao-alpha-1-0-0", title: "RUMO AO ALPHA 1.0.0", img: "assets/hero-cta.webp",
     summary: "ATUALIZAÇÃO DO PROJETO",
     full: "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.\nNesta fase, a tradução completa EN/PT entra no jogo e o login com conta Google — com nick, e-mail e data de nascimento — fica 100% funcional.\nOs personagens masculino e feminino já estão prontos. Montarias e asas continuam inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento.\nNa fase final do Alpha, o servidor será apenas em inglês. Obrigado a todos que estão acompanhando a jornada de Adventure of Liberty!" },
-  { date: "07/12/2026", slug: "ninho-da-aranha-a-dungeon-de-8-jogadores", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES", img: "assets/ninho-aranha.webp",
+  { date: "07/12/2026", slug: "ninho-da-aranha-a-dungeon-de-8-jogadores", title: "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES", img: "https://3lutwtkpckpqa3yv.public.blob.vercel-storage.com/uploads/wiki/1797476742224-1000109186.webp",
     summary: "DESIGN NOTES — DUNGEONS",
     full: "Design notes do Ninho da Aranha, a dungeon que já aparece no site e no jogo.\nA ideia central: descer às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde, em grupo de até 8 jogadores, até o coração do ninho.\nO cenário foi pensado para leitura rápida em combate: o verde venenoso marca o perigo, as plataformas de pedra marcam o caminho seguro e o chefe espera no centro da arena.\nEm breve, mais detalhes de mecânicas e recompensas." },
   { date: "07/12/2026", slug: "red-forest-o-primeiro-mapa", title: "RED FOREST: O PRIMEIRO MAPA", img: "assets/red-forest.webp",
@@ -798,7 +798,7 @@ let teamFlippedIdx = -1, teamClickFlip = false, teamHoverIdx = -1, teamSideMoveA
 function teamCardMedia(m) {
   const html = m.img ? mediaHTML(m.img, "", m.name + " — " + m.role, true) : "";
   if (html) return html;
-  return `<div class="cf-ph" aria-hidden="true"><img src="/assets/logo-aol.webp" alt="AOL" class="cf-logo-ph"></div>`;
+  return `<div class="cf-ph" aria-hidden="true"><img src="/assets/favicon-2026.png" alt="AOL" class="cf-logo-ph"></div>`;
 }
 function renderTeam(i) {
   if (!teamStage || !TEAM.length) return;
@@ -1661,7 +1661,7 @@ function renderTicker(list) {
   if (sig === lastTickerSig) return;
   lastTickerSig = sig;
   if (!items.length) { tickerTrack.innerHTML = ""; return; }
-  const sep = cfg.show_logo ? `<img class="ticker-sep" src="/assets/logo-aol.webp" alt="" aria-hidden="true">` : "";
+  const sep = cfg.show_logo ? `<img class="ticker-sep" src="/assets/favicon-2026.png" alt="" aria-hidden="true">` : "";
   /* Um "conjunto" = os títulos, cada um seguido do logotipo. */
   const set = items.map(n => {
     const href = "/novidades/" + encodeURIComponent(n.slug || "");

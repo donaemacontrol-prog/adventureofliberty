@@ -17,9 +17,9 @@ const SESSION_KEY = "aol-admin-session";
 const PAGE_ID = window.ADMIN_PAGE || "";
 
 const ASSETS = [
-  "assets/logo-aol.webp", "assets/hero-mundo.webp",
+  "assets/logo-aol-2026.webp", "assets/favicon-2026.png", "assets/hero-mundo.webp",
   "assets/hero-red-forest.webp", "assets/hero-classes.webp",
-  "assets/hero-cta.webp", "assets/red-forest.webp", "assets/ninho-aranha.webp",
+  "assets/hero-cta.webp", "assets/red-forest.webp",
   "assets/download-fundo.webp",
   "assets/seta-esquerda.webp",
 ];
@@ -1404,7 +1404,7 @@ function renderTopMenu() {
       </div>`;
     }).join("");
     side.innerHTML = `<a class="sidenav-logo" href="/admin" aria-label="Painel Administrativo AOL">
-        <img src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty">
+        <img src="/assets/logo-aol-2026.webp" alt="AOL — Adventure of Liberty">
         <span class="sidenav-logo-sub">Painel Admin</span>
       </a>
       <nav class="sidenav-links" aria-label="Páginas do painel">${grouped}</nav>
@@ -3546,7 +3546,7 @@ function renderAccessDenied() {
     : `<a class="btn btn-gold" href="/">Voltar para o site</a>`;
   return `<div class="denied-wrap">
     <div class="denied-card">
-      <img class="denied-logo" src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty">
+      <img class="denied-logo" src="/assets/logo-aol-2026.webp" alt="AOL — Adventure of Liberty">
       <span class="denied-seal" aria-hidden="true">${tabIcon("acessos")}</span>
       <h2>Acesso não permitido</h2>
       <p>Esta área do painel não está liberada para o seu acesso.<br>
@@ -4842,7 +4842,7 @@ function renderShell() {
   document.body.innerHTML = `
   <header class="nav" id="adminMenuBar" hidden>
     <div class="nav-inner">
-      <a class="nav-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol.webp" alt="AOL"></a>
+      <a class="nav-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol-2026.webp" alt="AOL"></a>
       <nav class="nav-links" id="adminNav" aria-label="Páginas do painel"></nav>
       <span class="admin-user" id="adminUser" hidden></span>
       <a class="btn btn-ghost admin-view-site" id="viewSiteBtn" href="/" target="_blank" rel="noopener">Ver site</a>
@@ -4861,7 +4861,7 @@ function renderShell() {
     <section class="admin-login" id="loginView" hidden>
       <div class="login-card">
         <div class="login-forest"><img src="/assets/red-forest.webp" alt="Red Forest"></div>
-        <img class="login-logo" src="/assets/logo-aol.webp" alt="AOL — Adventure of Liberty">
+        <img class="login-logo" src="/assets/logo-aol-2026.webp" alt="AOL — Adventure of Liberty">
         <h2>Área do administrador</h2>
         <p>Entre com as credenciais de administrador do AOL.</p>
         <form id="loginForm" autocomplete="off">
