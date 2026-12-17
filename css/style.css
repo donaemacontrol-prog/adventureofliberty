@@ -583,8 +583,8 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
    imagem, textos e botões. No celular os offsets são ignorados. */
 .dl-texts{transform:translate(calc(var(--dl-texts-x,0)*1vw),calc(var(--dl-texts-y,0)*1vw))}
 #downloadGrid{transform:translate(calc(var(--dl-cards-x,0)*1vw),calc(var(--dl-cards-y,0)*1vw))}
-.dl-no-card-bg .dl-card{background:transparent;border-color:transparent;outline:none;box-shadow:none}
-.dl-no-card-bg .dl-card:hover{box-shadow:none}
+.dl-no-card-bg .dl-card{background:none !important;border:none !important;outline:none !important;box-shadow:none !important}
+.dl-no-card-bg .dl-card:hover{box-shadow:none !important}
 @media (max-width:760px){.dl-texts,#downloadGrid{transform:none}}
 
 /* ---------- Barra "Últimas Notícias" (ticker) ----------

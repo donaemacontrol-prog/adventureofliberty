@@ -1725,6 +1725,10 @@ function updateDownloadPreview() {
   const card = document.querySelector('[data-section="download"]');
   const prev = card && card.querySelector("[data-dl-preview]");
   if (!prev) return;
+  /* Toggle do fundo primeiro e isolado: se qualquer outra parte da
+     prévia falhar, desligar/ligar o fundo continua refletindo na hora. */
+  const toggle = card.querySelector('[data-field="show_card_backgrounds"]');
+  prev.classList.toggle("dlp-no-card-bg", !!(toggle && !toggle.checked));
   const val = name => { const el = card.querySelector(`[data-field="${name}"]`); return el ? el.value : ""; };
   const eyebrow = prev.querySelector("[data-dlp-eyebrow]");
   const heading = prev.querySelector("[data-dlp-heading]");
@@ -1736,8 +1740,6 @@ function updateDownloadPreview() {
     img.src = wp ? assetUrl(normalizeMediaUrl(wp)) : "/assets/download-fundo.webp";
     img.style.objectPosition = `${dlNum(val("wallpaper_pos_x"), 50)}% ${dlNum(val("wallpaper_pos_y"), 50)}%`;
   }
-  const toggle = card.querySelector('[data-field="show_card_backgrounds"]');
-  prev.classList.toggle("dlp-no-card-bg", !!(toggle && !toggle.checked));
   const texts = prev.querySelector('[data-dl-drag="texts"]');
   const grid = prev.querySelector('[data-dl-drag="cards"]');
   if (texts) texts.style.transform = `translate(calc(${dlNum(val("layout_texts_x"), 0)} * 1cqw),calc(${dlNum(val("layout_texts_y"), 0)} * 1cqw))`;
@@ -4057,7 +4059,10 @@ document.addEventListener("click", async e => {
         texts: { x: clamp(num(data.layout_texts_x, 0), -15, 15), y: clamp(num(data.layout_texts_y, 0), -12, 12) },
         cards: { x: clamp(num(data.layout_cards_x, 0), -15, 15), y: clamp(num(data.layout_cards_y, 0), -12, 12) },
       };
-      data.show_card_backgrounds = data.show_card_backgrounds !== false;
+      /* Lê o checkbox direto do DOM: é a fonte da verdade do toggle,
+         sem depender de como o collectForm interpretou o campo. */
+      const bgToggle = card.querySelector('[data-field="show_card_backgrounds"]');
+      data.show_card_backgrounds = bgToggle ? !!bgToggle.checked : data.show_card_backgrounds !== false;
       ["wallpaper_pos_x", "wallpaper_pos_y", "layout_texts_x", "layout_texts_y", "layout_cards_x", "layout_cards_y"]
         .forEach(k => delete data[k]);
       data = { ...(contentOf("download") || {}), ...data };
@@ -4817,6 +4822,10 @@ document.addEventListener("click", async e => {
 });
 /* seleção de imagem existente / status do servidor / prévia da notícia */
 document.addEventListener("change", async e => {
+  /* Prévia do Download: checkbox dispara "change" em todo navegador
+     (o "input" nem sempre vem em checkbox) — sem isto, desligar o
+     fundo dos cards não refletia na prévia. */
+  if (e.target.closest && e.target.closest('[data-section="download"]')) updateDownloadPreview();
   /* Editor de menu: fonte/negrito também atualizam a prévia. */
   const classItemCh = e.target.closest && e.target.closest(".list-item");
   if (classItemCh && e.target.closest('[data-section="classes"]')) updateClassIconPreview(classItemCh);
