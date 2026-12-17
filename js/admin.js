@@ -1680,7 +1680,7 @@ function dlPreviewCardsHTML(cards, buttons) {
   return (cards && cards.length ? cards : [{ title: "Versão Para Computador", btn_label: "Baixar para PC" }, { title: "Versão Para Celular", btn_label: "Baixar para Celular" }])
     .map((c, i) => {
       const b = (buttons && buttons[i]) || { x: 0, y: 0 };
-      return `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3><span class="dlp-btn" data-dl-drag="button" data-dl-btn="${i}" title="Arraste para mover só este botão" style="transform:translate(calc(${b.x} * 1cqw),calc(${b.y} * 1cqw))">${esc(c.btn_label || "Baixar")}</span></div></article>`;
+      return `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3>${c.desc ? `<p class="dlp-desc">${esc(c.desc)}</p>` : ""}<span class="dlp-btn" data-dl-drag="button" data-dl-btn="${i}" title="Arraste para mover só este botão" style="transform:translate(calc(${b.x} * 1cqw),calc(${b.y} * 1cqw))">${esc(c.btn_label || "Baixar")}</span></div></article>`;
     }).join("");
 }
 function dlPreviewHTML(d) {
@@ -1718,11 +1718,17 @@ function renderDownload() {
       `<p class="hint">Arraste direto na prévia: o <strong>wallpaper</strong> (foco da imagem), os <strong>textos</strong>, a <strong>área de downloads</strong> (pelo fundo dos cards, move o conjunto) ou <strong>cada botão</strong> de PC/Android individualmente (arrastando pelo próprio botão). A prévia muda na hora; clique em “Salvar e publicar” para valer no site. No celular os textos/downloads voltam ao centro (só o foco do wallpaper vale), para não quebrar o layout.</p>` +
       dlPreviewHTML(d) +
       `<div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="dl-reset-pos">Resetar posições</button></div>`, true) +
-    adminPlus("Cards de download", itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
-      field("Título", "title", c.title || "") +
+    adminPlus("Textos e botões de download",
+      `<p class="hint">Texto e botão de cada download, separados da criação de cards. A prévia acima acompanha na hora; salve para valer no site.</p>` +
+      (d.cards && d.cards.length ? d.cards : [{ title: "Versão Para Computador", btn_label: "Baixar para PC" }, { title: "Versão Para Celular", btn_label: "Baixar para Celular" }])
+        .map((c, i) => `<div class="dl-text-btn-block" data-dl-btn-block="${i}"><h4>${i === 0 ? "PC / Computador" : i === 1 ? "Android / Celular" : "Download " + (i + 1)} — ${esc(c.title || "sem título")}</h4>` +
+          field("Texto do card (título)", `dlcard${i}_title`, c.title || "") +
+          field("Texto do card (descrição)", `dlcard${i}_desc`, c.desc || "", { type: "textarea", rows: 2 }) +
+          `<div class="admin-row">${field("Texto do botão", `dlcard${i}_btn_label`, c.btn_label || "")}${field("Link do botão", `dlcard${i}_btn_link`, c.btn_link || "", { hint: "Cole um link manualmente ou envie o arquivo abaixo — o envio preenche este campo com a URL pública." })}</div>` +
+          `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo e coloca a URL pública no "Link do botão" deste download.</span></div></div>`).join(""), true) +
+    adminPlus("Cards de download (criar itens)", itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
       imageField("Imagem do card", "img", c.img || "") +
-      `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "", { hint: "Cole um link manualmente ou envie o arquivo abaixo — o envio preenche este campo com a URL pública." })}</div>` +
-      `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo para o Storage e coloca a URL pública no "Link do botão".</span></div>`, i))) +
+      `<p class="hint">Texto e botão deste card ficam no bloco "Textos e botões de download" acima.</p>`, i))) +
     sectionFoot("download");
 }
 /* Prévia do Download acompanha a edição (textos, wallpaper, toggle e
@@ -1751,9 +1757,12 @@ function updateDownloadPreview() {
   if (texts) texts.style.transform = `translate(calc(${dlNum(val("layout_texts_x"), 0)} * 1cqw),calc(${dlNum(val("layout_texts_y"), 0)} * 1cqw))`;
   if (grid) {
     grid.style.transform = `translate(calc(${dlNum(val("layout_cards_x"), 0)} * 1cqw),calc(${dlNum(val("layout_cards_y"), 0)} * 1cqw))`;
-    const cards = [...card.querySelectorAll('div[data-list="cards"] > .list-item')].map(item => {
-      const get = n => { const el = [...item.querySelectorAll(`[data-field="${n}"]`)].find(x => x.closest(".list-item") === item); return el ? el.value : ""; };
-      return { title: get("title"), btn_label: get("btn_label"), img: get("img") };
+    const items = [...card.querySelectorAll('div[data-list="cards"] > .list-item')];
+    const count = Math.max(items.length, card.querySelectorAll("[data-dl-btn-block]").length);
+    const cards = Array.from({ length: count }, (_, i) => {
+      const item = items[i];
+      const get = n => { const el = item && [...item.querySelectorAll(`[data-field="${n}"]`)].find(x => x.closest(".list-item") === item); return el ? el.value : ""; };
+      return { title: val(`dlcard${i}_title`), desc: val(`dlcard${i}_desc`), btn_label: val(`dlcard${i}_btn_label`), img: get("img") };
     });
     const buttons = cards.map((_, i) => ({ x: dlNum(val(`layout_btn${i}_x`), 0), y: dlNum(val(`layout_btn${i}_y`), 0) }));
     grid.innerHTML = dlPreviewCardsHTML(cards, buttons);
@@ -4078,6 +4087,21 @@ document.addEventListener("click", async e => {
       ["wallpaper_pos_x", "wallpaper_pos_y", "layout_texts_x", "layout_texts_y", "layout_cards_x", "layout_cards_y"]
         .forEach(k => delete data[k]);
       Object.keys(data).filter(k => /^layout_btn\d+_[xy]$/.test(k)).forEach(k => delete data[k]);
+      /* Textos/botões ficam em bloco separado (dlcard{i}_*): mescla nos
+         cards por posição, preservando imagem e qualquer chave antiga. */
+      const oldCards = Array.isArray((contentOf("download") || {}).cards) ? contentOf("download").cards : [];
+      const listCards = Array.isArray(data.cards) ? data.cards : [];
+      const total = Math.max(listCards.length, oldCards.length,
+        ...Object.keys(data).filter(k => /^dlcard\d+_/.test(k)).map(k => parseInt(k.slice(6), 10) + 1), 0);
+      data.cards = Array.from({ length: total }, (_, i) => {
+        const c = { ...(oldCards[i] || {}), ...(listCards[i] || {}) };
+        ["title", "desc", "btn_label", "btn_link"].forEach(f => {
+          const k = `dlcard${i}_${f}`;
+          if (k in data) c[f] = String(data[k] || "").trim();
+        });
+        return c;
+      }).filter(c => c.title || c.btn_label || c.img);
+      Object.keys(data).filter(k => /^dlcard\d+_/.test(k)).forEach(k => delete data[k]);
       data = { ...(contentOf("download") || {}), ...data };
     }
     if (key === "apoiadores") {
@@ -4880,7 +4904,8 @@ document.addEventListener("change", async e => {
         if (target === "block") fieldEl = up.closest(".list-item")?.querySelector('[data-field="content"]');
         /* "Incluir Arquivos" do Download: a URL pública do arquivo vira o
            link do botão DO MESMO card (o seletor global pegaria o 1º). */
-        if (target === "download_file") fieldEl = up.closest(".list-item")?.querySelector('[data-field="btn_link"]');
+        if (target === "download_file") fieldEl = up.closest("[data-dl-btn-block]")?.querySelector('[data-field$="_btn_link"]')
+          || up.closest(".list-item")?.querySelector('[data-field="btn_link"]');
         if (fieldEl) { fieldEl.value = url; fieldEl.dispatchEvent(new Event("input", { bubbles: true })); }
         const wrap = up.closest(".admin-field");
         if (wrap) {
