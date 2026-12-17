@@ -659,6 +659,14 @@ function renderSlide(i, restart = true) {
   if (heroKicker) heroKicker.textContent = s.kicker || "";
   if (heroTitle) heroTitle.textContent = s.title || "";
   if (heroText) heroText.textContent = s.text || "";
+  /* Slide de notícia (hero automática de Novidades): clicar no conteúdo
+     abre a notícia. Slides comuns não têm href e não ganham clique. */
+  const heroContent = $(".hero-content");
+  if (heroContent) {
+    heroContent.dataset.href = s.href || "";
+    heroContent.style.cursor = s.href ? "pointer" : "";
+    heroContent.title = s.href ? "Abrir notícia: " + (s.title || "") : "";
+  }
   $$("button", heroThumbs).forEach((b, j) => b.classList.toggle("active", j === slide));
   /* Com um único slide não há para onde navegar: as setas "<" ">" e as
      miniaturas ficam escondidas. */
@@ -674,6 +682,14 @@ function startAuto() {
 function pauseAuto(ms = 12000) { pausedUntil = Date.now() + ms; }
 function initHero() {
   if (!heroBg) return;
+  const heroContent = $(".hero-content");
+  if (heroContent && !heroContent.dataset.hrefBound) {
+    heroContent.dataset.hrefBound = "1";
+    heroContent.addEventListener("click", e => {
+      if (e.target.closest("a, button")) return;
+      if (heroContent.dataset.href) window.location.href = heroContent.dataset.href;
+    });
+  }
   heroThumbs.innerHTML = "";
   SLIDES.forEach((s, i) => {
     const b = document.createElement("button");
@@ -1590,15 +1606,42 @@ function renderNews(list) {
    news_posts, publicadas, mais recentes primeiro). Sem hardcode: o
    ticker lê os dados vivos e se atualiza sozinho quando uma notícia é
    publicada (a mais antiga sai da lista). */
+let newsFromDb = false;
 async function fetchNewsList() {
   try {
     const rows = await sbGet("/rest/v1/news_posts?select=slug,title,excerpt,content,published_at,cover_image_url&status=eq.published&order=created_at.desc");
     if (!rows.length) throw new Error("sem novidades publicadas");
+    newsFromDb = true;
     return rows.map(r => ({
       date: r.published_at ? new Date(r.published_at).toLocaleDateString(window.aolLocale ? window.aolLocale() : "pt-BR") : "",
       slug: r.slug, title: r.title, summary: r.excerpt || "", full: r.content || "", img: r.cover_image_url || "",
     }));
-  } catch (e) { return NOVIDADES; }
+  } catch (e) { newsFromDb = false; return NOVIDADES; }
+}
+/* Hero da página Novidades AUTOMÁTICA: as 3 notícias publicadas mais
+   recentes (capa, título, data e resumo), clicáveis para a notícia.
+   Publicou uma nova, ela entra sozinha e a mais antiga sai — sem
+   edição manual. Se a busca falhar ou houver menos de 3 publicadas,
+   fica o hero atual (slides manuais do painel/fallback). */
+let newsHeroAuto = false, newsHeroSig = "";
+function applyNewsHero(list) {
+  if (!isNovidadesPage() || !newsFromDb || !Array.isArray(list) || list.length < 3) return;
+  const slides = list.slice(0, 3).map(n => ({
+    img: n.img || "assets/hero-cta.webp",
+    kicker: "Novidades" + (n.date ? " • " + n.date : ""),
+    title: n.title || "",
+    text: String(n.summary || "").trim().slice(0, 180) || "Clique para ler a notícia completa.",
+    thumb: n.title || "",
+    href: "/novidades/" + encodeURIComponent(n.slug || ""),
+  }));
+  const sig = JSON.stringify(slides.map(s => [s.href, s.img, s.title]));
+  if (sig === newsHeroSig) return;
+  newsHeroSig = sig;
+  newsHeroAuto = true;
+  NEWS_HERO_SLIDES = slides;
+  SLIDES = slides;
+  slide = 0;
+  initHero();
 }
 let lastNewsSig = "";
 async function loadNews() {
@@ -1612,6 +1655,7 @@ async function loadNews() {
     renderNews(list);
   }
   renderTicker(list);
+  applyNewsHero(list);
   return list;
 }
 
@@ -1802,7 +1846,9 @@ function applySiteContent(rows) {
       else heroLogo.style.display = "none";
     }
   }
-  if (d.news_hero && Array.isArray(d.news_hero.slides) && d.news_hero.slides.length) NEWS_HERO_SLIDES = d.news_hero.slides;
+  /* Slides manuais só valem como fallback: com a hero automática ativa
+     (3 últimas notícias), a atualização remota não volta pro manual. */
+  if (!newsHeroAuto && d.news_hero && Array.isArray(d.news_hero.slides) && d.news_hero.slides.length) NEWS_HERO_SLIDES = d.news_hero.slides;
   if (d.classes) {
     if (Array.isArray(d.classes.items) && d.classes.items.length) CLASSES = d.classes.items;
     SECTION_TEXTS.classes = { ...SECTION_TEXTS.classes, eyebrow: d.classes.eyebrow, heading: d.classes.heading, intro: d.classes.intro, hint: d.classes.hint };
