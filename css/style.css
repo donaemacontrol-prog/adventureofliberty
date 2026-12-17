@@ -578,6 +578,14 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .dl-body h3{font-size:20px;margin-bottom:6px;text-align:center}
 .dl-body p{color:#c9b896;font-size:14px;margin-bottom:16px;text-align:center}
 .dl-body .btn{margin-top:10px}
+/* Posições arrastadas no painel (offsets em vw, clamp no JS) e toggle
+   do fundo dos cards: desligado tira fundo/moldura/sombra, mantendo
+   imagem, textos e botões. No celular os offsets são ignorados. */
+.dl-texts{transform:translate(calc(var(--dl-texts-x,0)*1vw),calc(var(--dl-texts-y,0)*1vw))}
+#downloadGrid{transform:translate(calc(var(--dl-cards-x,0)*1vw),calc(var(--dl-cards-y,0)*1vw))}
+.dl-no-card-bg .dl-card{background:transparent;border-color:transparent;outline:none;box-shadow:none}
+.dl-no-card-bg .dl-card:hover{box-shadow:none}
+@media (max-width:760px){.dl-texts,#downloadGrid{transform:none}}
 
 /* ---------- Barra "Últimas Notícias" (ticker) ----------
    Barra fina de largura total entre o Hero e o Download. O bloco do título

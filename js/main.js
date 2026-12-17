@@ -1075,6 +1075,33 @@ function downloadAttr(link) {
   const file = href.split("/").pop().split(/[?#]/)[0];
   return file && file.includes(".") ? ` download="${escapeHtml(file)}"` : " download";
 }
+/* Wallpaper/posições/toggle do Download (painel, arrastar na prévia):
+   wallpaper troca a imagem de .dl-bg e wallpaper_position é o foco
+   (object-position %); layout.texts/cards são offsets em vw (clamp)
+   aplicados via variáveis CSS; show_card_backgrounds=false tira só o
+   fundo/moldura dos cards. Sem config, visual padrão intacto. */
+function applyDownloadLayout(d) {
+  const sec = $("#download");
+  if (!sec || !d) return;
+  const num = (v, fb) => { const n = parseFloat(v); return Number.isFinite(n) ? n : fb; };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const img = sec.querySelector(".dl-bg img");
+  if (img) {
+    const wp = String(d.wallpaper || "").trim();
+    const src = wp ? aolImg(wp) : "/assets/download-fundo.webp";
+    if (img.getAttribute("src") !== src) img.src = src;
+    const pos = d.wallpaper_position || {};
+    img.style.objectPosition = `${clamp(num(pos.x, 50), 0, 100)}% ${clamp(num(pos.y, 50), 0, 100)}%`;
+  }
+  const lay = d.layout || {};
+  const setVars = (prefix, o) => {
+    sec.style.setProperty(`--dl-${prefix}-x`, clamp(num(o && o.x, 0), -15, 15));
+    sec.style.setProperty(`--dl-${prefix}-y`, clamp(num(o && o.y, 0), -12, 12));
+  };
+  setVars("texts", lay.texts);
+  setVars("cards", lay.cards);
+  sec.classList.toggle("dl-no-card-bg", d.show_card_backgrounds === false);
+}
 function renderDownloads() {
   const grid = $("#downloadGrid");
   if (!grid) return;
@@ -1795,6 +1822,7 @@ function applySiteContent(rows) {
     if (Array.isArray(d.download.cards) && d.download.cards.length) DOWNLOADS = d.download.cards;
     SECTION_TEXTS.download = { ...SECTION_TEXTS.download, eyebrow: d.download.eyebrow, heading: d.download.heading };
     applySectionStyle($("#download"), d.download);
+    applyDownloadLayout(d.download);
   }
   if (d.faq) {
     if (Array.isArray(d.faq.items) && d.faq.items.length) FAQ = d.faq.items;

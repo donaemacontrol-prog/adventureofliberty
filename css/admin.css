@@ -652,3 +652,35 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
   .dash-week-track i{transition:none}
   .dash-live i{animation:none}
 }
+
+/* Prévia arrastável do Download: réplica fiel da seção pública
+   (wallpaper, overlay, textos, cards) com arrastar por Pointer
+   Events. container-type faz 1cqw = 1% da largura da prévia, a mesma
+   escala dos offsets em vw do site. */
+.dl-preview{position:relative;overflow:hidden;border-radius:14px;background:#000;color:#f2eee3;
+  container-type:inline-size;min-height:420px;margin-top:14px;border:1px solid var(--line)}
+.dlp-bg{position:absolute;inset:0;cursor:grab;touch-action:none}
+.dlp-bg img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.dlp-overlay{position:absolute;inset:0;background:rgba(0,0,0,.25);pointer-events:none}
+.dlp-content{position:relative;z-index:2;padding:34px 6% 40px;text-align:center}
+.dlp-texts{cursor:grab;touch-action:none;border:1px dashed transparent;border-radius:10px;padding:6px}
+.dlp-texts:hover,.dlp-grid:hover{border-color:rgba(232,179,60,.65)}
+.dlp-eyebrow{color:#e8b33c;letter-spacing:.22em;text-transform:uppercase;font-size:12px;font-weight:700;margin:0}
+.dlp-texts h2{font-family:var(--font-title);font-size:clamp(28px,4.5cqw,44px);margin:6px 0 4px;color:#f2eee3}
+.dlp-gold-line{width:120px;height:2px;margin:10px auto 0;background:linear-gradient(90deg,transparent,#e8b33c,transparent)}
+.dlp-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;cursor:grab;touch-action:none;
+  border:1px dashed transparent;border-radius:12px;padding:6px}
+@media (max-width:640px){.dlp-grid{grid-template-columns:1fr}}
+.dlp-card{position:relative;border-radius:14px;overflow:hidden;border:2px solid transparent;
+  background:linear-gradient(180deg,rgba(24,16,9,.94),rgba(13,10,8,.96)) padding-box,
+    linear-gradient(135deg,#f0c75e 0%,#8a6420 28%,#f0c75e 50%,#c8102e 64%,#8a6420 82%,#f0c75e 100%) border-box;
+  outline:1px solid rgba(232,179,60,.5);outline-offset:5px;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.dlp-no-card-bg .dlp-card{background:transparent;border-color:transparent;outline:none;box-shadow:none}
+.dlp-card-img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.dlp-body{padding:26px 22px 24px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.dlp-body h3{font-size:20px;margin:0 0 6px;color:#f2eee3}
+.dlp-btn{margin-top:10px;background:linear-gradient(180deg,#f0c75e,#c9962e);color:#241a05;font-weight:700;
+  padding:10px 22px;border-radius:8px}
+.dlp-tag{position:absolute;left:10px;bottom:10px;z-index:3;background:rgba(0,0,0,.65);color:#f4ead2;
+  font-size:11px;padding:4px 10px;border-radius:999px;pointer-events:none}
+.dlp-dragging{cursor:grabbing !important;border-color:rgba(232,179,60,.9) !important}

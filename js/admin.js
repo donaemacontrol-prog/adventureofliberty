@@ -1636,17 +1636,119 @@ function renderEquipe() {
       field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i))) +
     sectionFoot("equipe");
 }
+/* ---------- download: wallpaper arrastável + prévia ao vivo ----------
+   O dono fez um wallpaper novo e quer posicionar arrastando, vendo a
+   edição em tempo real: arrastar o fundo ajusta o foco
+   (object-position % salvo em wallpaper_position), arrastar os textos
+   e a área de downloads ajusta offsets salvos em layout (unidades
+   vw/vh com clamp; no celular o site ignora os offsets). O toggle
+   show_card_backgrounds liga/desliga só o fundo/moldura dos cards —
+   textos, imagens e botões ficam. Padrões = visual de hoje. */
+/* dl-drag-pure:start */
+function dlClamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+function dlNum(v, fallback) { const n = parseFloat(v); return Number.isFinite(n) ? n : fallback; }
+/* Arrastar o wallpaper: puxar a imagem para a direita mostra mais o
+   lado esquerdo dela, ou seja, o object-position % diminui. */
+function dlWallpaperDrag(start, dx, dy, w, h) {
+  return {
+    x: Math.round(dlClamp(start.x - (w ? dx / w * 100 : 0), 0, 100) * 10) / 10,
+    y: Math.round(dlClamp(start.y - (h ? dy / h * 100 : 0), 0, 100) * 10) / 10,
+  };
+}
+/* Arrastar textos/downloads: offset em % da prévia (≈ vw/vh no site),
+   limitado para o bloco nunca fugir da seção. */
+function dlBlockDrag(start, dx, dy, w, h) {
+  return {
+    x: Math.round(dlClamp(start.x + (w ? dx / w * 100 : 0), -15, 15) * 10) / 10,
+    y: Math.round(dlClamp(start.y + (w ? dy / w * 100 : 0), -12, 12) * 10) / 10,
+  };
+}
+/* dl-drag-pure:end */
+function dlLayoutOf(d) {
+  const pos = (d && d.wallpaper_position) || {};
+  const lay = (d && d.layout) || {};
+  const pt = o => ({ x: dlClamp(dlNum(o && o.x, 0), -15, 15), y: dlClamp(dlNum(o && o.y, 0), -12, 12) });
+  return {
+    wallpaper: (d && d.wallpaper) || ((d && d.section_style && d.section_style.background_image) || ""),
+    pos: { x: dlClamp(dlNum(pos.x, 50), 0, 100), y: dlClamp(dlNum(pos.y, 50), 0, 100) },
+    texts: pt(lay.texts), cards: pt(lay.cards),
+    showCardBg: !d || d.show_card_backgrounds !== false,
+  };
+}
+function dlPreviewCardsHTML(cards) {
+  return (cards && cards.length ? cards : [{ title: "Versão Para Computador", btn_label: "Baixar para PC" }, { title: "Versão Para Celular", btn_label: "Baixar para Celular" }])
+    .map(c => `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3><span class="dlp-btn">${esc(c.btn_label || "Baixar")}</span></div></article>`).join("");
+}
+function dlPreviewHTML(d) {
+  const L = dlLayoutOf(d);
+  const bg = L.wallpaper ? assetUrl(normalizeMediaUrl(L.wallpaper)) : "/assets/download-fundo.webp";
+  return `<div class="dl-preview${L.showCardBg ? "" : " dlp-no-card-bg"}" data-dl-preview>
+    <div class="dlp-bg" data-dl-drag="wallpaper" title="Arraste para posicionar o wallpaper"><img src="${escAttr(bg)}" alt="" draggable="false" style="object-position:${L.pos.x}% ${L.pos.y}%"></div>
+    <div class="dlp-overlay"></div>
+    <div class="dlp-content">
+      <div class="dlp-texts" data-dl-drag="texts" title="Arraste para mover os textos" style="transform:translate(calc(${L.texts.x} * 1cqw),calc(${L.texts.y} * 1cqw))">
+        <p class="dlp-eyebrow" data-dlp-eyebrow>${esc(d.eyebrow || "Download AOL — Versão Alpha")}</p>
+        <h2 data-dlp-heading>${esc(d.heading || "Download")}</h2>
+        <div class="dlp-gold-line"></div>
+      </div>
+      <div class="dlp-grid" data-dl-drag="cards" title="Arraste para mover a área de downloads" style="transform:translate(calc(${L.cards.x} * 1cqw),calc(${L.cards.y} * 1cqw))">${dlPreviewCardsHTML(d.cards)}</div>
+    </div>
+    <span class="dlp-tag">Prévia ao vivo — arraste o wallpaper, os textos e os downloads</span>
+  </div>`;
+}
 function renderDownload() {
   const d = contentOf("download");
+  const L = dlLayoutOf(d);
+  const hidden = (name, v) => `<input type="hidden" data-field="${name}" value="${v}">`;
   return sectionHead("Download", "Os cards de download do Alpha. Atenção: os botões hoje levam ao Discord; só troque o link quando houver um link real de download.", "download") +
     (state.contentReady ? "" : needSetup()) +
     adminPlus("Textos da seção", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"]]), true) +
+    adminPlus("Wallpaper e posição (arrastar na prévia)",
+      imageField("Wallpaper da página de Download", "wallpaper", L.wallpaper) +
+      checkField("Mostrar fundo dos cards de download (desligar tira só o fundo/moldura — textos, imagens e botões ficam)", "show_card_backgrounds", L.showCardBg) +
+      hidden("wallpaper_pos_x", L.pos.x) + hidden("wallpaper_pos_y", L.pos.y) +
+      hidden("layout_texts_x", L.texts.x) + hidden("layout_texts_y", L.texts.y) +
+      hidden("layout_cards_x", L.cards.x) + hidden("layout_cards_y", L.cards.y) +
+      `<p class="hint">Arraste direto na prévia: o <strong>wallpaper</strong> (foco da imagem), os <strong>textos</strong> e a <strong>área de downloads</strong>. A prévia muda na hora; clique em “Salvar e publicar” para valer no site. No celular os textos/downloads voltam ao centro (só o foco do wallpaper vale), para não quebrar o layout.</p>` +
+      dlPreviewHTML(d) +
+      `<div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="dl-reset-pos">Resetar posições</button></div>`, true) +
     adminPlus("Cards de download", itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
       field("Título", "title", c.title || "") +
       imageField("Imagem do card", "img", c.img || "") +
       `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "", { hint: "Cole um link manualmente ou envie o arquivo abaixo — o envio preenche este campo com a URL pública." })}</div>` +
       `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo para o Storage e coloca a URL pública no "Link do botão".</span></div>`, i))) +
     sectionFoot("download");
+}
+/* Prévia do Download acompanha a edição (textos, wallpaper, toggle e
+   cards) sem re-renderizar a aba — edições não salvas ficam intactas. */
+function updateDownloadPreview() {
+  const card = document.querySelector('[data-section="download"]');
+  const prev = card && card.querySelector("[data-dl-preview]");
+  if (!prev) return;
+  const val = name => { const el = card.querySelector(`[data-field="${name}"]`); return el ? el.value : ""; };
+  const eyebrow = prev.querySelector("[data-dlp-eyebrow]");
+  const heading = prev.querySelector("[data-dlp-heading]");
+  if (eyebrow) eyebrow.textContent = val("eyebrow") || "Download AOL — Versão Alpha";
+  if (heading) heading.textContent = val("heading") || "Download";
+  const img = prev.querySelector(".dlp-bg img");
+  if (img) {
+    const wp = String(val("wallpaper") || "").trim();
+    img.src = wp ? assetUrl(normalizeMediaUrl(wp)) : "/assets/download-fundo.webp";
+    img.style.objectPosition = `${dlNum(val("wallpaper_pos_x"), 50)}% ${dlNum(val("wallpaper_pos_y"), 50)}%`;
+  }
+  const toggle = card.querySelector('[data-field="show_card_backgrounds"]');
+  prev.classList.toggle("dlp-no-card-bg", !!(toggle && !toggle.checked));
+  const texts = prev.querySelector('[data-dl-drag="texts"]');
+  const grid = prev.querySelector('[data-dl-drag="cards"]');
+  if (texts) texts.style.transform = `translate(calc(${dlNum(val("layout_texts_x"), 0)} * 1cqw),calc(${dlNum(val("layout_texts_y"), 0)} * 1cqw))`;
+  if (grid) {
+    grid.style.transform = `translate(calc(${dlNum(val("layout_cards_x"), 0)} * 1cqw),calc(${dlNum(val("layout_cards_y"), 0)} * 1cqw))`;
+    const cards = [...card.querySelectorAll('div[data-list="cards"] > .list-item')].map(item => {
+      const get = n => { const el = [...item.querySelectorAll(`[data-field="${n}"]`)].find(x => x.closest(".list-item") === item); return el ? el.value : ""; };
+      return { title: get("title"), btn_label: get("btn_label"), img: get("img") };
+    });
+    grid.innerHTML = dlPreviewCardsHTML(cards);
+  }
 }
 /* ---------- progresso (página DEV) ----------
    Categorias com itens, cada um com imagem e % digitável. A % da
@@ -2593,7 +2695,11 @@ function renderNovidades() {
   }).join("");
   return `<div class="admin-card"><h2>Novidades</h2><p>As notícias da página Novidades. Publicar aqui aparece no site na hora.</p>
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-news">+ Nova notícia</button></div>
-    ${adminPlus("Notícias", rows || '<p class="admin-empty">Nenhuma notícia ainda.</p>', true)}</div>`;
+    ${adminPlus("Wallpaper da página de Novidades",
+      imageField("Wallpaper (imagem de fundo da página)", "novidades_wallpaper", ((contentOf("novidades").section_style || {}).background_image) || "") +
+      `<p class="hint">É o fundo da seção de Novidades no site. Envie o arquivo, escolha uma mídia do site ou cole a URL; ✕ Remover volta ao fundo padrão. Salve aqui para valer no site (também dá para ajustar na aba Seções).</p>
+      <div class="admin-actions"><button class="btn btn-gold btn-small" type="button" data-act="save-novidades-wallpaper">Salvar wallpaper</button></div>`, true) +
+    adminPlus("Notícias", rows || '<p class="admin-empty">Nenhuma notícia ainda.</p>', true)}</div>`;
 }
 function renderNewsEditor() {
   const n = state.editingNews;
@@ -3939,6 +4045,23 @@ document.addEventListener("click", async e => {
     /* Apoiadores: mescla com o registro atual para o salvar dos textos
        nunca apagar o estilo da seção (section_style, editado na aba
        Seções) nem outras chaves já salvas. */
+    if (key === "download") {
+      /* Wallpaper/posições/toggle viram campos estruturados e o salvar
+         mescla com o registro atual: section_style e qualquer outra
+         chave já salva nunca são apagados por este editor. */
+      const num = (v, fb) => { const n = parseFloat(v); return Number.isFinite(n) ? n : fb; };
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      data.wallpaper = String(data.wallpaper || "").trim();
+      data.wallpaper_position = { x: clamp(num(data.wallpaper_pos_x, 50), 0, 100), y: clamp(num(data.wallpaper_pos_y, 50), 0, 100) };
+      data.layout = {
+        texts: { x: clamp(num(data.layout_texts_x, 0), -15, 15), y: clamp(num(data.layout_texts_y, 0), -12, 12) },
+        cards: { x: clamp(num(data.layout_cards_x, 0), -15, 15), y: clamp(num(data.layout_cards_y, 0), -12, 12) },
+      };
+      data.show_card_backgrounds = data.show_card_backgrounds !== false;
+      ["wallpaper_pos_x", "wallpaper_pos_y", "layout_texts_x", "layout_texts_y", "layout_cards_x", "layout_cards_y"]
+        .forEach(k => delete data[k]);
+      data = { ...(contentOf("download") || {}), ...data };
+    }
     if (key === "apoiadores") {
       /* Código Pix vazio não apaga o salvo: campo limpo = manter o atual. */
       if (!String(data.support_pix_code || "").trim()) delete data.support_pix_code;
@@ -3949,6 +4072,32 @@ document.addEventListener("click", async e => {
     try { await saveSection(key, data); }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }
     finally { btn.disabled = false; btn.textContent = "Salvar e publicar"; }
+    return;
+  }
+  if (act === "save-novidades-wallpaper") {
+    if (!state.contentReady) { toast("Os dados ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
+    if (!canEdit("novidades")) { toast("Seu acesso não pode editar Novidades.", true); return; }
+    const input = document.querySelector('[data-field="novidades_wallpaper"]');
+    const url = input ? String(input.value || "").trim() : "";
+    const base = { ...(contentOf("novidades") || {}) };
+    const style = { ...(base.section_style || {}) };
+    if (url) style.background_image = url; else delete style.background_image;
+    if (Object.keys(style).length) base.section_style = style; else delete base.section_style;
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try { await saveSection("novidades", base); }
+    catch (err) { toast("Erro ao salvar o wallpaper: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Salvar wallpaper"; }
+    return;
+  }
+  if (act === "dl-reset-pos") {
+    const card = btn.closest('[data-section="download"]');
+    if (!card) return;
+    const set = (name, v) => { const el = card.querySelector(`[data-field="${name}"]`); if (el) el.value = v; };
+    set("wallpaper_pos_x", 50); set("wallpaper_pos_y", 50);
+    set("layout_texts_x", 0); set("layout_texts_y", 0);
+    set("layout_cards_x", 0); set("layout_cards_y", 0);
+    updateDownloadPreview();
+    toast("Posições resetadas na prévia — salve para valer no site.");
     return;
   }
   if (act === "save-section-style") {
@@ -4743,6 +4892,7 @@ document.addEventListener("change", async e => {
     const input = sel.closest(".admin-field")?.querySelector("input[data-field]");
     if (input && sel.value) {
       input.value = sel.value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
       let img = sel.parentElement.querySelector("img.admin-img-preview");
       if (!img) { img = document.createElement("img"); img.className = "admin-img-preview"; sel.after(img); }
       img.src = assetUrl(sel.value);
@@ -4784,6 +4934,7 @@ document.addEventListener("input", e => {
   /* Editor de gradiente da seção: prévia topo/miolo/base ao vivo. */
   const gradBox = e.target.closest && e.target.closest("[data-grad-editor]");
   if (gradBox) updateGradPreview(gradBox);
+  if (e.target.closest && e.target.closest('[data-section="download"]')) updateDownloadPreview();
   /* Editor de classes: prévia do ícone acompanha imagem/SVG/preset. */
   if (e.target.closest && e.target.closest('[data-section="classes"]')) {
     const classItem = e.target.closest(".list-item");
@@ -5071,3 +5222,43 @@ document.addEventListener("dragend", () => {
 });
 
 boot();
+
+/* Arrastar na prévia do Download: wallpaper (foco), textos e área de
+   downloads. Pointer Events cobrem mouse e toque; o arrasto só mexe
+   nos campos ocultos e na prévia — salvar continua sendo o botão
+   "Salvar e publicar" da aba. */
+let dlDragState = null;
+document.addEventListener("pointerdown", e => {
+  const handle = e.target.closest && e.target.closest("[data-dl-drag]");
+  if (!handle) return;
+  const card = handle.closest('[data-section="download"]');
+  const prev = handle.closest("[data-dl-preview]");
+  if (!card || !prev) return;
+  const kind = handle.dataset.dlDrag;
+  const get = name => { const el = card.querySelector(`[data-field="${name}"]`); return el ? parseFloat(el.value) : NaN; };
+  const start = kind === "wallpaper"
+    ? { x: dlNum(get("wallpaper_pos_x"), 50), y: dlNum(get("wallpaper_pos_y"), 50) }
+    : { x: dlNum(get(`layout_${kind}_x`), 0), y: dlNum(get(`layout_${kind}_y`), 0) };
+  const rect = prev.getBoundingClientRect();
+  dlDragState = { kind, card, start, x0: e.clientX, y0: e.clientY, w: rect.width, h: rect.height };
+  handle.classList.add("dlp-dragging");
+  e.preventDefault();
+});
+document.addEventListener("pointermove", e => {
+  if (!dlDragState) return;
+  const { kind, card, start, x0, y0, w, h } = dlDragState;
+  const next = kind === "wallpaper"
+    ? dlWallpaperDrag(start, e.clientX - x0, e.clientY - y0, w, h)
+    : dlBlockDrag(start, e.clientX - x0, e.clientY - y0, w, h);
+  const set = (name, v) => { const el = card.querySelector(`[data-field="${name}"]`); if (el) el.value = v; };
+  if (kind === "wallpaper") { set("wallpaper_pos_x", next.x); set("wallpaper_pos_y", next.y); }
+  else { set(`layout_${kind}_x`, next.x); set(`layout_${kind}_y`, next.y); }
+  updateDownloadPreview();
+});
+const dlDragEnd = () => {
+  if (!dlDragState) return;
+  dlDragState = null;
+  document.querySelectorAll(".dlp-dragging").forEach(el => el.classList.remove("dlp-dragging"));
+};
+document.addEventListener("pointerup", dlDragEnd);
+document.addEventListener("pointercancel", dlDragEnd);
