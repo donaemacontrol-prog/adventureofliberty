@@ -1672,12 +1672,16 @@ function dlLayoutOf(d) {
     wallpaper: (d && d.wallpaper) || ((d && d.section_style && d.section_style.background_image) || ""),
     pos: { x: dlClamp(dlNum(pos.x, 50), 0, 100), y: dlClamp(dlNum(pos.y, 50), 0, 100) },
     texts: pt(lay.texts), cards: pt(lay.cards),
+    buttons: (Array.isArray(lay.buttons) ? lay.buttons : []).map(pt),
     showCardBg: !d || d.show_card_backgrounds !== false,
   };
 }
-function dlPreviewCardsHTML(cards) {
+function dlPreviewCardsHTML(cards, buttons) {
   return (cards && cards.length ? cards : [{ title: "Versão Para Computador", btn_label: "Baixar para PC" }, { title: "Versão Para Celular", btn_label: "Baixar para Celular" }])
-    .map(c => `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3><span class="dlp-btn">${esc(c.btn_label || "Baixar")}</span></div></article>`).join("");
+    .map((c, i) => {
+      const b = (buttons && buttons[i]) || { x: 0, y: 0 };
+      return `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3><span class="dlp-btn" data-dl-drag="button" data-dl-btn="${i}" title="Arraste para mover só este botão" style="transform:translate(calc(${b.x} * 1cqw),calc(${b.y} * 1cqw))">${esc(c.btn_label || "Baixar")}</span></div></article>`;
+    }).join("");
 }
 function dlPreviewHTML(d) {
   const L = dlLayoutOf(d);
@@ -1691,9 +1695,9 @@ function dlPreviewHTML(d) {
         <h2 data-dlp-heading>${esc(d.heading || "Download")}</h2>
         <div class="dlp-gold-line"></div>
       </div>
-      <div class="dlp-grid" data-dl-drag="cards" title="Arraste para mover a área de downloads" style="transform:translate(calc(${L.cards.x} * 1cqw),calc(${L.cards.y} * 1cqw))">${dlPreviewCardsHTML(d.cards)}</div>
+      <div class="dlp-grid" data-dl-drag="cards" title="Arraste para mover a área de downloads" style="transform:translate(calc(${L.cards.x} * 1cqw),calc(${L.cards.y} * 1cqw))">${dlPreviewCardsHTML(d.cards, L.buttons)}</div>
     </div>
-    <span class="dlp-tag">Prévia ao vivo — arraste o wallpaper, os textos e os downloads</span>
+    <span class="dlp-tag">Prévia ao vivo — arraste o wallpaper, os textos, a área de downloads ou cada botão</span>
   </div>`;
 }
 function renderDownload() {
@@ -1709,7 +1713,9 @@ function renderDownload() {
       hidden("wallpaper_pos_x", L.pos.x) + hidden("wallpaper_pos_y", L.pos.y) +
       hidden("layout_texts_x", L.texts.x) + hidden("layout_texts_y", L.texts.y) +
       hidden("layout_cards_x", L.cards.x) + hidden("layout_cards_y", L.cards.y) +
-      `<p class="hint">Arraste direto na prévia: o <strong>wallpaper</strong> (foco da imagem), os <strong>textos</strong> e a <strong>área de downloads</strong>. A prévia muda na hora; clique em “Salvar e publicar” para valer no site. No celular os textos/downloads voltam ao centro (só o foco do wallpaper vale), para não quebrar o layout.</p>` +
+      Array.from({ length: Math.max(2, (d.cards || []).length) }, (_, i) =>
+        hidden(`layout_btn${i}_x`, (L.buttons[i] || {}).x || 0) + hidden(`layout_btn${i}_y`, (L.buttons[i] || {}).y || 0)).join("") +
+      `<p class="hint">Arraste direto na prévia: o <strong>wallpaper</strong> (foco da imagem), os <strong>textos</strong>, a <strong>área de downloads</strong> (pelo fundo dos cards, move o conjunto) ou <strong>cada botão</strong> de PC/Android individualmente (arrastando pelo próprio botão). A prévia muda na hora; clique em “Salvar e publicar” para valer no site. No celular os textos/downloads voltam ao centro (só o foco do wallpaper vale), para não quebrar o layout.</p>` +
       dlPreviewHTML(d) +
       `<div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="dl-reset-pos">Resetar posições</button></div>`, true) +
     adminPlus("Cards de download", itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
@@ -1749,7 +1755,8 @@ function updateDownloadPreview() {
       const get = n => { const el = [...item.querySelectorAll(`[data-field="${n}"]`)].find(x => x.closest(".list-item") === item); return el ? el.value : ""; };
       return { title: get("title"), btn_label: get("btn_label"), img: get("img") };
     });
-    grid.innerHTML = dlPreviewCardsHTML(cards);
+    const buttons = cards.map((_, i) => ({ x: dlNum(val(`layout_btn${i}_x`), 0), y: dlNum(val(`layout_btn${i}_y`), 0) }));
+    grid.innerHTML = dlPreviewCardsHTML(cards, buttons);
   }
 }
 /* ---------- progresso (página DEV) ----------
@@ -4055,9 +4062,14 @@ document.addEventListener("click", async e => {
       const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
       data.wallpaper = String(data.wallpaper || "").trim();
       data.wallpaper_position = { x: clamp(num(data.wallpaper_pos_x, 50), 0, 100), y: clamp(num(data.wallpaper_pos_y, 50), 0, 100) };
+      const btnCount = Math.max(2, Array.isArray(data.cards) ? data.cards.length : 0);
       data.layout = {
         texts: { x: clamp(num(data.layout_texts_x, 0), -15, 15), y: clamp(num(data.layout_texts_y, 0), -12, 12) },
         cards: { x: clamp(num(data.layout_cards_x, 0), -15, 15), y: clamp(num(data.layout_cards_y, 0), -12, 12) },
+        buttons: Array.from({ length: btnCount }, (_, i) => ({
+          x: clamp(num(data[`layout_btn${i}_x`], 0), -15, 15),
+          y: clamp(num(data[`layout_btn${i}_y`], 0), -12, 12),
+        })),
       };
       /* Lê o checkbox direto do DOM: é a fonte da verdade do toggle,
          sem depender de como o collectForm interpretou o campo. */
@@ -4065,6 +4077,7 @@ document.addEventListener("click", async e => {
       data.show_card_backgrounds = bgToggle ? !!bgToggle.checked : data.show_card_backgrounds !== false;
       ["wallpaper_pos_x", "wallpaper_pos_y", "layout_texts_x", "layout_texts_y", "layout_cards_x", "layout_cards_y"]
         .forEach(k => delete data[k]);
+      Object.keys(data).filter(k => /^layout_btn\d+_[xy]$/.test(k)).forEach(k => delete data[k]);
       data = { ...(contentOf("download") || {}), ...data };
     }
     if (key === "apoiadores") {
@@ -4101,6 +4114,7 @@ document.addEventListener("click", async e => {
     set("wallpaper_pos_x", 50); set("wallpaper_pos_y", 50);
     set("layout_texts_x", 0); set("layout_texts_y", 0);
     set("layout_cards_x", 0); set("layout_cards_y", 0);
+    card.querySelectorAll('[data-field^="layout_btn"]').forEach(el => { el.value = 0; });
     updateDownloadPreview();
     toast("Posições resetadas na prévia — salve para valer no site.");
     return;
@@ -5244,23 +5258,27 @@ document.addEventListener("pointerdown", e => {
   const prev = handle.closest("[data-dl-preview]");
   if (!card || !prev) return;
   const kind = handle.dataset.dlDrag;
+  const btnIdx = kind === "button" ? parseInt(handle.dataset.dlBtn, 10) || 0 : null;
   const get = name => { const el = card.querySelector(`[data-field="${name}"]`); return el ? parseFloat(el.value) : NaN; };
   const start = kind === "wallpaper"
     ? { x: dlNum(get("wallpaper_pos_x"), 50), y: dlNum(get("wallpaper_pos_y"), 50) }
-    : { x: dlNum(get(`layout_${kind}_x`), 0), y: dlNum(get(`layout_${kind}_y`), 0) };
+    : kind === "button"
+      ? { x: dlNum(get(`layout_btn${btnIdx}_x`), 0), y: dlNum(get(`layout_btn${btnIdx}_y`), 0) }
+      : { x: dlNum(get(`layout_${kind}_x`), 0), y: dlNum(get(`layout_${kind}_y`), 0) };
   const rect = prev.getBoundingClientRect();
-  dlDragState = { kind, card, start, x0: e.clientX, y0: e.clientY, w: rect.width, h: rect.height };
+  dlDragState = { kind, btnIdx, card, start, x0: e.clientX, y0: e.clientY, w: rect.width, h: rect.height };
   handle.classList.add("dlp-dragging");
   e.preventDefault();
 });
 document.addEventListener("pointermove", e => {
   if (!dlDragState) return;
-  const { kind, card, start, x0, y0, w, h } = dlDragState;
+  const { kind, btnIdx, card, start, x0, y0, w, h } = dlDragState;
   const next = kind === "wallpaper"
     ? dlWallpaperDrag(start, e.clientX - x0, e.clientY - y0, w, h)
     : dlBlockDrag(start, e.clientX - x0, e.clientY - y0, w, h);
   const set = (name, v) => { const el = card.querySelector(`[data-field="${name}"]`); if (el) el.value = v; };
   if (kind === "wallpaper") { set("wallpaper_pos_x", next.x); set("wallpaper_pos_y", next.y); }
+  else if (kind === "button") { set(`layout_btn${btnIdx}_x`, next.x); set(`layout_btn${btnIdx}_y`, next.y); }
   else { set(`layout_${kind}_x`, next.x); set(`layout_${kind}_y`, next.y); }
   updateDownloadPreview();
 });

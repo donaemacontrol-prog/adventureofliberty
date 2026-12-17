@@ -675,7 +675,9 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
   background:linear-gradient(180deg,rgba(24,16,9,.94),rgba(13,10,8,.96)) padding-box,
     linear-gradient(135deg,#f0c75e 0%,#8a6420 28%,#f0c75e 50%,#c8102e 64%,#8a6420 82%,#f0c75e 100%) border-box;
   outline:1px solid rgba(232,179,60,.5);outline-offset:5px;box-shadow:0 18px 40px rgba(0,0,0,.55)}
-.dlp-no-card-bg .dlp-card{background:none !important;border:none !important;outline:none !important;box-shadow:none !important}
+.dlp-no-card-bg .dlp-card{background:none !important;border:none !important;outline:none !important;box-shadow:none !important;overflow:visible}
+.dlp-btn{cursor:grab;touch-action:none;border:1px dashed transparent}
+.dlp-btn:hover{border-color:rgba(232,179,60,.9)}
 .dlp-card-img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
 .dlp-body{padding:26px 22px 24px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .dlp-body h3{font-size:20px;margin:0 0 6px;color:#f2eee3}
