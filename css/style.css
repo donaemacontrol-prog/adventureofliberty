@@ -754,6 +754,9 @@ footer li{margin-bottom:8px}
 #footQuickLinks li{break-inside:avoid;overflow-wrap:break-word}
 footer a{color:var(--footer-text,#c9b896);font-size:14px}
 footer a:hover{color:var(--gold-light)}
+.foot-legal{max-width:1180px;margin:36px auto 0;padding-top:18px;border-top:1px solid rgba(212,164,55,.25);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
+.foot-legal a{color:#d8cbb0;text-decoration:none}.foot-legal a:hover{color:var(--gold-light);text-decoration:underline}
+.foot-legal span{color:rgba(212,164,55,.6)}
 .foot-bottom{max-width:1180px;margin:40px auto 0;padding-top:20px;border-top:1px solid rgba(212,164,55,.25);
   display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px}
 .discord-foot{display:inline-block;margin-top:14px}

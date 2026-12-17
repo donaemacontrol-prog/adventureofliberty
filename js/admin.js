@@ -2478,12 +2478,17 @@ function renderFooter() {
     adminPlus("Textos do rodapé", field("Sobre (coluna 1)", "about", f.about || "", { type: "textarea", rows: 3 }) +
     field("Texto do Discord", "tagline", f.tagline || "", { type: "textarea", rows: 2 }) +
     field("Nota", "note", f.note || "", { type: "textarea", rows: 2 }) +
+    field("Contato oficial / privacidade / direitos autorais", "contact", f.contact || "", { type: "textarea", rows: 2 }) +
     field("Copyright", "copyright", f.copyright || ""), true) +
     `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="footer">Salvar e publicar</button></div></div>` +
-    legalCard("privacidade", legal.privacidade || {}) +
-    legalCard("cookies", legal.cookies || {}) +
-    legalCard("termos", legal.termos || {}) +
-    legalCard("lgpd", legal.lgpd || {}) +
+    legalCard("termos", legal.termos || { title: "Termos de Serviço" }) +
+    legalCard("privacidade", legal.privacidade || { title: "Política de Privacidade" }) +
+    legalCard("conduta", legal.conduta || { title: "Código de Conduta" }) +
+    legalCard("banimentos", legal.banimentos || { title: "Política de Banimentos" }) +
+    legalCard("compras", legal.compras || { title: "Compras e Reembolsos" }) +
+    legalCard("conteudo", legal.conteudo || { title: "Conteúdo dos Jogadores" }) +
+    legalCard("cookies", legal.cookies || { title: "Política de Cookies" }) +
+    legalCard("lgpd", legal.lgpd || { title: "LGPD — Seus Direitos" }) +
     `<div class="admin-card" data-section="cookies"><h2>Banner de cookies</h2><p>Textos do banner de consentimento (LGPD).</p>` +
     adminPlus("Textos do banner de cookies", field("Título", "title", cookies.title || "") +
     field("Texto", "text", cookies.text || "", { type: "textarea", rows: 4 })) +
