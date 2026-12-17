@@ -226,7 +226,7 @@ let SECTION_TEXTS = {
   mapas: { eyebrow: "Explore o mundo", heading: "Mapas" },
   download: { eyebrow: "Download AOL — Versão Alpha", heading: "Download" },
   faq: { eyebrow: "Dúvidas frequentes", heading: "FAQ", intro: "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece." },
-  novidades: { eyebrow: "Design Notes", heading: "Novidades", intro: "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL." },
+  novidades: { eyebrow: "", heading: "Novidades", intro: "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL." },
 };
 
 let FOOTER = {
