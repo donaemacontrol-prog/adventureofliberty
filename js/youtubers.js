@@ -299,8 +299,8 @@
         fetch(`${SUPABASE_URL}/rest/v1/youtubers?select=*&order=sort.asc,created_at.asc`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
       ]);
       if ("eyebrow" in texts) { const eb = $("#ytEyebrow"); eb.textContent = String(texts.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
-      if (texts.heading) $("#ytHeading").textContent = texts.heading;
-      if (texts.intro) $("#ytIntro").textContent = texts.intro;
+      if ("heading" in texts) { const el = $("#ytHeading"); el.textContent = String(texts.heading || "").trim(); el.hidden = !el.textContent; }
+      if ("intro" in texts) { const el = $("#ytIntro"); el.textContent = String(texts.intro || "").trim(); el.hidden = !el.textContent; }
       applySectionStyle($("#youtubers"), texts);
       if (texts.banner_image_url) {
         setHeroMedia($("#ytHeroImg"), texts.banner_image_url);

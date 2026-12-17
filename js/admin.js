@@ -1680,7 +1680,7 @@ function dlPreviewCardsHTML(cards, buttons) {
   return (cards && cards.length ? cards : [{ title: "Versão Para Computador", btn_label: "Baixar para PC" }, { title: "Versão Para Celular", btn_label: "Baixar para Celular" }])
     .map((c, i) => {
       const b = (buttons && buttons[i]) || { x: 0, y: 0, s: 100 };
-      return `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3>${c.desc ? `<p class="dlp-desc">${esc(c.desc)}</p>` : ""}<span class="dlp-btn" data-dl-drag="button" data-dl-btn="${i}" title="Arraste para mover só este botão" style="transform:translate(calc(${b.x} * 1cqw),calc(${b.y} * 1cqw)) scale(${(b.s || 100) / 100})">${esc(c.btn_label || "Baixar")}</span></div></article>`;
+      return `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3>${c.desc ? `<p class="dlp-desc">${esc(c.desc)}</p>` : ""}<span class="dlp-btn" data-dl-drag="button" data-dl-btn="${i}" title="Arraste para mover só este botão" style="transform:translate(calc(${b.x} * 1cqw),calc(${b.y} * 1cqw)) scale(${(b.s || 100) / 100})">${esc(String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim())}</span></div></article>`;
     }).join("");
 }
 function dlPreviewHTML(d) {

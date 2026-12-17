@@ -213,8 +213,8 @@
   let openState = {}; /* idx -> aberto? (preserva ao atualizar em tempo real) */
   function render(data) {
     if ("eyebrow" in data) { const eb = $("#devEyebrow"); eb.textContent = String(data.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
-    if (data.title) $("#devTitle").textContent = data.title;
-    if (data.subtitle) $("#devSubtitle").textContent = data.subtitle;
+    if ("title" in data) { const el = $("#devTitle"); el.textContent = String(data.title || "").trim(); el.hidden = !el.textContent; }
+    if ("subtitle" in data) { const el = $("#devSubtitle"); el.textContent = String(data.subtitle || "").trim(); el.hidden = !el.textContent; }
     $("#devText").innerHTML = devTextHTML(data.text || "");
     $("#devText").hidden = !String(data.text || "").trim();
     setHeroMedia(data.hero_image || "");

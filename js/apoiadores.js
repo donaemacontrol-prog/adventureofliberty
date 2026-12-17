@@ -330,8 +330,8 @@
         fetch(`${SUPABASE_URL}/rest/v1/supporters?select=*&order=sort.asc,created_at.asc`, { headers }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
       ]);
       if ("eyebrow" in texts) { const eb = $("#supEyebrow"); eb.textContent = String(texts.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
-      if (texts.heading) $("#supHeading").textContent = texts.heading;
-      if (texts.intro) $("#supIntro").textContent = texts.intro;
+      if ("heading" in texts) { const el = $("#supHeading"); el.textContent = String(texts.heading || "").trim(); el.hidden = !el.textContent; }
+      if ("intro" in texts) { const el = $("#supIntro"); el.textContent = String(texts.intro || "").trim(); el.hidden = !el.textContent; }
       /* Bloco épico de apoio (QR) à esquerda dos cards — editável na
          aba Apoiadores do painel. Sem config, valem os padrões do HTML;
          support_enabled === false esconde o bloco e os cards voltam
@@ -341,9 +341,9 @@
         support.hidden = true;
         if (layout) layout.classList.add("sup-no-support");
       } else if (support) {
-        if (texts.support_title) $("#supSupportTitle").textContent = texts.support_title;
-        if (texts.support_text) $("#supSupportText").textContent = texts.support_text;
-        if (texts.support_notice) $("#supSupportNotice").textContent = texts.support_notice;
+        if ("support_title" in texts) { const el = $("#supSupportTitle"); el.textContent = String(texts.support_title || "").trim(); el.hidden = !el.textContent; }
+        if ("support_text" in texts) { const el = $("#supSupportText"); el.textContent = String(texts.support_text || "").trim(); el.hidden = !el.textContent; }
+        if ("support_notice" in texts) { const el = $("#supSupportNotice"); el.textContent = String(texts.support_notice || "").trim(); el.hidden = !el.textContent; }
         if (texts.support_logo) $("#supSupportLogo").src = aolImg(texts.support_logo);
         if (texts.support_qr_image) {
           $("#supSupportQr").src = aolImg(texts.support_qr_image);

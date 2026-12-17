@@ -115,8 +115,8 @@
         sbGet("/rest/v1/events?select=*&order=starts_at.asc.nullsfirst"),
       ]);
       if ("eyebrow" in texts) { const eb = $("#evEyebrow"); eb.textContent = String(texts.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
-      if (texts.heading) $("#evHeading").textContent = texts.heading;
-      if (texts.intro) $("#evIntro").textContent = texts.intro;
+      if ("heading" in texts) { const el = $("#evHeading"); el.textContent = String(texts.heading || "").trim(); el.hidden = !el.textContent; }
+      if ("intro" in texts) { const el = $("#evIntro"); el.textContent = String(texts.intro || "").trim(); el.hidden = !el.textContent; }
       if (texts.banner_image_url) {
         setHeroMedia($("#evHeroImg"), texts.banner_image_url);
         $("#evHero").hidden = false;

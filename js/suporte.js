@@ -451,17 +451,17 @@
 
   function renderStatic(data) {
     if ("eyebrow" in data) { const eb = $("#supEyebrow"); eb.textContent = String(data.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
-    if (data.title) $("#supTitle").textContent = data.title;
-    if (data.subtitle) $("#supSubtitle").textContent = data.subtitle;
+    if ("title" in data) { const el = $("#supTitle"); el.textContent = String(data.title || "").trim(); el.hidden = !el.textContent; }
+    if ("subtitle" in data) { const el = $("#supSubtitle"); el.textContent = String(data.subtitle || "").trim(); el.hidden = !el.textContent; }
     $("#supText").innerHTML = markdownHTML(data.text || "");
     $("#supText").hidden = !str(data.text).trim();
     setHeroMedia(data.hero_image || "");
     if (window.aolApplySectionStyle) window.aolApplySectionStyle(document.querySelector(".sup-section"), data);
-    if (data.faq_title) $("#supFaqTitle").textContent = data.faq_title;
+    if ("faq_title" in data) { const el = $("#supFaqTitle"); el.textContent = String(data.faq_title || "").trim(); el.hidden = !el.textContent; }
     $("#supFaqIntro").textContent = data.faq_intro || "";
     $("#supFaqIntro").hidden = !str(data.faq_intro).trim();
     $("#supFaq").innerHTML = faqHTML(data, openState);
-    if (data.ticket_title) $("#supTicketTitle").textContent = data.ticket_title;
+    if ("ticket_title" in data) { const el = $("#supTicketTitle"); el.textContent = String(data.ticket_title || "").trim(); el.hidden = !el.textContent; }
     $("#supTicketText").innerHTML = markdownHTML(data.ticket_text || "");
     $("#supTicketText").hidden = !str(data.ticket_text).trim();
   }

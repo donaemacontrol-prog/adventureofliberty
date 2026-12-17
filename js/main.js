@@ -1110,7 +1110,7 @@ function renderDownloads() {
   grid.innerHTML = DOWNLOADS.map((c, i) => `
     <article class="dl-card reveal visible">
       ${mediaHTML(c.img, "", c.title, true)}
-      <div class="dl-body"><h3>${escapeHtml(c.title)}</h3>${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}>${escapeHtml(c.btn_label || "Baixar")}</a></div>
+      <div class="dl-body"><h3>${escapeHtml(c.title)}</h3>${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}${String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim() ? "" : ` aria-label="Baixar"`}>${escapeHtml(String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim())}</a></div>
     </article>`).join("");
 }
 
