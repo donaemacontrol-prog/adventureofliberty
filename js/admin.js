@@ -1672,15 +1672,15 @@ function dlLayoutOf(d) {
     wallpaper: (d && d.wallpaper) || ((d && d.section_style && d.section_style.background_image) || ""),
     pos: { x: dlClamp(dlNum(pos.x, 50), 0, 100), y: dlClamp(dlNum(pos.y, 50), 0, 100) },
     texts: pt(lay.texts), cards: pt(lay.cards),
-    buttons: (Array.isArray(lay.buttons) ? lay.buttons : []).map(pt),
+    buttons: (Array.isArray(lay.buttons) ? lay.buttons : []).map(o => ({ ...pt(o), s: dlClamp(dlNum(o && o.s, 100), 50, 150) })),
     showCardBg: !d || d.show_card_backgrounds !== false,
   };
 }
 function dlPreviewCardsHTML(cards, buttons) {
   return (cards && cards.length ? cards : [{ title: "Versão Para Computador", btn_label: "Baixar para PC" }, { title: "Versão Para Celular", btn_label: "Baixar para Celular" }])
     .map((c, i) => {
-      const b = (buttons && buttons[i]) || { x: 0, y: 0 };
-      return `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3>${c.desc ? `<p class="dlp-desc">${esc(c.desc)}</p>` : ""}<span class="dlp-btn" data-dl-drag="button" data-dl-btn="${i}" title="Arraste para mover só este botão" style="transform:translate(calc(${b.x} * 1cqw),calc(${b.y} * 1cqw))">${esc(c.btn_label || "Baixar")}</span></div></article>`;
+      const b = (buttons && buttons[i]) || { x: 0, y: 0, s: 100 };
+      return `<article class="dlp-card">${c.img ? mediaPreviewHTML(c.img, "dlp-card-img") : ""}<div class="dlp-body"><h3>${esc(c.title || "Download")}</h3>${c.desc ? `<p class="dlp-desc">${esc(c.desc)}</p>` : ""}<span class="dlp-btn" data-dl-drag="button" data-dl-btn="${i}" title="Arraste para mover só este botão" style="transform:translate(calc(${b.x} * 1cqw),calc(${b.y} * 1cqw)) scale(${(b.s || 100) / 100})">${esc(c.btn_label || "Baixar")}</span></div></article>`;
     }).join("");
 }
 function dlPreviewHTML(d) {
@@ -1714,7 +1714,8 @@ function renderDownload() {
       hidden("layout_texts_x", L.texts.x) + hidden("layout_texts_y", L.texts.y) +
       hidden("layout_cards_x", L.cards.x) + hidden("layout_cards_y", L.cards.y) +
       Array.from({ length: Math.max(2, (d.cards || []).length) }, (_, i) =>
-        hidden(`layout_btn${i}_x`, (L.buttons[i] || {}).x || 0) + hidden(`layout_btn${i}_y`, (L.buttons[i] || {}).y || 0)).join("") +
+        hidden(`layout_btn${i}_x`, (L.buttons[i] || {}).x || 0) + hidden(`layout_btn${i}_y`, (L.buttons[i] || {}).y || 0) +
+        hidden(`layout_btn${i}_s`, (L.buttons[i] || {}).s || 100)).join("") +
       `<p class="hint">Arraste direto na prévia: o <strong>wallpaper</strong> (foco da imagem), os <strong>textos</strong>, a <strong>área de downloads</strong> (pelo fundo dos cards, move o conjunto) ou <strong>cada botão</strong> de PC/Android individualmente (arrastando pelo próprio botão). A prévia muda na hora; clique em “Salvar e publicar” para valer no site. No celular os textos/downloads voltam ao centro (só o foco do wallpaper vale), para não quebrar o layout.</p>` +
       dlPreviewHTML(d) +
       `<div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="dl-reset-pos">Resetar posições</button></div>`, true) +
@@ -1725,6 +1726,7 @@ function renderDownload() {
           field("Texto do card (título)", `dlcard${i}_title`, c.title || "") +
           field("Texto do card (descrição)", `dlcard${i}_desc`, c.desc || "", { type: "textarea", rows: 2 }) +
           `<div class="admin-row">${field("Texto do botão", `dlcard${i}_btn_label`, c.btn_label || "")}${field("Link do botão", `dlcard${i}_btn_link`, c.btn_link || "", { hint: "Cole um link manualmente ou envie o arquivo abaixo — o envio preenche este campo com a URL pública." })}</div>` +
+          `<div class="admin-field"><label>Tamanho do botão: <span data-dl-btn-size-label="${i}">${(L.buttons[i] || {}).s || 100}%</span></label><input type="range" min="50" max="150" step="5" value="${(L.buttons[i] || {}).s || 100}" data-dl-btn-size="${i}"><p class="hint">Arraste para diminuir ou aumentar só este botão (50% a 150%). A prévia muda na hora.</p></div>` +
           `<div class="upload-row"><label class="btn btn-gold btn-small">Incluir Arquivos<input type="file" data-upload-target="download_file" hidden></label><span class="upload-status"></span><span class="hint">Envia o arquivo do jogo e coloca a URL pública no "Link do botão" deste download.</span></div></div>`).join(""), true) +
     adminPlus("Cards de download (criar itens)", itemsList("cards", d.cards || [], (c, i) => listItemHTML(`Card — ${esc(c.title || "sem título")}`,
       imageField("Imagem do card", "img", c.img || "") +
@@ -1741,6 +1743,14 @@ function updateDownloadPreview() {
      prévia falhar, desligar/ligar o fundo continua refletindo na hora. */
   const toggle = card.querySelector('[data-field="show_card_backgrounds"]');
   prev.classList.toggle("dlp-no-card-bg", !!(toggle && !toggle.checked));
+  /* Sliders de tamanho dos botões -> campos ocultos + rótulo %. */
+  card.querySelectorAll("[data-dl-btn-size]").forEach(sl => {
+    const i = sl.dataset.dlBtnSize;
+    const hid = card.querySelector(`[data-field="layout_btn${i}_s"]`);
+    if (hid) hid.value = sl.value;
+    const lab = card.querySelector(`[data-dl-btn-size-label="${i}"]`);
+    if (lab) lab.textContent = sl.value + "%";
+  });
   const val = name => { const el = card.querySelector(`[data-field="${name}"]`); return el ? el.value : ""; };
   const eyebrow = prev.querySelector("[data-dlp-eyebrow]");
   const heading = prev.querySelector("[data-dlp-heading]");
@@ -1764,7 +1774,7 @@ function updateDownloadPreview() {
       const get = n => { const el = item && [...item.querySelectorAll(`[data-field="${n}"]`)].find(x => x.closest(".list-item") === item); return el ? el.value : ""; };
       return { title: val(`dlcard${i}_title`), desc: val(`dlcard${i}_desc`), btn_label: val(`dlcard${i}_btn_label`), img: get("img") };
     });
-    const buttons = cards.map((_, i) => ({ x: dlNum(val(`layout_btn${i}_x`), 0), y: dlNum(val(`layout_btn${i}_y`), 0) }));
+    const buttons = cards.map((_, i) => ({ x: dlNum(val(`layout_btn${i}_x`), 0), y: dlNum(val(`layout_btn${i}_y`), 0), s: dlClamp(dlNum(val(`layout_btn${i}_s`), 100), 50, 150) }));
     grid.innerHTML = dlPreviewCardsHTML(cards, buttons);
   }
 }
@@ -4078,6 +4088,7 @@ document.addEventListener("click", async e => {
         buttons: Array.from({ length: btnCount }, (_, i) => ({
           x: clamp(num(data[`layout_btn${i}_x`], 0), -15, 15),
           y: clamp(num(data[`layout_btn${i}_y`], 0), -12, 12),
+          s: clamp(num(data[`layout_btn${i}_s`], 100), 50, 150),
         })),
       };
       /* Lê o checkbox direto do DOM: é a fonte da verdade do toggle,
@@ -4086,7 +4097,7 @@ document.addEventListener("click", async e => {
       data.show_card_backgrounds = bgToggle ? !!bgToggle.checked : data.show_card_backgrounds !== false;
       ["wallpaper_pos_x", "wallpaper_pos_y", "layout_texts_x", "layout_texts_y", "layout_cards_x", "layout_cards_y"]
         .forEach(k => delete data[k]);
-      Object.keys(data).filter(k => /^layout_btn\d+_[xy]$/.test(k)).forEach(k => delete data[k]);
+      Object.keys(data).filter(k => /^layout_btn\d+_[xys]$/.test(k)).forEach(k => delete data[k]);
       /* Textos/botões ficam em bloco separado (dlcard{i}_*): mescla nos
          cards por posição, preservando imagem e qualquer chave antiga. */
       const oldCards = Array.isArray((contentOf("download") || {}).cards) ? contentOf("download").cards : [];
@@ -4138,7 +4149,9 @@ document.addEventListener("click", async e => {
     set("wallpaper_pos_x", 50); set("wallpaper_pos_y", 50);
     set("layout_texts_x", 0); set("layout_texts_y", 0);
     set("layout_cards_x", 0); set("layout_cards_y", 0);
-    card.querySelectorAll('[data-field^="layout_btn"]').forEach(el => { el.value = 0; });
+    card.querySelectorAll('[data-field^="layout_btn"]').forEach(el => { el.value = /_s$/.test(el.dataset.field) ? 100 : 0; });
+    card.querySelectorAll("[data-dl-btn-size]").forEach(el => { el.value = 100; });
+    card.querySelectorAll("[data-dl-btn-size-label]").forEach(el => { el.textContent = "100%"; });
     updateDownloadPreview();
     toast("Posições resetadas na prévia — salve para valer no site.");
     return;

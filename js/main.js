@@ -1101,6 +1101,7 @@ function applyDownloadLayout(d) {
   setVars("texts", lay.texts);
   setVars("cards", lay.cards);
   (Array.isArray(lay.buttons) ? lay.buttons : []).forEach((b, i) => setVars(`btn${i}`, b));
+  (Array.isArray(lay.buttons) ? lay.buttons : []).forEach((b, i) => sec.style.setProperty(`--dl-btn${i}-s`, clamp(num(b && b.s, 100), 50, 150) / 100));
   sec.classList.toggle("dl-no-card-bg", d.show_card_backgrounds === false);
 }
 function renderDownloads() {
@@ -1109,7 +1110,7 @@ function renderDownloads() {
   grid.innerHTML = DOWNLOADS.map((c, i) => `
     <article class="dl-card reveal visible">
       ${mediaHTML(c.img, "", c.title, true)}
-      <div class="dl-body"><h3>${escapeHtml(c.title)}</h3>${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}>${escapeHtml(c.btn_label || "Baixar")}</a></div>
+      <div class="dl-body"><h3>${escapeHtml(c.title)}</h3>${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}>${escapeHtml(c.btn_label || "Baixar")}</a></div>
     </article>`).join("");
 }
 
