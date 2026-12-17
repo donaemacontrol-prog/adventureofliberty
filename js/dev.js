@@ -212,7 +212,7 @@
   let lastHash = "";
   let openState = {}; /* idx -> aberto? (preserva ao atualizar em tempo real) */
   function render(data) {
-    if (data.eyebrow) $("#devEyebrow").textContent = data.eyebrow;
+    if ("eyebrow" in data) { const eb = $("#devEyebrow"); eb.textContent = String(data.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
     if (data.title) $("#devTitle").textContent = data.title;
     if (data.subtitle) $("#devSubtitle").textContent = data.subtitle;
     $("#devText").innerHTML = devTextHTML(data.text || "");

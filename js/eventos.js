@@ -114,7 +114,7 @@
         sbGet("/rest/v1/site_content?select=data&key=eq.eventos").then(r => r[0]?.data || {}).catch(() => ({})),
         sbGet("/rest/v1/events?select=*&order=starts_at.asc.nullsfirst"),
       ]);
-      if (texts.eyebrow) $("#evEyebrow").textContent = texts.eyebrow;
+      if ("eyebrow" in texts) { const eb = $("#evEyebrow"); eb.textContent = String(texts.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
       if (texts.heading) $("#evHeading").textContent = texts.heading;
       if (texts.intro) $("#evIntro").textContent = texts.intro;
       if (texts.banner_image_url) {

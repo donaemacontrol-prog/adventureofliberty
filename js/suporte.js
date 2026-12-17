@@ -450,7 +450,7 @@
   let selectedFiles = [];
 
   function renderStatic(data) {
-    if (data.eyebrow) $("#supEyebrow").textContent = data.eyebrow;
+    if ("eyebrow" in data) { const eb = $("#supEyebrow"); eb.textContent = String(data.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
     if (data.title) $("#supTitle").textContent = data.title;
     if (data.subtitle) $("#supSubtitle").textContent = data.subtitle;
     $("#supText").innerHTML = markdownHTML(data.text || "");

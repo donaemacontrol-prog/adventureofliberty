@@ -1687,7 +1687,7 @@ function dlPreviewHTML(d) {
     <div class="dlp-overlay"></div>
     <div class="dlp-content">
       <div class="dlp-texts" data-dl-drag="texts" title="Arraste para mover os textos" style="transform:translate(calc(${L.texts.x} * 1cqw),calc(${L.texts.y} * 1cqw))">
-        <p class="dlp-eyebrow" data-dlp-eyebrow>${esc(d.eyebrow || "Download AOL — Versão Alpha")}</p>
+        <p class="dlp-eyebrow" data-dlp-eyebrow${d.eyebrow !== undefined && !String(d.eyebrow).trim() ? " hidden" : ""}>${esc(d.eyebrow === undefined ? "Download AOL — Versão Alpha" : String(d.eyebrow).trim())}</p>
         <h2 data-dlp-heading>${esc(d.heading || "Download")}</h2>
         <div class="dlp-gold-line"></div>
       </div>
@@ -1728,7 +1728,7 @@ function updateDownloadPreview() {
   const val = name => { const el = card.querySelector(`[data-field="${name}"]`); return el ? el.value : ""; };
   const eyebrow = prev.querySelector("[data-dlp-eyebrow]");
   const heading = prev.querySelector("[data-dlp-heading]");
-  if (eyebrow) eyebrow.textContent = val("eyebrow") || "Download AOL — Versão Alpha";
+  if (eyebrow) { eyebrow.textContent = val("eyebrow").trim(); eyebrow.hidden = !eyebrow.textContent; }
   if (heading) heading.textContent = val("heading") || "Download";
   const img = prev.querySelector(".dlp-bg img");
   if (img) {

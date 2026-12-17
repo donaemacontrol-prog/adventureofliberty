@@ -298,7 +298,7 @@
         fetch(`${SUPABASE_URL}/rest/v1/site_content?select=data&key=eq.youtubers`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }).then(r => r.json()).then(r => r[0]?.data || {}).catch(() => ({})),
         fetch(`${SUPABASE_URL}/rest/v1/youtubers?select=*&order=sort.asc,created_at.asc`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
       ]);
-      if (texts.eyebrow) $("#ytEyebrow").textContent = texts.eyebrow;
+      if ("eyebrow" in texts) { const eb = $("#ytEyebrow"); eb.textContent = String(texts.eyebrow || "").trim(); eb.hidden = !eb.textContent; }
       if (texts.heading) $("#ytHeading").textContent = texts.heading;
       if (texts.intro) $("#ytIntro").textContent = texts.intro;
       applySectionStyle($("#youtubers"), texts);

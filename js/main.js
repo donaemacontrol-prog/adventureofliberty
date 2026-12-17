@@ -1402,18 +1402,21 @@ window.aolApplySectionStyle = applySectionStyle;
 window.aolRefreshSectionBlends = refreshSectionBlends;
 /* ---------- textos das seções / rodapé / cookies ---------- */
 function setText(id, value) { const el = document.getElementById(id); if (el && value != null) el.textContent = value; }
+/* Eyebrow apagado no painel (string vazia/só espaços) = oculto no site;
+   undefined (chave ausente no banco) mantém o texto padrão do HTML. */
+function setEyebrow(id, value) { const el = document.getElementById(id); if (!el || value === undefined) return; el.textContent = String(value || "").trim(); el.hidden = !el.textContent; }
 function applySectionTexts() {
   const t = SECTION_TEXTS;
-  setText("classesEyebrow", t.classes.eyebrow); setText("classesHeading", t.classes.heading);
+  setEyebrow("classesEyebrow", t.classes.eyebrow); setText("classesHeading", t.classes.heading);
   setText("classesIntro", t.classes.intro);
-  setText("dungeonsEyebrow", t.dungeons.eyebrow); setText("dungeonsHeading", t.dungeons.heading);
-  setText("equipeEyebrow", t.equipe.eyebrow); setText("equipeHeading", t.equipe.heading);
+  setEyebrow("dungeonsEyebrow", t.dungeons.eyebrow); setText("dungeonsHeading", t.dungeons.heading);
+  setEyebrow("equipeEyebrow", t.equipe.eyebrow); setText("equipeHeading", t.equipe.heading);
   setText("equipeIntro", t.equipe.intro);
-  setText("mapasEyebrow", t.mapas.eyebrow); setText("mapasHeading", t.mapas.heading);
-  setText("dlEyebrow", t.download.eyebrow); setText("dlHeading", t.download.heading);
-  setText("faqEyebrow", t.faq.eyebrow); setText("faqHeading", t.faq.heading);
+  setEyebrow("mapasEyebrow", t.mapas.eyebrow); setText("mapasHeading", t.mapas.heading);
+  setEyebrow("dlEyebrow", t.download.eyebrow); setText("dlHeading", t.download.heading);
+  setEyebrow("faqEyebrow", t.faq.eyebrow); setText("faqHeading", t.faq.heading);
   setText("faqIntro", t.faq.intro);
-  setText("novEyebrow", t.novidades.eyebrow); setText("novHeading", t.novidades.heading);
+  setEyebrow("novEyebrow", t.novidades.eyebrow); setText("novHeading", t.novidades.heading);
   setText("novIntro", t.novidades.intro);
   setText("footAbout", FOOTER.about); setText("footTagline", FOOTER.tagline);
   setText("footNote", FOOTER.note); setText("footCopyright", FOOTER.copyright); setText("footContact", FOOTER.contact);
