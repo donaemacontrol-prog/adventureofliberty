@@ -2664,7 +2664,9 @@ function eventStatusLabel(ev) {
   const now = Date.now();
   if (ev.ends_at && new Date(ev.ends_at).getTime() < now) return "Encerrado";
   if (ev.starts_at && new Date(ev.starts_at).getTime() > now) return "Em breve";
-  return ev.status === "active" ? "Ativo" : ev.status === "ended" ? "Encerrado" : "Em breve";
+  if (ev.status === "ended") return "Encerrado";
+  if (ev.starts_at) return "Ativo";
+  return ev.status === "active" ? "Ativo" : "Em breve";
 }
 function parseBlocks(content) {
   if (content && Array.isArray(content.blocks)) return content.blocks;

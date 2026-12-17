@@ -77,6 +77,8 @@
     const now = Date.now();
     if (ev.ends_at && new Date(ev.ends_at).getTime() < now) return "ended";
     if (ev.starts_at && new Date(ev.starts_at).getTime() > now) return "upcoming";
+    if (ev.status === "ended") return "ended";
+    if (ev.starts_at) return "active";
     return ev.status || "active";
   }
   function fmtDate(iso) {
