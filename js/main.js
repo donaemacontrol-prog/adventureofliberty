@@ -1124,8 +1124,8 @@ function applyDownloadLayout(d) {
 }
 
 const DL_ICONS = [
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/></svg>',
-  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 9.5h9.6v7.2a1.6 1.6 0 0 1-1.6 1.6h-.6v2.2a1.5 1.5 0 1 1-3 0v-2.2h-.2v2.2a1.5 1.5 0 1 1-3 0v-2.2h-.6A1.6 1.6 0 0 1 7.2 16.7V9.5ZM5.4 9.8a1.5 1.5 0 0 1 1.5 1.5v4.4a1.5 1.5 0 1 1-3 0v-4.4a1.5 1.5 0 0 1 1.5-1.5Zm13.2 0a1.5 1.5 0 0 1 1.5 1.5v4.4a1.5 1.5 0 1 1-3 0v-4.4a1.5 1.5 0 0 1 1.5-1.5ZM15.9 3.1l1-1.5a.35.35 0 1 0-.58-.39l-1.02 1.53a8.6 8.6 0 0 0-6.6 0L7.68 1.21a.35.35 0 1 0-.58.39l1 1.5A8.5 8.5 0 0 0 5.6 8.6h12.8a8.5 8.5 0 0 0-2.5-5.5ZM9.7 6.4a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7Zm4.6 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7Z"/></svg>'
+  '<img src="/assets/media/icone-computador.webp" alt="" aria-hidden="true" loading="lazy">',
+  '<img src="/assets/media/icone-android.webp" alt="" aria-hidden="true" loading="lazy">'
 ];
 function renderDownloads() {
   const grid = $("#downloadGrid");
