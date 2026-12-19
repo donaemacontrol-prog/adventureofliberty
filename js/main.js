@@ -570,9 +570,15 @@ function menuItemStyle(it) {
   if (menuColorOk(it.bg_color)) parts.push(`--item-bg:${String(it.bg_color).trim()}`);
   return parts.length ? ` style="${escapeHtml(parts.join(";"))}"` : "";
 }
+let lastMenuHtml = "";
 function renderMenu() {
   if (!MENU || !Array.isArray(MENU.items) || !MENU.items.length) return;
   const nav = $("#navLinks"), panel = $("#mobilePanel");
+  /* Sem mudança no menu, não reconstrói o HTML: reconstruir a cada
+     atualização fazia o blur do menu repintar/piscar (listra preta). */
+  const menuSig = JSON.stringify([MENU.items, LINKS.discord]);
+  if (menuSig === lastMenuHtml && nav && nav.children.length) return;
+  lastMenuHtml = menuSig;
   const linkHtml = it => {
     const target = it.target ? ` target="${it.target}" rel="noopener"` : "";
     return `<a href="${escapeHtml(sectionHref(it.href))}"${target}${menuItemStyle(it)}>${escapeHtml(it.label)}</a>`;
