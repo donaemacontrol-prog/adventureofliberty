@@ -1104,7 +1104,9 @@ function applyDownloadLayout(d) {
   const img = sec.querySelector(".dl-bg img");
   if (img) {
     const wp = String(d.wallpaper || "").trim();
-    const src = wp ? aolImg(wp) : "/assets/download-fundo.webp";
+    const src = wp ? aolImg(wp) : "/assets/media/download-fundo-desktop.webp";
+    const mob = sec.querySelector("#dlBgMobile");
+    if (mob) mob.srcset = wp ? src : "/assets/media/download-fundo-mobile.webp";
     if (img.getAttribute("src") !== src) img.src = src;
     const pos = d.wallpaper_position || {};
     img.style.objectPosition = `${clamp(num(pos.x, 50), 0, 100)}% ${clamp(num(pos.y, 50), 0, 100)}%`;
@@ -1120,13 +1122,18 @@ function applyDownloadLayout(d) {
   (Array.isArray(lay.buttons) ? lay.buttons : []).forEach((b, i) => sec.style.setProperty(`--dl-btn${i}-s`, clamp(num(b && b.s, 100), 50, 150) / 100));
   sec.classList.toggle("dl-no-card-bg", d.show_card_backgrounds === false);
 }
+
+const DL_ICONS = [
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 9.5h9.6v7.2a1.6 1.6 0 0 1-1.6 1.6h-.6v2.2a1.5 1.5 0 1 1-3 0v-2.2h-.2v2.2a1.5 1.5 0 1 1-3 0v-2.2h-.6A1.6 1.6 0 0 1 7.2 16.7V9.5ZM5.4 9.8a1.5 1.5 0 0 1 1.5 1.5v4.4a1.5 1.5 0 1 1-3 0v-4.4a1.5 1.5 0 0 1 1.5-1.5Zm13.2 0a1.5 1.5 0 0 1 1.5 1.5v4.4a1.5 1.5 0 1 1-3 0v-4.4a1.5 1.5 0 0 1 1.5-1.5ZM15.9 3.1l1-1.5a.35.35 0 1 0-.58-.39l-1.02 1.53a8.6 8.6 0 0 0-6.6 0L7.68 1.21a.35.35 0 1 0-.58.39l1 1.5A8.5 8.5 0 0 0 5.6 8.6h12.8a8.5 8.5 0 0 0-2.5-5.5ZM9.7 6.4a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7Zm4.6 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7Z"/></svg>'
+];
 function renderDownloads() {
   const grid = $("#downloadGrid");
   if (!grid) return;
   grid.innerHTML = DOWNLOADS.map((c, i) => `
     <article class="dl-card reveal visible">
       ${mediaHTML(c.img, "", c.title, true)}
-      <div class="dl-body"><h3>${escapeHtml(c.title)}</h3>${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}${String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim() ? "" : ` aria-label="Baixar"`}>${escapeHtml(String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim())}</a></div>
+      <div class="dl-body"><span class="dl-icon" aria-hidden="true">${DL_ICONS[i] || DL_ICONS[0]}</span><div class="dl-text">${String(c.title||"").trim() ? `<h3>${escapeHtml(c.title)}</h3>` : ""}${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}${String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim() ? "" : ` aria-label="Baixar"`}>${escapeHtml(String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim())}</a></div></div>
     </article>`).join("");
 }
 

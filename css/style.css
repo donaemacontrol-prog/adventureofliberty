@@ -1047,3 +1047,28 @@ footer a:hover{color:var(--gold-light)}
 .section-buttons.align-right{justify-content:flex-end}
 .hero-content .section-buttons{margin-top:26px}
 footer .section-buttons{margin:16px 0 0}
+
+/* Download 2026-12-19: painéis pretos/dourados sobre arte das classes.
+   Botão DENTRO do card por construção (fluxo flex, largura fluida) em
+   qualquer resolução; mobile empilha sobre fundo vertical. */
+.download-section{min-height:min(92vh,900px);display:flex;align-items:flex-end;padding-bottom:clamp(28px,6vh,64px)}
+.dl-bg picture{display:block;width:100%;height:100%}
+.download-grid{width:min(1180px,100%);margin-inline:auto;gap:clamp(14px,2.5vw,28px)}
+.dl-card{overflow:visible;border-radius:6px;clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px);
+  background:linear-gradient(180deg,rgba(16,18,28,.94),rgba(5,6,12,.97)) padding-box,linear-gradient(135deg,#f6d47c,#8a6420 30%,#f0c75e 52%,#7a5514 78%,#f6d47c) border-box;
+  border:2px solid transparent;outline:none;box-shadow:0 18px 44px rgba(0,0,0,.6),inset 0 0 0 1px rgba(246,212,124,.25)}
+.dl-card::before{content:"";position:absolute;top:-11px;left:50%;width:18px;height:18px;transform:translateX(-50%) rotate(45deg);
+  background:linear-gradient(135deg,#7dd7ff,#1557c8 60%,#0a2a6b);border:2px solid #f0c75e;box-shadow:0 0 14px rgba(64,160,255,.8);z-index:3}
+.dl-body{flex-direction:row;align-items:center;gap:clamp(12px,2vw,22px);text-align:left;padding:clamp(18px,2.6vw,28px) clamp(16px,2.6vw,30px)}
+.dl-icon{flex:0 0 auto;width:clamp(44px,5vw,64px);height:clamp(44px,5vw,64px);color:#f0c75e;
+  border-right:1px solid rgba(240,199,94,.55);padding-right:clamp(12px,2vw,22px);box-sizing:content-box}
+.dl-icon svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 8px rgba(240,199,94,.45))}
+.dl-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.dl-text h3{margin:0;text-align:left}
+.dl-text p{margin:0;text-align:left}
+.dl-text .btn{max-width:100%;white-space:normal;text-align:center;box-sizing:border-box}
+@media (max-width:760px){
+  .download-section{min-height:100svh;align-items:flex-end}
+  .download-grid{grid-template-columns:1fr}
+  .dl-body{padding:20px 18px}
+}
