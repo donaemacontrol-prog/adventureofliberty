@@ -620,6 +620,42 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .dash-click-row strong{margin-left:auto; color:#ffe9a8; font-size:17px}
 .dash-click-ico{color:var(--gold-light)} .dash-click-ico .tab-ico{margin:0; width:20px; height:20px}
 .dash-none{color:var(--muted); font-size:13px; padding:8px 0}
+
+/* Sub-abas + período + tabela diária do Dashboard */
+.dash-subtabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px}
+.dash-subtabs button{border:1px solid rgba(232,179,60,.45); background:rgba(10,8,6,.7);
+  color:#d8c9a3; cursor:pointer; font-family:var(--font-rune); font-weight:700;
+  font-size:13px; letter-spacing:.06em; padding:10px 18px; border-radius:999px}
+.dash-subtabs button:hover{color:#ffe9a8; border-color:rgba(232,179,60,.8)}
+.dash-subtabs button.active{background:linear-gradient(180deg,#ffe9a8,#e8b33c); color:#171210;
+  box-shadow:0 8px 24px rgba(232,179,60,.35)}
+.dash-controls{display:flex; align-items:center; justify-content:space-between; gap:14px;
+  flex-wrap:wrap; margin-bottom:18px}
+.dash-period{flex-wrap:wrap}
+.dash-nav{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.dash-nav button:disabled{opacity:.4; cursor:default}
+.dash-period-label{color:#ffe9a8; font-family:var(--font-title); font-size:17px;
+  text-transform:capitalize; min-width:150px; text-align:center}
+.dash-date-pick{color:var(--muted); font-size:13px; display:flex; align-items:center; gap:8px}
+.dash-date-pick input{background:rgba(10,8,6,.8); color:#ffe9a8; border:1px solid rgba(232,179,60,.45);
+  border-radius:10px; padding:8px 10px; font:inherit; color-scheme:dark}
+.dash-table-wrap{overflow:auto; max-height:520px; border-radius:12px}
+.dash-table{width:100%; border-collapse:collapse; font-size:14px}
+.dash-table th{position:sticky; top:0; background:#171210; color:#ffe9a8; text-align:left;
+  font-family:var(--font-rune); font-size:12px; letter-spacing:.08em; padding:10px 12px;
+  border-bottom:1px solid rgba(232,179,60,.4); white-space:nowrap}
+.dash-table td{padding:8px 12px; color:var(--ink-soft); border-bottom:1px solid rgba(232,179,60,.12);
+  white-space:nowrap}
+.dash-table tbody tr:hover td{background:rgba(232,179,60,.06)}
+.dash-td-day{color:#ffe9a8 !important; font-weight:700}
+.dash-td-day small{color:var(--muted); font-weight:400; text-transform:capitalize}
+.dash-scroll-list{overflow:auto; max-height:420px; padding-right:6px}
+.dash-card + .dash-card{margin-top:16px}
+.dash-grid-main + .dash-card, .dash-chart-card + .dash-card{margin-top:16px}
+@media (max-width:560px){
+  .dash-period-label{min-width:0; font-size:15px}
+  .dash-subtabs button{padding:8px 13px; font-size:12px}
+}
 /* ---------- Acesso não permitido ---------- */
 .denied-wrap{display:flex; justify-content:center; padding:36px 0 20px}
 .denied-card{width:min(560px,100%); text-align:center; padding:38px 34px 34px; border-radius:24px;

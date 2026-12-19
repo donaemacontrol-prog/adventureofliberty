@@ -3696,60 +3696,196 @@ function renderAccessDenied() {
 
 /* ---------- Dashboard Admin (tráfego do site) ----------
    Dados da contagem própria e anônima (api/analytics.js): agregados
-   por dia, sem IP, sem rastreador de terceiros. Só vê quem tem o
-   escopo "dashboard" (ou admin total) — o servidor confere de novo. */
+   por dia, sem IP, sem rastreador de terceiros, histórico completo
+   desde o início da contagem (nada é apagado). Só vê quem tem o
+   escopo "dashboard" (ou admin total) — o servidor confere de novo.
+   Sub-abas por informação + período dia/semana/mês/ano/todo o tempo,
+   sempre separado por dias, com comparação ao período anterior. */
 let dashData = null;
-let dashPeriod = 30;
+let dashTab = "geral";
+let dashMode = "mes"; /* dia | semana | mes | ano | tudo */
+let dashAnchor = null; /* data de referência AAAA-MM-DD (null = hoje) */
 const DASH_CLICKS = [
   ["download", "Download"], ["discord", "Discord"],
   ["pix", "Copiar código Pix"], ["jogar", "Jogar agora"],
 ];
+const DASH_TABS = [
+  ["geral", "Visão geral"], ["visitas", "Visitas"], ["paginas", "Páginas"],
+  ["cliques", "Cliques"], ["tickets", "Tickets"], ["paises", "Países"],
+];
+const DASH_MODES = [
+  ["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"],
+  ["ano", "Ano"], ["tudo", "Todo o tempo"],
+];
 function dashFmt(n) { return Number(n || 0).toLocaleString("pt-BR"); }
-function dashDayKey(offset) {
-  const base = dashData?.today || new Date().toISOString().slice(0, 10);
-  const d = new Date(base + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + offset);
+function dashToday() { return dashData?.today || new Date().toISOString().slice(0, 10); }
+function dashShift(key, delta) {
+  const d = new Date(key + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + delta);
   return d.toISOString().slice(0, 10);
 }
-function dashDay(offset) {
-  return (dashData?.days || {})[dashDayKey(offset)]
+function dashDayData(key) {
+  return (dashData?.days || {})[key]
     || { visits: 0, pageviews: 0, views: 0, uniques: 0, pages: {}, clicks: {}, countries: {}, tickets: 0 };
 }
 /* Visita = 1 por dispositivo/navegador por dia (visitante único);
    páginas vistas = cada página aberta. Fallbacks p/ dados antigos. */
 function dashVisits(d) { return d.visits ?? d.uniques ?? 0; }
 function dashPageviews(d) { return d.pageviews ?? d.views ?? 0; }
-function dashDelta(today, yesterday) {
-  if (!yesterday) return today ? `<span class="dash-delta up">novo</span><small>vs. ontem</small>` : `<small>vs. ontem</small>`;
-  const pct = Math.round(((today - yesterday) / yesterday) * 1000) / 10;
+function dashClicksTotal(d) {
+  return DASH_CLICKS.reduce((a, [k]) => a + ((d.clicks || {})[k] || 0), 0);
+}
+function dashStarted() {
+  if (dashData?.started_at) return dashData.started_at;
+  const keys = Object.keys(dashData?.days || {}).sort();
+  return keys[0] || dashToday();
+}
+/* Intervalo [start, end] do período que contém a âncora. Semana
+   começa na segunda. "tudo" = do início da contagem até hoje. */
+function dashRange(mode, anchor) {
+  const today = dashToday();
+  const a = anchor || today;
+  if (mode === "tudo") return { start: dashStarted(), end: today };
+  if (mode === "dia") return { start: a, end: a };
+  if (mode === "semana") {
+    const dow = (new Date(a + "T12:00:00Z").getUTCDay() + 6) % 7;
+    const start = dashShift(a, -dow);
+    return { start, end: dashShift(start, 6) };
+  }
+  if (mode === "ano") return { start: a.slice(0, 4) + "-01-01", end: a.slice(0, 4) + "-12-31" };
+  const [y, m] = a.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { start: `${a.slice(0, 7)}-01`, end: `${a.slice(0, 7)}-${String(last).padStart(2, "0")}` };
+}
+function dashMoveAnchor(mode, anchor, dir) {
+  const a = anchor || dashToday();
+  if (mode === "dia") return dashShift(a, dir);
+  if (mode === "semana") return dashShift(a, dir * 7);
+  if (mode === "ano") return `${Number(a.slice(0, 4)) + dir}-01-01`;
+  const [y, m] = a.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + dir, 1));
+  return d.toISOString().slice(0, 10);
+}
+function dashKeysBetween(start, end) {
+  const out = [];
+  for (let k = start; k <= end; k = dashShift(k, 1)) out.push(k);
+  return out;
+}
+/* Agrega um intervalo: totais + série diária separada por dias. O fim
+   é cortado em hoje (dia futuro não entra nem como zero). */
+function dashAggregateRange(range) {
+  const today = dashToday();
+  const end = range.end > today ? today : range.end;
+  const agg = {
+    start: range.start, end, fullEnd: range.end, daily: [],
+    visits: 0, pageviews: 0, tickets: 0, clicksTotal: 0,
+    clicks: {}, pages: {}, countries: {}, countriesTotal: 0,
+  };
+  if (range.start > end) return agg;
+  for (const key of dashKeysBetween(range.start, end)) {
+    const d = dashDayData(key);
+    const row = {
+      key, visits: dashVisits(d), pageviews: dashPageviews(d),
+      tickets: d.tickets || 0, clicks: {}, clicksTotal: dashClicksTotal(d),
+      pages: d.pages || {}, countries: d.countries || {},
+    };
+    for (const [k] of DASH_CLICKS) row.clicks[k] = (d.clicks || {})[k] || 0;
+    agg.daily.push(row);
+    agg.visits += row.visits; agg.pageviews += row.pageviews;
+    agg.tickets += row.tickets; agg.clicksTotal += row.clicksTotal;
+    for (const [k] of DASH_CLICKS) agg.clicks[k] = (agg.clicks[k] || 0) + row.clicks[k];
+    for (const [k, n] of Object.entries(row.pages)) agg.pages[k] = (agg.pages[k] || 0) + n;
+    for (const [k, n] of Object.entries(row.countries)) {
+      agg.countries[k] = (agg.countries[k] || 0) + n; agg.countriesTotal += n;
+    }
+  }
+  return agg;
+}
+/* Período anterior equivalente: mesmo nº de dias decorridos, para a
+   comparação ser justa no meio do mês/semana/ano. */
+function dashPreviousAggregate(mode, anchor, current) {
+  if (mode === "tudo") return null;
+  const prevRange = dashRange(mode, dashMoveAnchor(mode, anchor, -1));
+  const elapsed = Math.max(1, current.daily.length);
+  const end = dashShift(prevRange.start, elapsed - 1);
+  return dashAggregateRange({ start: prevRange.start, end: end < prevRange.end ? end : prevRange.end });
+}
+function dashDelta(cur, prev) {
+  const label = { dia: "vs. dia anterior", semana: "vs. semana anterior",
+    mes: "vs. mês anterior", ano: "vs. ano anterior" }[dashMode] || "vs. período anterior";
+  if (prev == null) return `<small>histórico completo</small>`;
+  if (!prev) return cur ? `<span class="dash-delta up">novo</span><small>${label}</small>` : `<small>${label}</small>`;
+  const pct = Math.round(((cur - prev) / prev) * 1000) / 10;
   const cls = pct >= 0 ? "up" : "down";
-  const arrow = pct >= 0 ? "▲" : "▼";
-  return `<span class="dash-delta ${cls}">${arrow} ${Math.abs(pct).toLocaleString("pt-BR")}%</span><small>vs. ontem</small>`;
+  return `<span class="dash-delta ${cls}">${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct).toLocaleString("pt-BR")}%</span><small>${label}</small>`;
+}
+function dashDateLabel(key, opts) {
+  return new Date(key + "T12:00:00").toLocaleDateString("pt-BR",
+    opts || { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+function dashPeriodLabel(range) {
+  if (dashMode === "tudo") return `Todo o tempo · desde ${dashDateLabel(range.start)}`;
+  if (dashMode === "dia") return dashDateLabel(range.start, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  if (dashMode === "mes") {
+    const s = dashDateLabel(range.start, { month: "long", year: "numeric" });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  if (dashMode === "ano") return `Ano de ${range.start.slice(0, 4)}`;
+  return `${dashDateLabel(range.start, { day: "2-digit", month: "2-digit" })} a ${dashDateLabel(range.fullEnd)}`;
 }
 function renderDashboard() {
   return `<div class="dash-head">
       <div>
         <h2>Dashboard Admin</h2>
-        <p>Tráfego e desempenho do site</p>
+        <p>Tráfego e desempenho do site · histórico completo, separado por dias</p>
       </div>
       <div class="dash-head-actions">
-        <div class="dash-period" role="group" aria-label="Período do gráfico">
-          <button type="button" data-dash-period="7" class="${dashPeriod === 7 ? "active" : ""}">7 dias</button>
-          <button type="button" data-dash-period="30" class="${dashPeriod === 30 ? "active" : ""}">30 dias</button>
-        </div>
         <button type="button" class="btn btn-ghost btn-small" data-dash-refresh>Atualizar</button>
       </div>
     </div>
+    <div id="dashControls"></div>
     <div id="dashBody"><p class="admin-loading">Carregando os números do reino…</p></div>`;
+}
+function paintDashControls(range) {
+  const el = $("#dashControls");
+  if (!el) return;
+  const today = dashToday();
+  const anchor = dashAnchor || today;
+  const nextStart = dashMode === "tudo" ? null : dashRange(dashMode, dashMoveAnchor(dashMode, anchor, 1)).start;
+  const canNext = !!nextStart && nextStart <= today;
+  el.innerHTML = `
+    <div class="dash-subtabs" role="tablist" aria-label="Informações do Dashboard">
+      ${DASH_TABS.map(([k, label]) => `<button type="button" role="tab" data-dash-tab="${k}"
+        aria-selected="${dashTab === k}" class="${dashTab === k ? "active" : ""}">${label}</button>`).join("")}
+    </div>
+    <div class="dash-controls">
+      <div class="dash-period" role="group" aria-label="Período">
+        ${DASH_MODES.map(([k, label]) => `<button type="button" data-dash-mode="${k}"
+          class="${dashMode === k ? "active" : ""}">${label}</button>`).join("")}
+      </div>
+      <div class="dash-nav">
+        <button type="button" class="btn btn-ghost btn-small" data-dash-move="-1"
+          ${dashMode === "tudo" ? "disabled" : ""} aria-label="Período anterior">‹ Anterior</button>
+        <strong class="dash-period-label">${esc(dashPeriodLabel(range))}</strong>
+        <button type="button" class="btn btn-ghost btn-small" data-dash-move="1"
+          ${canNext ? "" : "disabled"} aria-label="Próximo período">Próximo ›</button>
+        ${dashMode !== "tudo" ? `<label class="dash-date-pick">Ir para
+          <input type="date" data-dash-date value="${anchor}" max="${today}" min="${dashStarted()}"></label>` : ""}
+      </div>
+    </div>`;
+  $$("[data-dash-tab]").forEach(b => b.addEventListener("click", () => { dashTab = b.dataset.dashTab; paintDashboard(); }));
+  $$("[data-dash-mode]").forEach(b => b.addEventListener("click", () => { dashMode = b.dataset.dashMode; paintDashboard(); }));
+  $$("[data-dash-move]").forEach(b => b.addEventListener("click", () => {
+    dashAnchor = dashMoveAnchor(dashMode, dashAnchor || dashToday(), Number(b.dataset.dashMove));
+    paintDashboard();
+  }));
+  $("[data-dash-date]")?.addEventListener("change", e => {
+    if (e.target.value) { dashAnchor = e.target.value; paintDashboard(); }
+  });
 }
 async function initDashboard() {
   const body = $("#dashBody");
   if (!body) return;
-  $$("[data-dash-period]").forEach(btn => btn.addEventListener("click", () => {
-    dashPeriod = Number(btn.dataset.dashPeriod) || 30;
-    $$("[data-dash-period]").forEach(b => b.classList.toggle("active", b === btn));
-    if (dashData) paintDashboard();
-  }));
   $("[data-dash-refresh]")?.addEventListener("click", () => { dashData = null; initDashboard(); });
   if (dashData) { paintDashboard(); return; }
   try {
@@ -3764,84 +3900,222 @@ async function initDashboard() {
     }
     if (!res.ok) throw new Error("falha");
     dashData = await res.json();
+    if (!dashAnchor) dashAnchor = dashData.today || null;
     paintDashboard();
   } catch (e) {
     body.innerHTML = `<div class="admin-card"><h2>Não consegui carregar o Dashboard</h2>
       <p>A conexão com o servidor falhou. Tente o botão Atualizar em instantes.</p></div>`;
   }
 }
+function dashKpi(icon, label, value, deltaHtml) {
+  return `<div class="dash-kpi">
+      <span class="dash-kpi-ico">${tabIcon(icon)}</span>
+      <span class="dash-kpi-label">${label}</span>
+      <strong>${typeof value === "number" ? dashFmt(value) : esc(String(value))}</strong>
+      <span class="dash-kpi-delta">${deltaHtml || ""}</span>
+    </div>`;
+}
+function dashChartCard(title, unit) {
+  return `<section class="dash-card dash-chart-card">
+      <header><h3>${title}</h3><span class="dash-live"><i></i>Contagem própria do AOL</span></header>
+      <div class="dash-chart-wrap">
+        <canvas id="dashChart" aria-label="Gráfico de ${esc(unit)} por dia"></canvas>
+        <div class="dash-tooltip" id="dashTooltip" hidden></div>
+      </div>
+      <footer id="dashChartFoot"></footer>
+    </section>`;
+}
+function dashTableCard(title, head, rowsHtml) {
+  return `<section class="dash-card"><header><h3>${title}</h3>
+      <span class="dash-live">separado por dias</span></header>
+    <div class="dash-table-wrap"><table class="dash-table">
+      <thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+      <tbody>${rowsHtml || `<tr><td colspan="${head.length}" class="dash-none">Sem dados neste período.</td></tr>`}</tbody>
+    </table></div></section>`;
+}
+function dashDayCell(key) {
+  const wd = dashDateLabel(key, { weekday: "short" }).replace(".", "");
+  return `<td class="dash-td-day">${dashDateLabel(key, { day: "2-digit", month: "2-digit", year: "numeric" })} <small>${esc(wd)}</small></td>`;
+}
+function dashTopEntry(map) {
+  const e = Object.entries(map || {}).sort((a, b) => b[1] - a[1])[0];
+  return e ? { key: e[0], value: e[1] } : null;
+}
+function dashCountryLabel(code, total) {
+  let name = code;
+  try { name = new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(code) || code; } catch (e) {}
+  const flag = /^[A-Z]{2}$/.test(code)
+    ? String.fromCodePoint(...[...code].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : "🌐";
+  return `${flag} ${esc(name)}${total ? ` · ${Math.round((arguments[2] / total) * 100)}%` : ""}`;
+}
+function dashBarRows(rows, emptyText) {
+  if (!rows.length) return `<p class="dash-none">${emptyText}</p>`;
+  const max = Math.max(1, ...rows.map(r => r.value));
+  return rows.map(r => `<div class="dash-row">
+      <span class="dash-row-label">${r.label}</span>
+      <span class="dash-row-value">${dashFmt(r.value)}</span>
+      <span class="dash-row-bar"><i style="width:${Math.max(2, Math.round((r.value / max) * 100))}%"></i></span>
+    </div>`).join("");
+}
+function dashPagesRows(agg, limit) {
+  return Object.entries(agg.pages).sort((a, b) => b[1] - a[1])
+    .slice(0, limit || Infinity)
+    .map(([path, value]) => ({
+      label: `${esc(path)}${agg.pageviews ? ` · ${Math.round((value / agg.pageviews) * 100)}%` : ""}`,
+      value,
+    }));
+}
+function dashCountriesRows(agg, limit) {
+  return Object.entries(agg.countries).sort((a, b) => b[1] - a[1])
+    .slice(0, limit || Infinity)
+    .map(([code, value]) => ({ label: dashCountryLabel(code, agg.countriesTotal, value), value }));
+}
+function dashClicksList(agg) {
+  return DASH_CLICKS.map(([key, label]) => `
+      <div class="dash-click-row">
+        <span class="dash-click-ico">${tabIcon(key === "pix" ? "apoiadores" : key === "jogar" ? "hero" : key === "discord" ? "novidades" : key)}</span>
+        <span>${label}${agg.clicksTotal ? ` · ${Math.round(((agg.clicks[key] || 0) / agg.clicksTotal) * 100)}%` : ""}</span>
+        <strong>${dashFmt(agg.clicks[key] || 0)}</strong>
+      </div>`).join("");
+}
 function paintDashboard() {
   const body = $("#dashBody");
   if (!body || !dashData) return;
-  const today = dashDay(0), yesterday = dashDay(-1);
-  const totalViews = Object.values(dashData.days || {}).reduce((a, d) => a + dashVisits(d), 0);
-  const started = dashData.started_at
-    ? new Date(dashData.started_at + "T12:00:00").toLocaleDateString("pt-BR")
-    : null;
-  const emptyNote = totalViews === 0
-    ? `<div class="dash-empty">✦ A contagem começou ${started ? "em " + started : "agora"} — os gráficos enchem conforme o site recebe visitas. Nenhum número aqui é inventado.</div>`
-    : "";
-  const kpi = (icon, label, value, delta) => `<div class="dash-kpi">
-      <span class="dash-kpi-ico">${tabIcon(icon)}</span>
-      <span class="dash-kpi-label">${label}</span>
-      <strong>${dashFmt(value)}</strong>
-      <span class="dash-kpi-delta">${delta}</span>
-    </div>`;
-  body.innerHTML = `
-    ${emptyNote}
-    <div class="dash-kpis">
-      ${kpi("mapas", "Visitas hoje", dashVisits(today), dashDelta(dashVisits(today), dashVisits(yesterday)))}
-      ${kpi("equipe", "Páginas vistas", dashPageviews(today), dashDelta(dashPageviews(today), dashPageviews(yesterday)))}
-      ${kpi("download", "Cliques em Download", today.clicks.download || 0, dashDelta(today.clicks.download || 0, yesterday.clicks.download || 0))}
-      ${kpi("suporte", "Tickets de suporte", today.tickets, dashDelta(today.tickets, yesterday.tickets))}
+  const range = dashRange(dashMode, dashAnchor || dashToday());
+  paintDashControls(range);
+  const agg = dashAggregateRange(range);
+  const prev = dashPreviousAggregate(dashMode, dashAnchor || dashToday(), agg);
+  const started = dashDateLabel(dashStarted());
+  const hasAny = Object.values(dashData.days || {}).some(d => dashVisits(d) > 0);
+  const emptyNote = !hasAny
+    ? `<div class="dash-empty">✦ A contagem começou em ${started} — os gráficos enchem conforme o site recebe visitas. Nenhum número aqui é inventado.</div>`
+    : (agg.daily.length && agg.visits === 0 && agg.pageviews === 0
+      ? `<div class="dash-empty">Sem movimento contado neste período. A contagem começou em ${started}; períodos anteriores a isso ficam vazios de verdade.</div>` : "");
+  const days = Math.max(1, agg.daily.length);
+  const peakOf = field => agg.daily.reduce((a, r) => (r[field] > (a?.[field] ?? -1) ? r : a), null);
+  const ratio = agg.visits ? (agg.pageviews / agg.visits) : 0;
+  let html = emptyNote, chart = null, week = false;
+
+  if (dashTab === "geral") {
+    html += `<div class="dash-kpis">
+      ${dashKpi("mapas", "Visitas no período", agg.visits, dashDelta(agg.visits, prev?.visits))}
+      ${dashKpi("equipe", "Páginas vistas", agg.pageviews, dashDelta(agg.pageviews, prev?.pageviews))}
+      ${dashKpi("download", "Cliques em Download", agg.clicks.download || 0, dashDelta(agg.clicks.download || 0, prev?.clicks.download || 0))}
+      ${dashKpi("suporte", "Tickets de suporte", agg.tickets, dashDelta(agg.tickets, prev?.tickets))}
     </div>
     <div class="dash-grid-main">
-      <section class="dash-card dash-chart-card">
-        <header><h3>Visitas nos últimos ${dashPeriod} dias</h3>
-          <span class="dash-live"><i></i>Contagem própria do AOL</span></header>
-        <div class="dash-chart-wrap">
-          <canvas id="dashChart" aria-label="Gráfico de visitas por dia"></canvas>
-          <div class="dash-tooltip" id="dashTooltip" hidden></div>
-        </div>
-        <footer id="dashChartFoot"></footer>
-      </section>
-      <section class="dash-card">
-        <header><h3>Visitas por dia da semana</h3></header>
-        <div class="dash-week" id="dashWeek"></div>
-        <footer id="dashWeekFoot"></footer>
-      </section>
+      ${dashChartCard("Visitas por dia", "visitas")}
+      <section class="dash-card"><header><h3>Visitas por dia da semana</h3></header>
+        <div class="dash-week" id="dashWeek"></div><footer id="dashWeekFoot"></footer></section>
     </div>
     <div class="dash-grid-bottom">
-      <section class="dash-card"><header><h3>Páginas mais visitadas</h3>
-        <span class="dash-live">visualizações</span></header>
-        <div id="dashPages"></div></section>
-      <section class="dash-card"><header><h3>Cliques importantes</h3></header>
-        <div id="dashClicks"></div></section>
+      <section class="dash-card"><header><h3>Páginas mais visitadas</h3><span class="dash-live">visualizações</span></header>
+        ${dashBarRows(dashPagesRows(agg, 6), "Nenhuma página contada neste período.")}</section>
+      <section class="dash-card"><header><h3>Cliques importantes</h3></header>${dashClicksList(agg)}</section>
       <section class="dash-card"><header><h3>De onde vêm</h3></header>
-        <div id="dashCountries"></div></section>
+        ${dashBarRows(dashCountriesRows(agg, 6), "O país de origem aparece com as primeiras visitas.")}
+        ${agg.countriesTotal ? `<p class="dash-none">Total: ${dashFmt(agg.countriesTotal)} visitas com país no período.</p>` : ""}</section>
     </div>`;
-  paintDashChart();
-  paintDashWeek();
-  paintDashLists();
-}
-function dashSeries() {
-  const out = [];
-  for (let i = -(dashPeriod - 1); i <= 0; i++) {
-    out.push({ key: dashDayKey(i), visits: dashVisits(dashDay(i)) });
+    chart = { series: agg.daily.map(r => ({ key: r.key, value: r.visits })), unit: "visitas" };
+    week = true;
+  } else if (dashTab === "visitas") {
+    const peak = peakOf("visits");
+    html += `<div class="dash-kpis">
+      ${dashKpi("mapas", "Visitas (únicas/dia)", agg.visits, dashDelta(agg.visits, prev?.visits))}
+      ${dashKpi("equipe", "Páginas vistas", agg.pageviews, dashDelta(agg.pageviews, prev?.pageviews))}
+      ${dashKpi("progresso", "Média de visitas/dia", Math.round(agg.visits / days), dashDelta(Math.round(agg.visits / days), prev ? Math.round(prev.visits / Math.max(1, prev.daily.length)) : null))}
+      ${dashKpi("hero", "Páginas por visita", ratio ? ratio.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "0", `<small>${peak && peak.visits ? `pico: ${dashFmt(peak.visits)} em ${dashDateLabel(peak.key, { day: "2-digit", month: "2-digit" })}` : "sem pico ainda"}</small>`)}
+    </div>
+    <div class="dash-grid-main">${dashChartCard("Visitas por dia", "visitas")}
+      <section class="dash-card"><header><h3>Visitas por dia da semana</h3></header>
+        <div class="dash-week" id="dashWeek"></div><footer id="dashWeekFoot"></footer></section>
+    </div>
+    ${dashTableCard("Visitas dia a dia", ["Dia", "Visitas", "Páginas vistas", "Páginas/visita"],
+      agg.daily.map(r => `<tr>${dashDayCell(r.key)}<td>${dashFmt(r.visits)}</td><td>${dashFmt(r.pageviews)}</td>
+        <td>${r.visits ? (r.pageviews / r.visits).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}</td></tr>`).join(""))}`;
+    chart = { series: agg.daily.map(r => ({ key: r.key, value: r.visits })), unit: "visitas" };
+    week = true;
+  } else if (dashTab === "paginas") {
+    const top = dashTopEntry(agg.pages);
+    html += `<div class="dash-kpis">
+      ${dashKpi("equipe", "Páginas vistas", agg.pageviews, dashDelta(agg.pageviews, prev?.pageviews))}
+      ${dashKpi("secoes", "Páginas diferentes", Object.keys(agg.pages).length, `<small>no período</small>`)}
+      ${dashKpi("progresso", "Média/dia", Math.round(agg.pageviews / days), dashDelta(Math.round(agg.pageviews / days), prev ? Math.round(prev.pageviews / Math.max(1, prev.daily.length)) : null))}
+      ${dashKpi("hero", "Mais visitada", top ? top.key : "—", `<small>${top ? dashFmt(top.value) + " visualizações" : "sem dados"}</small>`)}
+    </div>
+    <div class="dash-grid-main">${dashChartCard("Páginas vistas por dia", "páginas vistas")}
+      <section class="dash-card"><header><h3>Todas as páginas do período</h3><span class="dash-live">visualizações</span></header>
+        <div class="dash-scroll-list">${dashBarRows(dashPagesRows(agg), "Nenhuma página contada neste período.")}</div></section>
+    </div>
+    ${dashTableCard("Páginas dia a dia", ["Dia", "Páginas vistas", "Página mais vista do dia"],
+      agg.daily.map(r => { const t = dashTopEntry(r.pages); return `<tr>${dashDayCell(r.key)}<td>${dashFmt(r.pageviews)}</td>
+        <td>${t ? `${esc(t.key)} (${dashFmt(t.value)})` : "—"}</td></tr>`; }).join(""))}`;
+    chart = { series: agg.daily.map(r => ({ key: r.key, value: r.pageviews })), unit: "páginas vistas" };
+  } else if (dashTab === "cliques") {
+    html += `<div class="dash-kpis">
+      ${dashKpi("download", "Cliques em Download", agg.clicks.download || 0, dashDelta(agg.clicks.download || 0, prev?.clicks.download || 0))}
+      ${dashKpi("novidades", "Cliques no Discord", agg.clicks.discord || 0, dashDelta(agg.clicks.discord || 0, prev?.clicks.discord || 0))}
+      ${dashKpi("apoiadores", "Copiar código Pix", agg.clicks.pix || 0, dashDelta(agg.clicks.pix || 0, prev?.clicks.pix || 0))}
+      ${dashKpi("hero", "Jogar agora", agg.clicks.jogar || 0, dashDelta(agg.clicks.jogar || 0, prev?.clicks.jogar || 0))}
+    </div>
+    <div class="dash-grid-main">${dashChartCard("Cliques importantes por dia", "cliques")}
+      <section class="dash-card"><header><h3>Todos os cliques do período</h3></header>${dashClicksList(agg)}
+        <p class="dash-none">Total: ${dashFmt(agg.clicksTotal)} cliques${agg.visits ? ` · ${(agg.clicksTotal / agg.visits).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} por visita` : ""}.</p></section>
+    </div>
+    ${dashTableCard("Cliques dia a dia", ["Dia", "Download", "Discord", "Pix", "Jogar agora", "Total"],
+      agg.daily.map(r => `<tr>${dashDayCell(r.key)}<td>${dashFmt(r.clicks.download)}</td><td>${dashFmt(r.clicks.discord)}</td>
+        <td>${dashFmt(r.clicks.pix)}</td><td>${dashFmt(r.clicks.jogar)}</td><td><strong>${dashFmt(r.clicksTotal)}</strong></td></tr>`).join(""))}`;
+    chart = { series: agg.daily.map(r => ({ key: r.key, value: r.clicksTotal })), unit: "cliques" };
+  } else if (dashTab === "tickets") {
+    const peak = peakOf("tickets");
+    const activeDays = agg.daily.filter(r => r.tickets > 0).length;
+    html += `<div class="dash-kpis">
+      ${dashKpi("suporte", "Tickets no período", agg.tickets, dashDelta(agg.tickets, prev?.tickets))}
+      ${dashKpi("progresso", "Média/dia", (agg.tickets / days).toLocaleString("pt-BR", { maximumFractionDigits: 1 }), `<small>no período</small>`)}
+      ${dashKpi("eventos", "Dias com ticket", activeDays, `<small>de ${dashFmt(agg.daily.length)} dias</small>`)}
+      ${dashKpi("hero", "Pico em um dia", peak ? peak.tickets : 0, `<small>${peak && peak.tickets ? dashDateLabel(peak.key) : "sem tickets ainda"}</small>`)}
+    </div>
+    ${dashChartCard("Tickets de suporte por dia", "tickets")}
+    ${dashTableCard("Tickets dia a dia", ["Dia", "Tickets"],
+      agg.daily.map(r => `<tr>${dashDayCell(r.key)}<td>${dashFmt(r.tickets)}</td></tr>`).join(""))}`;
+    chart = { series: agg.daily.map(r => ({ key: r.key, value: r.tickets })), unit: "tickets" };
+  } else { /* paises */
+    const top = dashTopEntry(agg.countries);
+    html += `<div class="dash-kpis">
+      ${dashKpi("mapas", "Visitas com país", agg.countriesTotal, dashDelta(agg.countriesTotal, prev?.countriesTotal))}
+      ${dashKpi("equipe", "Países diferentes", Object.keys(agg.countries).length, `<small>no período</small>`)}
+      ${dashKpi("progresso", "Média/dia", Math.round(agg.countriesTotal / days), `<small>visitas com país</small>`)}
+      ${dashKpi("hero", "País nº 1", top ? dashCountryLabel(top.key, 0, 0).replace(/<[^>]+>/g, "") : "—",
+        `<small>${top ? dashFmt(top.value) + " visitas" : "sem dados"}</small>`)}
+    </div>
+    <div class="dash-grid-main">${dashChartCard("Visitas com país por dia", "visitas com país")}
+      <section class="dash-card"><header><h3>Todos os países do período</h3></header>
+        <div class="dash-scroll-list">${dashBarRows(dashCountriesRows(agg), "O país de origem aparece com as primeiras visitas.")}</div></section>
+    </div>
+    ${dashTableCard("Países dia a dia", ["Dia", "Visitas com país", "País mais presente do dia"],
+      agg.daily.map(r => { const t = dashTopEntry(r.countries);
+        const total = Object.values(r.countries).reduce((a, n) => a + n, 0);
+        return `<tr>${dashDayCell(r.key)}<td>${dashFmt(total)}</td>
+        <td>${t ? `${dashCountryLabel(t.key, 0, 0)} (${dashFmt(t.value)})` : "—"}</td></tr>`; }).join(""))}`;
+    chart = {
+      series: agg.daily.map(r => ({ key: r.key, value: Object.values(r.countries).reduce((a, n) => a + n, 0) })),
+      unit: "visitas com país",
+    };
   }
-  return out;
+  body.innerHTML = html;
+  if (chart) paintDashChart(chart.series, chart.unit);
+  if (week) paintDashWeek(agg);
 }
-function paintDashChart() {
+function paintDashChart(series, unit) {
   const canvas = $("#dashChart");
-  if (!canvas) return;
-  const series = dashSeries();
+  if (!canvas || !series.length) return;
   const foot = $("#dashChartFoot");
-  const total = series.reduce((a, p) => a + p.visits, 0);
-  const peak = series.reduce((a, p) => (p.visits > a.visits ? p : a), series[0] || { visits: 0, key: "" });
+  const total = series.reduce((a, p) => a + p.value, 0);
+  const peak = series.reduce((a, p) => (p.value > a.value ? p : a), series[0]);
   if (foot) {
     foot.textContent = total
-      ? `Média: ${dashFmt(Math.round(total / series.length))} visitas/dia · Pico: ${dashFmt(peak.visits)} em ${new Date(peak.key + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`
-      : "Ainda sem visitas contadas neste período.";
+      ? `Total: ${dashFmt(total)} ${unit} · Média: ${dashFmt(Math.round(total / series.length))}/dia · Pico: ${dashFmt(peak.value)} em ${dashDateLabel(peak.key, { day: "2-digit", month: "2-digit", year: "numeric" })}`
+      : `Ainda sem ${unit} contados neste período.`;
   }
   const wrap = canvas.parentElement;
   const W = Math.max(280, wrap.clientWidth || 640);
@@ -3853,14 +4127,15 @@ function paintDashChart() {
   ctx.scale(dpr, dpr);
   const padL = 44, padR = 14, padT = 18, padB = 30;
   const iw = W - padL - padR, ih = H - padT - padB;
-  const max = Math.max(4, ...series.map(p => p.visits)) * 1.15;
+  const max = Math.max(4, ...series.map(p => p.value)) * 1.15;
   const X = i => padL + (series.length === 1 ? iw / 2 : (i / (series.length - 1)) * iw);
   const Y = v => padT + ih - (v / max) * ih;
-  const points = series.map((p, i) => ({ x: X(i), y: Y(p.visits), ...p }));
+  const points = series.map((p, i) => ({ x: X(i), y: Y(p.value), ...p }));
 
   function smoothPath(pts, dy) {
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y + dy);
+    if (pts.length === 1) { ctx.lineTo(pts[0].x + 1, pts[0].y + dy); return; }
     for (let i = 0; i < pts.length - 1; i++) {
       const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
       ctx.bezierCurveTo(
@@ -3871,7 +4146,6 @@ function paintDashChart() {
   }
   function draw(progress) {
     ctx.clearRect(0, 0, W, H);
-    /* grade */
     ctx.strokeStyle = "rgba(232,179,60,.14)"; ctx.lineWidth = 1;
     ctx.fillStyle = "rgba(244,234,210,.55)"; ctx.font = "11px system-ui, sans-serif";
     ctx.textAlign = "right";
@@ -3884,13 +4158,10 @@ function paintDashChart() {
     const step = Math.ceil(series.length / 6);
     series.forEach((p, i) => {
       if (i % step && i !== series.length - 1) return;
-      const label = new Date(p.key + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-      ctx.fillText(label, X(i), H - 8);
+      ctx.fillText(dashDateLabel(p.key, { day: "2-digit", month: "2-digit" }), X(i), H - 8);
     });
-    /* recorte da animação de entrada */
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, padL + iw * progress + 2, H); ctx.clip();
-    /* camadas deslocadas = profundidade 3D dourada */
     const layers = [
       { dy: 16, alpha: .10 }, { dy: 10, alpha: .16 }, { dy: 5, alpha: .24 },
     ];
@@ -3904,7 +4175,6 @@ function paintDashChart() {
       grad.addColorStop(1, "rgba(138,100,32,0)");
       ctx.fillStyle = grad; ctx.fill();
     }
-    /* área principal */
     smoothPath(points, 0);
     ctx.lineTo(points[points.length - 1].x, padT + ih);
     ctx.lineTo(points[0].x, padT + ih);
@@ -3914,12 +4184,16 @@ function paintDashChart() {
     main.addColorStop(.55, "rgba(232,179,60,.38)");
     main.addColorStop(1, "rgba(138,100,32,.02)");
     ctx.fillStyle = main; ctx.fill();
-    /* linha brilhante */
     smoothPath(points, 0);
     ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 2.4;
     ctx.shadowColor = "rgba(255,201,71,.9)"; ctx.shadowBlur = 14;
     ctx.stroke();
     ctx.shadowBlur = 0;
+    /* ponto único (período de 1 dia) ganha marcador visível */
+    if (points.length === 1) {
+      ctx.beginPath(); ctx.arc(points[0].x, points[0].y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffe9a8"; ctx.fill();
+    }
     ctx.restore();
   }
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3933,7 +4207,6 @@ function paintDashChart() {
     };
     requestAnimationFrame(tick);
   }
-  /* hover com valores */
   const tip = $("#dashTooltip");
   canvas.addEventListener("mousemove", e => {
     const rect = canvas.getBoundingClientRect();
@@ -3941,23 +4214,20 @@ function paintDashChart() {
     let best = points[0], bd = Infinity;
     for (const p of points) { const d = Math.abs(p.x - mx); if (d < bd) { bd = d; best = p; } }
     if (!best || !tip) return;
-    const when = new Date(best.key + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
-    tip.innerHTML = `<strong>${dashFmt(best.visits)}</strong> visitas<br><small>${when}</small>`;
+    const when = dashDateLabel(best.key, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+    tip.innerHTML = `<strong>${dashFmt(best.value)}</strong> ${esc(unit)}<br><small>${when}</small>`;
     tip.hidden = false;
     tip.style.left = Math.min(W - 110, Math.max(4, best.x - 50)) + "px";
     tip.style.top = Math.max(2, best.y - 58) + "px";
   });
   canvas.addEventListener("mouseleave", () => { if (tip) tip.hidden = true; });
 }
-function paintDashWeek() {
+function paintDashWeek(agg) {
   const el = $("#dashWeek");
   if (!el) return;
   const names = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   const sums = [0, 0, 0, 0, 0, 0, 0];
-  for (let i = -29; i <= 0; i++) {
-    const d = new Date(dashDayKey(i) + "T12:00:00Z");
-    sums[d.getUTCDay()] += dashVisits(dashDay(i));
-  }
+  for (const r of agg.daily) sums[new Date(r.key + "T12:00:00Z").getUTCDay()] += r.visits;
   const max = Math.max(1, ...sums);
   const peak = sums.indexOf(Math.max(...sums));
   el.innerHTML = sums.map((v, i) => `
@@ -3970,57 +4240,10 @@ function paintDashWeek() {
   if (foot) {
     const total = sums.reduce((a, b) => a + b, 0);
     foot.textContent = total
-      ? `${["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][peak]} com maior movimento nos últimos 30 dias.`
+      ? `${["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][peak]} com maior movimento no período.`
       : "Os dias da semana aparecem conforme as visitas chegam.";
   }
   requestAnimationFrame(() => el.classList.add("in"));
-}
-function dashAggregate(field) {
-  const out = {};
-  for (let i = -29; i <= 0; i++) {
-    for (const [k, n] of Object.entries(dashDay(i)[field] || {})) out[k] = (out[k] || 0) + n;
-  }
-  return out;
-}
-function dashBarRows(rows, emptyText) {
-  if (!rows.length) return `<p class="dash-none">${emptyText}</p>`;
-  const max = Math.max(1, ...rows.map(r => r.value));
-  return rows.map(r => `<div class="dash-row">
-      <span class="dash-row-label">${r.label}</span>
-      <span class="dash-row-value">${dashFmt(r.value)}</span>
-      <span class="dash-row-bar"><i style="width:${Math.max(2, Math.round((r.value / max) * 100))}%"></i></span>
-    </div>`).join("");
-}
-function paintDashLists() {
-  const pages = Object.entries(dashAggregate("pages"))
-    .sort((a, b) => b[1] - a[1]).slice(0, 6)
-    .map(([path, value]) => ({ label: esc(path), value }));
-  const pagesEl = $("#dashPages");
-  if (pagesEl) pagesEl.innerHTML = dashBarRows(pages, "Nenhuma página contada ainda.");
-  const clicksAgg = dashAggregate("clicks");
-  const clicksEl = $("#dashClicks");
-  if (clicksEl) {
-    clicksEl.innerHTML = DASH_CLICKS.map(([key, label]) => `
-      <div class="dash-click-row">
-        <span class="dash-click-ico">${tabIcon(key === "pix" ? "apoiadores" : key === "jogar" ? "hero" : key)}</span>
-        <span>${label}</span><strong>${dashFmt(clicksAgg[key] || 0)}</strong>
-      </div>`).join("") + `<p class="dash-none">Últimos 30 dias.</p>`;
-  }
-  const countries = Object.entries(dashAggregate("countries")).sort((a, b) => b[1] - a[1]);
-  const totalCountries = countries.reduce((a, [, n]) => a + n, 0);
-  let names = null;
-  try { names = new Intl.DisplayNames(["pt-BR"], { type: "region" }); } catch (e) {}
-  const flag = code => /^[A-Z]{2}$/.test(code)
-    ? String.fromCodePoint(...[...code].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : "🌐";
-  const rows = countries.slice(0, 6).map(([code, value]) => ({
-    label: `${flag(code)} ${esc(names?.of(code) || code)} · ${totalCountries ? Math.round((value / totalCountries) * 100) : 0}%`,
-    value,
-  }));
-  const countriesEl = $("#dashCountries");
-  if (countriesEl) {
-    countriesEl.innerHTML = dashBarRows(rows, "O país de origem aparece com as primeiras visitas.")
-      + (totalCountries ? `<p class="dash-none">Total: ${dashFmt(totalCountries)} visitas com país · últimos 30 dias.</p>` : "");
-  }
 }
 
 /* ---------- dispatcher de abas ---------- */

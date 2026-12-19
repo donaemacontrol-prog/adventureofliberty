@@ -21,7 +21,6 @@ const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 const ANALYTICS_KEY = "analytics";
 const CLICK_EVENTS = ["download", "discord", "pix", "jogar"];
-const KEEP_DAYS = 120;
 const MAX_VISITOR_HASHES_PER_DAY = 20000;
 const MAX_PAGES_PER_DAY = 200;
 
@@ -43,7 +42,11 @@ function shiftDay(dayKey, delta) {
 }
 
 function emptyDay() {
-  return { views: 0, visitors: [], pages: {}, clicks: {}, countries: {}, tickets: 0 };
+  return { views: 0, visitors: [], visitors_count: null, pages: {}, clicks: {}, countries: {}, tickets: 0 };
+}
+function visitorsOf(d) {
+  return Array.isArray(d.visitors) && d.visitors.length
+    ? d.visitors.length : Math.max(0, Math.floor(Number(d.visitors_count) || 0));
 }
 function normalizeStore(raw) {
   const store = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
@@ -58,6 +61,9 @@ function normalizeStore(raw) {
     d.visitors = Array.isArray(value.visitors)
       ? [...new Set(value.visitors.filter(v => typeof v === "string" && /^[a-f0-9]{8,64}$/.test(v)))].slice(0, MAX_VISITOR_HASHES_PER_DAY)
       : [];
+    d.visitors_count = d.visitors.length
+      ? d.visitors.length
+      : (value.visitors_count != null ? Math.max(0, Math.floor(Number(value.visitors_count) || 0)) : null);
     for (const field of ["pages", "clicks", "countries"]) {
       const src = value[field] && typeof value[field] === "object" && !Array.isArray(value[field]) ? value[field] : {};
       for (const [k, n] of Object.entries(src)) {
@@ -77,7 +83,7 @@ function normalizeStore(raw) {
 function migrateLegacyCountries(d) {
   const entries = Object.entries(d.countries);
   const total = entries.reduce((a, [, n]) => a + n, 0);
-  const cap = d.visitors.length;
+  const cap = visitorsOf(d);
   if (!total || total <= cap) return;
   if (!cap) { d.countries = {}; return; }
   const scaled = entries.map(([k, n]) => {
@@ -90,11 +96,21 @@ function migrateLegacyCountries(d) {
   d.countries = {};
   for (const s of scaled) if (s.base > 0) d.countries[s.k] = s.base;
 }
-function pruneStore(store, today) {
-  const cutoff = shiftDay(today, -(KEEP_DAYS - 1));
-  for (const day of Object.keys(store.days)) if (day < cutoff) delete store.days[day];
+/* Histórico COMPLETO, sem apagar dia nenhum: os hashes de visitante
+   só servem para deduplicar no próprio dia, então dias passados são
+   compactados para o contador (visitors_count) e a lista some. O
+   agregado diário fica leve para sempre. */
+function compactStore(store, today) {
+  const day = today || todayKey();
+  for (const [key, d] of Object.entries(store.days)) {
+    if (key < day && Array.isArray(d.visitors) && d.visitors.length) {
+      d.visitors_count = d.visitors.length;
+      d.visitors = [];
+    }
+  }
   return store;
 }
+const pruneStore = compactStore; /* nome antigo, mesmo comportamento novo */
 
 /* Caminho público limpo: sem query, sem barra final, só caracteres de
    rota. Qualquer outra coisa é descartada (nunca quebra a página). */
@@ -130,9 +146,11 @@ function applyEvent(store, evt, today) {
     if (d.pages[path] != null || Object.keys(d.pages).length < MAX_PAGES_PER_DAY) {
       d.pages[path] = (d.pages[path] || 0) + 1;
     }
+    if (!Array.isArray(d.visitors)) d.visitors = [];
     const isNewVisitor = !!evt.visitor && !d.visitors.includes(evt.visitor);
     if (isNewVisitor && d.visitors.length < MAX_VISITOR_HASHES_PER_DAY) {
       d.visitors.push(evt.visitor);
+      d.visitors_count = d.visitors.length;
     }
     /* País 1x por visitante único do dia (não a cada página). */
     const country = cleanCountry(evt.country);
@@ -159,10 +177,10 @@ function summarize(store, today) {
     days[key] = {
       /* visits = visitantes únicos do dia (1 por dispositivo/navegador);
          pageviews = páginas abertas. views/uniques ficam como aliases. */
-      visits: d.visitors.length,
+      visits: visitorsOf(d),
       pageviews: d.views,
       views: d.views,
-      uniques: d.visitors.length,
+      uniques: visitorsOf(d),
       pages: d.pages,
       clicks: d.clicks,
       countries: d.countries,
@@ -213,7 +231,7 @@ async function recordEvent(evt, fetchImpl = fetch) {
   try {
     if (!serviceKey()) return false;
     const today = todayKey();
-    const store = pruneStore(await loadStore(fetchImpl), today);
+    const store = compactStore(await loadStore(fetchImpl), today);
     const full = { ...evt };
     if (full.type === "pageview" && !full.visitor) {
       full.visitor = visitorHash(today, full.ip, full.userAgent, serviceKey());
@@ -272,6 +290,6 @@ async function authorizeDashboard(authHeader, fetchImpl = fetch) {
 
 module.exports = {
   ANALYTICS_KEY, CLICK_EVENTS, todayKey, shiftDay, emptyDay, normalizeStore,
-  pruneStore, cleanPath, cleanCountry, visitorHash, applyEvent, summarize,
+  pruneStore, compactStore, visitorsOf, cleanPath, cleanCountry, visitorHash, applyEvent, summarize,
   loadStore, saveStore, recordEvent, roleCanSeeDashboard, authorizeDashboard,
 };
