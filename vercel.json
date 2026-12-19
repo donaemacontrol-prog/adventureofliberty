@@ -83,7 +83,7 @@
     },
     {
       "source": "/novidades/:slug",
-      "destination": "/novidade.html"
+      "destination": "/api/pagina?tipo=novidade&slug=:slug&caminho=/novidades/:slug"
     },
     {
       "source": "/novidades",
@@ -91,7 +91,7 @@
     },
     {
       "source": "/eventos/:slug",
-      "destination": "/evento.html"
+      "destination": "/api/pagina?tipo=evento&slug=:slug&caminho=/eventos/:slug"
     },
     {
       "source": "/eventos",
@@ -99,11 +99,11 @@
     },
     {
       "source": "/youtubers/:slug/:post",
-      "destination": "/youtuber-post.html"
+      "destination": "/api/pagina?tipo=post&slug=:slug&extra=:post&caminho=/youtubers/:slug/:post"
     },
     {
       "source": "/youtubers/:slug",
-      "destination": "/youtuber.html"
+      "destination": "/api/pagina?tipo=youtuber&slug=:slug&caminho=/youtubers/:slug"
     },
     {
       "source": "/youtubers",
@@ -119,27 +119,27 @@
     },
     {
       "source": "/equipe",
-      "destination": "/index.html"
+      "destination": "/api/pagina?tipo=secao&slug=equipe&caminho=/equipe"
     },
     {
       "source": "/classes",
-      "destination": "/index.html"
+      "destination": "/api/pagina?tipo=secao&slug=classes&caminho=/classes"
     },
     {
       "source": "/mapas",
-      "destination": "/index.html"
+      "destination": "/api/pagina?tipo=secao&slug=mapas&caminho=/mapas"
     },
     {
       "source": "/dungeons",
-      "destination": "/index.html"
+      "destination": "/api/pagina?tipo=secao&slug=dungeons&caminho=/dungeons"
     },
     {
       "source": "/download",
-      "destination": "/index.html"
+      "destination": "/api/pagina?tipo=secao&slug=download&caminho=/download"
     },
     {
       "source": "/faq",
-      "destination": "/index.html"
+      "destination": "/api/pagina?tipo=secao&slug=faq&caminho=/faq"
     },
     {
       "source": "/admin/eventos",
