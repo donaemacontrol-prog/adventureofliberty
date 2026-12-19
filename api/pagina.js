@@ -63,15 +63,15 @@ async function metaDoItem(tipo, slug, extra) {
       limpo(n.excerpt, 200) || "Leia a crônica completa do que mudou no reino de Liberty.",
       absoluta(n.cover_image_url, "/assets/media/capa-raid-aranha.webp")];
   } else if (tipo === "evento") {
-    const e = await sb(`events?select=title,description,image_url,banner_url,cover_image_url&slug=eq.${s}`);
+    const e = await sb(`events?select=title,subtitle,excerpt,banner_image_url&slug=eq.${s}`);
     if (e) return [(e.title || "Evento") + " | AOL — Adventure of Liberty",
-      limpo(e.description, 200) || "Participe deste evento de Liberty: regras, prazos e recompensas para a comunidade.",
-      absoluta(e.image_url || e.banner_url || e.cover_image_url, "/assets/banner-eventos.webp")];
+      limpo(e.excerpt || e.subtitle, 200) || "Participe deste evento de Liberty: regras, prazos e recompensas para a comunidade.",
+      absoluta(e.banner_image_url, "/assets/banner-eventos.webp")];
   } else if (tipo === "youtuber") {
-    const y = await sb(`youtubers?select=name,description,banner_url,avatar_url,image_url&slug=eq.${s}`);
+    const y = await sb(`youtubers?select=name,description,avatar_image_url&slug=eq.${s}`);
     if (y) return [(y.name || "Youtuber") + " | AOL — Adventure of Liberty",
       limpo(y.description, 200) || "Um criador parceiro explorando o reino de Liberty em vídeo.",
-      absoluta(y.banner_url || y.image_url || y.avatar_url, "/assets/banner-youtubers.webp")];
+      absoluta(y.avatar_image_url, "/assets/banner-youtubers.webp")];
   } else if (tipo === "post") {
     const y = await sb(`youtubers?select=id,name&slug=eq.${s}`);
     if (y) {
