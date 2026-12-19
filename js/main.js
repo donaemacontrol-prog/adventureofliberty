@@ -1684,27 +1684,24 @@ const TICKER_DEFAULTS = {
 };
 let TICKER_CFG = { ...TICKER_DEFAULTS };
 let lastNewsList = NOVIDADES;
-/* Últimas Novidades flutuante: cards glassmorphism GRANDES fixos no
-   lado direito, sobrepostos à hero de início e acompanhando a
-   rolagem nas páginas públicas. Placa de cima clicável
-   (-> /novidades, levitação no CSS); placa de baixo com os títulos
-   das 3 últimas publicadas passando da direita para a esquerda,
-   sumindo nas bordas, em loop. X fecha os dois só até o próximo
-   carregamento — atualizar a página mostra de novo, sempre (sem
-   memória). A configuração antiga do painel (velocidade) vale. */
+/* Últimas Novidades flutuante: UMA placa grande "Confira as
+   Últimas Novidades" fixa no lado ESQUERDO, sobreposta à hero de
+   início e acompanhando a rolagem nas páginas públicas. O interior
+   da placa é transparente na imagem: o blur semi-transparente
+   (glassmorphism, backdrop-filter no CSS) aparece dentro dela.
+   Clicável -> /novidades, levitação bem leve no CSS. Sem card de
+   baixo/marquee (removido a pedido do Kaue em 2026-12-19). X fecha
+   só até o próximo carregamento — atualizar a página mostra de
+   novo, sempre (sem memória). */
 function applyTickerConfig(cfg) {
-  const next = { ...TICKER_DEFAULTS, ...(cfg && typeof cfg === "object" ? cfg : {}) };
-  next.speed = Math.max(10, Number(next.speed) || 70);
-  next.count = 3;
-  next.show_logo = next.show_logo !== false;
-  const changed = JSON.stringify(next) !== JSON.stringify(TICKER_CFG);
-  TICKER_CFG = next;
-  if (changed) { lastTickerSig = ""; renderTicker(lastNewsList); }
+  /* Configuração antiga do painel (ticker) não se aplica mais ao
+     flutuante; mantida só para compatibilidade da leitura. */
+  TICKER_CFG = { ...TICKER_DEFAULTS, ...(cfg && typeof cfg === "object" ? cfg : {}) };
+  ensureNewsFloat();
 }
-let lastTickerSig = "";
 let newsFloatEl = null;
 /* Fechado só neste carregamento (memória, sem storage): atualizar a
-   página ou acessar de novo mostra o card outra vez, sempre. */
+   página ou acessar de novo mostra a placa outra vez, sempre. */
 let newsFloatClosed = false;
 function ensureNewsFloat() {
   if (newsFloatClosed) return null;
@@ -1714,55 +1711,25 @@ function ensureNewsFloat() {
   const el = document.createElement("div");
   el.className = "aol-news-float";
   el.id = "aolNewsFloat";
-  el.setAttribute("aria-label", "Últimas novidades");
+  el.setAttribute("aria-label", "Confira as últimas novidades");
   el.innerHTML =
     '<button class="float-close" type="button" aria-label="Fechar últimas novidades">&times;</button>' +
-    '<a class="float-title" href="/novidades" aria-label="Ver todas as novidades">' +
-      '<img src="/assets/media/ultimas-novidades-titulo.webp" alt="Últimas Novidades!"></a>' +
-    '<div class="float-banner"><img src="/assets/media/ultimas-novidades-banner.webp" alt="" aria-hidden="true">' +
-      '<div class="float-viewport"><div class="ticker-track" id="tickerTrack"></div></div></div>';
+    '<a class="float-title" href="/novidades" aria-label="Confira as últimas novidades">' +
+      '<span class="float-glass" aria-hidden="true"></span>' +
+      '<img src="/assets/media/confira-ultimas-novidades.webp" alt="Confira as Últimas Novidades"></a>';
   el.querySelector(".float-close").addEventListener("click", () => {
     newsFloatClosed = true;
     el.remove();
     newsFloatEl = null;
-    lastTickerSig = "";
   });
   document.body.appendChild(el);
   newsFloatEl = el;
   return el;
 }
-function renderTicker(list) {
-  const items = (list || []).slice(0, 3);
-  if (!items.length) return;
-  const cfg = TICKER_CFG;
-  const sig = JSON.stringify([items.map(n => [n.slug, n.title]), cfg.show_logo, cfg.speed]);
-  if (sig === lastTickerSig && newsFloatEl) return;
-  const el = ensureNewsFloat();
-  if (!el) return;
-  lastTickerSig = sig;
-  const track = el.querySelector(".ticker-track");
-  const sep = cfg.show_logo ? `<img class="ticker-sep" src="/assets/favicon-2026.png" alt="" aria-hidden="true">` : "";
-  const set = items.map(n => {
-    const href = "/novidades/" + encodeURIComponent(n.slug || "");
-    return `<a class="ticker-item" href="${href}">${escapeHtml(n.title)}</a>${sep}`;
-  }).join("");
-  /* Mede um conjunto e repete em pares até cada metade cobrir a
-     largura da placa com folga: loop sem vão nem salto. */
-  track.innerHTML = set;
-  const setW = Math.max(1, track.scrollWidth);
-  const vw = track.parentElement ? track.parentElement.clientWidth : 240;
-  const perHalf = Math.min(8, Math.max(1, Math.ceil((vw + 120) / setW)));
-  track.innerHTML = set.repeat(perHalf * 2);
-  const speed = Math.max(26, cfg.speed * 0.55);
-  const half = track.scrollWidth / 2;
-  track.style.animationDuration = Math.max(14, half / speed) + "s";
-  const seps = track.querySelectorAll(".ticker-sep");
-  if (seps.length && !seps[0].complete) {
-    seps[0].addEventListener("load", () => {
-      const h = track.scrollWidth / 2;
-      if (h > 0) track.style.animationDuration = Math.max(14, h / speed) + "s";
-    }, { once: true });
-  }
+function renderTicker() {
+  /* Nome mantido (chamado no boot e a cada atualização de notícias):
+     hoje só garante a placa flutuante, sem marquee. */
+  ensureNewsFloat();
 }
 
 /* Cookies (LGPD) + pop-up legal: js/cookies.js, com delegação de
