@@ -173,8 +173,8 @@ let TEAM = [
 ];
 
 let DOWNLOADS = [
-  { title: "Versão Para Computador", btn_label: "Baixar para PC", btn_link: "#download" },
-  { title: "Versão Para Celular", btn_label: "Baixar para Celular", btn_link: "#download" },
+  { title: "Versão Para Computador", btn_label: "Baixar para PC", btn_link: "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty_PC.rar" },
+  { title: "Versão Para Celular", btn_label: "Baixar para Celular", btn_link: "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty.apk" },
 ];
 
 let FAQ = [
