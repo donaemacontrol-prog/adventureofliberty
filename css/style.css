@@ -214,6 +214,14 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .hero-thumbs button{border:2px solid transparent;border-radius:10px;overflow:hidden;padding:0;cursor:pointer;
   width:76px;height:46px;background:#000;opacity:.75;transition:opacity .2s,border-color .2s,transform .2s}
 .hero-thumbs button img{width:100%;height:100%;object-fit:cover}
+/* Capa de novidade inteira, sem corte: hero de Novidades usa contain
+   com a mesma imagem desfocada atrás preenchendo o espaço. */
+body[data-page="novidades"] .hero{background:#070503}
+body[data-page="novidades"] .hero-bg{background-size:contain;background-repeat:no-repeat;background-position:center;transform:none;animation:none}
+body[data-page="novidades"] .hero-bg::before{content:"";position:absolute;inset:-48px;z-index:-1;pointer-events:none;
+  background-image:var(--news-hero-img,none);background-size:cover;background-position:center;
+  filter:blur(34px) brightness(.5) saturate(1.15)}
+body[data-page="novidades"] .hero-thumbs button img{object-fit:contain;background:#0d0906}
 .hero-thumbs button.active{opacity:1;border-color:var(--gold);box-shadow:0 0 14px rgba(212,164,55,.6)}
 .embers{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .ember{position:absolute;bottom:-12px;width:5px;height:5px;border-radius:50%;background:var(--gold-light);
@@ -636,11 +644,11 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 /* ---------- Novidades (imagem à esquerda do card, como no espaço) ---------- */
 .news-list{display:grid;gap:20px;max-width:860px;margin:0 auto}
 .news-card{background:#fffdf6;border:1px solid rgba(138,100,32,.3);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px}
-.news-thumb{border:0;padding:0;background:none;cursor:pointer;flex:none;border-radius:12px;overflow:hidden}
-.news-thumb img{width:100%;height:144px;object-fit:cover;transition:transform .3s}
-.news-thumb video{width:100%;height:144px;object-fit:cover;transition:transform .3s}
+.news-thumb{border:0;padding:0;cursor:pointer;flex:none;border-radius:12px;overflow:hidden;background:radial-gradient(120% 120% at 50% 40%,#2a1d0e,#0d0906 75%);display:flex;align-items:center;justify-content:center}
+.news-thumb img{width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;transition:transform .3s}
+.news-thumb video{width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;transition:transform .3s}
 .news-thumb audio{width:100%;height:60px;margin:42px 0}
-.news-thumb:hover img{transform:scale(1.04)}
+.news-thumb:hover img{transform:scale(1.015)}
 .news-body time{font-family:var(--font-rune);color:var(--gold-dark);font-weight:700;letter-spacing:.1em;font-size:13px;text-transform:uppercase}
 .news-body h3{font-size:24px;margin:8px 0;cursor:pointer}
 .news-body h3 a{color:inherit;text-decoration:none}
@@ -740,8 +748,8 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .inline-link:hover{color:var(--gold)}
 @media (min-width:640px){
   .news-card{flex-direction:row;align-items:stretch}
-  .news-thumb{width:208px;flex:none}
-  .news-thumb img{height:100%;min-height:180px}
+  .news-thumb{width:264px;flex:none}
+  .news-thumb img,.news-thumb video{height:100%;min-height:190px;aspect-ratio:auto}
   .news-body{flex:1}
 }
 

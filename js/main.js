@@ -653,6 +653,8 @@ function renderSlide(i, restart = true) {
     } else {
       if (heroVideo) { heroVideo.pause(); heroVideo.style.display = "none"; }
       heroBg.style.backgroundImage = `url(${aolImg(normalizeMediaUrl(s.img))})`;
+      /* Capa inteira no hero de Novidades: mesma imagem desfocada atrás. */
+      if (isNovidadesPage()) heroBg.style.setProperty("--news-hero-img", `url(${aolImg(normalizeMediaUrl(s.img))})`);
     }
     heroBg.classList.remove("fading");
   }, 250);
@@ -1803,7 +1805,7 @@ function onScroll() {
   if (ticking || reducedMotion) return; ticking = true;
   requestAnimationFrame(() => {
     const y = scrollY;
-    if (heroBg) heroBg.style.backgroundPosition = `center ${y * .25}px`;
+    if (heroBg && !isNovidadesPage()) heroBg.style.backgroundPosition = `center ${y * .25}px`;
     $$(".plx-bg img").forEach(img => {
       const r = img.getBoundingClientRect();
       const off = (r.top + r.height / 2 - innerHeight / 2) * -0.12;
