@@ -268,7 +268,7 @@ const SECTION_IDS = { "/": "inicio", "/inicio": "inicio", "/equipe": "equipe", "
    e ficam fora. A última ordem conhecida fica em cache local para
    aplicar já no carregamento, sem a página "pular" depois. */
 const SECTION_ORDER_DEFAULTS = {
-  home: ["hero", "ticker", "download", "classes", "dungeons", "equipe", "mapas", "faq"],
+  home: ["hero", "download", "classes", "dungeons", "equipe", "mapas", "faq"],
   novidades: ["hero", "novidades"],
   dev: ["hero", "dev"],
   eventos: ["hero", "eventos"],
@@ -1181,7 +1181,7 @@ function initFaq() {
 /* Cor de fundo padrão (miolo) de cada bloco ordenável — espelho do CSS,
    para o blend de cima acompanhar a vizinha mesmo sem estilo salvo. */
 const SECTION_DEFAULT_BG = {
-  hero: "#0d0a08", ticker: "#160202", download: "#000000",
+  hero: "#0d0a08", download: "#000000",
   classes: "#e7dec6", dungeons: "#f2eee3", equipe: "#e7dec6",
   mapas: "#173f3a", faq: "#f2eee3", novidades: "#f2eee3",
   dev: "#f2eee3", eventos: "#f2eee3", youtubers: "#f2eee3",
@@ -1682,92 +1682,79 @@ const TICKER_DEFAULTS = {
 };
 let TICKER_CFG = { ...TICKER_DEFAULTS };
 let lastNewsList = NOVIDADES;
-const newsTickerEl = $("#newsTicker");
-const tickerLabelEl = newsTickerEl ? newsTickerEl.querySelector(".ticker-label") : null;
-const tickerLabelTextEl = $("#tickerLabelText");
-/* Aplica a configuração do ticker ao vivo (cores, imagem, título). Vazio =
-   padrão do CSS. Se a configuração mudou, recria a trilha (velocidade,
-   quantidade e logotipo entram na assinatura do renderTicker). */
+/* Últimas Novidades flutuante: a antiga barra (ticker) da home virou
+   um card glassmorphism fixo no canto inferior direito, presente nas
+   páginas públicas e acompanhando a rolagem. Placa de cima clicável
+   (-> /novidades, levitação no CSS); placa de baixo com os títulos
+   das 3 últimas publicadas passando da direita para a esquerda,
+   sumindo nas bordas, em loop. X fecha os dois e lembra na sessão.
+   A configuração antiga do painel (velocidade) continua valendo. */
 function applyTickerConfig(cfg) {
   const next = { ...TICKER_DEFAULTS, ...(cfg && typeof cfg === "object" ? cfg : {}) };
   next.speed = Math.max(10, Number(next.speed) || 70);
-  next.count = Math.max(1, Math.min(10, Number(next.count) || 3));
+  next.count = 3;
   next.show_logo = next.show_logo !== false;
-  next.title = String(next.title || "Últimas Notícias").trim() || "Últimas Notícias";
   const changed = JSON.stringify(next) !== JSON.stringify(TICKER_CFG);
   TICKER_CFG = next;
-  if (!newsTickerEl) return;
-  if (tickerLabelTextEl) tickerLabelTextEl.textContent = next.title;
-  /* Cores via variáveis CSS (vazio remove o inline e volta ao padrão). */
-  newsTickerEl.style.setProperty("--ticker-title-color", next.title_text_color ? String(next.title_text_color).trim() : "");
-  newsTickerEl.style.setProperty("--ticker-title-bg", next.title_bg_color ? String(next.title_bg_color).trim() : "");
-  newsTickerEl.style.setProperty("--ticker-news-text", next.news_text_color ? String(next.news_text_color).trim() : "");
-  /* Fundo do bloco do título: cor sólida ou o gradiente padrão do CSS. */
-  if (tickerLabelEl) tickerLabelEl.style.background = next.title_bg_color ? String(next.title_bg_color).trim() : "";
-  /* Fundo da área das notícias: imagem (cover) ou cor sólida; sem nenhum
-     dos dois, volta ao gradiente de fogo do CSS. */
-  if (next.news_bg_image) {
-    newsTickerEl.style.backgroundImage = `url(${aolImg(next.news_bg_image)})`;
-    newsTickerEl.style.backgroundSize = "cover";
-    newsTickerEl.style.backgroundPosition = "center";
-    newsTickerEl.style.backgroundColor = next.news_bg_color ? String(next.news_bg_color).trim() : "";
-  } else if (next.news_bg_color) {
-    newsTickerEl.style.backgroundImage = "none";
-    newsTickerEl.style.backgroundColor = String(next.news_bg_color).trim();
-    newsTickerEl.style.backgroundSize = "";
-    newsTickerEl.style.backgroundPosition = "";
-  } else {
-    newsTickerEl.style.backgroundImage = "";
-    newsTickerEl.style.backgroundColor = "";
-    newsTickerEl.style.backgroundSize = "";
-    newsTickerEl.style.backgroundPosition = "";
-  }
   if (changed) { lastTickerSig = ""; renderTicker(lastNewsList); }
 }
-
-/* ---------- barra "Últimas Notícias" (ticker) ----------
-   Títulos das últimas notícias rolando da direita para a esquerda,
-   separados pelo logotipo do AOL. O bloco do título (esquerda) é
-   estático e fica POR CIMA da trilha (z-index maior): os itens deslizam
-   por baixo dele e somem antes de tocar o texto. Loop contínuo e sem
-   emenda: a trilha é EXATAMENTE duas metades idênticas (a string é
-   montada de uma vez, sem innerHTML +=) e a animação translada -50% —
-   o recomeço cai num ponto idêntico, sem vão, pausa ou solavanco.
-   Pausa no hover (CSS), para clicar num título em movimento. */
-const tickerTrack = $("#tickerTrack");
 let lastTickerSig = "";
+let newsFloatEl = null;
+function ensureNewsFloat() {
+  if (newsFloatEl) return newsFloatEl;
+  const path = location.pathname.replace(/\.html$/, "");
+  if (path.startsWith("/admin") || path === "/manutencao") return null;
+  try { if (sessionStorage.getItem("aol-news-float-closed") === "1") return null; } catch (e) {}
+  const el = document.createElement("div");
+  el.className = "aol-news-float";
+  el.id = "aolNewsFloat";
+  el.setAttribute("aria-label", "Últimas novidades");
+  el.innerHTML =
+    '<button class="float-close" type="button" aria-label="Fechar últimas novidades">&times;</button>' +
+    '<a class="float-title" href="/novidades" aria-label="Ver todas as novidades">' +
+      '<img src="/assets/media/ultimas-novidades-titulo.webp" alt="Últimas Novidades!"></a>' +
+    '<div class="float-banner"><img src="/assets/media/ultimas-novidades-banner.webp" alt="" aria-hidden="true">' +
+      '<div class="float-viewport"><div class="ticker-track" id="tickerTrack"></div></div></div>';
+  el.querySelector(".float-close").addEventListener("click", () => {
+    try { sessionStorage.setItem("aol-news-float-closed", "1"); } catch (e) {}
+    el.remove();
+    newsFloatEl = null;
+    lastTickerSig = "";
+  });
+  document.body.appendChild(el);
+  newsFloatEl = el;
+  return el;
+}
 function renderTicker(list) {
-  if (!tickerTrack) return;
+  const items = (list || []).slice(0, 3);
+  if (!items.length) return;
   const cfg = TICKER_CFG;
-  const items = (list || []).slice(0, cfg.count);
-  const sig = JSON.stringify([items.map(n => [n.slug, n.title]), cfg.count, cfg.show_logo, cfg.speed]);
-  if (sig === lastTickerSig) return;
+  const sig = JSON.stringify([items.map(n => [n.slug, n.title]), cfg.show_logo, cfg.speed]);
+  if (sig === lastTickerSig && newsFloatEl) return;
+  const el = ensureNewsFloat();
+  if (!el) return;
   lastTickerSig = sig;
-  if (!items.length) { tickerTrack.innerHTML = ""; return; }
+  const track = el.querySelector(".ticker-track");
   const sep = cfg.show_logo ? `<img class="ticker-sep" src="/assets/favicon-2026.png" alt="" aria-hidden="true">` : "";
-  /* Um "conjunto" = os títulos, cada um seguido do logotipo. */
   const set = items.map(n => {
     const href = "/novidades/" + encodeURIComponent(n.slug || "");
     return `<a class="ticker-item" href="${href}">${escapeHtml(n.title)}</a>${sep}`;
   }).join("");
-  /* Mede um conjunto e repete (em pares) até cada metade cobrir a tela
-     com folga — sem isso, numa tela larga sobraria um vão no loop. */
-  tickerTrack.innerHTML = set;
-  const setW = Math.max(1, tickerTrack.scrollWidth);
-  const viewport = tickerTrack.parentElement;
-  const vw = viewport ? viewport.clientWidth : window.innerWidth;
-  const perHalf = Math.min(8, Math.max(1, Math.ceil((vw + 200) / setW)));
-  tickerTrack.innerHTML = set.repeat(perHalf * 2);
-  /* Velocidade constante (px/s configurável): a duração é a metade da trilha. */
-  const half = tickerTrack.scrollWidth / 2;
-  tickerTrack.style.animationDuration = Math.max(12, half / cfg.speed) + "s";
-  /* Se o logotipo ainda não carregou, a medida saiu menor e a velocidade
-     real ficaria maior que a configurada: recalcula quando ele carregar. */
-  const seps = tickerTrack.querySelectorAll(".ticker-sep");
+  /* Mede um conjunto e repete em pares até cada metade cobrir a
+     largura da placa com folga: loop sem vão nem salto. */
+  track.innerHTML = set;
+  const setW = Math.max(1, track.scrollWidth);
+  const vw = track.parentElement ? track.parentElement.clientWidth : 240;
+  const perHalf = Math.min(8, Math.max(1, Math.ceil((vw + 120) / setW)));
+  track.innerHTML = set.repeat(perHalf * 2);
+  const speed = Math.max(26, cfg.speed * 0.55);
+  const half = track.scrollWidth / 2;
+  track.style.animationDuration = Math.max(14, half / speed) + "s";
+  const seps = track.querySelectorAll(".ticker-sep");
   if (seps.length && !seps[0].complete) {
     seps[0].addEventListener("load", () => {
-      const h = tickerTrack.scrollWidth / 2;
-      if (h > 0) tickerTrack.style.animationDuration = Math.max(12, h / TICKER_CFG.speed) + "s";
+      const h = track.scrollWidth / 2;
+      if (h > 0) track.style.animationDuration = Math.max(14, h / speed) + "s";
     }, { once: true });
   }
 }

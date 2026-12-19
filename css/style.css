@@ -590,51 +590,47 @@ h1,h2,h3,.title-font{font-family:var(--font-title);letter-spacing:.04em}
 .dl-btn-pos:hover{transform:translate(calc(var(--dl-btn-x,0)*1vw),calc(var(--dl-btn-y,0)*1vw - 2px)) scale(calc(var(--dl-btn-s,1)*1.03))}
 @media (max-width:760px){.dl-texts,#downloadGrid{transform:none}.dl-btn-pos{transform:scale(max(.85,var(--dl-btn-s,1)))}}
 
-/* ---------- Barra "Últimas Notícias" (ticker) ----------
-   Barra fina de largura total entre o Hero e o Download. O bloco do título
-   (esquerda) é estático, tem fundo sólido e fica POR CIMA da trilha
-   (z-index maior): os títulos rolam da direita para a esquerda e deslizam
-   por baixo dele, sumindo antes de tocar o texto. O ::after do título é
-   um fade suave que amacia o corte. A trilha tem o conteúdo duplicado
-   (duas metades idênticas) e a animação vai de 0 a -50% para o loop não
-   dar salto. Pausa no hover (para clicar num título). */
-.news-ticker{position:relative;overflow:hidden;min-height:52px;
-  --ticker-news-text:#f4ead2; --ticker-title-color:var(--gold-light); --ticker-title-bg:#1c0302;
-  background:linear-gradient(180deg,#2a0603,#160202 55%,#2a0603);
-  border-top:2px solid rgba(232,179,60,.85);border-bottom:2px solid rgba(232,179,60,.85);
-  box-shadow:0 0 24px rgba(200,16,46,.35),inset 0 0 30px rgba(0,0,0,.6)}
-.ticker-viewport{position:absolute;inset:0;overflow:hidden;display:flex;align-items:center}
-.ticker-track{display:flex;align-items:center;width:max-content;white-space:nowrap;will-change:transform;
+/* ---------- Últimas Novidades flutuante (glassmorphism) ----------
+   Card fixo no canto inferior direito, acompanha a rolagem: placa
+   "Últimas Novidades!" (clicável -> /novidades) com levitação suave
+   e, abaixo, a placa vazia com os títulos das 3 últimas novidades
+   passando da direita para a esquerda, sumindo nas bordas (máscara),
+   em loop sem emenda (trilha = duas metades idênticas, -50%).
+   X fecha os dois e lembra na sessão (sessionStorage). */
+.aol-news-float{position:fixed;right:18px;bottom:18px;z-index:180;width:min(330px,80vw);
+  animation:aolFloatLevitate 4.5s ease-in-out infinite;filter:drop-shadow(0 18px 34px rgba(0,0,0,.55))}
+@keyframes aolFloatLevitate{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.aol-news-float .float-title{display:block;line-height:0}
+.aol-news-float .float-title img{width:100%;height:auto;display:block}
+.aol-news-float .float-banner{position:relative;margin-top:-4%;line-height:0;border-radius:22px;
+  background:rgba(16,12,8,.18);backdrop-filter:blur(6px) saturate(1.2);-webkit-backdrop-filter:blur(6px) saturate(1.2)}
+.aol-news-float .float-banner>img{width:100%;height:auto;display:block}
+.aol-news-float .float-viewport{position:absolute;left:22%;right:5%;top:50%;transform:translateY(-50%);
+  overflow:hidden;display:flex;align-items:center;line-height:normal;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.aol-news-float .ticker-track{display:flex;align-items:center;width:max-content;white-space:nowrap;will-change:transform;
   animation:tickerScroll 40s linear infinite}
-.news-ticker:hover .ticker-track{animation-play-state:paused}
-.ticker-label{position:absolute;left:0;top:0;bottom:0;z-index:3;display:flex;align-items:center;
-  padding:0 22px 0 20px;background:linear-gradient(180deg,#3a0a05,#1c0302);
-  border-right:2px solid rgba(232,179,60,.95);
-  outline:1px solid rgba(232,179,60,.45);outline-offset:-6px;
-  font-family:var(--font-title);font-size:17px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--ticker-title-color);text-shadow:0 2px 8px rgba(0,0,0,.85);white-space:nowrap}
-/* Borda da divisória: seta dourada (imagem) no estilo do logotipo,
-   cobrindo toda a altura da borda do título, centrada na linha
-   dourada, metade sobre o título e metade sobre as notícias. */
-.ticker-label::before{content:"";position:absolute;right:-42px;top:50%;z-index:4;width:85px;height:56px;pointer-events:none;
-  transform:translateY(-50%);
-  background:url(../assets/seta-direita.webp) center/contain no-repeat;
-  filter:drop-shadow(0 0 6px rgba(232,179,60,.7))}
-.ticker-label::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:70px;pointer-events:none;z-index:3;
-  background:linear-gradient(90deg,var(--ticker-title-bg),transparent)}
-.ticker-item{display:inline-flex;align-items:center;padding:0 18px;
-  font-family:var(--font-title);font-size:15px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
-  color:var(--ticker-news-text);text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.9)}
-.ticker-item:hover{color:var(--gold-light)}
-.ticker-sep{height:22px;width:auto;flex:none;filter:drop-shadow(0 0 6px rgba(232,179,60,.6))}
+.aol-news-float:hover .ticker-track,.aol-news-float:focus-within .ticker-track{animation-play-state:paused}
+.aol-news-float .ticker-item{display:inline-flex;align-items:center;padding:0 14px;
+  font-family:var(--font-title);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  color:#f4ead2;text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.95)}
+.aol-news-float .ticker-item:hover{color:var(--gold-light)}
+.aol-news-float .ticker-sep{height:18px;width:auto;flex:none;filter:drop-shadow(0 0 6px rgba(232,179,60,.6))}
+.aol-news-float .float-close{position:absolute;top:2px;right:2px;z-index:5;width:30px;height:30px;border-radius:50%;
+  border:1px solid rgba(232,179,60,.8);background:rgba(10,6,3,.72);color:#f0c75e;font-size:18px;line-height:1;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.aol-news-float .float-close:hover{background:rgba(60,35,5,.9);color:#ffe9a8}
 @keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (max-width:640px){
-  .news-ticker{min-height:44px}
-  .ticker-label{font-size:13px;padding:0 14px 0 12px}
-  .ticker-label::before{width:73px;height:48px;right:-36px}
-  .ticker-label::after{width:44px}
-  .ticker-item{font-size:12px;padding:0 12px}
-  .ticker-sep{height:18px}
+  .aol-news-float{right:10px;bottom:10px;width:min(248px,74vw)}
+  .aol-news-float .ticker-item{font-size:11px;padding:0 10px}
+  .aol-news-float .ticker-sep{height:14px}
+  .aol-news-float .float-close{width:26px;height:26px;font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  .aol-news-float{animation:none}
+  .aol-news-float .ticker-track{animation-duration:120s}
 }
 
 /* ---------- Novidades (imagem à esquerda do card, como no espaço) ---------- */
