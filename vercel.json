@@ -176,6 +176,30 @@
     {
       "source": "/admin/suporte",
       "destination": "/admin/suporte.html"
+    },
+    {
+      "source": "/termos",
+      "destination": "/api/legal?doc=termos"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/api/legal?doc=privacidade"
+    },
+    {
+      "source": "/conduta",
+      "destination": "/api/legal?doc=conduta"
+    },
+    {
+      "source": "/banimentos",
+      "destination": "/api/legal?doc=banimentos"
+    },
+    {
+      "source": "/compras-e-reembolsos",
+      "destination": "/api/legal?doc=compras"
+    },
+    {
+      "source": "/conteudo-dos-jogadores",
+      "destination": "/api/legal?doc=conteudo"
     }
   ],
   "redirects": [
