@@ -1684,13 +1684,14 @@ const TICKER_DEFAULTS = {
 };
 let TICKER_CFG = { ...TICKER_DEFAULTS };
 let lastNewsList = NOVIDADES;
-/* Últimas Novidades flutuante: a antiga barra (ticker) da home virou
-   um card glassmorphism fixo no canto inferior direito, presente nas
-   páginas públicas e acompanhando a rolagem. Placa de cima clicável
+/* Últimas Novidades flutuante: cards glassmorphism GRANDES fixos no
+   lado direito, sobrepostos à hero de início e acompanhando a
+   rolagem nas páginas públicas. Placa de cima clicável
    (-> /novidades, levitação no CSS); placa de baixo com os títulos
    das 3 últimas publicadas passando da direita para a esquerda,
-   sumindo nas bordas, em loop. X fecha os dois e lembra na sessão.
-   A configuração antiga do painel (velocidade) continua valendo. */
+   sumindo nas bordas, em loop. X fecha os dois só até o próximo
+   carregamento — atualizar a página mostra de novo, sempre (sem
+   memória). A configuração antiga do painel (velocidade) vale. */
 function applyTickerConfig(cfg) {
   const next = { ...TICKER_DEFAULTS, ...(cfg && typeof cfg === "object" ? cfg : {}) };
   next.speed = Math.max(10, Number(next.speed) || 70);
@@ -1702,11 +1703,14 @@ function applyTickerConfig(cfg) {
 }
 let lastTickerSig = "";
 let newsFloatEl = null;
+/* Fechado só neste carregamento (memória, sem storage): atualizar a
+   página ou acessar de novo mostra o card outra vez, sempre. */
+let newsFloatClosed = false;
 function ensureNewsFloat() {
+  if (newsFloatClosed) return null;
   if (newsFloatEl) return newsFloatEl;
   const path = location.pathname.replace(/\.html$/, "");
   if (path.startsWith("/admin") || path === "/manutencao") return null;
-  try { if (sessionStorage.getItem("aol-news-float-closed") === "1") return null; } catch (e) {}
   const el = document.createElement("div");
   el.className = "aol-news-float";
   el.id = "aolNewsFloat";
@@ -1718,7 +1722,7 @@ function ensureNewsFloat() {
     '<div class="float-banner"><img src="/assets/media/ultimas-novidades-banner.webp" alt="" aria-hidden="true">' +
       '<div class="float-viewport"><div class="ticker-track" id="tickerTrack"></div></div></div>';
   el.querySelector(".float-close").addEventListener("click", () => {
-    try { sessionStorage.setItem("aol-news-float-closed", "1"); } catch (e) {}
+    newsFloatClosed = true;
     el.remove();
     newsFloatEl = null;
     lastTickerSig = "";
