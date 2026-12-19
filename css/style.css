@@ -611,8 +611,8 @@ body[data-page="novidades"] .hero-thumbs button img{object-fit:contain;backgroun
    /novidades. X fecha só até o próximo carregamento: atualizar a
    página mostra de novo, sempre. Sem card de baixo/marquee. */
 .aol-news-float{position:fixed;left:24px;top:104px;z-index:180;width:min(540px,36vw);
-  animation:aolFloatLevitate 5.5s ease-in-out infinite;filter:drop-shadow(0 22px 44px rgba(0,0,0,.55))}
-@keyframes aolFloatLevitate{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  animation:aolFloatLevitate 4.2s ease-in-out infinite;will-change:transform;filter:drop-shadow(0 22px 44px rgba(0,0,0,.55))}
+@keyframes aolFloatLevitate{0%,100%{transform:translateY(6px)}50%{transform:translateY(-10px)}}
 .aol-news-float .float-title{position:relative;display:block;line-height:0;text-decoration:none}
 /* Blur dentro da placa: cobre a área interna transparente da
    imagem (medida na arte: placa de ~16% a ~97% da largura e de
@@ -634,7 +634,10 @@ body[data-page="novidades"] .hero-thumbs button img{object-fit:contain;backgroun
   .aol-news-float .float-close{width:30px;height:30px;font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){
-  .aol-news-float{animation:none}
+  /* Movimento reduzido do sistema: levitação bem mais suave e lenta,
+     mas não desligada (pedido do Kaue: o movimento tem que acontecer). */
+  .aol-news-float{animation-duration:9s}
+  @keyframes aolFloatLevitate{0%,100%{transform:translateY(2px)}50%{transform:translateY(-4px)}}
 }
 
 /* ---------- Novidades (imagem à esquerda do card, como no espaço) ---------- */

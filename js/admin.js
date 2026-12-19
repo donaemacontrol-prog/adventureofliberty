@@ -2739,7 +2739,7 @@ function renderNewsEditor() {
       field("Resumo", "excerpt", n.excerpt || "", { type: "textarea", rows: 2 }) +
       imageField("Imagem de capa", "cover_image_url", n.cover_image_url || "") +
       `<div class="admin-row">
-        ${field("Status", "status", n.status || "draft", { type: "select", options: [{ value: "published", label: "Publicada" }, { value: "draft", label: "Rascunho" }] })}
+        <div class="field"><label>Status atual</label><p class="hint" style="margin:6px 0 0">${n.status === "published" ? "🟢 Publicada — está no site. Use <strong>Postar</strong> para manter publicada ou <strong>Salvar como rascunho</strong> para tirar do site." : "🟡 Rascunho — NÃO está no site. Use <strong>Postar</strong> para publicar de verdade."}</p></div>
         ${field("Data de publicação", "published_at", n.published_at || "", { type: "date" })}
       </div>`, true)}
       ${adminPlus("Conteúdo da notícia (blocos)", `<div data-list="blocks">${(n.blocks || []).map(blockItemHTML).join("")}</div>
@@ -2751,7 +2751,8 @@ function renderNewsEditor() {
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
       </div>`)}
       <div class="admin-actions">
-        <button class="btn btn-gold" type="button" data-act="save-news">Salvar e publicar</button>
+        <button class="btn btn-gold" type="button" data-act="save-news" data-status="published">Postar novidade</button>
+        <button class="btn btn-ghost" type="button" data-act="save-news" data-status="draft">Salvar como rascunho</button>
         <button class="btn btn-ghost" type="button" data-act="cancel-news">Voltar para a lista</button>
       </div>
     </div>
@@ -2766,7 +2767,7 @@ function collectNewsForm() {
     .filter(b => String(b.content).trim());
   return data;
 }
-async function saveNews() {
+async function saveNews(status) {
   if (!canEdit("novidades")) { toast("Seu acesso não pode editar Novidades.", true); return; }
   const n = state.editingNews;
   const d = collectNewsForm();
@@ -2777,7 +2778,7 @@ async function saveNews() {
     excerpt: d.excerpt || "",
     content: d.blocks.length ? JSON.stringify({ blocks: d.blocks }) : "",
     cover_image_url: d.cover_image_url || null,
-    status: d.status || "draft",
+    status: status === "published" ? "published" : "draft",
     published_at: d.published_at ? `${d.published_at}T12:00:00Z` : new Date().toISOString(),
   };
   try {
@@ -2789,7 +2790,7 @@ async function saveNews() {
     state.news = await sb("/rest/v1/news_posts?select=*&order=created_at.desc");
     state.editingNews = null;
     renderTab();
-    toast("Notícia salva e publicada.");
+    toast(body.status === "published" ? "Novidade postada! Já está no site. ✅" : "Novidade salva como rascunho — ela NÃO está no site.");
   } catch (e) { toast("Erro ao salvar a notícia: " + e.message, true); }
 }
 
@@ -3020,7 +3021,7 @@ function renderYtPostEditor() {
       `<div class="upload-row"><label class="btn btn-ghost btn-small">Ou enviar arquivo de vídeo<input type="file" data-upload-target="video_url" accept="video/*,audio/*" hidden></label><button type="button" class="btn btn-ghost btn-small" data-act="clear-field" data-target="video_url" title="Remover o vídeo atual e deixar sem">✕ Remover</button><span class="upload-status"></span></div>` +
       imageField("Imagem de capa", "cover_image_url", p.cover_image_url || "") +
       `<div class="admin-row">
-        ${field("Status", "status", p.status || "draft", { type: "select", options: [{ value: "published", label: "Publicado" }, { value: "draft", label: "Rascunho" }] })}
+        <div class="field"><label>Status atual</label><p class="hint" style="margin:6px 0 0">${p.status === "published" ? "🟢 Publicado — está no site. Use <strong>Postar</strong> para manter publicado ou <strong>Salvar como rascunho</strong> para tirar do site." : "🟡 Rascunho — NÃO está no site. Use <strong>Postar</strong> para publicar de verdade."}</p></div>
         ${field("Data de publicação", "published_at", p.published_at || "", { type: "date" })}
       </div>`, true)}
       ${adminPlus("Conteúdo do post (blocos)", `<div data-list="blocks">${(p.blocks || []).map(blockItemHTML).join("")}</div>
@@ -3032,12 +3033,13 @@ function renderYtPostEditor() {
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="gif">+ incluir gif</button>
       </div>`)}
       <div class="admin-actions">
-        <button class="btn btn-gold" type="button" data-act="save-yt-post">Salvar post</button>
+        <button class="btn btn-gold" type="button" data-act="save-yt-post" data-status="published">Postar</button>
+        <button class="btn btn-ghost" type="button" data-act="save-yt-post" data-status="draft">Salvar como rascunho</button>
         <button class="btn btn-ghost" type="button" data-act="cancel-yt-post">Voltar para a lista</button>
       </div>
     </div></div></div>`;
 }
-async function saveYtPost() {
+async function saveYtPost(status) {
   if (!canEdit("youtubers")) { toast("Seu acesso não pode editar posts.", true); return; }
   const p = state.editingYtPost;
   /* Moderador vinculado só salva post do próprio canal, sempre. */
@@ -3056,7 +3058,7 @@ async function saveYtPost() {
     cover_image_url: d.cover_image_url || null,
     video_url: d.video_url || null,
     content: { blocks: d.blocks },
-    status: d.status || "draft",
+    status: status === "published" ? "published" : "draft",
     published_at: d.published_at ? `${d.published_at}T12:00:00Z` : new Date().toISOString(),
   };
   try {
@@ -3065,7 +3067,7 @@ async function saveYtPost() {
     state.youtuberPosts = await sb("/rest/v1/youtuber_posts?select=*&order=published_at.desc");
     state.editingYtPost = null;
     renderTab();
-    toast("Post salvo.");
+    toast(body.status === "published" ? "Post postado! Já está no site. ✅" : "Post salvo como rascunho — ele NÃO está no site.");
   } catch (e) { toast("Erro ao salvar o post: " + e.message, true); }
 }
 
@@ -4426,7 +4428,7 @@ document.addEventListener("click", async e => {
     } catch (err) { toast("Erro ao excluir: " + err.message, true); }
     return;
   }
-  if (act === "save-news") { await saveNews(); return; }
+  if (act === "save-news") { await saveNews(btn.dataset.status); return; }
   if (act === "cancel-news") { state.editingNews = null; renderTab(); return; }
   /* ---------- eventos ---------- */
   if (act === "add-poll") {
@@ -4540,7 +4542,7 @@ document.addEventListener("click", async e => {
     } catch (err) { toast("Erro ao excluir: " + err.message, true); }
     return;
   }
-  if (act === "save-yt-post") { await saveYtPost(); return; }
+  if (act === "save-yt-post") { await saveYtPost(btn.dataset.status); return; }
   if (act === "cancel-yt-post") { state.editingYtPost = null; renderTab(); return; }
   /* ---------- apoiadores ---------- */
   if (act === "new-supporter") {
