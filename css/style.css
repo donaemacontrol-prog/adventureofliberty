@@ -1221,12 +1221,21 @@ body:not(.admin-body) .epic-content{padding:96px 20px 56px}
   body:not(.admin-body) .aol-news-float{width:min(320px,86vw)}
 }
 
-/* Menu: item clicável com dropdown (Conteúdos) e subgrupo (Comunidade) */
+/* Menu: item clicável com dropdown (Conteúdos) e dropdown aninhado (Comunidade) */
 .nav-drop-head{display:inline-flex;align-items:center;gap:2px}
 .nav-drop-head>a{color:var(--item-color,var(--menu-text,#f4ead2));text-decoration:none}
 .nav-drop-caret{padding-left:2px!important;padding-right:6px!important}
-.nav-subgroup{border-top:1px solid rgba(212,175,55,.25);margin-top:6px;padding-top:6px}
-.nav-subgroup-title{display:block;padding:8px 14px 4px;font-family:var(--font-rune);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-light,#e8c96a)}
+.nav-subgroup{position:relative;border-top:1px solid rgba(212,175,55,.25);margin-top:6px;padding-top:6px}
+.nav-sub-btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:var(--item-bg,transparent);border:0;cursor:pointer;text-align:left;padding:11px 14px;border-radius:10px;font-family:var(--font-rune);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--item-color,var(--gold-light,#e8c96a))}
+.nav-sub-btn:hover,.nav-subgroup.open>.nav-sub-btn{background:rgba(212,164,55,.18);color:var(--item-hover,var(--gold-light,#e8c96a))}
+.nav-sub-btn .caret{display:inline-block;font-size:11px;transition:transform .25s}
+.nav-subgroup.open>.nav-sub-btn .caret{transform:rotate(90deg)}
+/* Desktop: flyout lateral do dropdown aninhado */
+.nav-drop-menu .nav-sub-menu{position:absolute;left:calc(100% + 6px);top:-7px;min-width:190px;background:rgba(23,16,11,.97);border:1px solid rgba(212,164,55,.5);border-radius:14px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translateX(-6px);transition:opacity .22s,transform .22s,visibility .22s;z-index:5}
+.nav-drop-menu .nav-subgroup:hover>.nav-sub-menu,.nav-drop-menu .nav-subgroup.open>.nav-sub-menu,.nav-drop-menu .nav-subgroup:focus-within>.nav-sub-menu{opacity:1;visibility:visible;transform:translateX(0)}
 .mobile-drop-head{display:flex;align-items:center;justify-content:space-between}
 .mobile-drop-head>a{flex:1}
 .mobile-drop .nav-subgroup{border-top:1px solid rgba(212,175,55,.25);margin-top:6px;padding-top:6px}
+.mobile-drop .nav-sub-btn{padding:13px 10px;font-size:13px}
+.mobile-drop .nav-sub-menu{display:none;padding-left:16px}
+.mobile-drop .nav-subgroup.open>.nav-sub-menu{display:block}

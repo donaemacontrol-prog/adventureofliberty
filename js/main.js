@@ -533,6 +533,15 @@ function bindMenu() {
       btn.setAttribute("aria-expanded", open);
     });
   });
+  $$(".nav-sub-btn").forEach(b => {
+    if (b.dataset.bound) return; b.dataset.bound = "1";
+    b.addEventListener("click", e => {
+      e.preventDefault(); e.stopPropagation();
+      const sub = b.closest(".nav-subgroup");
+      const open = sub.classList.toggle("open");
+      b.setAttribute("aria-expanded", open);
+    });
+  });
   $$(".mobile-drop-btn").forEach(b => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
     b.addEventListener("click", () => {
@@ -542,7 +551,7 @@ function bindMenu() {
   });
 }
 document.addEventListener("click", e => {
-  $$(".nav-drop.open").forEach(d => { if (!d.contains(e.target)) { d.classList.remove("open"); const b = $(".nav-drop-btn", d); if (b) b.setAttribute("aria-expanded", "false"); } });
+  $$(".nav-drop.open").forEach(d => { if (!d.contains(e.target)) { d.classList.remove("open"); const b = $(".nav-drop-btn", d); if (b) b.setAttribute("aria-expanded", "false"); $$(".nav-subgroup.open", d).forEach(s=>{s.classList.remove("open"); const sb=$(".nav-sub-btn",s); if(sb) sb.setAttribute("aria-expanded","false");}); } });
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") $$(".nav-drop.open").forEach(d => { d.classList.remove("open"); const b = $(".nav-drop-btn", d); if (b) b.setAttribute("aria-expanded", "false"); });
@@ -585,10 +594,10 @@ function renderMenu() {
   };
   /* Item com filhos e href real (ex.: Conteúdos -> /novidades): o rótulo
      é link clicável e a setinha abre o dropdown. Filhos podem ter
-     filhos (Comunidade dentro de Conteúdos): viram grupo com título. */
+     filhos (Comunidade dentro de Conteúdos): viram dropdown aninhado (botão que expande/recolhe). */
   const childHtml = it => {
     if (it.children && it.children.length) {
-      return `<div class="nav-subgroup"><span class="nav-subgroup-title"${menuItemStyle(it)}>${escapeHtml(it.label)}</span>${it.children.map(linkHtml).join("")}</div>`;
+      return `<div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false"${menuItemStyle(it)}>${escapeHtml(it.label)} <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu">${it.children.map(linkHtml).join("")}</div></div>`;
     }
     return linkHtml(it);
   };
