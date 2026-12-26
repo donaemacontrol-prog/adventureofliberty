@@ -1,19 +1,35 @@
-/* Página CONTA (/conta): o resto do visual vem do style.css (formulário do suporte). */
-.conta-card{scroll-margin-top:130px;max-width:620px;margin-inline:auto}
+/* Página CONTA (/conta): cartão preto/ouro próprio, textos claros.
+   color-scheme:only light impede o modo escuro forçado do navegador
+   (Brave/Chrome) de inverter o cartão e deixar os textos pretos
+   sobre preto — o bug relatado nos prints mobile. Só visual: nenhuma
+   regra aqui muda ids, handlers ou o envio do formulário. */
+:root{color-scheme:only light}
+.conta-card{scroll-margin-top:130px;max-width:620px;margin-inline:auto;
+  background:linear-gradient(180deg,#1a1409,#0d0a06);color:#f2eee3;
+  border:1px solid rgba(232,179,60,.55);box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .conta-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px}
-.conta-tabs button{padding:13px 10px;border:1px solid rgba(138,100,32,.45);border-radius:12px;background:transparent;
-  font-family:var(--font-rune);font-weight:700;font-size:15px;color:var(--ink);cursor:pointer}
-.conta-tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--gold-light)}
+.conta-tabs button{padding:13px 10px;border:1px solid rgba(232,179,60,.6);border-radius:12px;
+  background:rgba(232,179,60,.08);font-family:var(--font-rune);font-weight:700;font-size:15px;
+  color:#e7dec6;cursor:pointer}
+.conta-tabs button[aria-selected="true"]{background:linear-gradient(180deg,var(--gold-light),var(--gold));
+  border-color:var(--gold-light);color:#241a05}
 .conta-card form{display:flex;flex-direction:column;gap:16px}
-.conta-card .sup-field input{width:100%;min-height:48px;padding:12px 14px;border:1px solid rgba(138,100,32,.45);border-radius:12px;
-  background:#fff;font-family:var(--font-body);font-size:16px;color:var(--ink)}
+.conta-card .sup-field label{color:var(--gold-light)}
+.conta-card .sup-help{color:#d8cdb2;font-size:14px}
+.conta-card .sup-field input{width:100%;min-height:48px;padding:12px 14px;border:1px solid rgba(232,179,60,.55);border-radius:12px;
+  background:#fffdf6;font-family:var(--font-body);font-size:16px;color:var(--ink)}
+.conta-card .sup-field input::placeholder{color:#6f6a5e}
+.conta-card .sup-field input:focus{outline:2px solid var(--gold-light);outline-offset:1px;border-color:var(--gold-light)}
 .conta-card .conta-codigo{font-size:26px!important;letter-spacing:.35em;text-align:center}
-.conta-card .sup-consent{margin:4px 0}
+.conta-card .sup-consent{margin:4px 0;color:#efe6cf}
+.conta-card .sup-consent .inline-link{color:var(--gold-light)}
+.conta-card .sup-consent .inline-link:hover{color:#ffe9a8}
 .conta-card .sup-feedback,.conta-card .sup-submit{margin:0}
 .conta-card .sup-submit{align-self:center;white-space:normal}
 .conta-card .sup-submit:disabled{opacity:.55;cursor:wait}
-.conta-link{align-self:flex-start;padding:6px 0;border:0;background:none;color:var(--gold-dark);font:600 15px var(--font-body);
+.conta-link{align-self:flex-start;padding:6px 0;border:0;background:none;color:var(--gold-light);font:600 15px var(--font-body);
   text-decoration:underline;text-align:left;cursor:pointer}
-.conta-card button:focus-visible{outline:2px solid var(--gold-dark);outline-offset:3px}
-.conta-card p.conta-texto{color:#4a3d2c;font-size:16px;line-height:1.55;margin:0;overflow-wrap:anywhere}
+.conta-link:hover{color:#ffe9a8}
+.conta-card button:focus-visible,.conta-card a:focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}
+.conta-card p.conta-texto{color:#efe6cf;font-size:16px;line-height:1.55;margin:0;overflow-wrap:anywhere}
 .aol-news-float{display:none!important} /* cobria o formulário (o conta.css só é usado nesta página) */
