@@ -2469,6 +2469,7 @@ function renderConta() {
   const saved = contentOf("conta");
   const d = { ...CONTA_TEXT_DEFAULTS, ...saved };
   const pg = { ...CONTA_PAGINA_DEFAULTS, ...((saved && saved.pagina) || {}) };
+  const gr = { title: "Gerenciar Conta", intro: "Veja seu personagem, suas moedas, amigos e inventário — e cuide da segurança da sua conta.", login_notice: "Integração com o servidor em breve: por enquanto esta é uma prévia da página. Nunca compartilhe sua senha.", ...((saved && saved.gerenciar) || {}) };
   return sectionHead("Conta", "Textos da seção Conta da página inicial, que leva o jogador para a página de criar conta e recuperar a senha (/conta). Só os textos visíveis são editáveis aqui: o botão sempre aponta para /conta e nada da ligação com o servidor do jogo é alterado. Campo apagado some da página inicial.", "conta") +
     (state.contentReady ? "" : needSetup()) +
     adminPlus("Textos da seção Conta", sectionFields(d, [
@@ -2486,6 +2487,12 @@ function renderConta() {
         ["Texto de boas-vindas (linha em branco separa parágrafos)", "pagina_welcome_text", { type: "textarea", rows: 5 }],
         ["Texto do botão de ajuda (leva para /suporte)", "pagina_help_label"],
       ]) + '<p class="hint">Só o visual da página: formulário, criação de conta e ligação com o servidor do jogo não mudam por aqui. Para ver como o jogador vê: <a href="/conta" target="_blank" rel="noopener">abrir /conta</a>.</p>', true) +
+    adminPlus("Página Gerenciar Conta (/gerenciar-conta) — textos",
+      sectionFields({ gerenciar_title: gr.title, gerenciar_intro: gr.intro, gerenciar_login_notice: gr.login_notice }, [
+        ["Título da página", "gerenciar_title"],
+        ["Texto de introdução", "gerenciar_intro", { type: "textarea", rows: 3 }],
+        ["Aviso de integração (login)", "gerenciar_login_notice", { type: "textarea", rows: 2 }],
+      ]) + '<p class="hint">Só textos visíveis: login e dados do personagem serão ligados ao servidor pela equipe. <a href="/gerenciar-conta" target="_blank" rel="noopener">abrir /gerenciar-conta</a>.</p>', true) +
     sectionFoot("conta");
 }
 function renderFaq() {
@@ -4394,7 +4401,9 @@ document.addEventListener("click", async e => {
         if (k in data) pagina[f] = String(data[k] || "").trim();
         delete data[k];
       });
-      data = { ...(contentOf("conta") || {}), ...data, pagina: { ...((contentOf("conta") || {}).pagina || {}), ...pagina } };
+      const gerenciar = {};
+      ["title", "intro", "login_notice"].forEach(f => { const k = "gerenciar_" + f; if (k in data) gerenciar[f] = String(data[k] || "").trim(); delete data[k]; });
+      data = { ...(contentOf("conta") || {}), ...data, pagina: { ...((contentOf("conta") || {}).pagina || {}), ...pagina }, gerenciar: { ...((contentOf("conta") || {}).gerenciar || {}), ...gerenciar } };
     }
     if (key === "apoiadores") {
       /* Código Pix vazio não apaga o salvo: campo limpo = manter o atual. */

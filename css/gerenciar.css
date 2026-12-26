@@ -1,0 +1,35 @@
+/* Gerenciar Conta — HUD AOL */
+.ger{background:var(--parchment,#f2eee3);color:#241a0d}
+.ger-hero{position:relative;max-width:1440px;margin:0 auto;padding-top:92px}
+.ger-hero img{width:100%;height:min(33vw,400px);object-fit:cover;display:block}
+.ger-hero-txt{position:absolute;left:5%;bottom:8%;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+.ger-kicker{font-family:var(--font-rune);letter-spacing:.2em;text-transform:uppercase;color:#e8c96a;font-size:12px}
+.ger-hero-txt h1{font-family:var(--font-rune);font-size:clamp(26px,3.4vw,42px);margin:.1em 0}
+.ger-wrap{max-width:1120px;margin:0 auto;padding:28px 18px 56px;display:grid;grid-template-columns:280px 1fr;gap:22px;align-items:start}
+.ger-side,.ger-main{background:linear-gradient(160deg,#1a1409,#0d0a06);color:#efe6cf;border:1px solid #b98a2f;border-radius:14px;padding:18px;box-shadow:0 18px 40px rgba(30,20,5,.35)}
+.ger-tab{display:block;width:100%;text-align:left;background:transparent;border:1px solid rgba(212,175,55,.35);color:#efe6cf;border-radius:10px;padding:11px 13px;margin-bottom:8px;font-family:var(--font-rune);cursor:pointer}
+.ger-tab.active{background:#f7f1de;color:#241a0d;font-weight:700}
+.ger-login{border-top:1px solid rgba(212,175,55,.35);margin-top:14px;padding-top:14px}
+.ger-login h2,.ger-main h2{font-family:var(--font-rune);color:#e8c96a;font-size:20px}
+.ger-login label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8c96a;margin:10px 0}
+.ger-login input,.ger-search{width:100%;box-sizing:border-box;height:44px;border-radius:9px;border:1px solid #b98a2f;background:#120d06;color:#efe6cf;padding:0 12px;margin-top:5px}
+.ger-btn{display:inline-block;background:#f7f1de;color:#241a0d;border:0;border-radius:9px;padding:12px 18px;font-family:var(--font-rune);font-weight:700;cursor:pointer;text-decoration:none;margin-top:10px}
+.ger-btn.ghost{background:transparent;color:#efe6cf;border:1px solid #b98a2f}
+.ger-login a{color:#e8c96a;display:inline-block;margin-top:12px}
+.ger-msg{font-size:13px;color:#ffd98a}
+.ger-preview{border:1px dashed #b98a2f;border-radius:10px;padding:10px 13px;font-size:13px;color:#d8cdb2}
+.ger-panel{display:none}.ger-panel.active{display:block}
+.ger-badge{font-size:11px;border:1px solid #b98a2f;border-radius:20px;padding:2px 9px;color:#e8c96a;vertical-align:middle}
+.ger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.ger-card{border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:14px;background:rgba(255,255,255,.03)}
+.ger-card span{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#e8c96a}
+.ger-card strong{font-size:20px}.ger-card small{display:block;color:#d8cdb2}
+.ger-dl div{display:grid;grid-template-columns:190px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid rgba(212,175,55,.2)}
+.ger-dl dt{font-weight:700;color:#e8c96a}.ger-dl dd{margin:0}
+.ger-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.ger-action{background:#241a0d;color:#efe6cf;border:1px solid #b98a2f;border-radius:10px;padding:13px;font-family:var(--font-rune);cursor:pointer}
+.ger-table{width:100%;border-collapse:collapse;margin-top:12px}
+.ger-table th,.ger-table td{padding:10px;border-bottom:1px solid rgba(212,175,55,.25);text-align:left}
+.ger-table th{color:#e8c96a;font-family:var(--font-rune);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.ger-note{color:#d8cdb2}.ger-main a{color:#e8c96a}
+@media(max-width:900px){.ger-wrap{grid-template-columns:1fr}.ger-hero{padding-top:84px}.ger-dl div{grid-template-columns:1fr}}

@@ -1,5 +1,9 @@
 /* AOL — dicionário Filipino (gerado a partir dos textos PT do site e do Supabase). */
 window.AOL_DICT = {
+ "Conteúdos": "Nilalaman",
+ "Usuário": "User",
+ "Gerenciar Conta": "Pamahalaan ang Account",
+
  "01 DE JAN": "ENE 01",
  "08 DE JAN": "ENE 08",
  "1- Proibido uso de ia.": "1- Bawal ang paggamit ng AI.",

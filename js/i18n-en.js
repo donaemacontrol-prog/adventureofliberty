@@ -1,5 +1,9 @@
 /* AOL — dicionário Inglês (Americano) (gerado a partir dos textos PT do site e do Supabase). */
 window.AOL_DICT = {
+ "Conteúdos": "Content",
+ "Usuário": "User",
+ "Gerenciar Conta": "Manage Account",
+
  "01 DE JAN": "JAN 01",
  "08 DE JAN": "JAN 08",
  "1- Proibido uso de ia.": "1- Use of AI is prohibited.",

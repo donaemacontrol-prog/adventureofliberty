@@ -208,6 +208,10 @@
     {
       "source": "/conteudo-dos-jogadores",
       "destination": "/api/legal?doc=conteudo"
+    },
+    {
+      "source": "/gerenciar-conta",
+      "destination": "/gerenciar-conta.html"
     }
   ],
   "redirects": [
@@ -249,6 +253,11 @@
     {
       "source": "/conta.html",
       "destination": "/conta",
+      "permanent": true
+    },
+    {
+      "source": "/gerenciar-conta.html",
+      "destination": "/gerenciar-conta",
       "permanent": true
     }
   ],

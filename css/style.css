@@ -1220,3 +1220,13 @@ body:not(.admin-body) .epic-content{padding:96px 20px 56px}
   body:not(.admin-body) .section h2{font-size:26px}
   body:not(.admin-body) .aol-news-float{width:min(320px,86vw)}
 }
+
+/* Menu: item clicável com dropdown (Conteúdos) e subgrupo (Comunidade) */
+.nav-drop-head{display:inline-flex;align-items:center;gap:2px}
+.nav-drop-head>a{color:var(--item-color,var(--menu-text,#f4ead2));text-decoration:none}
+.nav-drop-caret{padding-left:2px!important;padding-right:6px!important}
+.nav-subgroup{border-top:1px solid rgba(212,175,55,.25);margin-top:6px;padding-top:6px}
+.nav-subgroup-title{display:block;padding:8px 14px 4px;font-family:var(--font-rune);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-light,#e8c96a)}
+.mobile-drop-head{display:flex;align-items:center;justify-content:space-between}
+.mobile-drop-head>a{flex:1}
+.mobile-drop .nav-subgroup{border-top:1px solid rgba(212,175,55,.25);margin-top:6px;padding-top:6px}

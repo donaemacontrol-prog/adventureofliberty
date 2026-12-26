@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerenciar Conta | AOL — Adventure of Liberty</title>
+<meta name="description" content="Gerencie sua conta do Adventure of Liberty: personagem, moedas, amigos, inventário e segurança.">
+<link rel="canonical" href="https://www.adventureofliberty.com/gerenciar-conta">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AOL — Adventure of Liberty">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Gerenciar Conta | AOL — Adventure of Liberty">
+<meta property="og:description" content="Gerencie sua conta do Adventure of Liberty: personagem, moedas, amigos, inventário e segurança.">
+<meta property="og:url" content="https://www.adventureofliberty.com/gerenciar-conta">
+<meta property="og:image" content="https://www.adventureofliberty.com/assets/media/conta-hero-pagina.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gerenciar Conta | AOL — Adventure of Liberty">
+<meta name="twitter:description" content="Gerencie sua conta do Adventure of Liberty: personagem, moedas, amigos, inventário e segurança.">
+<meta name="twitter:image" content="https://www.adventureofliberty.com/assets/media/conta-hero-pagina.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/gerenciar.css">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026.png">
+<link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
+
+</head>
+<body>
+<!-- MENU FLUTUANTE -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="nav-logo" href="/" aria-label="AOL — voltar ao início"><img src="/assets/logo-aol-2026.webp" alt="AOL" fetchpriority="high"></a>
+    <nav class="nav-links" id="navLinks" aria-label="Menu principal">
+      <a href="/">Início</a>
+      <div class="nav-drop"><span class="nav-drop-head"><a href="/novidades">Conteúdos</a><button type="button" class="nav-drop-btn nav-drop-caret" aria-haspopup="true" aria-expanded="false" aria-label="Conteúdos"><span class="caret">▾</span></button></span>
+        <div class="nav-drop-menu">
+          <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener" style="font-weight:900;--item-color:#00e1ff">Wiki</a>
+          <a href="/novidades">Novidades</a><a href="/eventos">Eventos</a><a href="/dev">DEV</a>
+          <div class="nav-subgroup"><span class="nav-subgroup-title">Comunidade</span><a href="/youtubers">Youtubers</a><a href="/apoiadores">Apoiadores</a></div>
+        </div></div>
+      <a href="/download">Download</a>
+      <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret">▾</span></button>
+        <div class="nav-drop-menu"><a href="/equipe">Equipe</a><a href="/classes">Classes</a><a href="/mapas">Mapas</a><a href="/dungeons">Dungeons</a><a href="/faq">FAQ</a></div></div>
+      <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Usuário <span class="caret">▾</span></button>
+        <div class="nav-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a></div></div>
+      <a href="/suporte">Suporte</a>
+    </nav>
+    <a class="discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a>
+    <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  </div>
+</header>
+<nav class="mobile-panel" id="mobilePanel" aria-label="Menu mobile">
+  <a href="/">Início</a>
+  <div class="mobile-drop"><span class="mobile-drop-head"><a href="/novidades">Conteúdos</a><button type="button" class="mobile-drop-btn" aria-expanded="false" aria-label="Conteúdos"><span class="caret">▾</span></button></span>
+    <div class="mobile-drop-menu"><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a><a href="/novidades">Novidades</a><a href="/eventos">Eventos</a><a href="/dev">DEV</a>
+    <div class="nav-subgroup"><span class="nav-subgroup-title">Comunidade</span><a href="/youtubers">Youtubers</a><a href="/apoiadores">Apoiadores</a></div></div></div>
+  <a href="/download">Download</a>
+  <div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false">O jogo <span class="caret">▾</span></button>
+    <div class="mobile-drop-menu"><a href="/equipe">Equipe</a><a href="/classes">Classes</a><a href="/mapas">Mapas</a><a href="/dungeons">Dungeons</a><a href="/faq">FAQ</a></div></div>
+  <div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false">Usuário <span class="caret">▾</span></button>
+    <div class="mobile-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a></div></div>
+  <a href="/suporte">Suporte</a>
+  <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord — AOL Oficial</a>
+</nav>
+
+
+<main class="ger">
+ <section class="ger-hero"><img src="/assets/media/conta-hero-pagina.webp" alt="Sua conta de Liberty">
+  <div class="ger-hero-txt"><p class="ger-kicker">Área do jogador</p><h1 id="gerenciarTitle">Gerenciar Conta</h1>
+  <p id="gerenciarIntro">Veja seu personagem, suas moedas, amigos e inventário — e cuide da segurança da sua conta.</p></div></section>
+ <div class="ger-wrap">
+  <aside class="ger-side" aria-label="Menu da conta">
+   <button class="ger-tab active" data-tab="geral">Visão geral</button>
+   <button class="ger-tab" data-tab="config">Configurações da conta</button>
+   <button class="ger-tab" data-tab="personagem">Personagem</button>
+   <button class="ger-tab" data-tab="inventario">Inventário</button>
+   <button class="ger-tab" data-tab="amigos">Amigos</button>
+   <button class="ger-tab" data-tab="seguranca">Segurança</button>
+   <div class="ger-login">
+    <h2>Entrar na conta</h2>
+    <p id="gerenciarLoginNotice">Integração com o servidor em breve: por enquanto esta é uma prévia da página. Nunca compartilhe sua senha.</p>
+    <form id="gerLoginForm" autocomplete="off">
+     <label>Login<input name="login" type="text" placeholder="Seu nome de usuário" autocomplete="username"></label>
+     <label>Senha<input name="senha" type="password" placeholder="Sua senha" autocomplete="current-password"></label>
+     <button class="ger-btn" type="submit">Entrar</button>
+     <p class="ger-msg" id="gerLoginMsg" role="status"></p>
+    </form>
+    <a href="/conta">Ainda não tem conta? Criar conta</a>
+   </div>
+  </aside>
+  <div class="ger-main">
+   <p class="ger-preview">Prévia — os dados abaixo são exemplos de como a página vai ficar quando a integração com o servidor estiver ativa.</p>
+   <section class="ger-panel active" data-panel="geral">
+    <h2>Visão geral <span class="ger-badge">exemplo</span></h2>
+    <div class="ger-grid">
+     <div class="ger-card"><span>Personagem</span><strong>Herói de Liberty</strong><small>Level 15 · Arcano</small></div>
+     <div class="ger-card"><span>Gold</span><strong>12.450</strong><small>moeda do jogo</small></div>
+     <div class="ger-card"><span>Liberty Coins</span><strong>320</strong><small>moeda premium</small></div>
+     <div class="ger-card"><span>Títulos</span><strong>3</strong><small>Defensor da Floresta…</small></div>
+    </div>
+    <dl class="ger-dl">
+     <div><dt>Nome de usuário</dt><dd>exemplo</dd></div><div><dt>E-mail</dt><dd>exemplo@email.com</dd></div>
+     <div><dt>Status do e-mail</dt><dd>Confirmado</dd></div><div><dt>Data de criação</dt><dd>—</dd></div>
+     <div><dt>Tempo de conta</dt><dd>—</dd></div><div><dt>Último acesso</dt><dd>—</dd></div>
+     <div><dt>Aniversário</dt><dd>—</dd></div><div><dt>Tipo de conta</dt><dd>Gratuita</dd></div>
+    </dl>
+   </section>
+   <section class="ger-panel" data-panel="config"><h2>Configurações da conta</h2>
+    <div class="ger-actions">
+     <button class="ger-action" type="button">Alterar senha</button><button class="ger-action" type="button">Alterar e-mail</button>
+     <button class="ger-action" type="button">Confirmar e-mail</button><button class="ger-action" type="button">Alterar aniversário</button>
+     <button class="ger-action" type="button">Nome do personagem</button><button class="ger-action" type="button">Página do personagem</button>
+    </div><p class="ger-note">Estas ações serão ativadas junto com a integração ao servidor. Para recuperar a senha agora, use a <a href="/conta#senha">página da conta</a>.</p></section>
+   <section class="ger-panel" data-panel="personagem"><h2>Personagem <span class="ger-badge">exemplo</span></h2>
+    <div class="ger-grid"><div class="ger-card"><span>Nome</span><strong>Herói de Liberty</strong></div>
+    <div class="ger-card"><span>Classe</span><strong>Arcano</strong></div><div class="ger-card"><span>Level</span><strong>15</strong></div>
+    <div class="ger-card"><span>Título equipado</span><strong>Defensor da Floresta</strong></div></div></section>
+   <section class="ger-panel" data-panel="inventario"><h2>Inventário <span class="ger-badge">exemplo</span></h2>
+    <input class="ger-search" id="gerInvSearch" type="search" placeholder="Buscar item…">
+    <table class="ger-table"><thead><tr><th>Item</th><th>Qtd.</th><th>Tipo</th><th>Local</th></tr></thead>
+    <tbody id="gerInvBody">
+     <tr><td>Espada do Amanhecer</td><td>1</td><td>Arma</td><td>Mochila</td></tr>
+     <tr><td>Poção de Vida</td><td>12</td><td>Consumível</td><td>Mochila</td></tr>
+     <tr><td>Fragmento de Cristal</td><td>48</td><td>Material</td><td>Banco</td></tr>
+    </tbody></table><p class="ger-note" id="gerInvEmpty" hidden>Nenhum item encontrado nesta prévia.</p></section>
+   <section class="ger-panel" data-panel="amigos"><h2>Amigos <span class="ger-badge">exemplo</span></h2>
+    <table class="ger-table"><thead><tr><th>Amigo</th><th>Último acesso</th><th>Status</th></tr></thead>
+    <tbody><tr><td>—</td><td>—</td><td>—</td></tr></tbody></table>
+    <h3>Convidar um amigo</h3><p>Chame seus amigos para Liberty: compartilhe a página de criação de conta.</p>
+    <a class="ger-btn" href="/conta">Convidar para criar conta</a></section>
+   <section class="ger-panel" data-panel="seguranca"><h2>Segurança</h2>
+    <ul class="ger-list"><li>Nunca compartilhe sua senha — a equipe nunca pede.</li>
+    <li>Mantenha seu e-mail confirmado para recuperar a conta.</li>
+    <li>Use uma senha forte, diferente de outros sites.</li></ul>
+    <a class="ger-btn" href="/conta#senha">Recuperar senha</a> <a class="ger-btn ghost" href="/suporte">Precisa de ajuda?</a></section>
+  </div>
+ </div>
+</main>
+<script>
+document.querySelectorAll(".ger-tab").forEach(function(b){b.addEventListener("click",function(){
+ document.querySelectorAll(".ger-tab").forEach(function(x){x.classList.toggle("active",x===b)});
+ document.querySelectorAll(".ger-panel").forEach(function(p){p.classList.toggle("active",p.dataset.panel===b.dataset.tab)});});});
+document.getElementById("gerLoginForm").addEventListener("submit",function(e){e.preventDefault();
+ document.getElementById("gerLoginMsg").textContent="Integração com o servidor em breve — nada foi enviado. Para criar conta ou recuperar a senha, use a página da conta.";});
+var s=document.getElementById("gerInvSearch");
+s.addEventListener("input",function(){var q=s.value.toLowerCase(),any=false;
+ document.querySelectorAll("#gerInvBody tr").forEach(function(r){var show=r.textContent.toLowerCase().includes(q);r.hidden=!show;if(show)any=true;});
+ document.getElementById("gerInvEmpty").hidden=any;});
+</script>
+<!-- RODAPÉ -->
+<footer>
+  <div class="foot-grid">
+    <div>
+      <button class="foot-logo" onclick="window.location.href='/'" aria-label="AOL — voltar ao início"><img src="/assets/logo-aol-2026.webp" alt="AOL"></button>
+      <p style="margin-top:14px;max-width:340px" id="footAbout">Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.</p>
+      <p style="margin-top:10px;max-width:340px" id="footTagline">É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.</p>
+    </div>
+    <div>
+      <h4>Acesso rápido</h4>
+      <ul id="footQuickLinks">
+        <li><a href="/">Início</a></li>
+        <li><a href="/novidades">Novidades</a></li>
+        <li><a href="/download">Download</a></li>
+        <li><a href="/dev">DEV</a></li>
+        <li><a href="#">O jogo</a></li>
+        <li><a href="/equipe">Equipe</a></li>
+        <li><a href="/classes">Classes</a></li>
+        <li><a href="/mapas">Mapas</a></li>
+        <li><a href="/dungeons">Dungeons</a></li>
+        <li><a href="/faq">FAQ</a></li>
+        <li><a href="/eventos">Eventos</a></li>
+        <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
+        <li><a href="/suporte">Suporte</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Comunidade</h4>
+      <ul id="footCommunityLinks">
+        <li><a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a></li>
+        <li><a href="/youtubers">Youtubers</a></li>
+        <li><a href="/apoiadores">Apoiadores</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Institucional</h4>
+      <ul>
+        <li><a href="#" data-legal="termos">Termos de Serviço</a></li>
+        <li><a href="#" data-legal="privacidade">Política de Privacidade</a></li>
+        <li><a href="#" data-legal="conduta">Código de Conduta</a></li>
+        <li><a href="#" data-legal="banimentos">Política de Banimentos</a></li>
+        <li><a href="#" data-legal="compras">Compras e Reembolsos</a></li>
+        <li><a href="#" data-legal="conteudo">Conteúdo dos Jogadores</a></li>
+        <li><a href="#" data-legal="cookies">Política de Cookies</a></li>
+        <li><a href="#" data-legal="lgpd">LGPD — Seus Direitos</a></li>
+        <li><a href="#" id="manageCookies">Gerenciar cookies</a></li>
+      </ul>
+    </div>
+  </div>
+  <nav class="foot-legal" aria-label="Documentos legais"><a href="#" data-legal="termos">Termos de Serviço</a> <span aria-hidden="true">|</span> <a href="#" data-legal="privacidade">Política de Privacidade</a> <span aria-hidden="true">|</span> <a href="#" data-legal="conduta">Código de Conduta</a> <span aria-hidden="true">|</span> <a href="#" data-legal="banimentos">Política de Banimentos</a> <span aria-hidden="true">|</span> <a href="#" data-legal="compras">Compras e Reembolsos</a> <span aria-hidden="true">|</span> <a href="#" data-legal="conteudo">Conteúdo dos Jogadores</a></nav>
+  <div class="foot-bottom">
+    <span id="footCopyright">© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
+    <span id="footNote">Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL. Responsável: Christiano Farias.</span>
+    <span id="footContact">Contato oficial, privacidade e direitos autorais: contato@adventureofliberty.com</span>
+  </div>
+</footer>
+
+<!-- BANNER DE COOKIES -->
+<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Consentimento de cookies">
+  <h3 id="cookieTitle">Sua privacidade, sua escolha</h3>
+  <p id="cookieText">Usamos armazenamento local essencial para o site funcionar e lembrar suas preferências (idioma e esta escolha). Não usamos cookies opcionais de análise ou publicidade, e contamos visitas de forma anônima e agregada, sem identificar você. Responsável: Christiano Farias — privacidade: contato@adventureofliberty.com. Você pode aceitar, manter somente o essencial ou negar os opcionais; sua escolha fica registrada e pode ser alterada em “Gerenciar cookies”, no rodapé.</p>
+  <div class="cookie-actions">
+    <button class="btn btn-gold" type="button" data-cookie-choice="all">Aceitar tudo</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="essential">Somente o Essencial</button>
+    <button class="btn btn-ghost" type="button" data-cookie-choice="none">Negar tudo</button>
+  </div>
+</div>
+
+<!-- POP-UP LEGAL -->
+<div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="legalTitle">Política de Privacidade</h3><button class="modal-close" id="legalClose" type="button" aria-label="Fechar">×</button></div>
+    <div class="modal-tabs">
+      <button type="button" data-legal="termos">Termos de Serviço</button>
+      <button type="button" data-legal="privacidade">Política de Privacidade</button>
+      <button type="button" data-legal="conduta">Código de Conduta</button>
+      <button type="button" data-legal="banimentos">Política de Banimentos</button>
+      <button type="button" data-legal="compras">Compras e Reembolsos</button>
+      <button type="button" data-legal="conteudo">Conteúdo dos Jogadores</button>
+      <button type="button" data-legal="cookies">Cookies</button>
+      <button type="button" data-legal="lgpd">LGPD — Seus Direitos</button>
+    </div>
+    <div class="modal-body" id="legalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" id="manageFromLegal">Gerenciar cookies</button>
+      <button class="btn btn-gold" type="button" id="legalOk">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/i18n.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/cookies.js"></script>
+<script src="/js/analytics.js" defer></script>
+</body>
+</html>

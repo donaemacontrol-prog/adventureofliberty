@@ -524,15 +524,15 @@ function bindMenu() {
     if (a.dataset.bound) return; a.dataset.bound = "1";
     a.addEventListener("click", () => panel.classList.remove("open"));
   });
-  const navDropBtn = $(".nav-drop-btn"), navDrop = $(".nav-drop");
-  if (navDropBtn && !navDropBtn.dataset.bound) {
-    navDropBtn.dataset.bound = "1";
-    navDropBtn.addEventListener("click", e => {
+  $$(".nav-drop-btn").forEach(btn => {
+    if (btn.dataset.bound) return; btn.dataset.bound = "1";
+    btn.addEventListener("click", e => {
       e.stopPropagation();
-      const open = navDrop.classList.toggle("open");
-      navDropBtn.setAttribute("aria-expanded", open);
+      const drop = btn.closest(".nav-drop");
+      const open = drop.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open);
     });
-  }
+  });
   $$(".mobile-drop-btn").forEach(b => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
     b.addEventListener("click", () => {
@@ -542,12 +542,10 @@ function bindMenu() {
   });
 }
 document.addEventListener("click", e => {
-  const navDrop = $(".nav-drop"), navDropBtn = $(".nav-drop-btn");
-  if (navDrop && !navDrop.contains(e.target)) { navDrop.classList.remove("open"); if (navDropBtn) navDropBtn.setAttribute("aria-expanded", "false"); }
+  $$(".nav-drop.open").forEach(d => { if (!d.contains(e.target)) { d.classList.remove("open"); const b = $(".nav-drop-btn", d); if (b) b.setAttribute("aria-expanded", "false"); } });
 });
 document.addEventListener("keydown", e => {
-  const navDrop = $(".nav-drop"), navDropBtn = $(".nav-drop-btn");
-  if (e.key === "Escape" && navDrop) { navDrop.classList.remove("open"); if (navDropBtn) navDropBtn.setAttribute("aria-expanded", "false"); }
+  if (e.key === "Escape") $$(".nav-drop.open").forEach(d => { d.classList.remove("open"); const b = $(".nav-drop-btn", d); if (b) b.setAttribute("aria-expanded", "false"); });
 });
 
 /* Estilo individual do item/subitem do menu (editado no painel, igual ao
@@ -585,21 +583,27 @@ function renderMenu() {
     const target = it.target ? ` target="${it.target}" rel="noopener"` : "";
     return `<a href="${escapeHtml(sectionHref(it.href))}"${target}${menuItemStyle(it)}>${escapeHtml(it.label)}</a>`;
   };
+  /* Item com filhos e href real (ex.: Conteúdos -> /novidades): o rótulo
+     é link clicável e a setinha abre o dropdown. Filhos podem ter
+     filhos (Comunidade dentro de Conteúdos): viram grupo com título. */
+  const childHtml = it => {
+    if (it.children && it.children.length) {
+      return `<div class="nav-subgroup"><span class="nav-subgroup-title"${menuItemStyle(it)}>${escapeHtml(it.label)}</span>${it.children.map(linkHtml).join("")}</div>`;
+    }
+    return linkHtml(it);
+  };
+  const dropHtml = (it, cls) => {
+    const clickable = it.href && it.href !== "#";
+    const head = clickable
+      ? `<span class="${cls}-head"><a href="${escapeHtml(sectionHref(it.href))}"${menuItemStyle(it)}>${escapeHtml(it.label)}</a><button type="button" class="${cls}-btn ${cls}-caret" aria-haspopup="true" aria-expanded="false" aria-label="${escapeHtml(it.label)}"><span class="caret">▾</span></button></span>`
+      : `<button type="button" class="${cls}-btn" aria-haspopup="true" aria-expanded="false"${menuItemStyle(it)}>${escapeHtml(it.label)} <span class="caret">▾</span></button>`;
+    return `<div class="${cls}">${head}<div class="${cls}-menu">${it.children.map(childHtml).join("")}</div></div>`;
+  };
   if (nav) {
-    nav.innerHTML = MENU.items.map(it => {
-      if (it.children && it.children.length) {
-        return `<div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false"${menuItemStyle(it)}>${escapeHtml(it.label)} <span class="caret">▾</span></button><div class="nav-drop-menu">${it.children.map(linkHtml).join("")}</div></div>`;
-      }
-      return linkHtml(it);
-    }).join("");
+    nav.innerHTML = MENU.items.map(it => (it.children && it.children.length) ? dropHtml(it, "nav-drop") : linkHtml(it)).join("");
   }
   if (panel) {
-    panel.innerHTML = MENU.items.map(it => {
-      if (it.children && it.children.length) {
-        return `<div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false"${menuItemStyle(it)}>${escapeHtml(it.label)} <span class="caret">▾</span></button><div class="mobile-drop-menu">${it.children.map(linkHtml).join("")}</div></div>`;
-      }
-      return linkHtml(it);
-    }).join("") + `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>`;
+    panel.innerHTML = MENU.items.map(it => (it.children && it.children.length) ? dropHtml(it, "mobile-drop") : linkHtml(it)).join("") + `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>`;
   }
   bindMenu();
 }
@@ -1486,6 +1490,8 @@ function applySectionTexts() {
       const help = document.getElementById("contaHelpBtn");
       if (help && pg.help_label !== undefined) { help.textContent = String(pg.help_label || ""); help.hidden = !String(pg.help_label || "").trim(); help.style.display = help.hidden ? "none" : ""; }
     }
+    const gr = t.conta.gerenciar;
+    if (gr) { setTextOrHide("gerenciarTitle", gr.title); setTextOrHide("gerenciarIntro", gr.intro); setTextOrHide("gerenciarLoginNotice", gr.login_notice); }
     const contaBtn = document.getElementById("contaBtn");
     if (contaBtn && t.conta.button_label !== undefined) {
       const lbl = document.getElementById("contaBtnLabel");
@@ -1895,7 +1901,7 @@ function applySiteContent(rows) {
     applyDownloadLayout(d.download);
   }
   if (d.conta) {
-    SECTION_TEXTS.conta = { ...SECTION_TEXTS.conta, eyebrow: d.conta.eyebrow, heading: d.conta.heading, intro: d.conta.intro, button_label: d.conta.button_label, recover_label: d.conta.recover_label, note: d.conta.note, pagina: d.conta.pagina };
+    SECTION_TEXTS.conta = { ...SECTION_TEXTS.conta, eyebrow: d.conta.eyebrow, heading: d.conta.heading, intro: d.conta.intro, button_label: d.conta.button_label, recover_label: d.conta.recover_label, note: d.conta.note, pagina: d.conta.pagina, gerenciar: d.conta.gerenciar };
     applySectionStyle($("#conta"), d.conta);
   }
   if (d.faq) {

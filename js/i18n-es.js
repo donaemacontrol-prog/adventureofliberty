@@ -1,5 +1,9 @@
 /* AOL — dicionário Espanhol (Espanha) (gerado a partir dos textos PT do site e do Supabase). */
 window.AOL_DICT = {
+ "Conteúdos": "Contenidos",
+ "Usuário": "Usuario",
+ "Gerenciar Conta": "Gestionar cuenta",
+
  "01 DE JAN": "01 DE ENE",
  "08 DE JAN": "08 DE ENE",
  "1- Proibido uso de ia.": "1- Prohibido el uso de IA.",
