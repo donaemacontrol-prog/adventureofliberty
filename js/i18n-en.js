@@ -661,4 +661,8 @@ window.AOL_DICT = {
  "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.": "Create your Adventure of Liberty account and enter the kingdom with your hero name. The same account works on the site and in the game — and if you forget your password, you can recover it by email in moments.",
  "Criar conta": "Create account",
  "Já tem conta e esqueceu a senha? Recupere na página da conta.": "Already have an account and forgot your password? Recover it on the account page.",
+ "Bem-vindo a Liberty, aventureiro!": "Welcome to Liberty, adventurer!",
+ "Crie sua conta para entrar no mundo de Adventure of Liberty com o seu nome de herói. É a mesma conta no site e no jogo, então preencha tudo com atenção — principalmente o seu e-mail, é por ele que você recupera a senha se esquecer.": "Create your account to enter the world of Adventure of Liberty with your hero name. It is the same account on the site and in the game, so fill everything in carefully — especially your email, it is how you recover your password if you forget it.",
+ "Guarde sua senha em segredo e nunca compartilhe com ninguém: a equipe do AOL nunca pede a sua senha, nem no jogo, nem no Discord, nem por e-mail.": "Keep your password secret and never share it with anyone: the AOL team never asks for your password, not in the game, not on Discord, not by email.",
+ "Precisa de ajuda específica?": "Need specific help?",
 };

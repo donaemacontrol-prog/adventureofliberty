@@ -661,4 +661,8 @@ window.AOL_DICT = {
  "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.": "Gumawa ng iyong Adventure of Liberty account at pumasok sa kaharian gamit ang pangalan ng iyong bayani. Iisang account ang gumagana sa site at sa laro — at kung makalimutan mo ang password, mababawi mo ito sa email sa ilang sandali.",
  "Criar conta": "Gumawa ng account",
  "Já tem conta e esqueceu a senha? Recupere na página da conta.": "May account ka na at nakalimutan ang password? Bawiin ito sa account page.",
+ "Bem-vindo a Liberty, aventureiro!": "Maligayang pagdating sa Liberty, manlalakbay!",
+ "Crie sua conta para entrar no mundo de Adventure of Liberty com o seu nome de herói. É a mesma conta no site e no jogo, então preencha tudo com atenção — principalmente o seu e-mail, é por ele que você recupera a senha se esquecer.": "Gumawa ng account para makapasok sa mundo ng Adventure of Liberty gamit ang pangalan ng iyong bayani. Iisa ang account sa site at sa laro, kaya punan ang lahat nang maingat — lalo na ang iyong email, doon mo mababawi ang password kung makalimutan mo ito.",
+ "Guarde sua senha em segredo e nunca compartilhe com ninguém: a equipe do AOL nunca pede a sua senha, nem no jogo, nem no Discord, nem por e-mail.": "Itago ang iyong password at huwag itong ibahagi kanino man: hindi kailanman hihingin ng koponan ng AOL ang iyong password, sa laro man, sa Discord, o sa email.",
+ "Precisa de ajuda específica?": "Kailangan mo ba ng partikular na tulong?",
 };
