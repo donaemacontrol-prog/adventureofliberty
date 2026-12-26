@@ -67,3 +67,58 @@
 .ger-hero-txt h1{color:#fff}
 .ger-hero-txt p:last-child{color:#f7efdb;margin:0;line-height:1.45;font-size:15px}
 @media(max-width:700px){.ger-hero-txt{left:4%;right:4%;bottom:4%;max-width:none;padding:12px 14px}.ger-hero-txt h1{font-size:24px}.ger-hero-txt p:last-child{font-size:13.5px}}
+
+/* Responsivo mobile: sem palavra quebrada, sem overflow, menu nao cobre o topo */
+@media(max-width:640px){
+  html:has(.ger){scroll-padding-top:116px}
+  .ger-hero{padding-top:108px}
+  .ger-hero img{height:220px}
+  .ger-wrap{padding:18px 12px 42px;gap:14px}
+  .ger-side,.ger-main{padding:14px;border-radius:12px;scroll-margin-top:116px}
+  .ger-panel{scroll-margin-top:116px}
+  .ger-main h2,.ger-login h2{font-size:18px;margin-top:2px}
+  .ger-main h3{font-size:15px}
+  .ger-side [data-show="dentro"]{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ger-side [data-show="dentro"] .ger-login{grid-column:1/-1}
+  .ger-tab{margin:0;padding:10px 8px;font-size:12.5px;text-align:center;line-height:1.25;overflow-wrap:normal;word-break:normal;hyphens:none}
+  .ger-grid{grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+  .ger-card{padding:10px 11px;border-radius:10px;min-width:0}
+  .ger-card span{font-size:10px;letter-spacing:.08em;line-height:1.3}
+  .ger-card strong{font-size:16px;line-height:1.3;overflow-wrap:break-word}
+  .ger-card small{font-size:12px;line-height:1.35}
+  .ger-dl div{grid-template-columns:104px minmax(0,1fr);gap:8px;padding:7px 0;font-size:14px;line-height:1.4}
+  .ger-dl dt{overflow-wrap:normal;word-break:normal}
+  .ger-actions{grid-template-columns:1fr;gap:8px}
+  .ger-btn,.ger-action{display:flex;width:calc(100% - 24px);max-width:calc(100% - 24px);margin:12px auto 0;padding:12px 14px;font-size:12px;letter-spacing:.1em;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
+  .ger-mini{white-space:nowrap;overflow-wrap:normal;word-break:normal;padding:8px 14px;font-size:12.5px}
+  .ger-table,.ger-table tbody{display:block;width:100%}
+  .ger-table thead{display:none}
+  .ger-table tbody tr{display:grid;gap:3px 10px;border:1px solid rgba(212,175,55,.35);border-radius:11px;background:rgba(255,255,255,.03);padding:11px 12px;margin-bottom:9px}
+  .ger-table td{display:block;border:0;padding:1px 0;font-size:14px;line-height:1.4;min-width:0;overflow-wrap:break-word;word-break:normal;hyphens:none}
+  #gerFriendsTable tbody tr{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  #gerFriendsTable td:nth-child(1){font-weight:700;font-size:15.5px;color:#fff}
+  #gerFriendsTable td:nth-child(2){grid-column:1;color:#d8cdb2;font-size:13px}
+  #gerFriendsTable td:nth-child(2)::before{content:"Último acesso: "}
+  #gerFriendsTable td:nth-child(3){grid-column:2;grid-row:1;justify-self:end;font-size:13px;color:#d8cdb2;white-space:nowrap}
+  #gerFriendsTable td:nth-child(4){grid-column:2;grid-row:2;justify-self:end}
+  #gerInvTable tbody tr{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  #gerInvTable td:nth-child(1){font-weight:700;font-size:15px;color:#fff}
+  #gerInvTable td:nth-child(2){grid-column:2;grid-row:1;justify-self:end;white-space:nowrap}
+  #gerInvTable td:nth-child(2)::before{content:"Qtd. ";color:#d8cdb2;font-size:12px}
+  #gerInvTable td:nth-child(3){grid-column:1;color:#d8cdb2;font-size:13px}
+  #gerInvTable td:nth-child(3)::before{content:"Tipo: "}
+  #gerInvTable td:nth-child(4){grid-column:2;grid-row:2;justify-self:end;color:#d8cdb2;font-size:13px;text-align:right}
+  #gerInvTable td:nth-child(4)::before{content:"Local: "}
+  #gerSessBody tr{grid-template-columns:1fr}
+  #gerSessBody td:nth-child(1){font-weight:700;color:#fff}
+  #gerSessBody td:nth-child(2),#gerSessBody td:nth-child(3){color:#d8cdb2;font-size:13px}
+  #gerSessBody td:nth-child(2)::before{content:"Entrou em: "}
+  #gerSessBody td:nth-child(3)::before{content:"Último uso: "}
+  .ger-email label{max-width:none}
+  .ger-preview{font-size:12.5px;line-height:1.45}
+}
+@media(max-width:380px){
+  .ger-dl div{grid-template-columns:92px minmax(0,1fr);font-size:13.5px}
+  .ger-card strong{font-size:15px}
+  .ger-btn,.ger-action{letter-spacing:.07em}
+}
