@@ -49,3 +49,15 @@
 .ger-table th{color:#e8c96a;font-family:var(--font-rune);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .ger-note{color:#d8cdb2}.ger-main a{color:#e8c96a}
 @media(max-width:900px){.ger-wrap{grid-template-columns:1fr}.ger-hero{padding-top:84px}.ger-dl div{grid-template-columns:1fr}.ger-btn,.ger-action{padding:12px 20px;font-size:12px;letter-spacing:.12em}}
+/* Estados reais (entrar, carregar, vazio) e formulários da conta */
+.ger-main{scroll-margin-top:96px}
+.ger [hidden]{display:none!important}
+.ger-login-first{border-top:0;margin-top:0;padding-top:0}
+.ger-login [data-v],.ger-dl dd,.ger-card strong{overflow-wrap:anywhere}
+.ger-main h3{font-family:var(--font-rune);color:#e8c96a;font-size:16px;margin:22px 0 4px}
+.ger-msg:empty{display:none}
+.ger-btn:disabled,.ger-action:disabled,.ger-mini:disabled{opacity:.6;cursor:default;transform:none}
+.ger-mini{background:transparent;border:1px solid #b98a2f;border-radius:8px;color:#e8c96a;padding:6px 10px;font-size:12px;cursor:pointer}
+.ger-table th button{background:none;border:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.ger-table th[aria-sort=ascending] button::after{content:" ▲"}.ger-table th[aria-sort=descending] button::after{content:" ▼"}
+@media(max-width:560px){.ger-table th,.ger-table td{padding:8px 5px;font-size:13px;overflow-wrap:anywhere}}

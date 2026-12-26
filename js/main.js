@@ -1506,7 +1506,7 @@ function applySectionTexts() {
       if (help && pg.help_label !== undefined) { help.textContent = String(pg.help_label || ""); help.hidden = !String(pg.help_label || "").trim(); help.style.display = help.hidden ? "none" : ""; }
     }
     const gr = t.conta.gerenciar;
-    if (gr) { setTextOrHide("gerenciarTitle", gr.title); setTextOrHide("gerenciarIntro", gr.intro); setTextOrHide("gerenciarLoginNotice", gr.login_notice); }
+    if (gr) { setTextOrHide("gerenciarTitle", gr.title); setTextOrHide("gerenciarIntro", gr.intro); }
     const contaManageCard = document.getElementById("contaManageCard");
     if (contaManageCard && t.conta.manage_label !== undefined) {
       const mlbl = document.getElementById("contaManageLabel"); if (mlbl) mlbl.textContent = String(t.conta.manage_label || "");

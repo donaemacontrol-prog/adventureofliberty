@@ -69,135 +69,149 @@
   <p id="gerenciarIntro">Veja seu personagem, suas moedas, amigos e inventário — e cuide da segurança da sua conta.</p></div></section>
  <div class="ger-wrap">
   <aside class="ger-side" aria-label="Menu da conta">
-   <button class="ger-tab active" data-tab="geral">Visão geral</button>
-   <button class="ger-tab" data-tab="config">Configurações da conta</button>
-   <button class="ger-tab" data-tab="personagem">Personagem</button>
-   <button class="ger-tab" data-tab="inventario">Inventário</button>
-   <button class="ger-tab" data-tab="amigos">Amigos</button>
-   <button class="ger-tab" data-tab="seguranca">Segurança</button>
-   <div class="ger-login">
+   <div data-show="dentro" hidden>
+    <button class="ger-tab active" type="button" data-tab="geral">Visão geral</button>
+    <button class="ger-tab" type="button" data-tab="config">Configurações da conta</button>
+    <button class="ger-tab" type="button" data-tab="personagem">Personagem</button>
+    <button class="ger-tab" type="button" data-tab="inventario">Inventário</button>
+    <button class="ger-tab" type="button" data-tab="amigos">Amigos</button>
+    <button class="ger-tab" type="button" data-tab="seguranca">Segurança</button>
+    <div class="ger-login">
+     <h2>Sua conta</h2>
+     <p data-v="login" data-no-i18n></p>
+     <button class="ger-btn" type="button" id="gerLogout">Sair</button>
+     <p class="ger-msg" id="gerLogoutMsg" role="status"></p>
+    </div>
+   </div>
+   <div class="ger-login ger-login-first" data-show="fora" hidden>
     <h2>Entrar na conta</h2>
-    <p id="gerenciarLoginNotice">Integração com o servidor em breve: por enquanto esta é uma prévia da página. Nunca compartilhe sua senha.</p>
-    <form id="gerLoginForm" autocomplete="off">
-     <label>Login<input name="login" type="text" placeholder="Seu nome de usuário" autocomplete="username"></label>
-     <label>Senha<input name="senha" type="password" placeholder="Sua senha" autocomplete="current-password"></label>
+    <p>Use o mesmo login e a mesma senha do jogo. Nunca compartilhe sua senha.</p>
+    <form id="gerLoginForm" novalidate>
+     <label>Login ou e-mail<input name="login" type="text" maxlength="120" placeholder="Seu nome de usuário" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+     <label>Senha<input name="senha" type="password" maxlength="128" placeholder="Sua senha" autocomplete="current-password"></label>
      <button class="ger-btn" type="submit">Entrar</button>
      <p class="ger-msg" id="gerLoginMsg" role="status"></p>
     </form>
+    <a href="/conta#senha">Esqueci a senha</a><br>
     <a href="/conta">Ainda não tem conta? Criar conta</a>
    </div>
+   <p class="ger-note" data-show="entrando erro">Sua conta</p>
   </aside>
   <div class="ger-main">
-   <p class="ger-preview">Prévia — os dados abaixo são exemplos de como a página vai ficar quando a integração com o servidor estiver ativa.</p>
+   <p class="ger-note" data-show="entrando" role="status">Carregando sua conta…</p>
+   <div data-show="fora" hidden><h2>Entre para ver sua conta</h2>
+    <p class="ger-note">Seu personagem, suas moedas, amigos e inventário aparecem aqui depois que você entrar.</p></div>
+   <div data-show="erro" hidden><h2>Servidor indisponível</h2>
+    <p class="ger-note">Não foi possível falar com o servidor do jogo agora. Tente de novo daqui a pouco.</p>
+    <button class="ger-btn" type="button" id="gerRetry">Tentar de novo</button></div>
+   <div data-show="dentro" hidden>
    <section class="ger-panel active" data-panel="geral">
-    <h2>Visão geral <span class="ger-badge">exemplo</span></h2>
+    <h2>Visão geral</h2>
     <div class="ger-grid">
-     <div class="ger-card"><span>Personagem</span><strong>Herói de Liberty</strong><small>Level 15 · Arcano</small></div>
-     <div class="ger-card"><span>Gold</span><strong>12.450</strong><small>moeda do jogo</small></div>
-     <div class="ger-card"><span>Liberty Coins</span><strong>320</strong><small>moeda premium</small></div>
-     <div class="ger-card"><span>Títulos</span><strong>3</strong><small>Defensor da Floresta…</small></div>
+     <div class="ger-card"><span>Personagem</span><strong data-v="personagem" data-no-i18n></strong><small data-v="resumo" data-no-i18n data-personagem="sim"></small><small data-personagem="nao" hidden>Crie o seu entrando no jogo</small></div>
+     <div class="ger-card"><span>Gold</span><strong data-v="gold" data-no-i18n></strong><small>moeda do jogo</small></div>
+     <div class="ger-card"><span>Liberty Coins</span><strong data-v="lc" data-no-i18n></strong><small>moeda premium</small></div>
+     <div class="ger-card"><span>Títulos</span><strong data-no-i18n>0</strong><small>Você ainda não tem títulos</small></div>
     </div>
     <dl class="ger-dl">
-     <div><dt>Nome de usuário</dt><dd>exemplo</dd></div><div><dt>E-mail</dt><dd>exemplo@email.com</dd></div>
-     <div><dt>Status do e-mail</dt><dd>Confirmado</dd></div><div><dt>Data de criação</dt><dd>—</dd></div>
-     <div><dt>Tempo de conta</dt><dd>—</dd></div><div><dt>Último acesso</dt><dd>—</dd></div>
-     <div><dt>Aniversário</dt><dd>—</dd></div><div><dt>Tipo de conta</dt><dd>Gratuita</dd></div>
+     <div><dt>Nome de usuário</dt><dd data-v="login" data-no-i18n></dd></div><div><dt>E-mail</dt><dd data-v="email" data-no-i18n></dd></div>
+     <div><dt>Status do e-mail</dt><dd data-v="emailStatus"></dd></div><div><dt>Data de criação</dt><dd data-v="criada" data-no-i18n></dd></div>
+     <div><dt>Tempo de conta</dt><dd data-v="tempo" data-no-i18n></dd></div><div><dt>Último acesso ao jogo</dt><dd data-v="acesso"></dd></div>
+     <div><dt>Aniversário</dt><dd data-v="nascimento" data-no-i18n></dd></div><div><dt>Tipo de conta</dt><dd data-v="tipo"></dd></div>
     </dl>
    </section>
    <section class="ger-panel" data-panel="config"><h2>Configurações da conta</h2>
     <div class="ger-actions">
-     <button class="ger-action" type="button">Alterar senha</button><button class="ger-action" type="button" id="gerCfgEmailBtn">Alterar e-mail</button>
-     <button class="ger-action" type="button">Confirmar e-mail</button><button class="ger-action" type="button">Alterar aniversário</button>
-     <button class="ger-action" type="button">Nome do personagem</button><button class="ger-action" type="button">Página do personagem</button>
-    </div><p class="ger-note">Estas ações serão ativadas junto com a integração ao servidor. Para recuperar a senha agora, use a <a href="/conta#senha">página da conta</a>.</p></section>
-   <section class="ger-panel" data-panel="personagem"><h2>Personagem <span class="ger-badge">exemplo</span></h2>
-    <div class="ger-grid"><div class="ger-card"><span>Nome</span><strong>Herói de Liberty</strong></div>
-    <div class="ger-card"><span>Classe</span><strong>Arcano</strong></div><div class="ger-card"><span>Level</span><strong>15</strong></div>
-    <div class="ger-card"><span>Título equipado</span><strong>Defensor da Floresta</strong></div></div></section>
-   <section class="ger-panel" data-panel="inventario"><h2>Inventário <span class="ger-badge">exemplo</span></h2>
-    <input class="ger-search" id="gerInvSearch" type="search" placeholder="Buscar item…">
-    <table class="ger-table"><thead><tr><th>Item</th><th>Qtd.</th><th>Tipo</th><th>Local</th></tr></thead>
-    <tbody id="gerInvBody">
-     <tr><td>Espada do Amanhecer</td><td>1</td><td>Arma</td><td>Mochila</td></tr>
-     <tr><td>Poção de Vida</td><td>12</td><td>Consumível</td><td>Mochila</td></tr>
-     <tr><td>Fragmento de Cristal</td><td>48</td><td>Material</td><td>Banco</td></tr>
-    </tbody></table><p class="ger-note" id="gerInvEmpty" hidden>Nenhum item encontrado nesta prévia.</p></section>
-   <section class="ger-panel" data-panel="amigos"><h2>Amigos <span class="ger-badge">exemplo</span></h2>
-    <table class="ger-table"><thead><tr><th>Amigo</th><th>Último acesso</th><th>Status</th></tr></thead>
-    <tbody><tr><td>—</td><td>—</td><td>—</td></tr></tbody></table>
-    <h3>Convidar um amigo</h3><p>Chame seus amigos para Liberty: compartilhe a página de criação de conta.</p>
+     <button class="ger-action" type="button" data-open="gerPassForm">Alterar senha</button><button class="ger-action" type="button" data-open="gerEmailForm">Alterar e-mail</button>
+     <button class="ger-action" type="button" id="gerCfgMailCheck" data-msg="gerCfgMsg">Confirmar e-mail</button><button class="ger-action" type="button" data-open="gerBirthForm">Alterar aniversário</button>
+     <button class="ger-action" type="button" data-open="gerNameInfo">Nome do personagem</button><button class="ger-action" type="button" data-goto="personagem">Página do personagem</button>
+    </div>
+    <p class="ger-msg" id="gerCfgMsg" role="status" aria-live="polite"></p>
+    <form class="ger-email ger-form" id="gerBirthForm" autocomplete="off" novalidate hidden>
+     <h3>Alterar aniversário</h3>
+     <label>Data de nascimento<input name="nascimento" type="date" min="1920-01-01" autocomplete="bday"></label>
+     <label>Senha atual<input name="atual" type="password" maxlength="128" placeholder="Senha atual" autocomplete="current-password"></label>
+     <button class="ger-btn" type="submit">Confirmar alteração</button>
+     <p class="ger-msg" role="status" aria-live="polite"></p>
+    </form>
+    <div class="ger-email ger-form" id="gerNameInfo" hidden>
+     <h3>Nome do personagem</h3>
+     <p data-v="personagem" data-no-i18n></p>
+     <p class="ger-note">A troca de nome é feita dentro do jogo, com o NPC Mogrown, e custa 10.000 de Gold. Por aqui o nome é só para consulta.</p>
+    </div>
+    <div class="ger-email"><h3>Excluir conta</h3>
+     <p class="ger-note">Apaga a conta, o personagem, o level, o Gold, as Liberty Coins, os itens e os amigos. A exclusão é feita na hora e não dá para desfazer. As cópias de segurança do servidor são apagadas em cerca de 14 dias.</p>
+     <button class="ger-btn ghost" type="button" data-open="gerDeleteForm">Excluir minha conta</button>
+     <form class="ger-form" id="gerDeleteForm" autocomplete="off" novalidate hidden>
+      <label>Digite o seu login para confirmar<input name="login" type="text" maxlength="16" placeholder="Seu nome de usuário" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label>Senha atual<input name="atual" type="password" maxlength="128" placeholder="Senha atual" autocomplete="current-password"></label>
+      <button class="ger-btn" type="submit">Excluir para sempre</button>
+      <p class="ger-msg" role="status" aria-live="polite"></p>
+     </form></div></section>
+   <section class="ger-panel" data-panel="personagem"><h2>Personagem</h2>
+    <p class="ger-note" data-personagem="nao" hidden>Você ainda não criou seu personagem. Entre no jogo para criar.</p>
+    <div class="ger-grid" data-personagem="sim"><div class="ger-card"><span>Nome</span><strong data-v="personagem" data-no-i18n></strong></div>
+    <div class="ger-card"><span>Classe</span><strong data-v="classe" data-no-i18n></strong></div><div class="ger-card"><span>Rank da classe</span><strong data-v="rank" data-no-i18n></strong></div>
+    <div class="ger-card"><span>Level</span><strong data-v="level" data-no-i18n></strong></div><div class="ger-card"><span>XP</span><strong data-v="xp"></strong></div>
+    <div class="ger-card"><span>Gold</span><strong data-v="gold" data-no-i18n></strong></div><div class="ger-card"><span>Liberty Coins</span><strong data-v="lc" data-no-i18n></strong></div></div>
+    <dl class="ger-dl" data-personagem="sim"><div><dt>Último acesso ao jogo</dt><dd data-v="acesso"></dd></div></dl>
+    <h3>Títulos</h3><p class="ger-note">Você ainda não tem títulos.</p></section>
+   <section class="ger-panel" data-panel="inventario"><h2>Inventário</h2>
+    <input class="ger-search" id="gerInvSearch" type="search" placeholder="Buscar item…" aria-label="Buscar item">
+    <table class="ger-table" id="gerInvTable"><thead><tr><th><button type="button" data-order="nome">Item</button></th><th><button type="button" data-order="qtd">Qtd.</button></th><th>Tipo</th><th>Local</th></tr></thead>
+    <tbody id="gerInvBody"></tbody></table>
+    <button class="ger-btn" type="button" id="gerInvMore" hidden>Mostrar mais</button>
+    <p class="ger-note" id="gerInvEmpty" hidden></p></section>
+   <section class="ger-panel" data-panel="amigos"><h2>Amigos</h2>
+    <table class="ger-table" id="gerFriendsTable"><thead><tr><th>Amigo</th><th>Último acesso</th><th>Status</th><th></th></tr></thead>
+    <tbody id="gerFriendsBody"></tbody></table>
+    <p class="ger-note" id="gerFriendsEmpty" hidden>Você ainda não tem amigos na lista. Adicione dentro do jogo.</p>
+    <p class="ger-msg" id="gerFriendsMsg" role="status" aria-live="polite"></p>
+    <h3>Convidar um amigo</h3><p>Chame seus amigos para Liberty: compartilhe a página de criação de conta. O link de indicação da sua conta chega em breve.</p>
     <button class="ger-btn" id="gerShareBtn" type="button">Convidar para criar conta</button><p class="ger-msg ger-share-msg" id="gerShareMsg" role="status" aria-live="polite"></p></section>
    <section class="ger-panel" data-panel="seguranca"><h2>Segurança</h2>
-    <ul class="ger-list"><li>Nunca compartilhe sua senha — a equipe nunca pede.</li>
+    <ul class="ger-list"><li>Nunca compartilhe sua senha — a equipe do AOL nunca pede.</li>
     <li>Mantenha seu e-mail confirmado para recuperar a conta.</li>
     <li>Use uma senha forte, diferente de outros sites.</li></ul>
-    <button class="ger-btn" type="button" id="gerEmailToggle" aria-expanded="false" aria-controls="gerEmailForm">Alterar e-mail</button>
-    <a class="ger-btn" href="/conta#senha">Recuperar senha</a> <a class="ger-btn ghost" href="/suporte">Precisa de ajuda?</a>
-    <form class="ger-email" id="gerEmailForm" autocomplete="off" hidden>
+    <button class="ger-btn" type="button" data-open="gerPassForm">Alterar senha</button>
+    <button class="ger-btn" type="button" data-open="gerEmailForm">Alterar e-mail</button>
+    <button class="ger-btn" type="button" id="gerMailCheck" data-msg="gerSecMsg">Confirmar e-mail</button>
+    <a class="ger-btn" href="/conta#senha">Esqueci a senha</a> <a class="ger-btn ghost" href="/suporte">Precisa de ajuda?</a>
+    <p class="ger-msg" id="gerSecMsg" role="status" aria-live="polite"></p>
+    <form class="ger-email ger-form" id="gerPassForm" autocomplete="off" novalidate hidden>
+     <h3>Alterar senha</h3>
+     <label>Senha atual<input name="atual" type="password" maxlength="128" placeholder="Senha atual" autocomplete="current-password"></label>
+     <label>Senha nova<input name="senha" type="password" maxlength="128" placeholder="Pelo menos 8 caracteres" autocomplete="new-password"></label>
+     <label>Repita a senha nova<input name="repetir" type="password" maxlength="128" placeholder="Repita a senha nova" autocomplete="new-password"></label>
+     <p class="ger-note">Ao trocar, as outras sessões caem, e o jogo também, se estiver aberto.</p>
+     <button class="ger-btn" type="submit">Trocar a senha</button>
+     <p class="ger-msg" role="status" aria-live="polite"></p>
+    </form>
+    <form class="ger-email ger-form" id="gerEmailForm" autocomplete="off" novalidate hidden>
      <h3>Alterar e-mail</h3>
-     <label>Novo e-mail<input name="novoEmail" type="email" placeholder="Novo e-mail" autocomplete="email" required></label>
-     <label>Confirmar novo e-mail<input name="confirmarEmail" type="email" placeholder="Confirmar novo e-mail" autocomplete="email" required></label>
-     <label>Senha atual<input name="senhaAtual" type="password" placeholder="Senha atual" autocomplete="current-password" required></label>
-     <button class="ger-btn" type="submit">Confirmar alteração</button>
-     <p class="ger-msg" id="gerEmailMsg" role="status" aria-live="polite"></p>
-    </form></section>
+     <label>Novo e-mail<input name="novoEmail" type="email" maxlength="120" placeholder="Novo e-mail" autocomplete="email"></label>
+     <label>Confirmar novo e-mail<input name="confirmarEmail" type="email" maxlength="120" placeholder="Confirmar novo e-mail" autocomplete="email"></label>
+     <label>Senha atual<input name="senhaAtual" type="password" maxlength="128" placeholder="Senha atual" autocomplete="current-password"></label>
+     <button class="ger-btn" type="submit">Enviar código</button>
+     <p class="ger-msg" role="status" aria-live="polite"></p>
+    </form>
+    <form class="ger-email ger-form" id="gerCodeForm" autocomplete="off" novalidate hidden>
+     <h3>Confirmar e-mail</h3>
+     <p class="ger-note" id="gerCodeText"></p>
+     <label>Código de 6 números<input name="codigo" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+     <button class="ger-btn" type="submit">Confirmar</button>
+     <p class="ger-msg" role="status" aria-live="polite"></p>
+    </form>
+    <h3>Onde sua conta está aberta no site</h3>
+    <table class="ger-table"><thead><tr><th>Aparelho</th><th>Entrou em</th><th>Último uso</th></tr></thead>
+    <tbody id="gerSessBody"></tbody></table>
+    <button class="ger-btn" type="button" id="gerSessEnd" hidden>Encerrar as outras sessões</button>
+    <p class="ger-msg" id="gerSessMsg" role="status" aria-live="polite"></p></section>
+   </div>
   </div>
  </div>
 </main>
-<script>
-document.querySelectorAll(".ger-tab").forEach(function(b){b.addEventListener("click",function(){
- document.querySelectorAll(".ger-tab").forEach(function(x){x.classList.toggle("active",x===b)});
- document.querySelectorAll(".ger-panel").forEach(function(p){p.classList.toggle("active",p.dataset.panel===b.dataset.tab)});});});
-document.getElementById("gerLoginForm").addEventListener("submit",function(e){e.preventDefault();
- document.getElementById("gerLoginMsg").textContent="Integração com o servidor em breve — nada foi enviado. Para criar conta ou recuperar a senha, use a página da conta.";});
-/* Convidar: compartilhar nativo (WhatsApp/Discord/Facebook…) no mobile;
-   sem suporte, copia o link de criação de conta. */
-document.getElementById("gerShareBtn").addEventListener("click",async function(){
- var msg=document.getElementById("gerShareMsg");
- var data={title:"Adventure of Liberty — crie sua conta",
-  text:"Vem jogar Adventure of Liberty comigo! Crie sua conta gratuita e entre em Liberty:",
-  url:"https://www.adventureofliberty.com/conta"};
- if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
-  try{await navigator.share(data);msg.textContent="";return;}
-  catch(e){if(e&&e.name==="AbortError")return;}
- }
- try{await navigator.clipboard.writeText(data.url);msg.textContent="Link copiado — cole onde quiser convidar.";}
- catch(e){
-  var ta=document.createElement("textarea");ta.value=data.url;ta.setAttribute("readonly","");
-  ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
-  var ok=false;try{ok=document.execCommand("copy");}catch(_){}
-  ta.remove();
-  msg.textContent=ok?"Link copiado — cole onde quiser convidar.":"Copie o link: "+data.url;
- }
-});
-/* Alterar e-mail (Seguranca): previa visual — nada e enviado ate a
-   integracao com o servidor estar ativa. */
-var gerEmailForm=document.getElementById("gerEmailForm");
-var gerEmailToggle=document.getElementById("gerEmailToggle");
-function gerOpenEmail(open){
- gerEmailForm.hidden=!open;
- gerEmailToggle.setAttribute("aria-expanded",open?"true":"false");
- if(open)gerEmailForm.querySelector("input").focus();
-}
-gerEmailToggle.addEventListener("click",function(){gerOpenEmail(gerEmailForm.hidden);});
-document.getElementById("gerCfgEmailBtn").addEventListener("click",function(){
- document.querySelector('.ger-tab[data-tab="seguranca"]').click();
- gerOpenEmail(true);
-});
-gerEmailForm.addEventListener("submit",function(e){
- e.preventDefault();
- var msg=document.getElementById("gerEmailMsg");
- var novo=gerEmailForm.novoEmail.value.trim().toLowerCase();
- var conf=gerEmailForm.confirmarEmail.value.trim().toLowerCase();
- if(novo!==conf){msg.textContent="Os e-mails não conferem.";return;}
- msg.textContent="Prévia — a alteração de e-mail será ativada com a integração ao servidor. Nada foi enviado e seu e-mail continua o mesmo.";
- gerEmailForm.senhaAtual.value="";
-});
-var s=document.getElementById("gerInvSearch");
-s.addEventListener("input",function(){var q=s.value.toLowerCase(),any=false;
- document.querySelectorAll("#gerInvBody tr").forEach(function(r){var show=r.textContent.toLowerCase().includes(q);r.hidden=!show;if(show)any=true;});
- document.getElementById("gerInvEmpty").hidden=any;});
-</script>
+<noscript><p style="text-align:center">Ative o JavaScript para gerenciar a sua conta.</p></noscript>
 <!-- RODAPÉ -->
 <footer>
   <div class="foot-grid">
@@ -292,6 +306,7 @@ s.addEventListener("input",function(){var q=s.value.toLowerCase(),any=false;
 <script src="/js/i18n.js"></script>
 <script src="/js/main.js"></script>
 <script src="/js/cookies.js"></script>
+<script src="/js/gerenciar.js"></script>
 <script src="/js/analytics.js" defer></script>
 </body>
 </html>
