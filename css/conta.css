@@ -74,3 +74,10 @@
   .conta-tabs{gap:20px}
   .conta-tabs button{font-size:12px;letter-spacing:.08em;padding-inline:6px}
   .conta-card .sup-submit{padding-inline:22px}}
+
+/* Escala com teto (2026-12-26): cartão/intro proporcionais no
+   desktop e no mobile. Só visual — formulário/backend intactos. */
+.conta-intro{padding:22px 24px;margin-bottom:18px}
+.conta-intro h2{font-size:clamp(20px,4vw,26px)}
+.conta-intro p{font-size:15px}
+@media(max-width:560px){.conta-intro{padding:18px 16px}.conta-card{margin-inline:0}}
