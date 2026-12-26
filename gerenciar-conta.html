@@ -126,7 +126,7 @@
     <table class="ger-table"><thead><tr><th>Amigo</th><th>Último acesso</th><th>Status</th></tr></thead>
     <tbody><tr><td>—</td><td>—</td><td>—</td></tr></tbody></table>
     <h3>Convidar um amigo</h3><p>Chame seus amigos para Liberty: compartilhe a página de criação de conta.</p>
-    <a class="ger-btn" href="/conta">Convidar para criar conta</a></section>
+    <button class="ger-btn" id="gerShareBtn" type="button">Convidar para criar conta</button><p class="ger-msg ger-share-msg" id="gerShareMsg" role="status" aria-live="polite"></p></section>
    <section class="ger-panel" data-panel="seguranca"><h2>Segurança</h2>
     <ul class="ger-list"><li>Nunca compartilhe sua senha — a equipe nunca pede.</li>
     <li>Mantenha seu e-mail confirmado para recuperar a conta.</li>
@@ -141,6 +141,26 @@ document.querySelectorAll(".ger-tab").forEach(function(b){b.addEventListener("cl
  document.querySelectorAll(".ger-panel").forEach(function(p){p.classList.toggle("active",p.dataset.panel===b.dataset.tab)});});});
 document.getElementById("gerLoginForm").addEventListener("submit",function(e){e.preventDefault();
  document.getElementById("gerLoginMsg").textContent="Integração com o servidor em breve — nada foi enviado. Para criar conta ou recuperar a senha, use a página da conta.";});
+/* Convidar: compartilhar nativo (WhatsApp/Discord/Facebook…) no mobile;
+   sem suporte, copia o link de criação de conta. */
+document.getElementById("gerShareBtn").addEventListener("click",async function(){
+ var msg=document.getElementById("gerShareMsg");
+ var data={title:"Adventure of Liberty — crie sua conta",
+  text:"Vem jogar Adventure of Liberty comigo! Crie sua conta gratuita e entre em Liberty:",
+  url:"https://www.adventureofliberty.com/conta"};
+ if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
+  try{await navigator.share(data);msg.textContent="";return;}
+  catch(e){if(e&&e.name==="AbortError")return;}
+ }
+ try{await navigator.clipboard.writeText(data.url);msg.textContent="Link copiado — cole onde quiser convidar.";}
+ catch(e){
+  var ta=document.createElement("textarea");ta.value=data.url;ta.setAttribute("readonly","");
+  ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+  var ok=false;try{ok=document.execCommand("copy");}catch(_){}
+  ta.remove();
+  msg.textContent=ok?"Link copiado — cole onde quiser convidar.":"Copie o link: "+data.url;
+ }
+});
 var s=document.getElementById("gerInvSearch");
 s.addEventListener("input",function(){var q=s.value.toLowerCase(),any=false;
  document.querySelectorAll("#gerInvBody tr").forEach(function(r){var show=r.textContent.toLowerCase().includes(q);r.hidden=!show;if(show)any=true;});

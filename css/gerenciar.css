@@ -13,8 +13,18 @@
 .ger-login h2,.ger-main h2{font-family:var(--font-rune);color:#e8c96a;font-size:20px}
 .ger-login label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8c96a;margin:10px 0}
 .ger-login input,.ger-search{width:100%;box-sizing:border-box;height:44px;border-radius:9px;border:1px solid #b98a2f;background:#120d06;color:#efe6cf;padding:0 12px;margin-top:5px}
-.ger-btn{display:inline-block;background:#f7f1de;color:#241a0d;border:0;border-radius:9px;padding:12px 18px;font-family:var(--font-rune);font-weight:700;cursor:pointer;text-decoration:none;margin-top:10px}
-.ger-btn.ghost{background:transparent;color:#efe6cf;border:1px solid #b98a2f}
+/* Botões de ação iguais aos do site (.btn-hero): quadrado branco,
+   Cinzel maiúsculo e losangos nas laterais. */
+.ger-btn,.ger-action{position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:calc(100% - 24px);background:#fff;color:#000;border:0;border-radius:0;padding:13px 32px;font-family:var(--font-rune);font-weight:700;font-size:13px;letter-spacing:.15em;text-transform:uppercase;text-align:center;cursor:pointer;text-decoration:none;margin:14px 12px 0;transition:transform .25s,box-shadow .25s}
+.ger-btn::before,.ger-action::before,.ger-btn::after,.ger-action::after{content:"";position:absolute;width:18px;height:18px;transform:rotate(45deg);pointer-events:none}
+.ger-btn::before,.ger-action::before{left:-9px;border-bottom:2px solid #fff;border-left:2px solid #fff}
+.ger-btn::after,.ger-action::after{right:-9px;border-top:2px solid #fff;border-right:2px solid #fff}
+.ger-btn:hover,.ger-action:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
+.ger-btn:focus-visible,.ger-action:focus-visible{outline:2px solid #e8c96a;outline-offset:4px}
+.ger-btn.ghost{background:#efe6cf;color:#241a0d}
+.ger-btn.ghost::before{border-color:#efe6cf}.ger-btn.ghost::after{border-color:#efe6cf}
+.ger-action{width:calc(100% - 24px);justify-self:center;margin-top:0}
+.ger-share-msg{min-height:1.2em}
 .ger-login a{color:#e8c96a;display:inline-block;margin-top:12px}
 .ger-msg{font-size:13px;color:#ffd98a}
 .ger-preview{border:1px dashed #b98a2f;border-radius:10px;padding:10px 13px;font-size:13px;color:#d8cdb2}
@@ -27,9 +37,8 @@
 .ger-dl div{display:grid;grid-template-columns:190px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid rgba(212,175,55,.2)}
 .ger-dl dt{font-weight:700;color:#e8c96a}.ger-dl dd{margin:0}
 .ger-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-.ger-action{background:#241a0d;color:#efe6cf;border:1px solid #b98a2f;border-radius:10px;padding:13px;font-family:var(--font-rune);cursor:pointer}
 .ger-table{width:100%;border-collapse:collapse;margin-top:12px}
 .ger-table th,.ger-table td{padding:10px;border-bottom:1px solid rgba(212,175,55,.25);text-align:left}
 .ger-table th{color:#e8c96a;font-family:var(--font-rune);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .ger-note{color:#d8cdb2}.ger-main a{color:#e8c96a}
-@media(max-width:900px){.ger-wrap{grid-template-columns:1fr}.ger-hero{padding-top:84px}.ger-dl div{grid-template-columns:1fr}}
+@media(max-width:900px){.ger-wrap{grid-template-columns:1fr}.ger-hero{padding-top:84px}.ger-dl div{grid-template-columns:1fr}.ger-btn,.ger-action{padding:12px 20px;font-size:12px;letter-spacing:.12em}}
