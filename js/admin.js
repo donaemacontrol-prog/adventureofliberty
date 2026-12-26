@@ -2459,9 +2459,16 @@ const CONTA_TEXT_DEFAULTS = {
   button_label: "Criar conta", recover_label: "Recuperar senha",
   note: "Já tem conta e esqueceu a senha? Recupere na página da conta.",
 };
+const CONTA_PAGINA_DEFAULTS = {
+  hero_image: "", section_color: "",
+  welcome_title: "Bem-vindo a Liberty, aventureiro!",
+  welcome_text: "Crie sua conta para entrar no mundo de Adventure of Liberty com o seu nome de herói. É a mesma conta no site e no jogo, então preencha tudo com atenção — principalmente o seu e-mail, é por ele que você recupera a senha se esquecer.\n\nGuarde sua senha em segredo e nunca compartilhe com ninguém: a equipe do AOL nunca pede a sua senha, nem no jogo, nem no Discord, nem por e-mail.",
+  help_label: "Precisa de ajuda específica?",
+};
 function renderConta() {
   const saved = contentOf("conta");
   const d = { ...CONTA_TEXT_DEFAULTS, ...saved };
+  const pg = { ...CONTA_PAGINA_DEFAULTS, ...((saved && saved.pagina) || {}) };
   return sectionHead("Conta", "Textos da seção Conta da página inicial, que leva o jogador para a página de criar conta e recuperar a senha (/conta). Só os textos visíveis são editáveis aqui: o botão sempre aponta para /conta e nada da ligação com o servidor do jogo é alterado. Campo apagado some da página inicial.", "conta") +
     (state.contentReady ? "" : needSetup()) +
     adminPlus("Textos da seção Conta", sectionFields(d, [
@@ -2470,7 +2477,15 @@ function renderConta() {
       ["Texto do botão (leva para /conta)", "button_label"],
       ["Texto do link de recuperar senha (leva para /conta#senha)", "recover_label"],
       ["Nota abaixo do botão", "note", { type: "textarea", rows: 2 }],
-    ]) + '<p class="hint">Para ver a página como o jogador vê: <a href="/conta" target="_blank" rel="noopener">abrir /conta</a>. Os textos de dentro dela não mudam por aqui.</p>', true) +
+    ]), true) +
+    adminPlus("Página Conta (/conta) — hero, cor e boas-vindas",
+      imageField("Imagem da hero da página Conta (vazio = arte padrão SUA CONTA)", "pagina_hero_image", pg.hero_image) +
+      colorFieldHTML("Cor da seção do formulário (vazio = padrão escuro)", "pagina_section_color", pg.section_color, "#0d0a06", "#0d0a06 (padrão)") +
+      sectionFields({ pagina_welcome_title: pg.welcome_title, pagina_welcome_text: pg.welcome_text, pagina_help_label: pg.help_label }, [
+        ["Título de boas-vindas", "pagina_welcome_title"],
+        ["Texto de boas-vindas (linha em branco separa parágrafos)", "pagina_welcome_text", { type: "textarea", rows: 5 }],
+        ["Texto do botão de ajuda (leva para /suporte)", "pagina_help_label"],
+      ]) + '<p class="hint">Só o visual da página: formulário, criação de conta e ligação com o servidor do jogo não mudam por aqui. Para ver como o jogador vê: <a href="/conta" target="_blank" rel="noopener">abrir /conta</a>.</p>', true) +
     sectionFoot("conta");
 }
 function renderFaq() {
@@ -4370,9 +4385,16 @@ document.addEventListener("click", async e => {
       data = { ...(contentOf("download") || {}), ...data };
     }
     if (key === "conta") {
-      /* Mescla com o registro atual: salvar os textos nunca apaga o
-         estilo da seção (section_style, editado na aba Seções). */
-      data = { ...(contentOf("conta") || {}), ...data };
+      /* Campos pagina_* viram o objeto pagina (visual da /conta);
+         mescla com o registro atual sem apagar textos da home nem
+         o estilo da seção (section_style, aba Seções). */
+      const pagina = {};
+      ["hero_image", "section_color", "welcome_title", "welcome_text", "help_label"].forEach(f => {
+        const k = "pagina_" + f;
+        if (k in data) pagina[f] = String(data[k] || "").trim();
+        delete data[k];
+      });
+      data = { ...(contentOf("conta") || {}), ...data, pagina: { ...((contentOf("conta") || {}).pagina || {}), ...pagina } };
     }
     if (key === "apoiadores") {
       /* Código Pix vazio não apaga o salvo: campo limpo = manter o atual. */

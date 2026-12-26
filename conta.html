@@ -12,11 +12,11 @@
 <meta property="og:title" content="Minha conta | AOL — Adventure of Liberty">
 <meta property="og:description" content="Crie sua conta do Adventure of Liberty ou recupere sua senha com o código enviado para o seu e-mail.">
 <meta property="og:url" content="https://www.adventureofliberty.com/conta">
-<meta property="og:image" content="https://www.adventureofliberty.com/assets/hero-conta.webp">
+<meta property="og:image" content="https://www.adventureofliberty.com/assets/media/conta-hero-pagina.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Minha conta | AOL — Adventure of Liberty">
 <meta name="twitter:description" content="Crie sua conta do Adventure of Liberty ou recupere sua senha com o código enviado para o seu e-mail.">
-<meta name="twitter:image" content="https://www.adventureofliberty.com/assets/hero-conta.webp">
+<meta name="twitter:image" content="https://www.adventureofliberty.com/assets/media/conta-hero-pagina.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
@@ -91,10 +91,10 @@
 
 <!-- CONTA DO JOGADOR: criar conta e recuperar senha (js/conta.js) -->
 <section class="hero" data-order-section="hero">
-  <div class="hero-bg"><img src="/assets/hero-conta.webp" alt=""></div>
+  <div class="hero-bg"><img id="contaHeroImg" src="/assets/media/conta-hero-pagina.webp" srcset="/assets/media/conta-hero-pagina-mobile.webp 1080w, /assets/media/conta-hero-pagina.webp 1920w" sizes="100vw" alt="Sua conta de Liberty — gerencie sua conta com facilidade"></div>
   <div class="frame-line" aria-hidden="true"></div>
   <div class="embers" aria-hidden="true"></div>
-  <div class="hero-content" data-no-i18n>
+  <div class="hero-content conta-hero-sr" data-no-i18n>
     <img class="hero-logo" src="/assets/logo-aol-2026.webp" alt="AOL — Adventure of Liberty">
     <p class="hero-kicker" data-t="kicker">MINHA CONTA</p>
     <h1 data-t="titulo">Sua conta de Liberty</h1>
@@ -104,10 +104,12 @@
 <section class="section dev-section sup-section" id="conta" data-order-section="conta">
   <div class="wrap">
     <div class="conta-intro">
-      <h2>Bem-vindo a Liberty, aventureiro!</h2>
+      <h2 id="contaWelcomeTitle">Bem-vindo a Liberty, aventureiro!</h2>
+      <div id="contaWelcomeText">
       <p>Crie sua conta para entrar no mundo de Adventure of Liberty com o seu nome de herói. É a mesma conta no site e no jogo, então preencha tudo com atenção — principalmente o seu e-mail, é por ele que você recupera a senha se esquecer.</p>
       <p>Guarde sua senha em segredo e nunca compartilhe com ninguém: a equipe do AOL nunca pede a sua senha, nem no jogo, nem no Discord, nem por e-mail.</p>
-      <a class="conta-intro-btn" href="/suporte">Precisa de ajuda específica?</a>
+      </div>
+      <a class="conta-intro-btn" id="contaHelpBtn" href="/suporte">Precisa de ajuda específica?</a>
     </div>
     <!-- data-no-i18n: nada do que o jogador digita ou recebe aqui vai para a tradução automática -->
     <div class="sup-form-card conta-card" id="contaApp" data-no-i18n></div>

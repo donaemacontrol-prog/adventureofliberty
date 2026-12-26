@@ -1439,10 +1439,10 @@ window.aolRefreshSectionBlends = refreshSectionBlends;
 function setText(id, value) { const el = document.getElementById(id); if (el && value != null) el.textContent = value; }
 /* Eyebrow apagado no painel (string vazia/só espaços) = oculto no site;
    undefined (chave ausente no banco) mantém o texto padrão do HTML. */
-function setEyebrow(id, value) { const el = document.getElementById(id); if (!el || value === undefined) return; el.textContent = String(value || "").trim(); el.hidden = !el.textContent; }
+function setEyebrow(id, value) { const el = document.getElementById(id); if (!el || value === undefined) return; el.textContent = String(value || "").trim(); el.hidden = !el.textContent; el.style.display = el.hidden ? "none" : ""; }
 /* Campo apagado no painel (vazio) = elemento some, sem fallback;
    undefined (nunca salvo) mantém o padrão do HTML. */
-function setTextOrHide(id, value) { const el = document.getElementById(id); if (!el || value === undefined) return; el.textContent = String(value || ""); el.hidden = !String(value || "").trim(); }
+function setTextOrHide(id, value) { const el = document.getElementById(id); if (!el || value === undefined) return; el.textContent = String(value || ""); el.hidden = !String(value || "").trim(); el.style.display = el.hidden ? "none" : ""; }
 function applySectionTexts() {
   const t = SECTION_TEXTS;
   setEyebrow("classesEyebrow", t.classes.eyebrow); setText("classesHeading", t.classes.heading);
@@ -1455,17 +1455,42 @@ function applySectionTexts() {
   if (t.conta) {
     setEyebrow("contaEyebrow", t.conta.eyebrow); setTextOrHide("contaHeading", t.conta.heading);
     setTextOrHide("contaIntro", t.conta.intro); setTextOrHide("contaNote", t.conta.note);
+    const contaGold = document.querySelector("#conta .conta-head .gold-line"); if (contaGold) contaGold.style.display = (t.conta.eyebrow !== undefined && t.conta.heading !== undefined && t.conta.intro !== undefined && !String(t.conta.eyebrow || "").trim() && !String(t.conta.heading || "").trim() && !String(t.conta.intro || "").trim()) ? "none" : "";
     const contaRecover = document.getElementById("contaRecover");
     if (contaRecover && t.conta.recover_label !== undefined) {
       const rlbl = document.getElementById("contaRecoverLabel");
       if (rlbl) rlbl.textContent = String(t.conta.recover_label || "");
-      contaRecover.hidden = !String(t.conta.recover_label || "").trim();
+      contaRecover.hidden = !String(t.conta.recover_label || "").trim(); contaRecover.style.display = contaRecover.hidden ? "none" : "";
+    }
+    /* Página /conta (visual): hero, cor da seção e boas-vindas
+       editáveis no painel (conta.pagina). Não toca no formulário. */
+    const pg = t.conta.pagina;
+    if (pg) {
+      const heroImg = document.getElementById("contaHeroImg");
+      if (heroImg && pg.hero_image !== undefined) {
+        if (String(pg.hero_image || "").trim()) { heroImg.removeAttribute("srcset"); heroImg.src = aolImg(String(pg.hero_image).trim()); }
+        else { heroImg.src = "/assets/media/conta-hero-pagina.webp"; heroImg.srcset = "/assets/media/conta-hero-pagina-mobile.webp 1080w, /assets/media/conta-hero-pagina.webp 1920w"; }
+      }
+      const sec = document.getElementById("conta");
+      if (sec && pg.section_color !== undefined) {
+        if (String(pg.section_color || "").trim()) sec.style.setProperty("--conta-section-color", String(pg.section_color).trim());
+        else sec.style.removeProperty("--conta-section-color");
+      }
+      setTextOrHide("contaWelcomeTitle", pg.welcome_title);
+      const wt = document.getElementById("contaWelcomeText");
+      if (wt && pg.welcome_text !== undefined) {
+        const raw = String(pg.welcome_text || "");
+        wt.hidden = !raw.trim();
+        if (raw.trim()) wt.innerHTML = raw.split(/\n\s*\n/).map(p => "<p>" + p.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\n/g,"<br>") + "</p>").join("");
+      }
+      const help = document.getElementById("contaHelpBtn");
+      if (help && pg.help_label !== undefined) { help.textContent = String(pg.help_label || ""); help.hidden = !String(pg.help_label || "").trim(); help.style.display = help.hidden ? "none" : ""; }
     }
     const contaBtn = document.getElementById("contaBtn");
     if (contaBtn && t.conta.button_label !== undefined) {
       const lbl = document.getElementById("contaBtnLabel");
       if (lbl) lbl.textContent = String(t.conta.button_label || "");
-      contaBtn.hidden = !String(t.conta.button_label || "").trim();
+      contaBtn.hidden = !String(t.conta.button_label || "").trim(); contaBtn.style.display = contaBtn.hidden ? "none" : "";
     }
   }
   setEyebrow("faqEyebrow", t.faq.eyebrow); setText("faqHeading", t.faq.heading);
@@ -1870,7 +1895,7 @@ function applySiteContent(rows) {
     applyDownloadLayout(d.download);
   }
   if (d.conta) {
-    SECTION_TEXTS.conta = { ...SECTION_TEXTS.conta, eyebrow: d.conta.eyebrow, heading: d.conta.heading, intro: d.conta.intro, button_label: d.conta.button_label, recover_label: d.conta.recover_label, note: d.conta.note };
+    SECTION_TEXTS.conta = { ...SECTION_TEXTS.conta, eyebrow: d.conta.eyebrow, heading: d.conta.heading, intro: d.conta.intro, button_label: d.conta.button_label, recover_label: d.conta.recover_label, note: d.conta.note, pagina: d.conta.pagina };
     applySectionStyle($("#conta"), d.conta);
   }
   if (d.faq) {
