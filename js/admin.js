@@ -2568,19 +2568,20 @@ function menuStyleFields(it) {
    o nome e a prévia com o estilo; aberto, os campos de link e de estilo.
    Subitens são itens de verdade (lista aninhada div[data-list="children"]),
    cada um no seu "+", com as mesmas opções do pai. */
-function menuItemHTML(m, i, isChild) {
+function menuItemHTML(m, i, depth) {
+  const isChild = depth > 0;
   const secVal = MENU_SECTION_OPTIONS.some(o => o.value && o.value === (m.href || "")) ? m.href : "";
-  const childrenHTML = isChild ? "" : `
+  const childrenHTML = depth >= 2 ? "" : `
       <div class="menu-children">
         <h4>Subitens</h4>
-        <div data-list="children">${(m.children || []).map((c, j) => menuItemHTML(c, j, true)).join("")}</div>
-        <template class="menu-child-blank">${menuItemHTML({}, (m.children || []).length, true)}</template>
-        <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="menu-child-add">+ Adicionar subitem</button></div>
+        <div data-list="children">${(m.children || []).map((c, j) => menuItemHTML(c, j, depth + 1)).join("")}</div>
+        <template class="menu-child-blank">${menuItemHTML({}, (m.children || []).length, depth + 1)}</template>
+        <div class="admin-actions"><button class="btn btn-ghost btn-small" type="button" data-act="menu-child-add">+ Adicionar ${depth ? "sub-subitem" : "subitem"}</button></div>
       </div>`;
   return `<div class="list-item menu-item${isChild ? " menu-child" : ""}" data-idx="${i}">
     <div class="list-item-head menu-item-head">
       <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
-      <strong data-menu-title>${isChild ? "Subitem" : "Item"} — ${esc(m.label || "sem rótulo")}</strong>
+      <strong data-menu-title>${depth >= 2 ? "Sub-subitem" : isChild ? "Subitem" : "Item"} — ${esc(m.label || "sem rótulo")}</strong>
       <span class="menu-item-preview" data-menu-preview style="${escAttr(menuPreviewStyle(m))}">${esc(m.label || "Item")}</span>
       <span class="list-item-tools">
         <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima">↑</button>
@@ -2611,10 +2612,11 @@ function normalizeMenuData(data) {
     });
     return out;
   };
-  data.items = (data.items || []).map(it => ({
+  const cleanTree = (items, depth) => (items || []).map(it => ({
     ...cleanItem(it),
-    children: (it.children || []).map(cleanItem).filter(c => c.label),
+    children: depth >= 2 ? [] : cleanTree(it.children, depth + 1).filter(c => c.label),
   }));
+  data.items = cleanTree(data.items, 0);
   return data;
 }
 /* Prévia ao vivo do item/subitem do menu: lê só os campos dele mesmo
@@ -2639,7 +2641,7 @@ function renderMenu() {
   const l = contentOf("links");
   return sectionHead("Menu e Links", "Os itens do menu do site (incluindo o grupo “O jogo”) e os links principais. Clique no + de cada item para editar o link, os subitens e o estilo dele (negrito, fonte e cores, como no menu da Wiki). Para incluir um item, use “+ Adicionar item” no fim da lista; para remover, o ✕ do item e depois “Salvar e publicar”.", "menu") +
     (state.contentReady ? "" : needSetup()) +
-    adminPlus("Itens do menu", itemsList("items", d.items || [], (m, i) => menuItemHTML(m, i, false)), true) +
+    adminPlus("Itens do menu", itemsList("items", d.items || [], (m, i) => menuItemHTML(m, i, 0)), true) +
     sectionFoot("menu") +
     `<div class="admin-card" data-section="links"><h2>Links principais</h2><p>Usados nos botões do site e no rodapé.</p>` +
     adminPlus("Links principais", field("Convite do Discord", "discord", l.discord || "") +
@@ -4568,9 +4570,9 @@ document.addEventListener("click", async e => {
     return;
   }
   if (act === "menu-child-add") {
-    const parent = btn.closest(".menu-item:not(.menu-child)");
-    const listEl = parent && parent.querySelector('div[data-list="children"]');
-    const tpl = parent && parent.querySelector("template.menu-child-blank");
+    const parent = btn.closest(".menu-item");
+    const listEl = parent && parent.querySelector(':scope > .menu-item-body > .menu-children > div[data-list="children"]');
+    const tpl = parent && parent.querySelector(':scope > .menu-item-body > .menu-children > template.menu-child-blank');
     if (!listEl || !tpl || !tpl.content.firstElementChild) return;
     const clone = tpl.content.firstElementChild.cloneNode(true);
     listEl.appendChild(clone);

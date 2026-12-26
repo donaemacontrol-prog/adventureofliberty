@@ -1525,19 +1525,19 @@ function applySectionTexts() {
   $$('a[href="https://aolwiki.vercel.app"]').forEach(a => { a.href = LINKS.wiki; });
   const footQuick = $("#footQuickLinks");
   if (footQuick && MENU) {
-    /* Acesso rápido não repete a coluna Comunidade: o grupo Comunidade
-       (e Youtubers/Apoiadores) mora só na coluna Comunidade do rodapé.
-       A Wiki continua no Acesso rápido. */
-    const communityHrefs = ["/youtubers", "/apoiadores"];
-    const isCommunity = it =>
-      String(it.label || "").trim().toLowerCase() === "comunidade" ||
-      communityHrefs.includes(String(it.href || "").replace(/\/$/, ""));
-    const flat = [];
-    MENU.items.forEach(it => {
-      if (isCommunity(it)) return;
-      flat.push(it);
-      (it.children || []).forEach(c => { if (!isCommunity(c)) flat.push(c); });
+    /* Acesso rápido = todas as páginas, uma vez cada. Só entram itens-folha
+       (sem filhos): cabeçalhos de grupo (Conteúdos, O Jogo, Comunidade,
+       Usuário) não são páginas e repetiriam o destino de um filho
+       (Conteúdos->Novidades, Usuário->Criar Conta). Dedupe por href. */
+    const seen = new Set(); const flat = [];
+    const walk = items => (items || []).forEach(it => {
+      if (it.children && it.children.length) { walk(it.children); return; }
+      const href = sectionHref(it.href || "#");
+      const key = href.replace(/\/$/, "") || "/";
+      if (!it.label || href === "#" || seen.has(key)) return;
+      seen.add(key); flat.push(it);
     });
+    walk(MENU.items);
     footQuick.innerHTML = flat.map(it => {
       const target = it.target === "_blank" ? ` target="_blank" rel="noopener"` : "";
       return `<li><a href="${escapeHtml(sectionHref(it.href))}"${target}>${escapeHtml(it.label)}</a></li>`;
@@ -1545,10 +1545,10 @@ function applySectionTexts() {
   }
   const footCommunity = $("#footCommunityLinks");
   if (footCommunity) {
+    /* Youtubers/Apoiadores já estão no Acesso rápido: aqui só o Discord,
+       para nenhuma página se repetir no rodapé. */
     footCommunity.innerHTML =
-      `<li><a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord</a></li>` +
-      `<li><a href="/youtubers">Youtubers</a></li>` +
-      `<li><a href="/apoiadores">Apoiadores</a></li>`;
+      `<li><a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord</a></li>`;
   }
 }
 
