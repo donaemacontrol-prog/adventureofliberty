@@ -23,6 +23,13 @@
 .ger-btn:focus-visible,.ger-action:focus-visible{outline:2px solid #e8c96a;outline-offset:4px}
 .ger-btn.ghost{background:#efe6cf;color:#241a0d}
 .ger-btn.ghost::before{border-color:#efe6cf}.ger-btn.ghost::after{border-color:#efe6cf}
+/* Contraste: .ger-main a (dourado) nao pode vencer o texto do botao branco */
+.ger-main a.ger-btn,.ger-main a.ger-btn:visited,.ger-login a.ger-btn{color:#241a0d}
+.ger-main a.ger-btn.ghost,.ger-main a.ger-btn.ghost:visited{color:#241a0d}
+.ger-email{margin-top:20px;border-top:1px solid rgba(212,175,55,.35);padding-top:6px}
+.ger-email h3{font-family:var(--font-rune);color:#e8c96a;font-size:16px;margin:12px 0 4px}
+.ger-email label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8c96a;margin:10px 0;max-width:420px}
+.ger-email input{width:100%;box-sizing:border-box;height:44px;border-radius:9px;border:1px solid #b98a2f;background:#120d06;color:#efe6cf;padding:0 12px;margin-top:5px;text-transform:none;letter-spacing:normal;font-size:15px}
 .ger-action{width:calc(100% - 24px);justify-self:center;margin-top:0}
 .ger-share-msg{min-height:1.2em}
 .ger-login a{color:#e8c96a;display:inline-block;margin-top:12px}

@@ -106,7 +106,7 @@
    </section>
    <section class="ger-panel" data-panel="config"><h2>Configurações da conta</h2>
     <div class="ger-actions">
-     <button class="ger-action" type="button">Alterar senha</button><button class="ger-action" type="button">Alterar e-mail</button>
+     <button class="ger-action" type="button">Alterar senha</button><button class="ger-action" type="button" id="gerCfgEmailBtn">Alterar e-mail</button>
      <button class="ger-action" type="button">Confirmar e-mail</button><button class="ger-action" type="button">Alterar aniversário</button>
      <button class="ger-action" type="button">Nome do personagem</button><button class="ger-action" type="button">Página do personagem</button>
     </div><p class="ger-note">Estas ações serão ativadas junto com a integração ao servidor. Para recuperar a senha agora, use a <a href="/conta#senha">página da conta</a>.</p></section>
@@ -131,7 +131,16 @@
     <ul class="ger-list"><li>Nunca compartilhe sua senha — a equipe nunca pede.</li>
     <li>Mantenha seu e-mail confirmado para recuperar a conta.</li>
     <li>Use uma senha forte, diferente de outros sites.</li></ul>
-    <a class="ger-btn" href="/conta#senha">Recuperar senha</a> <a class="ger-btn ghost" href="/suporte">Precisa de ajuda?</a></section>
+    <button class="ger-btn" type="button" id="gerEmailToggle" aria-expanded="false" aria-controls="gerEmailForm">Alterar e-mail</button>
+    <a class="ger-btn" href="/conta#senha">Recuperar senha</a> <a class="ger-btn ghost" href="/suporte">Precisa de ajuda?</a>
+    <form class="ger-email" id="gerEmailForm" autocomplete="off" hidden>
+     <h3>Alterar e-mail</h3>
+     <label>Novo e-mail<input name="novoEmail" type="email" placeholder="Novo e-mail" autocomplete="email" required></label>
+     <label>Confirmar novo e-mail<input name="confirmarEmail" type="email" placeholder="Confirmar novo e-mail" autocomplete="email" required></label>
+     <label>Senha atual<input name="senhaAtual" type="password" placeholder="Senha atual" autocomplete="current-password" required></label>
+     <button class="ger-btn" type="submit">Confirmar alteração</button>
+     <p class="ger-msg" id="gerEmailMsg" role="status" aria-live="polite"></p>
+    </form></section>
   </div>
  </div>
 </main>
@@ -160,6 +169,29 @@ document.getElementById("gerShareBtn").addEventListener("click",async function()
   ta.remove();
   msg.textContent=ok?"Link copiado — cole onde quiser convidar.":"Copie o link: "+data.url;
  }
+});
+/* Alterar e-mail (Seguranca): previa visual — nada e enviado ate a
+   integracao com o servidor estar ativa. */
+var gerEmailForm=document.getElementById("gerEmailForm");
+var gerEmailToggle=document.getElementById("gerEmailToggle");
+function gerOpenEmail(open){
+ gerEmailForm.hidden=!open;
+ gerEmailToggle.setAttribute("aria-expanded",open?"true":"false");
+ if(open)gerEmailForm.querySelector("input").focus();
+}
+gerEmailToggle.addEventListener("click",function(){gerOpenEmail(gerEmailForm.hidden);});
+document.getElementById("gerCfgEmailBtn").addEventListener("click",function(){
+ document.querySelector('.ger-tab[data-tab="seguranca"]').click();
+ gerOpenEmail(true);
+});
+gerEmailForm.addEventListener("submit",function(e){
+ e.preventDefault();
+ var msg=document.getElementById("gerEmailMsg");
+ var novo=gerEmailForm.novoEmail.value.trim().toLowerCase();
+ var conf=gerEmailForm.confirmarEmail.value.trim().toLowerCase();
+ if(novo!==conf){msg.textContent="Os e-mails não conferem.";return;}
+ msg.textContent="Prévia — a alteração de e-mail será ativada com a integração ao servidor. Nada foi enviado e seu e-mail continua o mesmo.";
+ gerEmailForm.senhaAtual.value="";
 });
 var s=document.getElementById("gerInvSearch");
 s.addEventListener("input",function(){var q=s.value.toLowerCase(),any=false;
