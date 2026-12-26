@@ -7,12 +7,25 @@
 .conta-card{scroll-margin-top:130px;max-width:620px;margin-inline:auto;
   background:linear-gradient(180deg,#1a1409,#0d0a06);color:#f2eee3;
   border:1px solid rgba(232,179,60,.55);box-shadow:0 24px 60px rgba(0,0,0,.45)}
-.conta-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px}
-.conta-tabs button{padding:13px 10px;border:1px solid rgba(232,179,60,.6);border-radius:12px;
-  background:rgba(232,179,60,.08);font-family:var(--font-rune);font-weight:700;font-size:15px;
-  color:#e7dec6;cursor:pointer}
-.conta-tabs button[aria-selected="true"]{background:linear-gradient(180deg,var(--gold-light),var(--gold));
-  border-color:var(--gold-light);color:#241a05}
+/* Botões no mesmo estilo do início/home (.btn-hero): branco sólido,
+   losangos nas pontas, Cinzel maiúsculo. Aba ativa = branca igual à
+   home; inativa = mesmo formato em fundo escuro translúcido com
+   texto pergaminho, pra continuar distinguível. Só visual. */
+.conta-tabs{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:0 10px 24px}
+.conta-tabs button{position:relative;padding:14px 12px;border:0;border-radius:0;
+  background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 2px rgba(244,234,210,.55);
+  font-family:var(--font-rune);font-weight:700;font-size:14px;letter-spacing:.16em;
+  text-transform:uppercase;color:#f4ead2;cursor:pointer;text-align:center;
+  transition:transform .25s,box-shadow .25s}
+.conta-tabs button::before,.conta-tabs button::after{content:"";position:absolute;top:50%;
+  width:18px;height:18px;transform:translateY(-50%) rotate(45deg);background:transparent;pointer-events:none}
+.conta-tabs button::before{left:-9px;border-bottom:2px solid rgba(244,234,210,.8);border-left:2px solid rgba(244,234,210,.8)}
+.conta-tabs button::after{right:-9px;border-top:2px solid rgba(244,234,210,.8);border-right:2px solid rgba(244,234,210,.8)}
+.conta-tabs button:hover{transform:translateY(-2px)}
+.conta-tabs button[aria-selected="true"]{background:#fff;color:#000;box-shadow:none}
+.conta-tabs button[aria-selected="true"]::before{border-color:#fff}
+.conta-tabs button[aria-selected="true"]::after{border-color:#fff}
+.conta-tabs button[aria-selected="true"]:hover{box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
 .conta-card form{display:flex;flex-direction:column;gap:16px}
 .conta-card .sup-field label{color:var(--gold-light)}
 .conta-card .sup-help{color:#d8cdb2;font-size:14px}
@@ -25,7 +38,11 @@
 .conta-card .sup-consent .inline-link{color:var(--gold-light)}
 .conta-card .sup-consent .inline-link:hover{color:#ffe9a8}
 .conta-card .sup-feedback,.conta-card .sup-submit{margin:0}
-.conta-card .sup-submit{align-self:center;white-space:normal}
+.conta-card .sup-submit{align-self:center;white-space:normal;margin-inline:10px;
+  background:#fff;color:#000;border:0;border-radius:0;padding:14px 38px;
+  font-family:var(--font-rune);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase}
+.conta-card .sup-submit:hover{transform:translateY(-2px) scale(1.03);
+  box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
 .conta-card .sup-submit:disabled{opacity:.55;cursor:wait}
 .conta-link{align-self:flex-start;padding:6px 0;border:0;background:none;color:var(--gold-light);font:600 15px var(--font-body);
   text-decoration:underline;text-align:left;cursor:pointer}
@@ -41,9 +58,19 @@
 .conta-intro h2{margin:0 0 12px;font-family:var(--font-rune);font-size:clamp(22px,4.5vw,30px);
   letter-spacing:.04em;color:var(--gold-light)}
 .conta-intro p{margin:0 0 12px;font-size:16px;line-height:1.6;color:#efe6cf}
-.conta-intro-btn{display:inline-block;margin-top:8px;padding:13px 26px;border-radius:12px;
-  background:linear-gradient(180deg,var(--gold-light),var(--gold));border:1px solid var(--gold-light);
-  font-family:var(--font-rune);font-weight:700;font-size:15px;color:#241a05;text-decoration:none}
-.conta-intro-btn:hover{filter:brightness(1.08)}
+.conta-intro-btn{position:relative;display:inline-block;margin:8px 10px 0;padding:14px 38px;border-radius:0;
+  background:#fff;border:0;font-family:var(--font-rune);font-weight:700;font-size:14px;
+  letter-spacing:.16em;text-transform:uppercase;color:#000;text-decoration:none;text-align:center;
+  transition:transform .25s,box-shadow .25s}
+.conta-intro-btn::before,.conta-intro-btn::after{content:"";position:absolute;top:50%;
+  width:18px;height:18px;transform:translateY(-50%) rotate(45deg);background:transparent;pointer-events:none}
+.conta-intro-btn::before{left:-9px;border-bottom:2px solid #fff;border-left:2px solid #fff}
+.conta-intro-btn::after{right:-9px;border-top:2px solid #fff;border-right:2px solid #fff}
+.conta-intro-btn:hover{transform:translateY(-2px) scale(1.03);
+  box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
 .conta-intro-btn:focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}
-@media(max-width:560px){.conta-intro{padding:22px 18px}.conta-intro-btn{display:block;width:100%}}
+@media(max-width:560px){.conta-intro{padding:22px 18px}
+  .conta-intro-btn{display:block;width:calc(100% - 20px);margin-inline:auto;padding-inline:18px}
+  .conta-tabs{gap:20px}
+  .conta-tabs button{font-size:12px;letter-spacing:.08em;padding-inline:6px}
+  .conta-card .sup-submit{padding-inline:22px}}
