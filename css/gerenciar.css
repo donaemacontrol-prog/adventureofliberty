@@ -61,3 +61,9 @@
 .ger-table th button{background:none;border:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
 .ger-table th[aria-sort=ascending] button::after{content:" ▲"}.ger-table th[aria-sort=descending] button::after{content:" ▼"}
 @media(max-width:560px){.ger-table th,.ger-table td{padding:8px 5px;font-size:13px;overflow-wrap:anywhere}}
+/* Legibilidade do título/intro sobre a arte hero */
+.ger-hero-txt{left:5%;bottom:7%;max-width:min(560px,88%);box-sizing:border-box;padding:16px 20px;background:linear-gradient(160deg,rgba(16,11,4,.86),rgba(8,6,3,.82));border:1px solid rgba(212,175,55,.55);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.ger-hero-txt .ger-kicker{color:#f0d47a;margin:0}
+.ger-hero-txt h1{color:#fff}
+.ger-hero-txt p:last-child{color:#f7efdb;margin:0;line-height:1.45;font-size:15px}
+@media(max-width:700px){.ger-hero-txt{left:4%;right:4%;bottom:4%;max-width:none;padding:12px 14px}.ger-hero-txt h1{font-size:24px}.ger-hero-txt p:last-child{font-size:13.5px}}
