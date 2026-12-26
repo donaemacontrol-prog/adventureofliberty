@@ -225,6 +225,28 @@ body[data-page="novidades"] .hero-bg::before{content:"";position:absolute;inset:
   background-image:var(--news-hero-img,none);background-size:cover;background-position:center;
   filter:blur(34px) brightness(.5) saturate(1.15)}
 body[data-page="novidades"] .hero-thumbs button img{object-fit:contain;background:#0d0906}
+/* Hero da home: a arte (16:9, com logotipo embutido) aparece INTEIRA,
+   sem corte — contain abaixo do menu fixo, sem o zoom do kenburns e sem
+   o parallax deslocar a imagem. As sobras são preenchidas pelo fundo
+   escuro esverdeado do hero, no tom da arte. Só a home (#inicio fora de
+   Novidades); as outras páginas mantêm o enquadramento de sempre. */
+body:not([data-page="novidades"]) #inicio.hero{min-height:calc(92px + 56.25vw);
+  background:radial-gradient(120% 90% at 50% 18%,#14333a 0%,#08151a 55%,#04070a 100%)}
+body:not([data-page="novidades"]) #inicio .hero-bg{inset:92px 0 0 0;
+  background-size:contain;background-repeat:no-repeat;
+  background-position:center top !important;transform:none;animation:none}
+body:not([data-page="novidades"]) #inicio .hero-bg video,
+body:not([data-page="novidades"]) #inicio .hero-bg img{object-fit:contain;object-position:center top}
+body:not([data-page="novidades"]) #inicio.hero::after{
+  background:var(--hero-style-gradient,linear-gradient(180deg,transparent,transparent)),
+    linear-gradient(180deg,rgba(0,0,0,.25),transparent 22%,transparent 62%,rgba(0,0,0,.72))}
+@media (max-width:760px){
+  /* Mobile: menu + arte inteira na largura + texto/botão abaixo da arte,
+     sem cobrir o logotipo nem os personagens. */
+  body:not([data-page="novidades"]) #inicio.hero{min-height:calc(84px + 56.25vw + 168px)}
+  body:not([data-page="novidades"]) #inicio .hero-bg{inset:84px 0 auto 0;height:56.25vw}
+  body:not([data-page="novidades"]) #inicio .hero-content{padding:16px 20px 30px}
+}
 .hero-thumbs button.active{opacity:1;border-color:var(--gold);box-shadow:0 0 14px rgba(212,164,55,.6)}
 .embers{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .ember{position:absolute;bottom:-12px;width:5px;height:5px;border-radius:50%;background:var(--gold-light);
