@@ -1455,7 +1455,12 @@ function applySectionTexts() {
   if (t.conta) {
     setEyebrow("contaEyebrow", t.conta.eyebrow); setTextOrHide("contaHeading", t.conta.heading);
     setTextOrHide("contaIntro", t.conta.intro); setTextOrHide("contaNote", t.conta.note);
-    setTextOrHide("contaRecover", t.conta.recover_label);
+    const contaRecover = document.getElementById("contaRecover");
+    if (contaRecover && t.conta.recover_label !== undefined) {
+      const rlbl = document.getElementById("contaRecoverLabel");
+      if (rlbl) rlbl.textContent = String(t.conta.recover_label || "");
+      contaRecover.hidden = !String(t.conta.recover_label || "").trim();
+    }
     const contaBtn = document.getElementById("contaBtn");
     if (contaBtn && t.conta.button_label !== undefined) {
       const lbl = document.getElementById("contaBtnLabel");
