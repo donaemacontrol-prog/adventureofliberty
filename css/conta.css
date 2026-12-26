@@ -1,83 +1,172 @@
-/* Página CONTA (/conta): cartão preto/ouro próprio, textos claros.
+/* Página CONTA (/conta) — HUD AOL: vidro escuro sobre a arte, moldura
+   dourada dos cards de Download, gema azul, botões brancos com
+   losango. SÓ VISUAL: nenhuma regra muda ids, handlers, validações
+   ou o envio do formulário (js/conta.js e backend intocados).
    color-scheme:only light impede o modo escuro forçado do navegador
-   (Brave/Chrome) de inverter o cartão e deixar os textos pretos
-   sobre preto — o bug relatado nos prints mobile. Só visual: nenhuma
-   regra aqui muda ids, handlers ou o envio do formulário. */
+   (Brave/Chrome) de inverter os cartões — cores sempre explícitas. */
 :root{color-scheme:only light}
-.conta-card{scroll-margin-top:130px;max-width:620px;margin-inline:auto;
-  background:linear-gradient(180deg,#1a1409,#0d0a06);color:#f2eee3;
-  border:1px solid rgba(232,179,60,.55);box-shadow:0 24px 60px rgba(0,0,0,.45)}
-/* Botões no mesmo estilo do início/home (.btn-hero): branco sólido,
-   losangos nas pontas, Cinzel maiúsculo. Aba ativa = branca igual à
-   home; inativa = mesmo formato em fundo escuro translúcido com
-   texto pergaminho, pra continuar distinguível. Só visual. */
-.conta-tabs{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:0 10px 24px}
-.conta-tabs button{position:relative;padding:14px 12px;border:0;border-radius:0;
-  background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 2px rgba(244,234,210,.55);
-  font-family:var(--font-rune);font-weight:700;font-size:14px;letter-spacing:.16em;
-  text-transform:uppercase;color:#f4ead2;cursor:pointer;text-align:center;
-  transition:transform .25s,box-shadow .25s}
-.conta-tabs button::before,.conta-tabs button::after{content:"";position:absolute;top:50%;
-  width:18px;height:18px;transform:translateY(-50%) rotate(45deg);background:transparent;pointer-events:none}
-.conta-tabs button::before{left:-9px;border-bottom:2px solid rgba(244,234,210,.8);border-left:2px solid rgba(244,234,210,.8)}
-.conta-tabs button::after{right:-9px;border-top:2px solid rgba(244,234,210,.8);border-right:2px solid rgba(244,234,210,.8)}
-.conta-tabs button:hover{transform:translateY(-2px)}
-.conta-tabs button[aria-selected="true"]{background:#fff;color:#000;box-shadow:none}
-.conta-tabs button[aria-selected="true"]::before{border-color:#fff}
-.conta-tabs button[aria-selected="true"]::after{border-color:#fff}
-.conta-tabs button[aria-selected="true"]:hover{box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
-.conta-card form{display:flex;flex-direction:column;gap:16px}
-.conta-card .sup-field label{color:var(--gold-light)}
-.conta-card .sup-help{color:#d8cdb2;font-size:14px}
-.conta-card .sup-field input{width:100%;min-height:48px;padding:12px 14px;border:1px solid rgba(232,179,60,.55);border-radius:12px;
-  background:#fffdf6;font-family:var(--font-body);font-size:16px;color:var(--ink)}
-.conta-card .sup-field input::placeholder{color:#6f6a5e}
-.conta-card .sup-field input:focus{outline:2px solid var(--gold-light);outline-offset:1px;border-color:var(--gold-light)}
-.conta-card .conta-codigo{font-size:26px!important;letter-spacing:.35em;text-align:center}
-.conta-card .sup-consent{margin:4px 0;color:#efe6cf}
-.conta-card .sup-consent .inline-link{color:var(--gold-light)}
-.conta-card .sup-consent .inline-link:hover{color:#ffe9a8}
-.conta-card .sup-feedback,.conta-card .sup-submit{margin:0}
-.conta-card .sup-submit{align-self:center;white-space:normal;margin-inline:10px;
-  background:#fff;color:#000;border:0;border-radius:0;padding:14px 38px;
-  font-family:var(--font-rune);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase}
-.conta-card .sup-submit:hover{transform:translateY(-2px) scale(1.03);
-  box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
-.conta-card .sup-submit:disabled{opacity:.55;cursor:wait}
-.conta-link{align-self:flex-start;padding:6px 0;border:0;background:none;color:var(--gold-light);font:600 15px var(--font-body);
-  text-decoration:underline;text-align:left;cursor:pointer}
-.conta-link:hover{color:#ffe9a8}
-.conta-card button:focus-visible,.conta-card a:focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}
-.conta-card p.conta-texto{color:#efe6cf;font-size:16px;line-height:1.55;margin:0;overflow-wrap:anywhere}
-.aol-news-float{display:none!important} /* cobria o formulário (o conta.css só é usado nesta página) */
+body{background:#070503;color:#f2eee3}
+.aol-news-float{display:none!important} /* cobria o formulário */
 
-/* Texto de boas-vindas acima do formulário + botão de suporte */
-.conta-intro{max-width:620px;margin:0 auto 22px;padding:26px 28px;text-align:center;
-  background:linear-gradient(180deg,#1a1409,#0d0a06);color:#efe6cf;
-  border:1px solid rgba(232,179,60,.55);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.35)}
-.conta-intro h2{margin:0 0 12px;font-family:var(--font-rune);font-size:clamp(22px,4.5vw,30px);
-  letter-spacing:.04em;color:var(--gold-light)}
-.conta-intro p{margin:0 0 12px;font-size:16px;line-height:1.6;color:#efe6cf}
-.conta-intro-btn{position:relative;display:inline-block;margin:8px 10px 0;padding:14px 38px;border-radius:0;
-  background:#fff;border:0;font-family:var(--font-rune);font-weight:700;font-size:14px;
-  letter-spacing:.16em;text-transform:uppercase;color:#000;text-decoration:none;text-align:center;
-  transition:transform .25s,box-shadow .25s}
+/* ---------- HERO compacto, na escala nova do site ---------- */
+body:not(.admin-body) .hero{min-height:min(64svh,540px);background:#070503}
+body:not(.admin-body) .hero-bg{inset:0;transform:none;animation:none}
+.hero-bg img{width:100%;height:100%;object-fit:cover;object-position:center 38%;
+  filter:saturate(1.05)}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(7,5,3,.42) 0%,rgba(7,5,3,.08) 34%,
+    rgba(7,5,3,.30) 66%,#070503 100%),
+    radial-gradient(90% 70% at 50% 42%,transparent 40%,rgba(0,0,0,.55) 100%)}
+body:not(.admin-body) .hero-content{padding:118px 20px 34px;max-width:760px;
+  animation:conta-rise .8s ease-out both}
+body:not(.admin-body) .hero-logo{max-width:min(320px,72vw);margin-bottom:2px;
+  filter:drop-shadow(0 8px 26px rgba(0,0,0,.85))}
+.hero-kicker{display:flex;align-items:center;justify-content:center;gap:14px;
+  margin:10px 0 4px;font-family:var(--font-rune);font-weight:700;font-size:13px;
+  letter-spacing:.42em;text-indent:.42em;color:var(--gold-light);
+  text-shadow:0 2px 14px rgba(0,0,0,.9)}
+.hero-kicker::before,.hero-kicker::after{content:"";width:min(72px,16vw);height:1px;
+  background:linear-gradient(90deg,transparent,rgba(240,199,94,.9))}
+.hero-kicker::after{background:linear-gradient(90deg,rgba(240,199,94,.9),transparent)}
+body:not(.admin-body) .hero h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.12;
+  background:linear-gradient(180deg,#fff6da 8%,#f0c75e 52%,#b9832a 96%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 16px rgba(0,0,0,.85))}
+body:not(.admin-body) .hero p[data-t="subtitulo"]{margin:10px 0 0;
+  font-size:clamp(15px,2vw,18px);color:#f4ead2;text-shadow:0 2px 12px rgba(0,0,0,.95)}
+
+/* ---------- Palco: arte da Conta escurecida atrás do HUD ---------- */
+#conta.section{position:relative;padding:clamp(30px,4.5vw,52px) 20px clamp(48px,6vw,72px);
+  background:
+    linear-gradient(180deg,#070503 0%,rgba(7,5,3,.78) 16%,rgba(7,5,3,.86) 78%,#070503 100%),
+    url("/assets/media/conta-fundo.webp") center 30%/cover no-repeat #070503}
+#conta .wrap{position:relative;max-width:700px;margin-inline:auto}
+
+/* ---------- Cartões HUD (boas-vindas + formulário) ---------- */
+.conta-intro,.conta-card{position:relative;max-width:680px;margin-inline:auto;
+  border:2px solid transparent;border-radius:14px;color:#f2eee3;
+  background:
+    linear-gradient(180deg,rgba(28,20,11,.90),rgba(13,10,6,.94)) padding-box,
+    linear-gradient(135deg,#f0c75e 0%,#8a6420 28%,#f0c75e 50%,#c8102e 64%,#8a6420 82%,#f0c75e 100%) border-box;
+  outline:1px solid rgba(232,179,60,.45);outline-offset:5px;
+  box-shadow:0 26px 60px rgba(0,0,0,.65),0 0 44px rgba(232,179,60,.10);
+  backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
+  animation:conta-rise .8s ease-out both}
+/* moldura interna fina + gema azul no topo, como os cards de Download */
+.conta-intro::after,.conta-card::after{content:"";position:absolute;inset:7px;
+  border:1px solid rgba(240,199,94,.28);border-radius:9px;pointer-events:none}
+.conta-intro::before,.conta-card::before{content:"";position:absolute;top:-11px;left:50%;
+  width:20px;height:20px;z-index:2;pointer-events:none;
+  background:linear-gradient(135deg,#bfe9ff 0%,#2ea8e0 45%,#0b4d73 100%);
+  border:2px solid #f0c75e;box-shadow:0 0 18px rgba(46,168,224,.75),0 4px 12px rgba(0,0,0,.6);
+  transform:translateX(-50%) rotate(45deg);animation:conta-gem 4.2s ease-in-out infinite}
+@keyframes conta-gem{0%,100%{transform:translateX(-50%) translateY(0) rotate(45deg)}
+  50%{transform:translateX(-50%) translateY(-4px) rotate(45deg)}}
+@keyframes conta-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* Boas-vindas */
+.conta-intro{margin-bottom:26px;padding:30px 34px 28px;text-align:center}
+.conta-intro h2{margin:2px 0 14px;font-family:var(--font-rune);font-weight:700;
+  font-size:clamp(21px,3.6vw,30px);letter-spacing:.05em;line-height:1.25;
+  background:linear-gradient(180deg,#fff6da,#f0c75e 60%,#c9973a);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.conta-intro p{margin:0 auto 12px;max-width:56ch;font-size:15.5px;line-height:1.65;color:#efe6cf}
+
+/* Formulário */
+.conta-card{scroll-margin-top:130px;padding:30px 34px 32px;animation-delay:.12s}
+.conta-card form{display:flex;flex-direction:column;gap:18px}
+.conta-card p.conta-texto{color:#efe6cf;font-size:15.5px;line-height:1.6;margin:0;overflow-wrap:anywhere}
+
+/* Abas e botões: branco com losango, igual ao início/home */
+.conta-tabs{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:2px 12px 26px}
+.conta-tabs button,.conta-card .sup-submit,.conta-intro-btn{position:relative;
+  font-family:var(--font-rune);font-weight:700;font-size:14px;letter-spacing:.16em;
+  text-transform:uppercase;text-align:center;cursor:pointer;border:0;border-radius:0;
+  transition:transform .25s,box-shadow .25s,background .25s,color .25s}
+.conta-tabs button{padding:15px 12px;min-height:52px;color:#f4ead2;
+  background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 2px rgba(244,234,210,.55)}
+.conta-tabs button[aria-selected="true"],.conta-card .sup-submit,.conta-intro-btn{
+  background:linear-gradient(180deg,#ffffff,#f3ead2);color:#14120e;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.conta-tabs button::before,.conta-tabs button::after,
+.conta-card .sup-submit::before,.conta-card .sup-submit::after,
 .conta-intro-btn::before,.conta-intro-btn::after{content:"";position:absolute;top:50%;
   width:18px;height:18px;transform:translateY(-50%) rotate(45deg);background:transparent;pointer-events:none}
-.conta-intro-btn::before{left:-9px;border-bottom:2px solid #fff;border-left:2px solid #fff}
-.conta-intro-btn::after{right:-9px;border-top:2px solid #fff;border-right:2px solid #fff}
-.conta-intro-btn:hover{transform:translateY(-2px) scale(1.03);
-  box-shadow:0 0 28px rgba(200,16,46,.55),0 12px 30px rgba(0,0,0,.45)}
-.conta-intro-btn:focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}
-@media(max-width:560px){.conta-intro{padding:22px 18px}
-  .conta-intro-btn{display:block;width:calc(100% - 20px);margin-inline:auto;padding-inline:18px}
-  .conta-tabs{gap:20px}
-  .conta-tabs button{font-size:12px;letter-spacing:.08em;padding-inline:6px}
-  .conta-card .sup-submit{padding-inline:22px}}
+.conta-tabs button::before,.conta-card .sup-submit::before,.conta-intro-btn::before{
+  left:-9px;border-bottom:2px solid rgba(244,234,210,.85);border-left:2px solid rgba(244,234,210,.85)}
+.conta-tabs button::after,.conta-card .sup-submit::after,.conta-intro-btn::after{
+  right:-9px;border-top:2px solid rgba(244,234,210,.85);border-right:2px solid rgba(244,234,210,.85)}
+.conta-tabs button[aria-selected="true"]::before,.conta-card .sup-submit::before,
+.conta-intro-btn::before{border-color:#fff}
+.conta-tabs button[aria-selected="true"]::after,.conta-card .sup-submit::after,
+.conta-intro-btn::after{border-color:#fff}
+.conta-tabs button:hover,.conta-card .sup-submit:hover,.conta-intro-btn:hover{transform:translateY(-2px)}
+.conta-tabs button[aria-selected="true"]:hover,.conta-card .sup-submit:hover,.conta-intro-btn:hover{
+  box-shadow:0 0 30px rgba(240,199,94,.45),0 14px 32px rgba(0,0,0,.55)}
+.conta-card .sup-submit{align-self:center;white-space:normal;margin:4px 12px 0;
+  padding:16px 44px;min-height:54px;text-decoration:none}
+.conta-card .sup-submit:disabled{opacity:.55;cursor:wait;transform:none}
+.conta-intro-btn{display:inline-block;margin:10px 12px 2px;padding:15px 40px;text-decoration:none}
+.conta-card button:focus-visible,.conta-card a:focus-visible,.conta-intro-btn:focus-visible{
+  outline:2px solid var(--gold-light);outline-offset:3px}
 
-/* Escala com teto (2026-12-26): cartão/intro proporcionais no
-   desktop e no mobile. Só visual — formulário/backend intactos. */
-.conta-intro{padding:22px 24px;margin-bottom:18px}
-.conta-intro h2{font-size:clamp(20px,4vw,26px)}
-.conta-intro p{font-size:15px}
-@media(max-width:560px){.conta-intro{padding:18px 16px}.conta-card{margin-inline:0}}
+/* Campos: label ouro Cinzel, input escuro com foco dourado/azul */
+.conta-card .sup-field label{display:flex;align-items:center;gap:9px;
+  font-family:var(--font-rune);font-weight:700;font-size:12.5px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--gold-light)}
+.conta-card .sup-field label::before{content:"";flex:none;width:7px;height:7px;
+  background:linear-gradient(135deg,#f0c75e,#8a6420);transform:rotate(45deg);
+  box-shadow:0 0 8px rgba(240,199,94,.7)}
+.conta-card .sup-field input{width:100%;min-height:52px;padding:13px 16px;
+  border:1px solid rgba(232,179,60,.45);border-radius:10px;
+  background:rgba(8,6,4,.72);color:#f7efdb;
+  font-family:var(--font-body);font-size:16px;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.55);
+  transition:border-color .2s,box-shadow .2s,background .2s}
+.conta-card .sup-field input::placeholder{color:#b3a888}
+.conta-card .sup-field input:focus{outline:none;border-color:var(--gold-light);
+  background:rgba(12,9,5,.88);
+  box-shadow:0 0 0 2px rgba(240,199,94,.35),0 0 22px rgba(46,168,224,.28),inset 0 2px 10px rgba(0,0,0,.55)}
+.conta-card .sup-field input[type="date"]{color-scheme:dark}
+.conta-card .sup-field .sup-invalid{border-color:#ff5d73;
+  box-shadow:0 0 0 2px rgba(200,16,46,.35),inset 0 2px 10px rgba(0,0,0,.55)}
+.conta-card .sup-help{color:#d8cdb2;font-size:13.5px;line-height:1.5}
+.conta-card .conta-codigo{font-size:26px!important;letter-spacing:.35em;text-align:center;
+  font-family:var(--font-rune);font-weight:700}
+
+/* Consentimento, links e mensagens */
+.conta-card .sup-consent{margin:2px 0;color:#efe6cf;font-size:14.5px;line-height:1.55}
+.conta-card .sup-consent input{width:20px;height:20px;accent-color:#e8b33c;cursor:pointer}
+.conta-card .sup-consent .inline-link{color:var(--gold-light);text-underline-offset:3px}
+.conta-card .sup-consent .inline-link:hover{color:#ffe9a8}
+.conta-link{align-self:flex-start;padding:6px 0;border:0;background:none;color:var(--gold-light);
+  font:600 15px var(--font-body);text-decoration:underline;text-underline-offset:3px;
+  text-align:left;cursor:pointer}
+.conta-link:hover{color:#ffe9a8}
+.conta-card .sup-feedback{margin:0;border-radius:10px;padding:14px 16px;
+  font-size:15px;line-height:1.55;color:#f4ead2;
+  background:rgba(8,6,4,.72);border:1px solid rgba(240,199,94,.5)}
+.conta-card .sup-feedback-success{background:rgba(10,42,24,.85);
+  border-color:rgba(53,181,88,.75);color:#d9f5e2}
+.conta-card .sup-feedback-error{background:rgba(56,8,18,.88);
+  border-color:rgba(255,93,115,.75);color:#ffe1e6}
+
+/* Mobile: HUD proporcional, toque confortável, sem overflow */
+@media(max-width:640px){
+  body:not(.admin-body) .hero{min-height:min(58svh,460px)}
+  body:not(.admin-body) .hero-content{padding:104px 16px 26px}
+  #conta.section{padding-inline:14px;
+    background:
+      linear-gradient(180deg,#070503 0%,rgba(7,5,3,.82) 14%,rgba(7,5,3,.90) 80%,#070503 100%),
+      url("/assets/media/conta-fundo-mobile.webp") center 24%/cover no-repeat #070503}
+  .conta-intro{padding:26px 20px 24px;margin-bottom:22px}
+  .conta-card{padding:26px 20px 28px;margin-inline:0}
+  .conta-tabs{gap:22px;margin-inline:10px}
+  .conta-tabs button{font-size:12px;letter-spacing:.08em;padding-inline:6px}
+  .conta-intro-btn{display:block;width:calc(100% - 24px);margin-inline:auto;padding-inline:16px}
+  .conta-card .sup-submit{width:calc(100% - 24px);padding-inline:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  .conta-intro,.conta-card,body:not(.admin-body) .hero-content{animation-duration:1.4s}
+  .conta-intro::before,.conta-card::before{animation-duration:9s}
+  .conta-tabs button:hover,.conta-card .sup-submit:hover,.conta-intro-btn:hover{transform:none}
+}
