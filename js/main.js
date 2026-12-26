@@ -72,7 +72,7 @@ fetchMaintenance().then(maint => {
 /* ---------- conteúdo local (fallback) ---------- */
 let LINKS = { discord: DISCORD_URL_DEFAULT, wiki: WIKI_URL_DEFAULT };
 /* O hero agora tem um único slide (a primeira imagem): sem setas "<" ">" nem
-   miniaturas. O botão é "Jogar agora" e leva direto ao Download. */
+   miniaturas. O botão é "Jogar agora" e leva direto a criar conta (/conta). */
 let HERO_SLIDES = [
   { img: "assets/hero-video.mp4", kicker: "AOL — Adventure of Liberty",
     title: "ADVENTURE OF LIBERTY",
@@ -372,7 +372,7 @@ const sectionHref = h => cleanHref(h);
 const SECTION_BUTTON_KEYS = ["hero", "download", "conta", "classes", "dungeons", "equipe", "mapas", "faq",
   "novidades", "progresso", "eventos", "youtubers", "apoiadores", "suporte", "footer"];
 const SECTION_BUTTONS_DEFAULTS = {
-  hero: [{ id: "hero-principal", label: "Jogar agora", href: "#download", target: "_self", position: "bottom", align: "center", style: "hero" }],
+  hero: [{ id: "hero-principal", label: "Jogar agora", href: "/conta", target: "_self", position: "bottom", align: "center", style: "hero" }],
   download: [],
   conta: [],
   classes: [{ id: "classes-dev", label: "Novas Classes em Desenvolvimento", href: "/dev", target: "_self", position: "bottom", align: "center", style: "hero" }],

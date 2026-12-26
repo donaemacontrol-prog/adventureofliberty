@@ -1078,7 +1078,7 @@ function collectSectionStyle(data, key) {
 const SECTION_BUTTON_KEYS = ["hero", "download", "conta", "classes", "dungeons", "equipe", "mapas", "faq",
   "novidades", "progresso", "eventos", "youtubers", "apoiadores", "suporte", "footer"];
 const SECTION_BUTTONS_DEFAULTS = {
-  hero: [{ id: "hero-principal", label: "Jogar agora", href: "#download", target: "_self", position: "bottom", align: "center", style: "hero" }],
+  hero: [{ id: "hero-principal", label: "Jogar agora", href: "/conta", target: "_self", position: "bottom", align: "center", style: "hero" }],
   download: [],
   conta: [],
   classes: [{ id: "classes-dev", label: "Novas Classes em Desenvolvimento", href: "/dev", target: "_self", position: "bottom", align: "center", style: "hero" }],
