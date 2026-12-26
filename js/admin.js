@@ -2456,7 +2456,7 @@ function normalizeSuporteData(data) {
 const CONTA_TEXT_DEFAULTS = {
   eyebrow: "Sua jornada começa aqui", heading: "Crie sua conta",
   intro: "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.",
-  button_label: "Criar conta", recover_label: "Recuperar senha",
+  button_label: "Criar conta", recover_label: "Recuperar senha", manage_label: "Gerenciar Conta",
   note: "Já tem conta e esqueceu a senha? Recupere na página da conta.",
 };
 const CONTA_PAGINA_DEFAULTS = {
@@ -2477,6 +2477,7 @@ function renderConta() {
       ["Descrição", "intro", { type: "textarea", rows: 3 }],
       ["Texto do botão (leva para /conta)", "button_label"],
       ["Texto do link de recuperar senha (leva para /conta#senha)", "recover_label"],
+      ["Texto do card/botão Gerenciar Conta (leva para /gerenciar-conta; apagar esconde o card)", "manage_label"],
       ["Nota abaixo do botão", "note", { type: "textarea", rows: 2 }],
     ]), true) +
     adminPlus("Página Conta (/conta) — hero, cor e boas-vindas",

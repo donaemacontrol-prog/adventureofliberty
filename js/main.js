@@ -225,7 +225,7 @@ let SECTION_TEXTS = {
   equipe: { eyebrow: "Quem faz o jogo", heading: "Equipe", intro: "Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia." },
   mapas: { eyebrow: "Explore o mundo", heading: "Mapas" },
   download: { eyebrow: "Download AOL — Versão Alpha", heading: "Download" },
-  conta: { eyebrow: "Sua jornada começa aqui", heading: "Crie sua conta", intro: "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.", button_label: "Criar conta", recover_label: "Recuperar senha", note: "Já tem conta e esqueceu a senha? Recupere na página da conta." },
+  conta: { eyebrow: "Sua jornada começa aqui", heading: "Crie sua conta", intro: "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.", button_label: "Criar conta", recover_label: "Recuperar senha", manage_label: "Gerenciar Conta", note: "Já tem conta e esqueceu a senha? Recupere na página da conta." },
   faq: { eyebrow: "Dúvidas frequentes", heading: "FAQ", intro: "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece." },
   novidades: { eyebrow: "", heading: "Novidades", intro: "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL." },
 };
@@ -1501,6 +1501,12 @@ function applySectionTexts() {
     }
     const gr = t.conta.gerenciar;
     if (gr) { setTextOrHide("gerenciarTitle", gr.title); setTextOrHide("gerenciarIntro", gr.intro); setTextOrHide("gerenciarLoginNotice", gr.login_notice); }
+    const contaManageCard = document.getElementById("contaManageCard");
+    if (contaManageCard && t.conta.manage_label !== undefined) {
+      const mlbl = document.getElementById("contaManageLabel"); if (mlbl) mlbl.textContent = String(t.conta.manage_label || "");
+      const mttl = document.getElementById("contaManageTitle"); if (mttl) mttl.textContent = String(t.conta.manage_label || "");
+      contaManageCard.hidden = !String(t.conta.manage_label || "").trim(); contaManageCard.style.display = contaManageCard.hidden ? "none" : "";
+    }
     const contaBtn = document.getElementById("contaBtn");
     if (contaBtn && t.conta.button_label !== undefined) {
       const lbl = document.getElementById("contaBtnLabel");
@@ -1910,7 +1916,7 @@ function applySiteContent(rows) {
     applyDownloadLayout(d.download);
   }
   if (d.conta) {
-    SECTION_TEXTS.conta = { ...SECTION_TEXTS.conta, eyebrow: d.conta.eyebrow, heading: d.conta.heading, intro: d.conta.intro, button_label: d.conta.button_label, recover_label: d.conta.recover_label, note: d.conta.note, pagina: d.conta.pagina, gerenciar: d.conta.gerenciar };
+    SECTION_TEXTS.conta = { ...SECTION_TEXTS.conta, eyebrow: d.conta.eyebrow, heading: d.conta.heading, intro: d.conta.intro, button_label: d.conta.button_label, recover_label: d.conta.recover_label, manage_label: d.conta.manage_label, note: d.conta.note, pagina: d.conta.pagina, gerenciar: d.conta.gerenciar };
     applySectionStyle($("#conta"), d.conta);
   }
   if (d.faq) {
