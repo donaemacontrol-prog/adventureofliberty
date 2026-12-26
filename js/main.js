@@ -527,11 +527,17 @@ function bindMenu() {
   $$(".nav-drop-btn").forEach(btn => {
     if (btn.dataset.bound) return; btn.dataset.bound = "1";
     btn.addEventListener("click", e => {
-      e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
       const drop = btn.closest(".nav-drop");
-      const open = drop.classList.toggle("open");
+      const open = !drop.classList.contains("open");
+      drop.classList.toggle("open", open);
+      /* Fechar no clique vence hover/foco até o mouse sair (igual Usuário). */
+      drop.classList.toggle("closed", !open);
       btn.setAttribute("aria-expanded", open);
+      if (!open) $$(".nav-subgroup.open", drop).forEach(sub => { sub.classList.remove("open"); const sb = $(".nav-sub-btn", sub); if (sb) sb.setAttribute("aria-expanded", "false"); });
     });
+    const dropEl = btn.closest(".nav-drop");
+    if (dropEl && !dropEl.dataset.leaveBound) { dropEl.dataset.leaveBound = "1"; dropEl.addEventListener("mouseleave", () => dropEl.classList.remove("closed")); }
   });
   $$(".nav-sub-btn").forEach(b => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
@@ -545,7 +551,7 @@ function bindMenu() {
   $$(".mobile-drop-btn").forEach(b => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
     b.addEventListener("click", () => {
-      const open = b.parentElement.classList.toggle("open");
+      const open = b.closest(".mobile-drop").classList.toggle("open");
       b.setAttribute("aria-expanded", open);
     });
   });
@@ -554,7 +560,7 @@ document.addEventListener("click", e => {
   $$(".nav-drop.open").forEach(d => { if (!d.contains(e.target)) { d.classList.remove("open"); const b = $(".nav-drop-btn", d); if (b) b.setAttribute("aria-expanded", "false"); $$(".nav-subgroup.open", d).forEach(s=>{s.classList.remove("open"); const sb=$(".nav-sub-btn",s); if(sb) sb.setAttribute("aria-expanded","false");}); } });
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") $$(".nav-drop.open").forEach(d => { d.classList.remove("open"); const b = $(".nav-drop-btn", d); if (b) b.setAttribute("aria-expanded", "false"); });
+  if (e.key === "Escape") $$(".nav-drop.open").forEach(d => { d.classList.remove("open"); d.classList.add("closed"); const b = $(".nav-drop-btn", d); if (b) { b.setAttribute("aria-expanded", "false"); b.blur(); } $$(".nav-subgroup.open", d).forEach(sub => { sub.classList.remove("open"); const sb = $(".nav-sub-btn", sub); if (sb) sb.setAttribute("aria-expanded", "false"); }); });
 });
 
 /* Estilo individual do item/subitem do menu (editado no painel, igual ao
@@ -592,8 +598,8 @@ function renderMenu() {
     const target = it.target ? ` target="${it.target}" rel="noopener"` : "";
     return `<a href="${escapeHtml(sectionHref(it.href))}"${target}${menuItemStyle(it)}>${escapeHtml(it.label)}</a>`;
   };
-  /* Item com filhos e href real (ex.: Conteúdos -> /novidades): o rótulo
-     é link clicável e a setinha abre o dropdown. Filhos podem ter
+  /* Item com filhos e href "#" (Conteúdos, Usuário): botão que abre/fecha
+     no clique, sem navegar. Item com href real mantém rótulo clicável. Filhos podem ter
      filhos (Comunidade dentro de Conteúdos): viram dropdown aninhado (botão que expande/recolhe). */
   const childHtml = it => {
     if (it.children && it.children.length) {

@@ -1245,3 +1245,7 @@ body:not(.admin-body) .epic-content{padding:96px 20px 56px}
 .mobile-drop .nav-sub-btn{padding:13px 10px;font-size:13px}
 .mobile-drop .nav-sub-menu{display:none;padding-left:16px}
 .mobile-drop .nav-subgroup.open>.nav-sub-menu{display:block}
+
+/* Dropdown fechado no clique/Esc: vence hover e foco até o mouse sair */
+.nav-drop.closed:hover .nav-drop-menu,.nav-drop.closed:focus-within .nav-drop-menu{opacity:0;visibility:hidden;transform:translateX(-50%) translateY(8px)}
+.nav-drop.closed .nav-drop-btn .caret{transform:none}
