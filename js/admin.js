@@ -54,7 +54,7 @@ const SCOPE_OPTIONS = [
   { key: "mapas", label: "Mapas" }, { key: "dungeons", label: "Dungeons" },
   { key: "equipe", label: "Equipe" },
   { key: "download", label: "Download" }, { key: "progresso", label: "Progresso" },
-  { key: "suporte", label: "Suporte" },
+  { key: "conta", label: "Conta" }, { key: "suporte", label: "Suporte" },
   { key: "faq", label: "FAQ" },
   { key: "menu", label: "Menu e Links" }, { key: "footer", label: "Rodapé e Legal" },
   { key: "novidades", label: "Novidades" }, { key: "eventos", label: "Eventos" },
@@ -583,6 +583,7 @@ const SECTION_STYLE_META = {
   dungeons:   { page: "Página inicial", bg: ["#f2eee3", "pergaminho"], top: ["#e7dec6", "pergaminho escuro das Classes", 150] },
   equipe:     { page: "Página inicial", bg: ["#e7dec6", "pergaminho escuro"], top: ["#f2eee3", "pergaminho das Dungeons", 150] },
   download:   { page: "Página inicial", bg: ["#000000", "preto"], top: null },
+  conta:      { page: "Página inicial", bg: ["#f2eee3", "pergaminho"], top: ["#000000", "preto do Download", 150] },
   progresso:  { page: "Página DEV", bg: ["#f2eee3", "pergaminho"], top: null },
   suporte:    { page: "Página de Suporte", bg: ["#f2eee3", "pergaminho"], top: null },
   faq:        { page: "Página inicial", bg: ["#f2eee3", "pergaminho"], top: ["#173f3a", "verde-azulado dos Mapas", 150] },
@@ -1074,11 +1075,12 @@ function collectSectionStyle(data, key) {
    funcionais (baixar nos cards, votar, enviar ticket, setas,
    cookies) não entram: executam ação, não são link de seção. */
 /* section-buttons-pure:start */
-const SECTION_BUTTON_KEYS = ["hero", "download", "classes", "dungeons", "equipe", "mapas", "faq",
+const SECTION_BUTTON_KEYS = ["hero", "download", "conta", "classes", "dungeons", "equipe", "mapas", "faq",
   "novidades", "progresso", "eventos", "youtubers", "apoiadores", "suporte", "footer"];
 const SECTION_BUTTONS_DEFAULTS = {
   hero: [{ id: "hero-principal", label: "Jogar agora", href: "#download", target: "_self", position: "bottom", align: "center", style: "hero" }],
   download: [],
+  conta: [],
   classes: [{ id: "classes-dev", label: "Novas Classes em Desenvolvimento", href: "/dev", target: "_self", position: "bottom", align: "center", style: "hero" }],
   dungeons: [],
   equipe: [],
@@ -1230,6 +1232,7 @@ const TABS = [
   { id: "equipe", label: "Equipe", scope: "equipe" },
   { id: "download", label: "Download", scope: "download" },
   { id: "progresso", label: "Progresso", scope: "progresso" },
+  { id: "conta", label: "Conta", scope: "conta" },
   { id: "suporte", label: "Suporte", scope: "suporte" },
   { id: "faq", label: "FAQ", scope: "faq" },
   { id: "menu", label: "Menu e Links", scope: "menu" },
@@ -1247,7 +1250,7 @@ const TABS = [
   { id: "acessos", label: "Acessos", scope: "*", adminOnly: true },
 ];
 /* Seções que têm estilo editável na aba "Seções". */
-const SECTION_STYLE_KEYS = ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "suporte", "faq", "menu", "footer", "novidades", "eventos", "youtubers", "apoiadores", "servidor"];
+const SECTION_STYLE_KEYS = ["hero", "classes", "mapas", "dungeons", "equipe", "download", "conta", "progresso", "suporte", "faq", "menu", "footer", "novidades", "eventos", "youtubers", "apoiadores", "servidor"];
 function visibleTabs() {
   return TABS.filter(t => {
     if (t.adminOnly && !state.isAdmin) return false;
@@ -1279,12 +1282,12 @@ function visibleTabs() {
 const MENU_GROUPS = [
   { label: "Painel", ids: ["dashboard"] },
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
-  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "progresso", "suporte", "faq"] },
+  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "conta", "progresso", "suporte", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
 /* Ícones do menu do painel (SVG inline na identidade dourada do AOL). */
 const TAB_ICONS = {
   dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -1301,6 +1304,7 @@ const TAB_ICONS = {
   mapas: '<path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>',
   dungeons: '<path d="M5 21V9l3-4 4 3 4-3 3 4v12"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/>',
   faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.5V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
+  conta: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.4-5.4 7-5.4s6.2 1.8 7 5.4"/>',
   suporte: '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19a3 3 0 0 1-3 2h-2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   footer: '<path d="M5 4h14v16H5z"/><path d="M5 16h14"/>',
@@ -2445,6 +2449,30 @@ function normalizeSuporteData(data) {
   if (data.section_style) out.section_style = data.section_style;
   return out;
 }
+/* Aba Conta: edita só os textos visíveis da seção Conta da página
+   inicial (site_content, chave "conta"). O destino é fixo (/conta) e
+   os textos internos da página /conta não são editados aqui — ela é
+   ligada ao servidor do jogo e não deve ser alterada por este painel. */
+const CONTA_TEXT_DEFAULTS = {
+  eyebrow: "Sua jornada começa aqui", heading: "Crie sua conta",
+  intro: "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.",
+  button_label: "Criar conta", recover_label: "Recuperar senha",
+  note: "Já tem conta e esqueceu a senha? Recupere na página da conta.",
+};
+function renderConta() {
+  const saved = contentOf("conta");
+  const d = { ...CONTA_TEXT_DEFAULTS, ...saved };
+  return sectionHead("Conta", "Textos da seção Conta da página inicial, que leva o jogador para a página de criar conta e recuperar a senha (/conta). Só os textos visíveis são editáveis aqui: o botão sempre aponta para /conta e nada da ligação com o servidor do jogo é alterado. Campo apagado some da página inicial.", "conta") +
+    (state.contentReady ? "" : needSetup()) +
+    adminPlus("Textos da seção Conta", sectionFields(d, [
+      ["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"],
+      ["Descrição", "intro", { type: "textarea", rows: 3 }],
+      ["Texto do botão (leva para /conta)", "button_label"],
+      ["Texto do link de recuperar senha (leva para /conta#senha)", "recover_label"],
+      ["Nota abaixo do botão", "note", { type: "textarea", rows: 2 }],
+    ]) + '<p class="hint">Para ver a página como o jogador vê: <a href="/conta" target="_blank" rel="noopener">abrir /conta</a>. Os textos de dentro dela não mudam por aqui.</p>', true) +
+    sectionFoot("conta");
+}
 function renderFaq() {
   const d = contentOf("faq");
   return sectionHead("FAQ", "As perguntas e respostas do site.", "faq") +
@@ -2470,6 +2498,7 @@ const MENU_SECTION_OPTIONS = [
   { value: "/dungeons", label: "Dungeons" },
   { value: "/download", label: "Download" },
   { value: "/dev", label: "DEV (progresso)" },
+  { value: "/conta", label: "Conta" },
   { value: "/suporte", label: "Suporte" },
   { value: "/faq", label: "FAQ" },
   { value: "https://aolwiki.vercel.app", label: "Wiki (site externo)" },
@@ -3219,7 +3248,7 @@ function tickerEditor() {
 const SECTION_ORDER_PAGES = [
   { id: "home", label: "Página inicial", sections: [
     ["hero", "Hero (topo)"], ["ticker", "Últimas notícias (barra)"], ["download", "Download"],
-    ["classes", "Classes"], ["dungeons", "Dungeons"], ["equipe", "Equipe"],
+    ["conta", "Conta"], ["classes", "Classes"], ["dungeons", "Dungeons"], ["equipe", "Equipe"],
     ["mapas", "Mapas"], ["faq", "FAQ"],
   ] },
   { id: "novidades", label: "Novidades", sections: [["hero", "Hero (topo)"], ["novidades", "Lista de novidades"]] },
@@ -3304,7 +3333,7 @@ function collectSectionOrder(root) {
    cada uma, na ordem em que as seções aparecem no site (a home respeita
    a ordem atual da aba Ordem Site). Função pura para teste. */
 const SECTION_STYLE_GROUPS = [
-  { page: "home", label: "Página inicial", items: ["hero", "ticker", "download", "classes", "dungeons", "equipe", "mapas", "faq"] },
+  { page: "home", label: "Página inicial", items: ["hero", "ticker", "download", "conta", "classes", "dungeons", "equipe", "mapas", "faq"] },
   { page: "novidades", label: "Novidades", items: ["novidades"] },
   { page: "dev", label: "DEV", items: ["progresso"] },
   { page: "eventos", label: "Eventos", items: ["eventos"] },
@@ -4251,7 +4280,7 @@ const RENDERERS = {
   dashboard: renderDashboard,
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
   equipe: renderEquipe, download: renderDownload, progresso: renderProgresso, suporte: renderSuporte,
-  faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, "secoes-site": renderSecoesSite, novidades: renderNovidades,
+  conta: renderConta, faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, "secoes-site": renderSecoesSite, novidades: renderNovidades,
   eventos: renderEventos, youtubers: renderYoutubers, posts: renderPosts, apoiadores: renderApoiadores,
   servidor: renderServidor, manutencao: renderManutencao, midia: renderMidia, acessos: renderAcessos,
 };
@@ -4339,6 +4368,11 @@ document.addEventListener("click", async e => {
       }).filter(c => c.title || c.btn_label || c.img);
       Object.keys(data).filter(k => /^dlcard\d+_/.test(k)).forEach(k => delete data[k]);
       data = { ...(contentOf("download") || {}), ...data };
+    }
+    if (key === "conta") {
+      /* Mescla com o registro atual: salvar os textos nunca apaga o
+         estilo da seção (section_style, editado na aba Seções). */
+      data = { ...(contentOf("conta") || {}), ...data };
     }
     if (key === "apoiadores") {
       /* Código Pix vazio não apaga o salvo: campo limpo = manter o atual. */

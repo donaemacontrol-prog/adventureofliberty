@@ -225,6 +225,7 @@ let SECTION_TEXTS = {
   equipe: { eyebrow: "Quem faz o jogo", heading: "Equipe", intro: "Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia." },
   mapas: { eyebrow: "Explore o mundo", heading: "Mapas" },
   download: { eyebrow: "Download AOL — Versão Alpha", heading: "Download" },
+  conta: { eyebrow: "Sua jornada começa aqui", heading: "Crie sua conta", intro: "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.", button_label: "Criar conta", recover_label: "Recuperar senha", note: "Já tem conta e esqueceu a senha? Recupere na página da conta." },
   faq: { eyebrow: "Dúvidas frequentes", heading: "FAQ", intro: "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece." },
   novidades: { eyebrow: "", heading: "Novidades", intro: "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL." },
 };
@@ -268,7 +269,7 @@ const SECTION_IDS = { "/": "inicio", "/inicio": "inicio", "/equipe": "equipe", "
    e ficam fora. A última ordem conhecida fica em cache local para
    aplicar já no carregamento, sem a página "pular" depois. */
 const SECTION_ORDER_DEFAULTS = {
-  home: ["hero", "download", "classes", "dungeons", "equipe", "mapas", "faq"],
+  home: ["hero", "download", "conta", "classes", "dungeons", "equipe", "mapas", "faq"],
   novidades: ["hero", "novidades"],
   dev: ["hero", "dev"],
   eventos: ["hero", "eventos"],
@@ -368,11 +369,12 @@ const sectionHref = h => cleanHref(h);
    enviar ticket, setas de carrossel, cookies/pop-up) não entram
    aqui: executam ação, não são link de seção. */
 /* section-buttons-pure:start */
-const SECTION_BUTTON_KEYS = ["hero", "download", "classes", "dungeons", "equipe", "mapas", "faq",
+const SECTION_BUTTON_KEYS = ["hero", "download", "conta", "classes", "dungeons", "equipe", "mapas", "faq",
   "novidades", "progresso", "eventos", "youtubers", "apoiadores", "suporte", "footer"];
 const SECTION_BUTTONS_DEFAULTS = {
   hero: [{ id: "hero-principal", label: "Jogar agora", href: "#download", target: "_self", position: "bottom", align: "center", style: "hero" }],
   download: [],
+  conta: [],
   classes: [{ id: "classes-dev", label: "Novas Classes em Desenvolvimento", href: "/dev", target: "_self", position: "bottom", align: "center", style: "hero" }],
   dungeons: [],
   equipe: [],
@@ -414,7 +416,7 @@ function normalizeSectionButtons(config) {
 /* section-buttons-pure:end */
 let SECTION_BUTTONS = normalizeSectionButtons(SECTION_BUTTONS_DEFAULTS);
 const SECTION_BUTTON_SELECTORS = {
-  hero: "#inicio.hero", download: "#download", classes: "#classes", dungeons: "#dungeons",
+  hero: "#inicio.hero", download: "#download", conta: "#conta", classes: "#classes", dungeons: "#dungeons",
   equipe: "#equipe", mapas: "#mapas", faq: "#faq", novidades: "#novidades", progresso: "#dev",
   eventos: "#eventos", youtubers: "#youtubers", apoiadores: "#apoiadores", suporte: "#suporte",
   footer: "footer",
@@ -1438,6 +1440,9 @@ function setText(id, value) { const el = document.getElementById(id); if (el && 
 /* Eyebrow apagado no painel (string vazia/só espaços) = oculto no site;
    undefined (chave ausente no banco) mantém o texto padrão do HTML. */
 function setEyebrow(id, value) { const el = document.getElementById(id); if (!el || value === undefined) return; el.textContent = String(value || "").trim(); el.hidden = !el.textContent; }
+/* Campo apagado no painel (vazio) = elemento some, sem fallback;
+   undefined (nunca salvo) mantém o padrão do HTML. */
+function setTextOrHide(id, value) { const el = document.getElementById(id); if (!el || value === undefined) return; el.textContent = String(value || ""); el.hidden = !String(value || "").trim(); }
 function applySectionTexts() {
   const t = SECTION_TEXTS;
   setEyebrow("classesEyebrow", t.classes.eyebrow); setText("classesHeading", t.classes.heading);
@@ -1447,6 +1452,17 @@ function applySectionTexts() {
   setText("equipeIntro", t.equipe.intro);
   setEyebrow("mapasEyebrow", t.mapas.eyebrow); setText("mapasHeading", t.mapas.heading);
   setEyebrow("dlEyebrow", t.download.eyebrow); setText("dlHeading", t.download.heading);
+  if (t.conta) {
+    setEyebrow("contaEyebrow", t.conta.eyebrow); setTextOrHide("contaHeading", t.conta.heading);
+    setTextOrHide("contaIntro", t.conta.intro); setTextOrHide("contaNote", t.conta.note);
+    setTextOrHide("contaRecover", t.conta.recover_label);
+    const contaBtn = document.getElementById("contaBtn");
+    if (contaBtn && t.conta.button_label !== undefined) {
+      const lbl = document.getElementById("contaBtnLabel");
+      if (lbl) lbl.textContent = String(t.conta.button_label || "");
+      contaBtn.hidden = !String(t.conta.button_label || "").trim();
+    }
+  }
   setEyebrow("faqEyebrow", t.faq.eyebrow); setText("faqHeading", t.faq.heading);
   setText("faqIntro", t.faq.intro);
   setEyebrow("novEyebrow", t.novidades.eyebrow); setText("novHeading", t.novidades.heading);
@@ -1847,6 +1863,10 @@ function applySiteContent(rows) {
     SECTION_TEXTS.download = { ...SECTION_TEXTS.download, eyebrow: d.download.eyebrow, heading: d.download.heading };
     applySectionStyle($("#download"), d.download);
     applyDownloadLayout(d.download);
+  }
+  if (d.conta) {
+    SECTION_TEXTS.conta = { ...SECTION_TEXTS.conta, eyebrow: d.conta.eyebrow, heading: d.conta.heading, intro: d.conta.intro, button_label: d.conta.button_label, recover_label: d.conta.recover_label, note: d.conta.note };
+    applySectionStyle($("#conta"), d.conta);
   }
   if (d.faq) {
     if (Array.isArray(d.faq.items) && d.faq.items.length) FAQ = d.faq.items;

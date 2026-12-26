@@ -1080,3 +1080,16 @@ footer .section-buttons{margin:16px 0 0}
   .download-grid{grid-template-columns:1fr}
   .dl-body{padding:20px 18px}
 }
+
+/* ---------- seção Conta (home): cartão preto/ouro levando a /conta ---------- */
+.conta-section .sub{margin-bottom:36px}
+.conta-card{max-width:860px;margin:0 auto;text-align:center;padding:clamp(30px,5vw,52px) clamp(20px,5vw,56px);
+  background:linear-gradient(180deg,#171210,#0d0a08);border:1px solid rgba(212,164,55,.55);
+  box-shadow:var(--shadow),inset 0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(240,199,94,.25)}
+.conta-diamond{width:64px;height:64px;margin:0 auto 22px;filter:drop-shadow(0 6px 16px rgba(232,179,60,.45))}
+.conta-actions{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:center}
+.conta-recover{font-family:var(--font-rune);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:13px;
+  color:var(--gold-light);border-bottom:1px solid rgba(212,164,55,.6);padding-bottom:3px;transition:color .2s}
+.conta-recover:hover{color:#fff}
+.conta-note{margin-top:22px;color:#c9b896;font-size:14px}
+@media (max-width:640px){.conta-actions{flex-direction:column}.conta-card .btn-hero{width:100%;justify-content:center}}

@@ -655,4 +655,10 @@ window.AOL_DICT = {
  "Esqueceu a senha?": "¿Olvidaste tu contraseña?",
  "Receba um código no e-mail da sua conta e crie uma senha nova agora mesmo.": "Recibe un código en el correo de tu cuenta y crea una contraseña nueva ahora mismo.",
  "Recuperar senha": "Recuperar contraseña",
+ "Conta": "Cuenta",
+ "Sua jornada começa aqui": "Tu aventura comienza aquí",
+ "Crie sua conta": "Crea tu cuenta",
+ "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.": "Crea tu cuenta de Adventure of Liberty y entra al reino con tu nombre de héroe. La misma cuenta sirve en el sitio y en el juego — y, si olvidas tu contraseña, la recuperas por correo en pocos instantes.",
+ "Criar conta": "Crear cuenta",
+ "Já tem conta e esqueceu a senha? Recupere na página da conta.": "¿Ya tienes cuenta y olvidaste tu contraseña? Recupérala en la página de la cuenta.",
 };

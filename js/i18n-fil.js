@@ -655,4 +655,10 @@ window.AOL_DICT = {
  "Esqueceu a senha?": "Nakalimutan ang password?",
  "Receba um código no e-mail da sua conta e crie uma senha nova agora mesmo.": "Tumanggap ng code sa email ng iyong account at gumawa ng bagong password ngayon din.",
  "Recuperar senha": "I-recover ang password",
+ "Conta": "Account",
+ "Sua jornada começa aqui": "Dito nagsisimula ang iyong paglalakbay",
+ "Crie sua conta": "Gumawa ng iyong account",
+ "Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.": "Gumawa ng iyong Adventure of Liberty account at pumasok sa kaharian gamit ang pangalan ng iyong bayani. Iisang account ang gumagana sa site at sa laro — at kung makalimutan mo ang password, mababawi mo ito sa email sa ilang sandali.",
+ "Criar conta": "Gumawa ng account",
+ "Já tem conta e esqueceu a senha? Recupere na página da conta.": "May account ka na at nakalimutan ang password? Bawiin ito sa account page.",
 };

@@ -46,6 +46,10 @@
       "source": "/admin/faq"
     },
     {
+      "source": "/admin/conta",
+      "destination": "/admin/conta.html"
+    },
+    {
       "destination": "/admin/menu.html",
       "source": "/admin/menu"
     },
