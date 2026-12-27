@@ -2037,3 +2037,13 @@ if ("BroadcastChannel" in window) {
     aolChannel.onmessage = () => refreshRemote();
   } catch (e) { /* navegador sem BroadcastChannel: vale a checagem de 5s */ }
 }
+
+/* Crédito no final do rodapé, em todas as páginas com rodapé. */
+(function () {
+  var bottom = document.querySelector(".foot-bottom");
+  if (!bottom || bottom.querySelector(".foot-credit")) return;
+  var credit = document.createElement("span");
+  credit.className = "foot-credit";
+  credit.textContent = "Desenvolvido por Ozy";
+  bottom.appendChild(credit);
+})();

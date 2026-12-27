@@ -796,6 +796,7 @@ footer a:hover{color:var(--gold-light)}
 .foot-bottom{max-width:1180px;margin:40px auto 0;padding-top:20px;border-top:1px solid rgba(212,164,55,.25);
   display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px}
 .discord-foot{display:inline-block;margin-top:14px}
+.foot-credit{flex-basis:100%;text-align:center;font-family:var(--font-title);font-size:15px;letter-spacing:.14em;color:var(--gold-light,#e8c97a);margin-top:6px}
 
 /* ---------- Banner cookies + pop-up legal ---------- */
 .cookie-banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:200;max-width:720px;margin:0 auto;
