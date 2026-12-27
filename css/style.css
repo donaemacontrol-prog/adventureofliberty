@@ -1249,3 +1249,8 @@ body:not(.admin-body) .epic-content{padding:96px 20px 56px}
 /* Dropdown fechado no clique/Esc: vence hover e foco até o mouse sair */
 .nav-drop.closed:hover .nav-drop-menu,.nav-drop.closed:focus-within .nav-drop-menu{opacity:0;visibility:hidden;transform:translateX(-50%) translateY(8px)}
 .nav-drop.closed .nav-drop-btn .caret{transform:none}
+
+/* auditoria 27/12/2026: estado vazio não aparece junto do carregando; skip-link acessível */
+[hidden]{display:none!important}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:9999;background:#0a0805;color:#f5d67b;padding:10px 16px;border:1px solid #b8860b}
+.skip-link:focus{left:8px;top:8px}

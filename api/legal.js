@@ -52,7 +52,8 @@ module.exports = async (req, res) => {
 <title>${esc(titulo)}</title>
 <meta name="description" content="${esc(descricao)}">
 <link rel="canonical" href="${url}">
-<link rel="icon" type="image/png" sizes="512x512" href="/assets/favicon-2026.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026-32.png">
+<meta name="theme-color" content="#0a0805">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="AOL — Adventure of Liberty">
 <meta property="og:title" content="${esc(titulo)}">
@@ -68,7 +69,7 @@ module.exports = async (req, res) => {
   main{max-width:820px;margin:0 auto;padding:56px 24px 80px}
   h1{font-size:2rem;line-height:1.25;color:#f3d27a;margin:0 0 8px}
   .sub{color:#b7ad94;font-size:.95rem;margin:0 0 36px}
-  h4{color:#f3d27a;font-size:1.12rem;margin:34px 0 8px}
+  h2{color:#f3d27a;font-size:1.12rem;margin:34px 0 8px}
   p{margin:0 0 14px}
   a{color:#f3d27a}
 </style>
@@ -77,7 +78,7 @@ module.exports = async (req, res) => {
 <main>
 <h1>${esc(item.title)}</h1>
 <p class="sub">Adventure of Liberty (AOL) — documento oficial</p>
-${item.body}
+${String(item.body).replace(/<\/?h4(\s[^>]*)?>/gi, (m)=>m.replace(/h4/i,"h2"))}
 </main>
 </body>
 </html>`;

@@ -674,9 +674,15 @@ function renderSlide(i, restart = true) {
     } else if (isVid && heroVideo) {
       /* O fundo fica como pôster até o primeiro quadro do vídeo (o vídeo
          é mudo, em loop e cobre o hero; se falhar, a imagem continua lá). */
-      heroVideo.style.display = "";
-      if (heroVideo.getAttribute("src") !== aolImg(normalizeMediaUrl(s.img))) heroVideo.src = aolImg(normalizeMediaUrl(s.img));
-      heroVideo.play().catch(() => {});
+      const conn = navigator.connection || {};
+      const economizar = conn.saveData || /^(slow-)?2g$/.test(conn.effectiveType || "") ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (economizar) { heroVideo.pause(); heroVideo.style.display = "none"; }
+      else {
+        heroVideo.style.display = "";
+        if (heroVideo.getAttribute("src") !== aolImg(normalizeMediaUrl(s.img))) heroVideo.src = aolImg(normalizeMediaUrl(s.img));
+        heroVideo.play().catch(() => {});
+      }
     } else {
       if (heroVideo) { heroVideo.pause(); heroVideo.style.display = "none"; }
       heroBg.style.backgroundImage = `url(${aolImg(normalizeMediaUrl(s.img))})`;

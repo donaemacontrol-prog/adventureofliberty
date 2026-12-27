@@ -1,0 +1,4 @@
+Contact: mailto:contato@adventureofliberty.com
+Expires: 2027-12-27T00:00:00.000Z
+Preferred-Languages: pt-BR, en
+Canonical: https://www.adventureofliberty.com/.well-known/security.txt

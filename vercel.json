@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/favicon.ico",
-      "destination": "/assets/favicon-2026.png"
+      "destination": "/assets/favicon-2026-48.png"
     },
     {
       "destination": "/admin.html",
@@ -212,6 +212,10 @@
     {
       "source": "/gerenciar-conta",
       "destination": "/gerenciar-conta.html"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
     }
   ],
   "redirects": [
@@ -259,9 +263,118 @@
       "source": "/gerenciar-conta.html",
       "destination": "/gerenciar-conta",
       "permanent": true
+    },
+    {
+      "source": "/novidades/",
+      "destination": "/novidades",
+      "permanent": true
+    },
+    {
+      "source": "/eventos/",
+      "destination": "/eventos",
+      "permanent": true
+    },
+    {
+      "source": "/dev/",
+      "destination": "/dev",
+      "permanent": true
+    },
+    {
+      "source": "/youtubers/",
+      "destination": "/youtubers",
+      "permanent": true
+    },
+    {
+      "source": "/apoiadores/",
+      "destination": "/apoiadores",
+      "permanent": true
+    },
+    {
+      "source": "/suporte/",
+      "destination": "/suporte",
+      "permanent": true
+    },
+    {
+      "source": "/download/",
+      "destination": "/download",
+      "permanent": true
+    },
+    {
+      "source": "/classes/",
+      "destination": "/classes",
+      "permanent": true
+    },
+    {
+      "source": "/mapas/",
+      "destination": "/mapas",
+      "permanent": true
+    },
+    {
+      "source": "/dungeons/",
+      "destination": "/dungeons",
+      "permanent": true
+    },
+    {
+      "source": "/equipe/",
+      "destination": "/equipe",
+      "permanent": true
+    },
+    {
+      "source": "/faq/",
+      "destination": "/faq",
+      "permanent": true
+    },
+    {
+      "source": "/conta/",
+      "destination": "/conta",
+      "permanent": true
+    },
+    {
+      "source": "/gerenciar-conta/",
+      "destination": "/gerenciar-conta",
+      "permanent": true
+    },
+    {
+      "source": "/termos/",
+      "destination": "/termos",
+      "permanent": true
+    },
+    {
+      "source": "/privacidade/",
+      "destination": "/privacidade",
+      "permanent": true
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://*.public.blob.vercel-storage.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [
@@ -277,6 +390,96 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/css/style.css",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/main.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/i18n.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/cookies.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/analytics.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/dev.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/eventos.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/suporte.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/youtubers.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/apoiadores.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     }

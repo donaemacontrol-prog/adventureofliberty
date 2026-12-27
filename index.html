@@ -20,16 +20,35 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026.png">
+<link rel="stylesheet" href="/css/style.css?v=20261227">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-2026-48.png">
 <link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
 
+<meta name="theme-color" content="#0a0805">
+<link rel="manifest" href="/manifest.webmanifest">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://www.adventureofliberty.com/#org","name":"AOL — Adventure of Liberty","url":"https://www.adventureofliberty.com/","logo":"https://www.adventureofliberty.com/assets/logo-aol-2026.webp","email":"contato@adventureofliberty.com","sameAs":["https://discord.gg/CAfmBDkgA","https://aolwiki.vercel.app"]},
+{"@type":"WebSite","@id":"https://www.adventureofliberty.com/#site","name":"AOL — Adventure of Liberty","url":"https://www.adventureofliberty.com/","inLanguage":"pt-BR","publisher":{"@id":"https://www.adventureofliberty.com/#org"}},
+{"@type":"VideoGame","name":"Adventure of Liberty","alternateName":"AOL","url":"https://www.adventureofliberty.com/","image":"https://www.adventureofliberty.com/assets/hero-mundo.webp","genre":"MMORPG","gamePlatform":["PC","Android"],"inLanguage":"pt-BR","publisher":{"@id":"https://www.adventureofliberty.com/#org"},"description":"MMORPG épico de fantasia em desenvolvimento: explore a Red Forest, encare dungeons com o seu grupo e lute pela liberdade."},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"O que é Adventure of Liberty?","acceptedAnswer":{"@type":"Answer","text":"Adventure of Liberty (AOL) é um MMORPG épico em desenvolvimento pela equipe AOL: explore mapas encantados como a Red Forest, encare dungeons desafiadoras com o seu grupo e lute pela liberdade em um mundo de fantasia."}},
+{"@type":"Question","name":"Como participo do Alpha Fechado?","acceptedAnswer":{"@type":"Answer","text":"É pelo Discord oficial do AOL que tudo acontece: os convites, as novidades do Alpha, a formação de grupos e o suporte passam por lá."}},
+{"@type":"Question","name":"Em quais plataformas dá para jogar?","acceptedAnswer":{"@type":"Answer","text":"O AOL terá versão para computador e versão para celular — os dois cards estão na seção Download deste site."}},
+{"@type":"Question","name":"Quais classes existem no jogo?","acceptedAnswer":{"@type":"Answer","text":"São cinco classes lendárias: Mago, Curandeiro, Assassino, Guerreiro e Arcano — cada uma com versão masculina e feminina."}},
+{"@type":"Question","name":"Dá para jogar com amigos?","acceptedAnswer":{"@type":"Answer","text":"Sim — o AOL foi feito para jogar em grupo. O Ninho da Aranha, por exemplo, é uma dungeon para até 8 jogadores."}}
+]}]}
+</script>
+<!-- Google Search Console: quando o Kaue gerar o código de verificação dele, colar aqui a meta tag
+     <meta name="google-site-verification" content="CODIGO_REAL_DO_KAUE">  (não inventar código) -->
 </head>
 <body>
+<a class="skip-link" href="#inicio">Pular para o conteúdo</a>
 <!-- MENU FLUTUANTE -->
 <header class="nav">
   <div class="nav-inner">
-    <a class="nav-logo" href="/" aria-label="AOL — voltar ao início"><img src="/assets/logo-aol-2026.webp" alt="AOL" fetchpriority="high"></a>
+    <a class="nav-logo" href="/" aria-label="AOL — voltar ao início"><img src="/assets/logo-aol-2026.webp" alt="AOL" width="1200" height="499" fetchpriority="high"></a>
     <nav class="nav-links" id="navLinks" aria-label="Menu principal">
       <a href="/">Início</a>
       <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Conteúdos <span class="caret">▾</span></button>
@@ -71,8 +90,8 @@
 </nav>
 
 <!-- HERO -->
-<section class="hero" id="inicio" data-order-section="hero">
-  <div class="hero-bg" id="heroBg" style="background-image:url(/assets/hero-mundo.webp)"><video id="heroVideo" muted loop playsinline preload="metadata" aria-hidden="true" style="display:none"></video></div>
+<section class="hero" id="inicio" data-order-section="hero" tabindex="-1">
+  <div class="hero-bg" id="heroBg" style="background-image:url(/assets/hero-mundo.webp)"><video id="heroVideo" muted loop playsinline preload="none" poster="/assets/hero-mundo.webp" aria-hidden="true" style="display:none"></video></div>
   <div class="frame-line" aria-hidden="true"></div>
   <div class="embers" id="embers" aria-hidden="true"></div>
   <div class="hero-content">
@@ -90,7 +109,7 @@
 
 <!-- DOWNLOAD -->
 <section class="section download-section" id="download" data-order-section="download">
-  <div class="dl-bg plx-bg" aria-hidden="true"><picture><source id="dlBgMobile" media="(max-width:760px)" srcset="/assets/media/download-fundo-mobile.webp"><img src="/assets/media/download-fundo-desktop.webp" alt=""></picture></div>
+  <div class="dl-bg plx-bg" aria-hidden="true"><picture><source id="dlBgMobile" media="(max-width:760px)" srcset="/assets/media/download-fundo-mobile.webp"><img src="/assets/media/download-fundo-desktop.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"></picture></div>
   <div class="dl-overlay" aria-hidden="true"></div>
   <div class="frame-line" aria-hidden="true"></div>
   <div class="wrap" style="position:relative;z-index:2">
@@ -118,7 +137,7 @@
     <div class="gold-line"></div>
     <p class="sub reveal" id="contaIntro">Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.</p>
   </div>
-  <div class="conta-art reveal" aria-hidden="true"><picture><source media="(max-width:760px)" srcset="/assets/media/conta-fundo-mobile.webp"><img src="/assets/media/conta-fundo.webp" alt="" loading="lazy"></picture></div>
+  <div class="conta-art reveal" aria-hidden="true"><picture><source media="(max-width:760px)" srcset="/assets/media/conta-fundo-mobile.webp"><img src="/assets/media/conta-fundo.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"></picture></div>
   <div class="wrap">
     <div class="download-grid conta-grid reveal">
       <div class="dl-card"><div class="dl-body"><span class="dl-icon" aria-hidden="true"><img src="/assets/media/icone-criar-conta.webp" alt="" aria-hidden="true" loading="lazy"></span><div class="dl-text"><h3>Criar conta</h3><a class="btn btn-hero" id="contaBtn" href="/conta"><i class="dia dia-l" aria-hidden="true"></i><span id="contaBtnLabel">Criar conta</span><i class="dia dia-r" aria-hidden="true"></i></a></div></div></div>
@@ -185,7 +204,7 @@
 
 <!-- MAPAS -->
 <section class="section mapas-section" id="mapas" data-order-section="mapas" style="--prev:var(--parchment-dark)">
-  <div class="map-bg plx-bg" id="mapBg"><img id="mapBgImg" src="/assets/red-forest.webp" alt="" aria-hidden="true" fetchpriority="high"><video id="mapBgVideo" muted loop playsinline preload="metadata" aria-hidden="true" style="display:none"></video></div>
+  <div class="map-bg plx-bg" id="mapBg"><img id="mapBgImg" src="/assets/red-forest.webp" alt="" aria-hidden="true" width="1920" height="1280" loading="lazy" decoding="async"><video id="mapBgVideo" muted loop playsinline preload="metadata" aria-hidden="true" style="display:none"></video></div>
   <div class="map-overlay" aria-hidden="true"></div>
   <div class="wrap map-content">
     <p class="eyebrow reveal" id="mapasEyebrow">Explore o mundo</p>
@@ -216,7 +235,7 @@
 <footer>
   <div class="foot-grid">
     <div>
-      <button class="foot-logo" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="AOL — voltar ao topo"><img src="/assets/logo-aol-2026.webp" alt="AOL"></button>
+      <button class="foot-logo" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="AOL — voltar ao topo"><img src="/assets/logo-aol-2026.webp" alt="AOL" width="1200" height="499" loading="lazy" decoding="async"></button>
       <p style="margin-top:14px;max-width:340px" id="footAbout">Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.</p>
       <p style="margin-top:10px;max-width:340px" id="footTagline">É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.</p>
     </div>
@@ -303,9 +322,9 @@
   </div>
 </div>
 
-<script src="/js/i18n.js"></script>
-<script src="/js/main.js"></script>
-<script src="/js/cookies.js"></script>
-<script src="/js/analytics.js" defer></script>
+<script src="/js/i18n.js?v=20261227" defer></script>
+<script src="/js/main.js?v=20261227" defer></script>
+<script src="/js/cookies.js?v=20261227" defer></script>
+<script src="/js/analytics.js?v=20261227" defer></script>
 </body>
 </html>

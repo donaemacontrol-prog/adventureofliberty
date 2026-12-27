@@ -21,7 +21,7 @@ const SECOES = {
     "/assets/hero-red-forest.webp"],
   dungeons: ["Dungeons | AOL — Adventure of Liberty",
     "Teias, ovos gigantes e uma Rainha esperando no escuro: encare as dungeons de Liberty em grupo e saia de lá lenda — ou não saia.",
-    "/assets/hero-ninho-aranha.webp"],
+    "/assets/media/capa-raid-aranha.webp"],
   equipe: ["Equipe | AOL — Adventure of Liberty",
     "Os criadores por trás do reino: conheça a equipe que constrói Adventure of Liberty, classe por classe, mapa por mapa.",
     "/assets/logo-aol-2026.webp"],
@@ -115,6 +115,7 @@ module.exports = async (req, res) => {
   } else if (tipo !== "secao") {
     meta = await metaDoItem(tipo, slug, extra);
   }
+  if (!meta && tipo !== "secao") res.setHeader("X-Robots-Tag", "noindex");
   if (meta) {
     const [titulo, desc, img] = meta;
     const bloco = [
@@ -134,6 +135,10 @@ module.exports = async (req, res) => {
       `<meta name="twitter:image" content="${esc(img)}">`,
     ].join("\n");
     html = html.replace(/<title>[\s\S]*?<meta name="twitter:image" content="[^"]*">/, bloco);
+    if (tipo !== "secao") {
+      const ns = `<noscript><div class="wrap" style="padding:24px 0"><h2>${esc(titulo.replace(/ \| AOL.*$/, ""))}</h2><p>${esc(desc)}</p><p><a href="${BASE}${esc(caminho)}">Abrir esta página</a> · <a href="/novidades">Novidades</a> · <a href="/eventos">Eventos</a></p></div></noscript>`;
+      html = html.replace("<!-- RODAPÉ -->", ns + "\n<!-- RODAPÉ -->");
+    }
   }
   res.statusCode = 200;
   res.setHeader("Content-Type", "text/html; charset=utf-8");

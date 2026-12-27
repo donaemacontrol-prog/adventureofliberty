@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /gerenciar-conta
+Disallow: /manutencao
+
+Sitemap: https://www.adventureofliberty.com/sitemap.xml
