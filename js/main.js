@@ -83,7 +83,7 @@ let HERO_SLIDES = [
     cta_label: "Jogue agora", cta_href: "/conta", thumb: "Mundo AOL" },
   { img: "assets/media/hero-apoiador.webp", img_mobile: "assets/media/hero-apoiador-mobile.webp",
     kicker: "Apoiadores", title: "SEJA UM APOIADOR",
-    text: "Liberty cresce com quem acredita nela. Torne-se um apoiador do AOL e ajude o reino a continuar de pé — seu nome entra para a história do jogo.",
+    text: "Ajude Liberty a continuar de pé — e entre para a história do jogo.",
     cta_label: "Seja um Apoiador", cta_href: "/apoiadores", thumb: "Apoiador", hide_logo: true, variant: "apoiador" },
   { img: "assets/hero-video.mp4", poster: "assets/hero-mundo.webp",
     kicker: "AOL — Adventure of Liberty", title: "ADVENTURE OF LIBERTY",
@@ -447,6 +447,10 @@ function sectionButtonHTML(b) {
 function renderSectionButtons() {
   $$(".section-buttons").forEach(el => el.remove());
   SECTION_BUTTON_KEYS.forEach(key => {
+    /* Hero com slides: o botão é de CADA slide (applyHeroSlideCta),
+       nunca o botão compartilhado da seção — senão "Jogue agora"
+       sobressai em todos os slides a cada render/refresh. */
+    if (key === "hero" && document.querySelector("#heroBg")) return;
     const buttons = SECTION_BUTTONS[key] || [];
     if (!buttons.length) return;
     const section = document.querySelector(SECTION_BUTTON_SELECTORS[key]);
@@ -484,7 +488,6 @@ function renderSectionButtons() {
   });
   if (typeof SLIDES !== "undefined" && SLIDES[slide]) applyHeroSlideCta(SLIDES[slide]);
 }
-/* (applyHeroSlideCta é chamado no fim de renderSectionButtons) */
 /* Palavras com link: [Vídeo](https://...) vira link clicável em qualquer texto. */
 /* Texto rico: [palavra](url) vira link, quebra de linha vira linha nova,
    **negrito** e *itálico* formatam. O escape vem antes de tudo, então
@@ -677,25 +680,27 @@ let slide = 0, timer = null, pausedUntil = 0, embersDone = false;
    slide sem cta_label volta ao botão da seção (Jogue agora). Apagar o
    cta_label no painel (vazio explícito) esconde o botão naquele slide. */
 function applyHeroSlideCta(s) {
-  const row = document.querySelector('.section-buttons[data-buttons-section="hero"]');
-  if (!row) return;
+  const content = document.querySelector(".hero-content");
+  if (!content) return;
+  let row = content.querySelector(".hero-slide-cta");
+  if (!row) {
+    row = document.createElement("div");
+    row.className = "hero-slide-cta";
+    row.innerHTML = '<a class="btn btn-hero" href="/conta"><i class="dia dia-l" aria-hidden="true"></i><span></span><i class="dia dia-r" aria-hidden="true"></i></a>';
+    content.appendChild(row);
+  }
   const a = row.querySelector("a");
-  if (!a) return;
-  if (!a.dataset.defaultLabel) {
-    a.dataset.defaultLabel = (a.querySelector("span") || a).textContent;
-    a.dataset.defaultHref = a.getAttribute("href") || "/conta";
-  }
-  const labelEl = a.querySelector("span") || a;
-  if (s && s.cta_label !== undefined && s.cta_label !== null) {
-    if (!String(s.cta_label).trim()) { row.style.display = "none"; return; }
-    row.style.display = "";
-    labelEl.textContent = s.cta_label;
-    if (s.cta_href && sectionButtonHrefOk(s.cta_href)) a.setAttribute("href", sectionHref(s.cta_href));
-  } else {
-    row.style.display = "";
-    labelEl.textContent = a.dataset.defaultLabel;
-    a.setAttribute("href", a.dataset.defaultHref);
-  }
+  const labelEl = a.querySelector("span");
+  /* Só o slide atual manda: texto/destino dele; campo ausente usa o
+     padrão da seção; texto vazio explícito esconde o botão do slide. */
+  const fallback = (SECTION_BUTTONS.hero || [])[0] || { label: "Jogue agora", href: "/conta" };
+  const hasLabel = s && s.cta_label !== undefined && s.cta_label !== null;
+  const label = hasLabel ? String(s.cta_label).trim() : String(fallback.label || "").trim();
+  if (!label) { row.style.display = "none"; return; }
+  const href = (s && s.cta_href && sectionButtonHrefOk(s.cta_href)) ? s.cta_href : fallback.href;
+  row.style.display = "";
+  labelEl.textContent = label;
+  a.setAttribute("href", sectionHref(href || "/conta"));
 }
 function renderSlide(i, restart = true) {
   if (!heroBg || !SLIDES.length) return;
@@ -712,8 +717,7 @@ function renderSlide(i, restart = true) {
   if (heroLogo) heroLogo.style.visibility = s.hide_logo ? "hidden" : "";
   if (heroLogo && s.hide_logo) heroLogo.style.display = "none";
   else if (heroLogo && heroLogo.dataset.dbLogo !== "none") heroLogo.style.display = "";
-  heroBg.classList.add("fading");
-  setTimeout(() => {
+  {
     if (!s.img) {
       heroBg.style.backgroundImage = "none";
       if (heroVideo) { heroVideo.pause(); heroVideo.style.display = "none"; }
@@ -739,8 +743,7 @@ function renderSlide(i, restart = true) {
       /* Capa inteira no hero de Novidades: mesma imagem desfocada atrás. */
       if (isNovidadesPage()) heroBg.style.setProperty("--news-hero-img", `url(${aolImg(normalizeMediaUrl(slideImg))})`);
     }
-    heroBg.classList.remove("fading");
-  }, 250);
+  }
   if (heroKicker) { heroKicker.textContent = s.kicker || ""; heroKicker.style.display = s.kicker ? "" : "none"; }
   if (heroTitle) { heroTitle.textContent = s.title || ""; heroTitle.style.display = s.title ? "" : "none"; }
   if (heroText) { heroText.textContent = s.text || ""; heroText.style.display = s.text ? "" : "none"; }
@@ -781,7 +784,7 @@ function initHero() {
     const b = document.createElement("button");
     b.type = "button"; b.setAttribute("aria-label", "Ver destaque " + (s.thumb || s.title || ""));
     const thumbImg = s.poster || (mediaKind(s.img) === "video" ? "" : s.img);
-    b.innerHTML = thumbImg ? `<img src="${aolImg(normalizeMediaUrl(thumbImg))}" alt="${escapeHtml(s.thumb || s.title || "")}" loading="lazy" decoding="async">` : `<span class="hero-thumb-label">${escapeHtml(s.thumb || s.title || "")}</span>`;
+    b.innerHTML = thumbImg ? `<img src="${aolImg(normalizeMediaUrl(thumbImg))}" alt="${escapeHtml(s.thumb || s.title || "")}" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=hero-thumb-label>${escapeHtml(s.thumb || s.title || "Slide")}</span>'">` : `<span class="hero-thumb-label">${escapeHtml(s.thumb || s.title || "")}</span>`;
     b.addEventListener("click", () => { pauseAuto(); renderSlide(i); });
     heroThumbs.appendChild(b);
   });
