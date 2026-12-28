@@ -1485,14 +1485,17 @@ function normalizeHeroData(data) {
 function renderHero() {
   const d = contentOf("hero");
   const slides = d.slides || [];
-  return sectionHead("Hero", "Slides do topo do site, na ordem em que aparecem. Cada slide tem imagem (ou vídeo, colando a URL do vídeo no campo da imagem) e textos. O botão do hero fica na aba Seções, dentro do + do Hero (Botões da seção).", "hero") +
+  return sectionHead("Hero", "Slides do topo do site, na ordem em que aparecem. Cada slide tem imagem (ou vídeo, colando a URL do vídeo no campo da imagem), textos e botão branco próprio (texto + destino). Slide sem texto de botão usa o botão da seção (Seções > Hero).", "hero") +
     (state.contentReady ? "" : needSetup()) +
     adminPlus("Logotipo do hero", imageField("Logotipo do hero", "logo", d.logo || ""), true) +
     adminPlus("Slides do hero", itemsList("slides", slides, (s, i) => listItemHTML(`Slide ${i + 1} — ${esc(s.title || "sem título")}`,
       imageField("Imagem / vídeo do slide", "img", s.img || "") +
       `<div class="admin-row">${field("Kicker (texto pequeno)", "kicker", s.kicker || "")}${field("Título", "title", s.title || "")}</div>` +
       field("Texto", "text", s.text || "", { type: "textarea", rows: 2 }) +
-      `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}</div>`, i))) +
+      `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}${field("Imagem mobile (opcional)", "img_mobile", s.img_mobile || "")}</div>` +
+      `<div class="admin-row">${field("Botão do slide (texto; vazio esconde)", "cta_label", s.cta_label ?? (s.cta || "Jogue agora"))}${field("Botão do slide (destino, ex.: /apoiadores)", "cta_href", s.cta_href || "/conta")}</div>` +
+      `<div class="admin-row">${field("Pôster do vídeo (opcional)", "poster", s.poster || "")}</div>` +
+      checkField("Esconder o logotipo neste slide", "hide_logo", !!s.hide_logo), i))) +
     sectionFoot("hero");
 }
 /* ---------- ícone da classe: imagem, SVG editável ou preset ----------

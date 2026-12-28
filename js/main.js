@@ -71,13 +71,24 @@ fetchMaintenance().then(maint => {
 
 /* ---------- conteúdo local (fallback) ---------- */
 let LINKS = { discord: DISCORD_URL_DEFAULT, wiki: WIKI_URL_DEFAULT };
-/* O hero agora tem um único slide (a primeira imagem): sem setas "<" ">" nem
-   miniaturas. O botão é "Jogar agora" e leva direto a criar conta (/conta). */
+/* Hero da home em 3 slides: 1) arte atual + Jogue agora (/conta);
+   2) Apoiador (arte das classes com presentes) + Seja um Apoiador
+   (/apoiadores); 3) vídeo hero. Textos/botão de cada slide são
+   editáveis no painel (aba Hero); sem cta_label no slide, vale o
+   botão da seção (Seções > Hero). */
 let HERO_SLIDES = [
-  { img: "assets/hero-video.mp4", kicker: "AOL — Adventure of Liberty",
+  { img: "assets/hero-mundo.webp", kicker: "AOL — Adventure of Liberty",
     title: "ADVENTURE OF LIBERTY",
     text: "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
-    primary: "download", cta: "Jogar agora", thumb: "Mundo AOL", show_button: true },
+    cta_label: "Jogue agora", cta_href: "/conta", thumb: "Mundo AOL" },
+  { img: "assets/media/hero-apoiador.webp", img_mobile: "assets/media/hero-apoiador-mobile.webp",
+    kicker: "Apoiadores", title: "SEJA UM APOIADOR",
+    text: "Liberty cresce com quem acredita nela. Torne-se um apoiador do AOL e ajude o reino a continuar de pé — seu nome entra para a história do jogo.",
+    cta_label: "Seja um Apoiador", cta_href: "/apoiadores", thumb: "Apoiador", hide_logo: true, variant: "apoiador" },
+  { img: "assets/hero-video.mp4", poster: "assets/hero-mundo.webp",
+    kicker: "AOL — Adventure of Liberty", title: "ADVENTURE OF LIBERTY",
+    text: "Embarque em uma aventura lendária!",
+    cta_label: "Jogue agora", cta_href: "/conta", thumb: "Vídeo" },
 ];
 
 /* hero da página Novidades: as capas das notícias, como no espaço */
@@ -471,7 +482,9 @@ function renderSectionButtons() {
       });
     });
   });
+  if (typeof SLIDES !== "undefined" && SLIDES[slide]) applyHeroSlideCta(SLIDES[slide]);
 }
+/* (applyHeroSlideCta é chamado no fim de renderSectionButtons) */
 /* Palavras com link: [Vídeo](https://...) vira link clicável em qualquer texto. */
 /* Texto rico: [palavra](url) vira link, quebra de linha vira linha nova,
    **negrito** e *itálico* formatam. O escape vem antes de tudo, então
@@ -660,18 +673,55 @@ const heroBg = $("#heroBg"), heroKicker = $("#heroKicker"), heroTitle = $("#hero
       heroLogo = $(".hero-logo");
 let SLIDES = isNovidadesPage() ? NEWS_HERO_SLIDES : HERO_SLIDES;
 let slide = 0, timer = null, pausedUntil = 0, embersDone = false;
+/* Botão branco do hero por slide: cta_label/cta_href do slide vencem;
+   slide sem cta_label volta ao botão da seção (Jogue agora). Apagar o
+   cta_label no painel (vazio explícito) esconde o botão naquele slide. */
+function applyHeroSlideCta(s) {
+  const row = document.querySelector('.section-buttons[data-buttons-section="hero"]');
+  if (!row) return;
+  const a = row.querySelector("a");
+  if (!a) return;
+  if (!a.dataset.defaultLabel) {
+    a.dataset.defaultLabel = (a.querySelector("span") || a).textContent;
+    a.dataset.defaultHref = a.getAttribute("href") || "/conta";
+  }
+  const labelEl = a.querySelector("span") || a;
+  if (s && s.cta_label !== undefined && s.cta_label !== null) {
+    if (!String(s.cta_label).trim()) { row.style.display = "none"; return; }
+    row.style.display = "";
+    labelEl.textContent = s.cta_label;
+    if (s.cta_href && sectionButtonHrefOk(s.cta_href)) a.setAttribute("href", sectionHref(s.cta_href));
+  } else {
+    row.style.display = "";
+    labelEl.textContent = a.dataset.defaultLabel;
+    a.setAttribute("href", a.dataset.defaultHref);
+  }
+}
 function renderSlide(i, restart = true) {
   if (!heroBg || !SLIDES.length) return;
   slide = (i + SLIDES.length) % SLIDES.length;
   const s = SLIDES[slide];
   const heroVideo = $("#heroVideo");
   const isVid = mediaKind(s.img) === "video";
+  const slideImg = (!isVid && s.img_mobile && window.matchMedia("(max-width:760px)").matches) ? s.img_mobile : s.img;
+  const heroSection = heroBg.closest(".hero");
+  if (heroSection) {
+    heroSection.classList.toggle("hero-slide-apoiador", s.variant === "apoiador" || s.cta_href === "/apoiadores");
+    heroSection.classList.toggle("hero-slide-video", isVid);
+  }
+  if (heroLogo) heroLogo.style.visibility = s.hide_logo ? "hidden" : "";
+  if (heroLogo && s.hide_logo) heroLogo.style.display = "none";
+  else if (heroLogo && heroLogo.dataset.dbLogo !== "none") heroLogo.style.display = "";
   heroBg.classList.add("fading");
   setTimeout(() => {
     if (!s.img) {
       heroBg.style.backgroundImage = "none";
       if (heroVideo) { heroVideo.pause(); heroVideo.style.display = "none"; }
     } else if (isVid && heroVideo) {
+      if (s.poster) {
+        heroBg.style.backgroundImage = `url(${aolImg(normalizeMediaUrl(s.poster))})`;
+        heroVideo.poster = aolImg(normalizeMediaUrl(s.poster));
+      }
       /* O fundo fica como pôster até o primeiro quadro do vídeo (o vídeo
          é mudo, em loop e cobre o hero; se falhar, a imagem continua lá). */
       const conn = navigator.connection || {};
@@ -685,15 +735,16 @@ function renderSlide(i, restart = true) {
       }
     } else {
       if (heroVideo) { heroVideo.pause(); heroVideo.style.display = "none"; }
-      heroBg.style.backgroundImage = `url(${aolImg(normalizeMediaUrl(s.img))})`;
+      heroBg.style.backgroundImage = `url(${aolImg(normalizeMediaUrl(slideImg))})`;
       /* Capa inteira no hero de Novidades: mesma imagem desfocada atrás. */
-      if (isNovidadesPage()) heroBg.style.setProperty("--news-hero-img", `url(${aolImg(normalizeMediaUrl(s.img))})`);
+      if (isNovidadesPage()) heroBg.style.setProperty("--news-hero-img", `url(${aolImg(normalizeMediaUrl(slideImg))})`);
     }
     heroBg.classList.remove("fading");
   }, 250);
-  if (heroKicker) heroKicker.textContent = s.kicker || "";
-  if (heroTitle) heroTitle.textContent = s.title || "";
-  if (heroText) heroText.textContent = s.text || "";
+  if (heroKicker) { heroKicker.textContent = s.kicker || ""; heroKicker.style.display = s.kicker ? "" : "none"; }
+  if (heroTitle) { heroTitle.textContent = s.title || ""; heroTitle.style.display = s.title ? "" : "none"; }
+  if (heroText) { heroText.textContent = s.text || ""; heroText.style.display = s.text ? "" : "none"; }
+  applyHeroSlideCta(s);
   /* Slide de notícia (hero automática de Novidades): clicar no conteúdo
      abre a notícia. Slides comuns não têm href e não ganham clique. */
   const heroContent = $(".hero-content");
@@ -729,10 +780,26 @@ function initHero() {
   SLIDES.forEach((s, i) => {
     const b = document.createElement("button");
     b.type = "button"; b.setAttribute("aria-label", "Ver destaque " + (s.thumb || s.title || ""));
-    b.innerHTML = s.img ? `<img src="${aolImg(normalizeMediaUrl(s.img))}" alt="${escapeHtml(s.thumb || s.title || "")}" loading="lazy" decoding="async">` : "";
+    const thumbImg = s.poster || (mediaKind(s.img) === "video" ? "" : s.img);
+    b.innerHTML = thumbImg ? `<img src="${aolImg(normalizeMediaUrl(thumbImg))}" alt="${escapeHtml(s.thumb || s.title || "")}" loading="lazy" decoding="async">` : `<span class="hero-thumb-label">${escapeHtml(s.thumb || s.title || "")}</span>`;
     b.addEventListener("click", () => { pauseAuto(); renderSlide(i); });
     heroThumbs.appendChild(b);
   });
+  const heroSection = heroBg.closest(".hero");
+  if (heroSection && !heroSection.dataset.swipeBound) {
+    heroSection.dataset.swipeBound = "1";
+    let touchX = null;
+    heroSection.addEventListener("touchstart", e => { touchX = e.changedTouches[0].clientX; pauseAuto(); }, { passive: true });
+    heroSection.addEventListener("touchend", e => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX; touchX = null;
+      if (Math.abs(dx) > 42) renderSlide(slide + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    heroSection.addEventListener("mouseenter", () => pauseAuto(60000));
+    heroSection.addEventListener("mouseleave", () => { pausedUntil = 0; startAuto(); });
+    heroSection.addEventListener("focusin", () => pauseAuto(60000));
+    heroSection.addEventListener("focusout", () => { pausedUntil = 0; startAuto(); });
+  }
   const prev = $("#heroPrev"), next = $("#heroNext");
   if (prev && !prev.dataset.bound) { prev.dataset.bound = "1"; prev.addEventListener("click", () => { pauseAuto(); renderSlide(slide - 1); }); }
   if (next && !next.dataset.bound) { next.dataset.bound = "1"; next.addEventListener("click", () => { pauseAuto(); renderSlide(slide + 1); }); }
@@ -1894,8 +1961,8 @@ function applySiteContent(rows) {
   if (d.hero) {
     if (Array.isArray(d.hero.slides) && d.hero.slides.length) HERO_SLIDES = d.hero.slides;
     if (heroLogo) {
-      if (d.hero.logo) { heroLogo.style.display = ""; heroLogo.src = aolImg(d.hero.logo); }
-      else heroLogo.style.display = "none";
+      if (d.hero.logo) { heroLogo.dataset.dbLogo = ""; heroLogo.style.display = ""; heroLogo.src = aolImg(d.hero.logo); }
+      else { heroLogo.dataset.dbLogo = "none"; heroLogo.style.display = "none"; }
     }
   }
   /* Slides manuais só valem como fallback: com a hero automática ativa
@@ -2044,6 +2111,6 @@ if ("BroadcastChannel" in window) {
   if (!bottom || bottom.querySelector(".foot-credit")) return;
   var credit = document.createElement("span");
   credit.className = "foot-credit";
-  credit.textContent = "Desenvolvido por Ozy";
+  credit.textContent = "Site desenvolvido por Ozy";
   bottom.appendChild(credit);
 })();

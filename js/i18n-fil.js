@@ -3,6 +3,9 @@ window.AOL_DICT = {
  "Conteúdos": "Nilalaman",
  "Usuário": "User",
  "Gerenciar Conta": "Pamahalaan ang Account",
+ "SEJA UM APOIADOR": "MAGING TAGASUPORTA",
+ "Liberty cresce com quem acredita nela. Torne-se um apoiador do AOL e ajude o reino a continuar de pé — seu nome entra para a história do jogo.": "Lumalago ang Liberty kasama ng mga naniniwala rito. Maging tagasuporta ng AOL at tulungang manatiling nakatayo ang kaharian — ang pangalan mo ay magiging bahagi ng kasaysayan ng laro.",
+ "Site desenvolvido por Ozy": "Site na ginawa ni Ozy",
 
  "01 DE JAN": "ENE 01",
  "08 DE JAN": "ENE 08",

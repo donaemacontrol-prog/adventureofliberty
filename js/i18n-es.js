@@ -3,6 +3,9 @@ window.AOL_DICT = {
  "Conteúdos": "Contenidos",
  "Usuário": "Usuario",
  "Gerenciar Conta": "Gestionar cuenta",
+ "SEJA UM APOIADOR": "SÉ UN PATROCINADOR",
+ "Liberty cresce com quem acredita nela. Torne-se um apoiador do AOL e ajude o reino a continuar de pé — seu nome entra para a história do jogo.": "Liberty crece con quienes creen en ella. Conviértete en patrocinador de AOL y ayuda a mantener el reino en pie: tu nombre entra en la historia del juego.",
+ "Site desenvolvido por Ozy": "Sitio desarrollado por Ozy",
 
  "01 DE JAN": "01 DE ENE",
  "08 DE JAN": "08 DE ENE",
