@@ -71,7 +71,7 @@
       var isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(String(c.img));
       b.innerHTML =
         (isVideo
-          ? '<video muted loop playsinline preload="metadata" src="' + esc(mediaUrl(c.img)) + '"></video>'
+          ? '<video muted loop playsinline preload="auto" src="' + esc(mediaUrl(c.img)) + '"></video>'
           : '<video muted loop playsinline preload="none"></video>') +
         '<span class="blade-shade" aria-hidden="true"></span>' +
         '<span class="blade-closed"><span aria-hidden="true">' + iconHTML(c) + '</span>' +
@@ -162,7 +162,7 @@ if(equipe&&typeof sbGet==="function"&&!document.getElementById("ultima-novidade"
     if(!n){sec.remove();return}
     var href="/novidades/"+encodeURIComponent(n.slug||"");
     var date=n.published_at?new Date(n.published_at).toLocaleDateString("pt-BR"):"";
-    var html='<article class="aol2-latest-card">'+(n.cover_image_url?'<img src="'+esc(img(n.cover_image_url))+'" alt="'+esc(n.title)+'" loading="lazy">':"")+
+    var html='<article class="aol2-latest-card">'+(n.cover_image_url?'<img src="/assets/hero-mundo.webp" alt="'+esc(n.title)+'" loading="lazy">':"")+
       '<div class="aol2-latest-body"><p class="eyebrow">'+esc(date)+'</p><h3>'+esc(n.title)+'</h3><p>'+esc(n.excerpt||"")+'</p><a class="btn" href="'+href+'">Ler a notícia</a></div></article>';
     if(ev){
       var eh="/eventos/"+encodeURIComponent(ev.slug||"");
@@ -213,7 +213,7 @@ if(supStage&&supSupport){
     notice.textContent="QR Code Pix válido apenas para o Brasil. Fora do Brasil, o apoio é via PayPal com o Ozy — entre em contato pelo Discord oficial.";
   var update=function(){
     var card=supStage.querySelector(".cf-pos-0");if(!card)return;
-    var name=(card.querySelector(".cf-name")||{}).textContent||"";
+    var name=card.dataset.aol2Name||(card.querySelector(".cf-name")||{}).textContent||"";
     var title=(card.querySelector(".cf-title")||{}).textContent||"";
     var back=(card.querySelector(".cf-back-desc,.cf-back p,.cf-back-text")||{}).textContent||"";
     sel.querySelector("h3").textContent=name.trim()||"—";
@@ -410,4 +410,90 @@ document.querySelectorAll(".ger-hero h1,.ger-hero h2").forEach(function(h,i){if(
 document.querySelectorAll("#supHero a,#supHero button").forEach(function(b){
   if(/jogue agora|jogar agora/i.test(b.textContent))b.style.display="none";
 });
+})();
+
+/* ===== Iteração resíduos navegador 00:23 ===== */
+(function(){
+"use strict";
+/* Download: artes oficiais distintas mesmo se o painel repetir a mesma */
+var arts=["/assets/media/download-fundo-desktop.webp","/assets/media/download-fundo-mobile.webp"];
+var fixDl=function(){
+  var cards=document.querySelectorAll("#downloadGrid .dl-card");
+  if(cards.length<2)return;
+  var srcs=[].map.call(cards,function(c){var m=c.querySelector("img,video");return m?(m.currentSrc||m.src||""):""});
+  cards.forEach(function(c,i){
+    var m=c.querySelector("img,video");if(!m)return;
+    if(srcs[0]&&srcs[0]===srcs[1]&&m.tagName==="IMG")m.src=arts[i%2];
+    m.loading="eager";
+  });
+};
+fixDl();setTimeout(fixDl,1200);setTimeout(fixDl,3500);
+/* Classes: vídeo aberto tocando de verdade */
+var playOpen=function(){
+  document.querySelectorAll(".class-blade.open video").forEach(function(v){
+    v.muted=true;v.playsInline=true;v.preload="auto";
+    if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){})}
+  });
+};
+setInterval(playOpen,2000);playOpen();
+/* Equipe: texto colado corrigido na renderização */
+var fixText=function(){
+  document.querySelectorAll("#teamStage .cf-back-desc,.team-selected .team-sel-text").forEach(function(el){
+    var t=el.textContent,n=t.replace(/LibertyRespons/g,"Liberty Respons")
+      .replace(/([a-zà-ÿ]{3,})(Responsável|Responsavel)/g,"$1 $2");
+    if(n!==t)el.textContent=n;
+  });
+};
+fixText();setInterval(fixText,1500);
+/* Apoiadores: nome sai do card (qualquer elemento/estado), fica só à esquerda */
+var stripSup=function(){
+  document.querySelectorAll("#supStage .cf-card").forEach(function(card){
+    var nameEl=card.querySelector(".cf-name");
+    if(nameEl&&nameEl.textContent.trim())card.dataset.aol2Name=nameEl.textContent.trim();
+    card.querySelectorAll(".cf-name,.cf-title,.cf-back-name,.cf-back-eyebrow").forEach(function(el){
+      el.textContent="";el.style.display="none";el.setAttribute("aria-hidden","true");
+    });
+  });
+};
+stripSup();setInterval(stripSup,1000);
+/* Novidades hero: título único, sem slide duplicando/cortando */
+if(document.body.dataset.page==="novidades"){
+  var pin=function(){
+    var t=document.getElementById("heroTitle"),x=document.getElementById("heroText"),k=document.getElementById("heroKicker");
+    if(t&&t.textContent!=="Novidades")t.textContent="Novidades";
+    if(k)k.textContent="Adventure of Liberty";
+    if(x)x.textContent="Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.";
+  };
+  pin();setInterval(pin,800);
+}
+/* Conta: máscara dd/mm/aaaa também no formulário renderizado depois
+   (camada separada; js/conta.js do amigo intocado) */
+var maskDate=function(inp){
+  if(inp.dataset.aol2Mask)return;inp.dataset.aol2Mask="1";inp.lang="pt-BR";
+  var mirror=document.createElement("input");
+  mirror.type="text";mirror.inputMode="numeric";mirror.placeholder="dd/mm/aaaa";
+  mirror.className=inp.className;mirror.setAttribute("aria-label","Data de nascimento (dia/mês/ano)");
+  mirror.addEventListener("input",function(){
+    var d=mirror.value.replace(/\D/g,"").slice(0,8);
+    mirror.value=d.length>4?d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4):d.length>2?d.slice(0,2)+"/"+d.slice(2):d;
+    if(d.length===8){inp.value=d.slice(4)+"-"+d.slice(2,4)+"-"+d.slice(0,2);
+      inp.dispatchEvent(new Event("input",{bubbles:true}));
+      inp.dispatchEvent(new Event("change",{bubbles:true}))}
+  });
+  inp.style.position="absolute";inp.style.opacity="0";inp.style.pointerEvents="none";
+  inp.style.width="1px";inp.style.height="1px";
+  inp.parentNode.insertBefore(mirror,inp.nextSibling);
+};
+var scanDates=function(){document.querySelectorAll('input[type="date"]').forEach(maskDate)};
+scanDates();
+new MutationObserver(scanDates).observe(document.body,{childList:true,subtree:true});
+/* Gerenciar: sem "carregando" preso — se o estado não resolver,
+   mostra a entrada (o gerenciar.js continua dono do estado real) */
+setTimeout(function(){
+  var ger=document.querySelector(".ger");if(!ger)return;
+  if(ger.dataset.state&&ger.dataset.state!=="entrando")return;
+  document.querySelectorAll("[data-show]").forEach(function(el){
+    el.hidden=!el.dataset.show.split(" ").includes("fora");
+  });
+},7000);
 })();
