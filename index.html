@@ -1,331 +1,43 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AOL — Adventure of Liberty | MMORPG de fantasia épica</title>
-<meta name="description" content="Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!">
-<link rel="canonical" href="https://www.adventureofliberty.com/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="AOL — Adventure of Liberty">
-<meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="AOL — Adventure of Liberty | MMORPG de fantasia épica">
-<meta property="og:description" content="Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!">
-<meta property="og:url" content="https://www.adventureofliberty.com/">
-<meta property="og:image" content="https://www.adventureofliberty.com/assets/hero-mundo.webp">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="AOL — Adventure of Liberty | MMORPG de fantasia épica">
-<meta name="twitter:description" content="Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!">
-<meta name="twitter:image" content="https://www.adventureofliberty.com/assets/hero-mundo.webp">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=20261227">
-<link rel="stylesheet" href="/css/aol2.css?v=20261229g">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-2026-48.png">
-<link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
-
-<meta name="theme-color" content="#0a0805">
-<link rel="manifest" href="/manifest.webmanifest">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@graph":[
-{"@type":"Organization","@id":"https://www.adventureofliberty.com/#org","name":"AOL — Adventure of Liberty","url":"https://www.adventureofliberty.com/","logo":"https://www.adventureofliberty.com/assets/logo-aol-2026.webp","email":"contato@adventureofliberty.com","sameAs":["https://discord.gg/CAfmBDkgA","https://aolwiki.vercel.app"]},
-{"@type":"WebSite","@id":"https://www.adventureofliberty.com/#site","name":"AOL — Adventure of Liberty","url":"https://www.adventureofliberty.com/","inLanguage":"pt-BR","publisher":{"@id":"https://www.adventureofliberty.com/#org"}},
-{"@type":"VideoGame","name":"Adventure of Liberty","alternateName":"AOL","url":"https://www.adventureofliberty.com/","image":"https://www.adventureofliberty.com/assets/hero-mundo.webp","genre":"MMORPG","gamePlatform":["PC","Android"],"inLanguage":"pt-BR","publisher":{"@id":"https://www.adventureofliberty.com/#org"},"description":"MMORPG épico de fantasia em desenvolvimento: explore a Red Forest, encare dungeons com o seu grupo e lute pela liberdade."},
-{"@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"O que é Adventure of Liberty?","acceptedAnswer":{"@type":"Answer","text":"Adventure of Liberty (AOL) é um MMORPG épico em desenvolvimento pela equipe AOL: explore mapas encantados como a Red Forest, encare dungeons desafiadoras com o seu grupo e lute pela liberdade em um mundo de fantasia."}},
-{"@type":"Question","name":"Como participo do Alpha Fechado?","acceptedAnswer":{"@type":"Answer","text":"É pelo Discord oficial do AOL que tudo acontece: os convites, as novidades do Alpha, a formação de grupos e o suporte passam por lá."}},
-{"@type":"Question","name":"Em quais plataformas dá para jogar?","acceptedAnswer":{"@type":"Answer","text":"O AOL terá versão para computador e versão para Android — os dois cards estão na seção Download deste site."}},
-{"@type":"Question","name":"Quais classes existem no jogo?","acceptedAnswer":{"@type":"Answer","text":"São cinco classes lendárias: Mago, Curandeiro, Assassino, Guerreiro e Arcano — cada uma com versão masculina e feminina."}},
-{"@type":"Question","name":"Dá para jogar com amigos?","acceptedAnswer":{"@type":"Answer","text":"Sim — o AOL foi feito para jogar em grupo. O Ninho da Aranha, por exemplo, é uma dungeon para até 8 jogadores."}}
-]}]}
-</script>
-<!-- Google Search Console: quando o Kaue gerar o código de verificação dele, colar aqui a meta tag
-     <meta name="google-site-verification" content="CODIGO_REAL_DO_KAUE">  (não inventar código) -->
-</head>
-<body>
-<a class="skip-link" href="#inicio">Pular para o conteúdo</a>
-<!-- MENU FLUTUANTE -->
-<header class="nav">
-  <div class="nav-inner">
-    <a class="nav-logo" href="/" aria-label="AOL — voltar ao início"><img src="/assets/logo-aol-2026.webp" alt="AOL" width="1200" height="499" fetchpriority="high"></a>
-    <nav class="nav-links" id="navLinks" aria-label="Menu principal">
-      <a href="/">Início</a>
-      <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Conteúdos <span class="caret">▾</span></button>
-        <div class="nav-drop-menu">
-          <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener" style="font-weight:900;--item-color:#00e1ff">Wiki</a>
-          <a href="/novidades">Novidades</a><a href="/eventos">Eventos</a><a href="/dev">DEV</a>
-          <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/equipe">Equipe</a><a href="/classes">Classes</a><a href="/mapas">Mapas</a><a href="/dungeons">Dungeons</a><a href="/faq">FAQ</a></div></div>
-          <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">Comunidade <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/youtubers">Youtubers</a><a href="/apoiadores">Apoiadores</a></div></div>
-        </div></div>
-      <a href="/download">Download</a>
-      <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Usuário <span class="caret">▾</span></button>
-        <div class="nav-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a></div></div>
-      <a href="/suporte">Suporte</a>
-    </nav>
-    <a class="discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a>
-    <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
-  </div>
-</header>
-<nav class="mobile-panel" id="mobilePanel" aria-label="Menu mobile">
-  <a href="/">Início</a>
-  <div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-haspopup="true" aria-expanded="false">Conteúdos <span class="caret">▾</span></button>
-    <div class="mobile-drop-menu"><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener" style="font-weight:900;--item-color:#00e1ff">Wiki</a><a href="/novidades">Novidades</a><a href="/eventos">Eventos</a><a href="/dev">DEV</a>
-    <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/equipe">Equipe</a><a href="/classes">Classes</a><a href="/mapas">Mapas</a><a href="/dungeons">Dungeons</a><a href="/faq">FAQ</a></div></div>
-    <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">Comunidade <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/youtubers">Youtubers</a><a href="/apoiadores">Apoiadores</a></div></div></div></div>
-  <a href="/download">Download</a>
-  <div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false">Usuário <span class="caret">▾</span></button>
-    <div class="mobile-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a></div></div>
-  <a href="/suporte">Suporte</a>
-  <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord — AOL Oficial</a>
-</nav>
-<nav class="side-rail" aria-label="Navegação por seções">
-  <a href="/" data-section="inicio" title="Início" aria-label="Início"></a>
-  <a href="/equipe" data-section="equipe" title="Equipe" aria-label="Equipe"></a>
-  <a href="/classes" data-section="classes" title="Classes" aria-label="Classes"></a>
-  <a href="/mapas" data-section="mapas" title="Mapas" aria-label="Mapas"></a>
-  <a href="/dungeons" data-section="dungeons" title="Dungeons" aria-label="Dungeons"></a>
-  <a href="/download" data-section="download" title="Download" aria-label="Download"></a>
-  <a href="/faq" data-section="faq" title="FAQ" aria-label="FAQ"></a>
-</nav>
-
-<!-- HERO -->
-<section class="hero" id="inicio" data-order-section="hero" tabindex="-1">
-  <div class="hero-bg" id="heroBg" style="background-image:url(/assets/hero-mundo.webp)"><video id="heroVideo" muted loop playsinline preload="none" poster="/assets/hero-mundo.webp" aria-hidden="true" style="display:none"></video></div>
-  <div class="frame-line" aria-hidden="true"></div>
-  <div class="embers" id="embers" aria-hidden="true"></div>
-  <div class="hero-content">
-    <img class="hero-logo" id="heroLogo" src="/assets/logo-aol-2026.webp" alt="AOL — Adventure of Liberty" fetchpriority="high">
-    <p class="hero-kicker" id="heroKicker">AOL — Adventure of Liberty</p>
-    <h1 id="heroTitle">ADVENTURE OF LIBERTY</h1>
-    <p id="heroText">Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.</p>
-  </div>
-  <div class="hero-nav">
-    <button class="hero-arrow" id="heroPrev" type="button" aria-label="Imagem anterior do hero"><img src="/assets/seta-esquerda.webp" alt="" aria-hidden="true"></button>
-    <div class="hero-thumbs" id="heroThumbs"></div>
-    <button class="hero-arrow" id="heroNext" type="button" aria-label="Próxima imagem do hero"><img src="/assets/seta-direita.webp" alt="" aria-hidden="true"></button>
-  </div>
-</section>
-
-<!-- DOWNLOAD -->
-<section class="section download-section" id="download" data-order-section="download">
-  <div class="dl-bg plx-bg" aria-hidden="true"><picture><source id="dlBgMobile" media="(max-width:760px)" srcset="/assets/media/download-fundo-mobile.webp"><img src="/assets/media/download-fundo-desktop.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"></picture></div>
-  <div class="dl-overlay" aria-hidden="true"></div>
-  <div class="frame-line" aria-hidden="true"></div>
-  <div class="wrap" style="position:relative;z-index:2">
-    <div class="dl-texts">
-      <p class="eyebrow reveal" id="dlEyebrow">Download AOL — Versão Alpha</p>
-      <h2 class="reveal" id="dlHeading">Download</h2>
-      <div class="gold-line"></div>
-    </div>
-    <div class="download-grid" id="downloadGrid">
-      <article class="dl-card reveal">
-        <div class="dl-body"><span class="dl-icon" aria-hidden="true"><img src="/assets/media/icone-computador.webp" alt="" aria-hidden="true" loading="lazy"></span><div class="dl-text"><h3>Versão Para Computador</h3><a class="btn btn-gold" href="https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty_PC.rar" download="AdventureOfLiberty_PC.rar">Baixar para PC</a></div></div>
-      </article>
-      <article class="dl-card reveal">
-        <div class="dl-body"><span class="dl-icon" aria-hidden="true"><img src="/assets/media/icone-android.webp" alt="" aria-hidden="true" loading="lazy"></span><div class="dl-text"><h3>Versão Para Android</h3><a class="btn btn-gold" href="https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty.apk" download="AdventureOfLiberty.apk">Baixar para Android</a></div></div>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- CONTA -->
-<section class="section conta-section" id="conta" data-order-section="conta" style="--prev:#000">
-  <div class="wrap conta-head">
-    <p class="eyebrow reveal" id="contaEyebrow">Sua jornada começa aqui</p>
-    <h2 class="reveal" id="contaHeading">Crie sua conta</h2>
-    <div class="gold-line"></div>
-    <p class="sub reveal" id="contaIntro">Crie sua conta de Adventure of Liberty e entre no reino com o seu nome de herói. A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail em poucos instantes.</p>
-  </div>
-  <div class="conta-art reveal" aria-hidden="true"><picture><source media="(max-width:760px)" srcset="/assets/media/conta-fundo-mobile.webp"><img src="/assets/media/conta-fundo.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"></picture></div>
-  <div class="wrap">
-    <div class="download-grid conta-grid reveal">
-      <div class="dl-card"><div class="dl-body"><span class="dl-icon" aria-hidden="true"><img src="/assets/media/icone-criar-conta.webp" alt="" aria-hidden="true" loading="lazy"></span><div class="dl-text"><h3>Criar conta</h3><a class="btn btn-hero" id="contaBtn" href="/conta"><i class="dia dia-l" aria-hidden="true"></i><span id="contaBtnLabel">Criar conta</span><i class="dia dia-r" aria-hidden="true"></i></a></div></div></div>
-      <div class="dl-card"><div class="dl-body"><span class="dl-icon" aria-hidden="true"><img src="/assets/media/icone-recuperar-senha.webp" alt="" aria-hidden="true" loading="lazy"></span><div class="dl-text"><h3>Recuperar senha</h3><a class="btn btn-hero" id="contaRecover" href="/conta#senha"><i class="dia dia-l" aria-hidden="true"></i><span id="contaRecoverLabel">Recuperar senha</span><i class="dia dia-r" aria-hidden="true"></i></a></div></div></div>
-      <div class="dl-card" id="contaManageCard"><div class="dl-body"><span class="dl-icon" aria-hidden="true"><img src="/assets/media/icone-gerenciar-conta.webp" alt="" aria-hidden="true" loading="lazy"></span><div class="dl-text"><h3 id="contaManageTitle">Gerenciar Conta</h3><a class="btn btn-hero" id="contaManage" href="/gerenciar-conta"><i class="dia dia-l" aria-hidden="true"></i><span id="contaManageLabel">Gerenciar Conta</span><i class="dia dia-r" aria-hidden="true"></i></a></div></div></div>
-    </div>
-    <p class="conta-note reveal" id="contaNote">Já tem conta e esqueceu a senha? Recupere na página da conta.</p>
-  </div>
-</section>
-
-<!-- CLASSES -->
-<section class="section shade-alt" id="classes" data-order-section="classes" style="--prev:var(--parchment)">
-  <div class="wrap">
-    <p class="eyebrow reveal" id="classesEyebrow">Escolha o seu destino</p>
-    <h2 class="reveal" id="classesHeading">Classes</h2>
-    <div class="gold-line"></div>
-    <p class="sub reveal" id="classesIntro">Em Adventure of Liberty, cinco classes lendárias aguardam por você — cada uma com versão masculina e feminina. Domine as artes arcanas como Mago, restaure seus aliados como Curandeiro, ataque das sombras como Assassino, esmague a linha de frente como Guerreiro ou desperte a magia angelical do Arcano, cercado por penas de luz.</p>
-    <div class="class-stage">
-      <div class="class-art"></div>
-      <div class="class-desc" id="classDescWrap">
-        <span class="class-tag" id="classTag">Dano mágico • Longo alcance</span>
-        <h3 id="className">Mago</h3>
-        <p id="classDesc">Domine as artes arcanas com o Mago: cajado de cristal azul, chamas espectrais e feitiços capazes de rasgar o labirinto em luz e fogo.</p>
-      </div>
-    </div>
-    <div class="class-grid" id="classGrid"></div>
-  </div>
-</section>
-
-<!-- DUNGEONS -->
-<section class="section" id="dungeons" data-order-section="dungeons" style="--prev:var(--parchment-dark)">
-  <div class="wrap">
-    <p class="eyebrow reveal" id="dungeonsEyebrow">Desafios para 8 jogadores</p>
-    <h2 class="reveal" id="dungeonsHeading">Dungeons</h2>
-    <div class="gold-line"></div>
-    <div class="dungeon-grid" id="dungeonGrid">
-      <div class="dungeon-img reveal"><img src="https://3lutwtkpckpqa3yv.public.blob.vercel-storage.com/uploads/wiki/1797476742224-1000109186.webp" alt="Ninho da Aranha — dungeon verde com a aranha gigante" loading="lazy" decoding="async"></div>
-      <div class="dungeon-text reveal">
-        <h3>Ninho da Aranha</h3>
-        <p>Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho.</p>
-        <p>Reúna seu grupo e encare as dungeons mais perigosas de Adventure of Liberty: chefes colossais, armadilhas mortais e recompensas lendárias esperam por vocês.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- EQUIPE -->
-<section class="section shade-alt" id="equipe" data-order-section="equipe" style="--prev:var(--parchment)">
-  <div class="wrap">
-    <p class="eyebrow reveal" id="equipeEyebrow">Quem faz o jogo</p>
-    <h2 class="reveal" id="equipeHeading">Equipe</h2>
-    <div class="gold-line"></div>
-    <p class="sub reveal" id="equipeIntro">Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia.</p>
-    <div class="aol-coverflow reveal" id="teamFlow">
-      <div class="cf-stage" id="teamStage" tabindex="0" aria-label="Carrossel da equipe"></div>
-      <div class="cf-controls">
-        <button class="cf-arrow" id="teamPrev" type="button" aria-label="Membro anterior"><img src="/assets/seta-esquerda.webp" alt="" aria-hidden="true"></button>
-        <div class="cf-dots" id="teamDots"></div>
-        <button class="cf-arrow" id="teamNext" type="button" aria-label="Próximo membro"><img src="/assets/seta-direita.webp" alt="" aria-hidden="true"></button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- MAPAS -->
-<section class="section mapas-section" id="mapas" data-order-section="mapas" style="--prev:var(--parchment-dark)">
-  <div class="map-bg plx-bg" id="mapBg"><img id="mapBgImg" src="/assets/red-forest.webp" alt="" aria-hidden="true" width="1920" height="1280" loading="lazy" decoding="async"><video id="mapBgVideo" muted loop playsinline preload="metadata" aria-hidden="true" style="display:none"></video></div>
-  <div class="map-overlay" aria-hidden="true"></div>
-  <div class="wrap map-content">
-    <p class="eyebrow reveal" id="mapasEyebrow">Explore o mundo</p>
-    <h2 class="reveal" id="mapasHeading">Mapas</h2>
-    <div class="gold-line"></div>
-    <div class="map-caption reveal">
-      <h3 id="mapName">Red Forest</h3>
-      <p id="mapDesc">Uma floresta encantada de árvores vermelhas gigantes e cogumelos colossais banhados pela luz do sol: explore as trilhas da Red Forest, enfrente suas criaturas e descubra os segredos escondidos entre as raízes.</p>
-    </div>
-    <div class="map-thumbs" id="mapThumbs"></div>
-  </div>
-</section>
-
-
-<!-- FAQ -->
-<section class="section" id="faq" data-order-section="faq" style="--prev:var(--teal)">
-  <div class="wrap">
-    <p class="eyebrow reveal" id="faqEyebrow">Dúvidas frequentes</p>
-    <h2 class="reveal" id="faqHeading">FAQ</h2>
-    <div class="gold-line"></div>
-    <p class="sub reveal" id="faqIntro">Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece.</p>
-    <div class="faq-grid" id="faqGrid"></div>
-  </div>
-</section>
-
-
-<!-- RODAPÉ -->
-<footer>
-  <div class="foot-grid">
-    <div>
-      <button class="foot-logo" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="AOL — voltar ao topo"><img src="/assets/logo-aol-2026.webp" alt="AOL" width="1200" height="499" loading="lazy" decoding="async"></button>
-      <p style="margin-top:14px;max-width:340px" id="footAbout">Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.</p>
-      <p style="margin-top:10px;max-width:340px" id="footTagline">É no Discord que tudo acontece: novidades do Alpha, grupo para dungeons, suporte e a comunidade do AOL.</p>
-    </div>
-    <div>
-      <h4>Acesso rápido</h4>
-      <ul id="footQuickLinks">
-        <li><a href="/">Início</a></li>
-        <li><a href="https://aolwiki.vercel.app" target="_blank" rel="noopener">Wiki</a></li>
-        <li><a href="/novidades">Novidades</a></li>
-        <li><a href="/eventos">Eventos</a></li>
-        <li><a href="/dev">DEV</a></li>
-        <li><a href="/equipe">Equipe</a></li>
-        <li><a href="/classes">Classes</a></li>
-        <li><a href="/mapas">Mapas</a></li>
-        <li><a href="/dungeons">Dungeons</a></li>
-        <li><a href="/faq">FAQ</a></li>
-        <li><a href="/youtubers">Youtubers</a></li>
-        <li><a href="/apoiadores">Apoiadores</a></li>
-        <li><a href="/download">Download</a></li>
-        <li><a href="/conta">Criar conta</a></li>
-        <li><a href="/gerenciar-conta">Gerenciar Conta</a></li>
-        <li><a href="/suporte">Suporte</a></li>
-      </ul>
-    </div>
-    <div>
-      <h4>Comunidade</h4>
-      <ul id="footCommunityLinks">
-        <li><a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a></li>
-      </ul>
-    </div>
-    <div>
-      <h4>Institucional</h4>
-      <ul>
-        <li><a href="#" data-legal="termos">Termos de Serviço</a></li>
-        <li><a href="#" data-legal="privacidade">Política de Privacidade</a></li>
-        <li><a href="#" data-legal="conduta">Código de Conduta</a></li>
-        <li><a href="#" data-legal="banimentos">Política de Banimentos</a></li>
-        <li><a href="#" data-legal="compras">Compras e Reembolsos</a></li>
-        <li><a href="#" data-legal="conteudo">Conteúdo dos Jogadores</a></li>
-        <li><a href="#" data-legal="cookies">Política de Cookies</a></li>
-        <li><a href="#" data-legal="lgpd">LGPD — Seus Direitos</a></li>
-        <li><a href="#" id="manageCookies">Gerenciar cookies</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="foot-bottom">
-    <span id="footCopyright">© 2026 AOL — Adventure of Liberty. Todos os direitos reservados.</span>
-    <span id="footNote">Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL. Responsável: Christiano Farias.</span>
-    <span id="footContact">Contato oficial, privacidade e direitos autorais: contato@adventureofliberty.com</span>
-  </div>
-</footer>
-
-<!-- BANNER DE COOKIES -->
-<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Consentimento de cookies">
-  <h3 id="cookieTitle">Sua privacidade, sua escolha</h3>
-  <p id="cookieText">Usamos armazenamento local essencial para o site funcionar e lembrar suas preferências (idioma e esta escolha). Não usamos cookies opcionais de análise ou publicidade, e contamos visitas de forma anônima e agregada, sem identificar você. Responsável: Christiano Farias — privacidade: contato@adventureofliberty.com. Você pode aceitar, manter somente o essencial ou negar os opcionais; sua escolha fica registrada e pode ser alterada em “Gerenciar cookies”, no rodapé.</p>
-  <div class="cookie-actions">
-    <button class="btn btn-gold" type="button" data-cookie-choice="all">Aceitar tudo</button>
-    <button class="btn btn-ghost" type="button" data-cookie-choice="essential">Somente o Essencial</button>
-    <button class="btn btn-ghost" type="button" data-cookie-choice="none">Negar tudo</button>
-  </div>
-</div>
-
-<!-- POP-UP LEGAL -->
-<div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
-  <div class="modal-box">
-    <div class="modal-head"><h3 id="legalTitle">Política de Privacidade</h3><button class="modal-close" id="legalClose" type="button" aria-label="Fechar">×</button></div>
-    <div class="modal-tabs">
-      <button type="button" data-legal="termos">Termos de Serviço</button>
-      <button type="button" data-legal="privacidade">Política de Privacidade</button>
-      <button type="button" data-legal="conduta">Código de Conduta</button>
-      <button type="button" data-legal="banimentos">Política de Banimentos</button>
-      <button type="button" data-legal="compras">Compras e Reembolsos</button>
-      <button type="button" data-legal="conteudo">Conteúdo dos Jogadores</button>
-      <button type="button" data-legal="cookies">Cookies</button>
-      <button type="button" data-legal="lgpd">LGPD — Seus Direitos</button>
-    </div>
-    <div class="modal-body" id="legalBody"></div>
-    <div class="modal-foot">
-      <button class="btn btn-ghost" type="button" id="manageFromLegal">Gerenciar cookies</button>
-      <button class="btn btn-gold" type="button" id="legalOk">Fechar</button>
-    </div>
-  </div>
-</div>
-
-<script src="/js/i18n.js?v=20261227" defer></script>
-<script src="/js/main.js?v=20261229g" defer></script>
-<script src="/js/cookies.js?v=20261227" defer></script>
-<script src="/js/aol2.js?v=20261229g" defer></script>
-<script src="/js/analytics.js?v=20261227" defer></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AOL — Adventure of Liberty | MMORPG de fantasia épica</title>
+    <meta
+      name="description"
+      content="Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!"
+    />
+    <link rel="canonical" href="https://www.adventureofliberty.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AOL — Adventure of Liberty" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="AOL — Adventure of Liberty | MMORPG de fantasia épica" />
+    <meta
+      property="og:description"
+      content="Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!"
+    />
+    <meta property="og:url" content="https://www.adventureofliberty.com/" />
+    <meta property="og:image" content="https://www.adventureofliberty.com/assets/hero-mundo.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AOL — Adventure of Liberty | MMORPG de fantasia épica" />
+    <meta
+      name="twitter:description"
+      content="Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!"
+    />
+    <meta name="twitter:image" content="https://www.adventureofliberty.com/assets/hero-mundo.webp" />
+    <meta name="theme-color" content="#0a0805" />
+    <link rel="icon" type="image/png" href="/assets/favicon-2026.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/aol2-assets/index-DJcWlt2m.js"></script>
+    <link rel="stylesheet" crossorigin href="/aol2-assets/index-CSGmjJIm.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
 </html>
