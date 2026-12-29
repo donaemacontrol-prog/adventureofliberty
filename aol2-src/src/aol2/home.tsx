@@ -747,8 +747,9 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
           {downloads.map((d, i) => {
             const card = content.download.cards[i];
             const cardTitle = card?.title || d.subtitle;
-            const cardLink = card?.btnLink || d.link;
-            const cardLabel = card?.btnLabel || (i === 0 ? "Baixar para PC" : "Baixar para Android");
+            const rawLink = card ? card.btnLink : d.link;
+            const cardLink = rawLink && !rawLink.includes("alpha-download-2026-12-19") ? rawLink : "";
+            const cardLabel = card?.btnLabel || (cardLink ? (i === 0 ? "Baixar para PC" : "Baixar para Android") : "Em breve");
             // Sem imagem (Kaue): ícone épico grande na identidade do site.
             // Editável no admin pelo campo de imagem do card
             // (download.aol2_cards[].img): "computador"/"pc"/"monitor" ou
@@ -783,9 +784,15 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
                     <p className="a2-eyebrow">{content.download.chip}</p>
                     <h3 className="a2-giant mt-1.5 text-2xl text-[var(--a2-parch)] md:text-3xl">{cardTitle}</h3>
                   </div>
-                  <a href={cardLink} target="_blank" rel="noreferrer" className="a2-btn a2-btn-gold gold-sweep !px-6 !py-3.5">
-                    <Download size={16} /> {cardLabel}
-                  </a>
+                  {cardLink ? (
+                    <a href={cardLink} target="_blank" rel="noreferrer" className="a2-btn a2-btn-gold gold-sweep !px-6 !py-3.5">
+                      <Download size={16} /> {cardLabel}
+                    </a>
+                  ) : (
+                    <span aria-disabled="true" className="a2-btn a2-btn-gold !px-6 !py-3.5" style={{ opacity: 0.65, pointerEvents: "none" }}>
+                      <Download size={16} /> {cardLabel}
+                    </span>
+                  )}
                   {card?.desc ? <p className="w-full leading-relaxed text-[var(--a2-dim)]">{card.desc}</p> : null}
                 </div>
               </article>

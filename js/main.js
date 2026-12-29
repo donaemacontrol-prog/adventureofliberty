@@ -192,8 +192,8 @@ let TEAM = [
 ];
 
 let DOWNLOADS = [
-  { title: "Versão Para Computador", btn_label: "Baixar para PC", btn_link: "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty_PC.rar" },
-  { title: "Versão Para Android", btn_label: "Baixar para Android", btn_link: "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty.apk" },
+  { title: "Versão Para Computador", btn_label: "Em breve", btn_link: "" },
+  { title: "Versão Para Android", btn_label: "Em breve", btn_link: "" },
 ];
 
 let FAQ = [
@@ -1362,7 +1362,7 @@ function renderDownloads() {
   grid.innerHTML = DOWNLOADS.map((c, i) => `
     <article class="dl-card reveal visible">
       ${mediaHTML(c.img || (DL_DEFAULTS[i] && DL_DEFAULTS[i].img) || "", "", c.title || (DL_DEFAULTS[i] && DL_DEFAULTS[i].title) || "", true)}
-      <div class="dl-body"><span class="dl-icon" aria-hidden="true">${DL_ICONS[i] || DL_ICONS[0]}</span><div class="dl-text">${`<h3>${escapeHtml(String(c.title||"").trim() || (DL_DEFAULTS[i] && DL_DEFAULTS[i].title) || "")}</h3>`}${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}${String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim() ? "" : ` aria-label="Baixar"`}>${escapeHtml(String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim())}</a></div></div>
+      <div class="dl-body"><span class="dl-icon" aria-hidden="true">${DL_ICONS[i] || DL_ICONS[0]}</span><div class="dl-text">${`<h3>${escapeHtml(String(c.title||"").trim() || (DL_DEFAULTS[i] && DL_DEFAULTS[i].title) || "")}</h3>`}${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}${String(c.btn_link || "").trim() && !String(c.btn_link).includes("alpha-download-2026-12-19") ? `<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link)}"${downloadAttr(c.btn_link)}>${escapeHtml(String(c.btn_label || "Baixar").trim() || "Baixar")}</a>` : `<span class="btn btn-gold dl-btn-pos" aria-disabled="true" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1);opacity:.65;pointer-events:none">${escapeHtml(String(c.btn_label || "Em breve").trim() || "Em breve")}</span>`}</div></div>
     </article>`).join("");
 }
 

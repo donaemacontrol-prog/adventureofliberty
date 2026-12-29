@@ -433,13 +433,13 @@ const SEED_ITEMS: Item[] = [
   item(12, "realm", 1, "NINHO DA ARANHA", "Dungeon • 8 jogadores",
     "Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho.",
     "asset:dungeon-spider-clean"),
-  // Download direto (links oficiais de release).
+  // Download: sem arquivo por enquanto (Kaue enviara novas versoes); link editavel no admin.
   item(21, "download", 1, "Download", "Versão Para Computador", "",
     "asset:download-pc",
-    "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty_PC.rar"),
+    ""),
   item(22, "download", 2, "Download", "Versão Para Android", "",
     "asset:download-mobile",
-    "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty.apk"),
+    ""),
   // Equipe oficial completa (site_content "equipe"; ao vivo sobrescreve).
   item(31, "god", 1, "CRIS", "CEO • MODELADOR • DESIGNER",
     "CEO, Diretor Criativo e Desenvolvedor de Adventure of Liberty. À frente da visão e da direção do projeto, lidera o desenvolvimento e transforma ideias em experiências dentro do jogo.",
