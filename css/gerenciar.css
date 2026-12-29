@@ -167,3 +167,26 @@ footer{overflow:visible}
   #gerResgatesTable td:nth-child(1){font-weight:700;color:#fff}
   #gerResgatesTable td:nth-child(2){color:#d8cdb2;font-size:13px}
 }
+
+/* Restaurado 29/12: visual pergaminho de antes (foto Kaue) */
+.ger{background:#f2eee3;color:#241a0d}
+.ger-hero{background:#f2eee3}
+.ger-hero-txt{color:#241a0d}
+.ger-kicker{color:#8a6a1f}
+.ger-side{background:linear-gradient(160deg,#241c11,#14100a);color:#efe6cf}
+.ger-main{background:#f7f2e2;color:#241a0d;border-color:#c9b98a}
+.ger-main h2,.ger-main h3{color:#241a0d}
+.ger-main .ger-note{color:#5a4a2c}
+.ger-card{background:#fffdf4;border-color:#c9b98a}
+.ger-card span{color:#8a6a1f}.ger-card small{color:#5a4a2c}
+.ger-dl div{border-color:#ddd0ab}.ger-dl dt{color:#8a6a1f}
+.ger-emblem{background:#fffdf4;border-color:#c9b98a}
+.ger-emblem strong{color:#241a0d}.ger-emblem small{color:#5a4a2c}
+.ger-emblem .ger-emblem-date{color:#8a6a1f}
+.ger-emblem.locked strong,.ger-emblem.locked .ger-emblem-date{color:#8d8271}
+.ger-main .ger-email label{color:#8a6a1f}
+.ger-main .ger-email input,.ger-search{background:#fffdf4;color:#241a0d}
+.ger-main .ger-table th{color:#8a6a1f}
+.ger-main a{color:#8a6a1f}
+.ger-goto-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.ger-goto-row .ger-btn{margin:0}

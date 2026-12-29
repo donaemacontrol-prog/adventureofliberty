@@ -22,7 +22,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/css/aol2.css?v=20261229g">
-<link rel="stylesheet" href="/css/gerenciar.css?v=20261229i">
+<link rel="stylesheet" href="/css/gerenciar.css?v=20261229j">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026.png">
 <link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
 
@@ -77,9 +77,6 @@
     <button class="ger-tab" type="button" data-tab="conquistas" data-emblemas="sim">Conquistas</button>
     <button class="ger-tab" type="button" data-tab="inventario">Inventário</button>
     <button class="ger-tab" type="button" data-tab="amigos">Amigos</button>
-    <button class="ger-tab" type="button" data-tab="compras">Histórico de Compra</button>
-    <button class="ger-tab" type="button" data-tab="resgates">Histórico de Resgates</button>
-    <button class="ger-tab" type="button" data-tab="resgatar">Resgatar Códigos</button>
     <button class="ger-tab" type="button" data-tab="seguranca">Segurança</button>
     <div class="ger-login">
      <h2>Sua conta</h2>
@@ -124,6 +121,7 @@
      <div><dt>Tempo de conta</dt><dd data-v="tempo" data-no-i18n></dd></div><div><dt>Último acesso ao jogo</dt><dd data-v="acesso"></dd></div>
      <div><dt>Aniversário</dt><dd data-v="nascimento" data-no-i18n></dd></div><div><dt>Tipo de conta</dt><dd data-v="tipo"></dd></div>
     </dl>
+    <div class="ger-goto-row"><button class="ger-btn ghost" type="button" data-goto="compras">Histórico de Compra</button><button class="ger-btn ghost" type="button" data-goto="resgates">Histórico de Resgates</button><button class="ger-btn ghost" type="button" data-goto="resgatar">Resgatar Códigos</button></div>
    </section>
    <section class="ger-panel" data-panel="config"><h2>Configurações da conta</h2>
     <div class="ger-actions">
@@ -332,6 +330,7 @@
 <script src="/js/main.js"></script>
 <script src="/js/cookies.js"></script>
 <script src="/js/gerenciar.js"></script>
+<script src="/js/gerenciar-conquistas.js?v=20261229j"></script>
 <script src="/js/aol2.js?v=20261229g" defer></script>
 <script src="/js/analytics.js" defer></script>
 </body>
