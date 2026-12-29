@@ -149,7 +149,7 @@ if(mapas||dun){
 var equipe=document.getElementById("equipe");
 if(equipe&&typeof sbGet==="function"&&!document.getElementById("ultima-novidade")){
   var sec=document.createElement("section");
-  sec.className="section aol2-latest";sec.id="ultima-novidade";
+  sec.className="section aol2-latest";sec.id="ultima-novidade";sec.dataset.orderSection="ultima-novidade";
   sec.innerHTML='<div class="wrap"><p class="eyebrow">Última novidade</p><div class="aol2-latest-grid" id="aol2LatestGrid"><p>Carregando…</p></div></div>';
   equipe.parentNode.insertBefore(sec,equipe.nextSibling);
   Promise.all([
@@ -174,9 +174,14 @@ if(equipe&&typeof sbGet==="function"&&!document.getElementById("ultima-novidade"
   });
   var footer=document.querySelector("footer");
   if(footer&&!document.querySelector(".aol2-final")){
-    var fin=document.createElement("section");fin.className="section aol2-final";
+    var fin=document.createElement("section");fin.className="section aol2-final";fin.dataset.orderSection="final";
     fin.innerHTML='<div class="wrap"><p class="eyebrow">Adventure of Liberty</p><h2>Entre em Liberty</h2><p>Crie sua conta, baixe o jogo e encontre a comunidade no Discord oficial.</p><a class="btn" href="/conta">Criar conta</a><a class="btn" href="/#download">Download</a><a class="btn btn-ghost" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord oficial</a></div>';
     footer.parentNode.insertBefore(fin,footer);
+  }
+  /* As seções novas participam da ordenação do painel (data-order-section);
+     reaplica a ordem conhecida para nunca ficarem sobre o hero. */
+  if(typeof applySectionOrder==="function"&&typeof cachedSectionOrder==="function"){
+    try{applySectionOrder(cachedSectionOrder())}catch(e){}
   }
 }
 

@@ -280,7 +280,7 @@ const SECTION_IDS = { "/": "inicio", "/inicio": "inicio", "/equipe": "equipe", "
    e ficam fora. A última ordem conhecida fica em cache local para
    aplicar já no carregamento, sem a página "pular" depois. */
 const SECTION_ORDER_DEFAULTS = {
-  home: ["hero", "download", "conta", "classes", "dungeons", "equipe", "mapas", "faq"],
+  home: ["hero", "download", "conta", "classes", "dungeons", "equipe", "ultima-novidade", "mapas", "faq", "final"],
   novidades: ["hero", "novidades"],
   dev: ["hero", "dev"],
   eventos: ["hero", "eventos"],
