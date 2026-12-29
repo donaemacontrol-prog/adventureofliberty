@@ -216,14 +216,6 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
-    },
-    {
-      "source": "/loja",
-      "destination": "/loja.html"
-    },
-    {
-      "source": "/loja/",
-      "destination": "/loja"
     }
   ],
   "redirects": [
@@ -351,6 +343,16 @@
       "source": "/privacidade/",
       "destination": "/privacidade",
       "permanent": true
+    },
+    {
+      "source": "/loja",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/loja/",
+      "destination": "/",
+      "permanent": false
     }
   ],
   "headers": [

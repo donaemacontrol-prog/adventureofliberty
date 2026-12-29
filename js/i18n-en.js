@@ -81,7 +81,6 @@ window.AOL_DICT = {
  "CEO • MODELADOR • DESIGNER": "CEO • MODELER • DESIGNER",
  "CRIS": "CRIS",
  "Cada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas.": "Each trail holds creatures, secrets, and rewards — explore without rushing and pay attention to the roots of the oldest trees.",
- "Calendário de Atualizações": "Update Calendar",
  "Canal de Youtube parceiro de Adventure of Liberty.": "YouTube partner channel of Adventure of Liberty.",
  "Canal não encontrado": "Channel not found",
  "Carregando apoiadores…": "Loading supporters…",

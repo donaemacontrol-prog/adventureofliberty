@@ -81,7 +81,6 @@ window.AOL_DICT = {
  "CEO • MODELADOR • DESIGNER": "CEO • MODELER • DESIGNER",
  "CRIS": "CRIS",
  "Cada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas.": "Bawat landas ay may mga nilalang, lihim at gantimpala — mag-explore nang hindi nagmamadali at bigyang-pansin ang mga ugat ng pinakamatatandang puno.",
- "Calendário de Atualizações": "Kalendaryo ng mga Update",
  "Canal de Youtube parceiro de Adventure of Liberty.": "Partner na channel sa Youtube ng Adventure of Liberty.",
  "Canal não encontrado": "Hindi natagpuan ang channel",
  "Carregando apoiadores…": "Nilo-load ang mga tagasuporta…",

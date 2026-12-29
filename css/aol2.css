@@ -117,3 +117,94 @@ h1, h2, h3, .hero h1, .section h2 {
 }
 img { max-width: 100%; }
 footer .foot-bottom { letter-spacing: .06em; }
+
+/* ===== Reajustes 28/12 23:36 — estilo do espaço AOL 2, dados oficiais ===== */
+html,body{overflow-x:clip}
+img,video{max-width:100%}
+/* Hero: imagem completa visível em todos (sem corte indevido) */
+.hero-bg{background-size:contain!important;background-repeat:no-repeat;background-position:center top}
+.hero-bg img,.hero-bg video{object-fit:contain!important;object-position:center top;background:#0d0a08}
+.hero{min-height:min(100svh,calc(92px + 56.25vw + 220px))}
+@media(max-width:760px){.hero{min-height:calc(84px + 56.25vw + 260px)}}
+/* Botões: branco gradient oficial em todo o site, formato AOL 2 */
+.btn,.btn-gold,.sup-support-copy,.ger-btn,.conta-intro-btn{
+  background:linear-gradient(180deg,#ffffff 0%,#f3ead2 55%,#e6d9b8 100%)!important;
+  color:#241a08!important;border:1px solid #c9a227!important;border-radius:4px 18px 4px 18px!important;
+  font-family:Cinzel,serif;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 #fff}
+.btn:hover,.btn-gold:hover{filter:brightness(1.05);transform:translateY(-2px)}
+.btn-ghost{background:rgba(0,0,0,.35)!important;color:#fff!important;border:1px solid rgba(255,255,255,.6)!important}
+/* Menu: flutuação + blur oficiais, efeitos/hovers do espaço */
+.nav{backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);
+  border:1px solid rgba(201,162,39,.45);border-radius:6px 26px 6px 26px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.nav-links a,.nav-drop-btn{transition:color .25s ease,transform .25s ease,text-shadow .25s ease}
+.nav-links a:hover,.nav-drop-btn:hover{transform:translateY(-1px)}
+.nav-drop-menu,.nav-sub-menu{border:1px solid rgba(201,162,39,.5)!important;border-radius:6px 22px 6px 22px!important;
+  backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);
+  box-shadow:0 22px 50px rgba(0,0,0,.55);transition:opacity .3s ease,transform .3s ease,visibility .3s}
+.nav-drop-menu a{border-radius:4px 14px 4px 14px!important;transition:background .25s ease,transform .25s ease,padding-left .25s ease}
+.nav-drop-menu a:hover{transform:translateX(4px)}
+.nav-drop.pinned .nav-drop-menu{opacity:1!important;visibility:visible!important;transform:translateX(-50%) translateY(0)!important}
+.nav-subgroup.pinned .nav-sub-menu{opacity:1!important;visibility:visible!important}
+.mobile-panel{backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%)}
+/* Mapas/Dungeons: mundo sticky com transição no scroll */
+#mapas .map-bg{position:sticky;top:0;height:100svh;margin-bottom:-100svh}
+#mapas .map-bg img,#mapas .map-bg video{object-fit:cover;transform:scale(var(--mundo-scale,1.08));opacity:var(--mundo-op,1);transition:opacity .6s ease}
+#dungeons .dungeon-img{border-radius:6px 30px 6px 30px;overflow:hidden;transform:translateY(var(--dun-y,0));transition:transform .2s linear}
+#mapas .map-thumbs button{border-radius:6px 20px 6px 20px;transition:transform .3s ease,border-color .3s ease}
+#mapas .map-thumbs button:hover{transform:translateY(-6px) scale(1.03)}
+.map-caption,.dungeon-text{background:rgba(13,10,8,.55);backdrop-filter:blur(10px);border:1px solid rgba(201,162,39,.4);
+  border-radius:6px 26px 6px 26px;padding:22px 26px}
+/* Equipe/Apoiadores/Youtubers: cards do espaço (chanfro, borda dourada) */
+.cf-card{border-radius:6px 30px 6px 30px!important;border:1px solid rgba(201,162,39,.65)!important;
+  box-shadow:0 24px 54px rgba(0,0,0,.55)}
+.cf-name{letter-spacing:.06em;overflow-wrap:break-word}
+.cf-title{color:#e8b33c}
+/* Apoiadores: nome fora do card; selecionado à esquerda; Seja apoiador abaixo */
+#supStage .cf-name{display:none!important}
+.sup-left{display:flex;flex-direction:column;gap:22px;min-width:0}
+.sup-selected{background:rgba(13,10,8,.72);border:1px solid rgba(201,162,39,.55);border-radius:6px 26px 6px 26px;
+  padding:24px;color:#f3ead2;backdrop-filter:blur(10px)}
+.sup-selected .eyebrow{color:#e8b33c}
+.sup-selected h3{font-family:Cinzel,serif;font-size:clamp(1.5rem,3vw,2.2rem);margin:6px 0 4px;color:#fff8e7;overflow-wrap:break-word}
+.sup-selected .sup-sel-title{font-family:Cinzel,serif;letter-spacing:.2em;text-transform:uppercase;color:#e8b33c;font-size:.8rem}
+.sup-selected p{line-height:1.55;margin-top:10px}
+.sup-support{border-radius:6px 26px 6px 26px!important}
+/* Última novidade + evento */
+.aol2-latest{background:var(--parchment,#f2eee3)}
+.aol2-latest-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:stretch}
+.aol2-latest-card,.aol2-event-card{position:relative;overflow:hidden;border-radius:6px 30px 6px 30px;
+  border:1px solid rgba(201,162,39,.6);background:#14100b;color:#f3ead2;box-shadow:0 22px 50px rgba(0,0,0,.4)}
+.aol2-latest-card img,.aol2-event-card img{width:100%;height:100%;min-height:320px;object-fit:cover;display:block}
+.aol2-latest-body{position:absolute;inset:auto 0 0 0;padding:26px;background:linear-gradient(180deg,transparent,rgba(10,8,5,.92) 45%)}
+.aol2-latest-body h3{font-family:Cinzel,serif;font-size:clamp(1.4rem,3vw,2.3rem);color:#fff8e7;margin:6px 0;overflow-wrap:break-word}
+.aol2-event-card{padding:26px;display:flex;flex-direction:column;gap:12px}
+.aol2-event-card h3{font-family:Cinzel,serif;color:#fff8e7;overflow-wrap:break-word}
+@media(max-width:860px){.aol2-latest-grid{grid-template-columns:1fr}}
+/* FAQ + seção final */
+.faq-card{border-radius:6px 24px 6px 24px!important;transition:border-color .3s ease,transform .3s ease}
+.faq-card:hover{transform:translateY(-2px)}
+.aol2-final{text-align:center;background:#0d0a08;color:#f3ead2}
+.aol2-final h2{font-family:Cinzel,serif;font-size:clamp(1.8rem,4.5vw,3.2rem);color:#fff8e7}
+.aol2-final .btn{margin:8px}
+/* Novidades/Eventos/DEV/Youtubers: editorial do espaço, títulos sem vazar */
+.news-card,.event-feature,.event-upcoming{border-radius:6px 28px 6px 28px!important;overflow:hidden}
+.news-card h3,.news-detail h2,.event-feature h3,.event-upcoming h3{overflow-wrap:break-word;hyphens:auto;max-width:100%}
+.news-thumb img,.event-banner img{object-fit:cover}
+.news-detail-nav{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px}
+.aol2-prevnext{display:block;min-height:120px;padding:20px;border:1px solid rgba(201,162,39,.55);
+  border-radius:6px 24px 6px 24px;background:#fffdf6;color:#241a08;text-decoration:none;overflow:hidden}
+.aol2-prevnext small{font-family:Cinzel,serif;letter-spacing:.24em;text-transform:uppercase;color:#8a6420}
+.aol2-prevnext strong{display:block;font-family:Cinzel,serif;font-size:1.05rem;margin-top:8px;overflow-wrap:break-word}
+@media(max-width:700px){.news-detail-nav{grid-template-columns:1fr}}
+.dev-bar{border-radius:4px 14px 4px 14px!important;overflow:hidden}
+.dev-fill{background:linear-gradient(90deg,#2e9e5b,#57d98a)!important} /* verde oficial */
+[class*="dev-card"],[class*="dev-cat"]{border-radius:6px 24px 6px 24px}
+/* Conta/Gerenciar: organização visual do espaço (só CSS) */
+.conta-card,.ger-card,.ger-panel,.ger-login{border-radius:6px 28px 6px 28px!important;
+  border:1px solid rgba(201,162,39,.55)!important;box-shadow:0 22px 50px rgba(0,0,0,.4)}
+.ger-side,.ger-main{min-width:0}
+.ger-tab{border-radius:4px 16px 4px 16px!important;transition:transform .25s ease,background .25s ease}
+.ger-tab:hover{transform:translateX(4px)}
+.conta-tabs button{border-radius:4px 16px 4px 16px!important}
+input,select,textarea{max-width:100%}
+@media(prefers-reduced-motion:reduce){.nav-links a,.nav-drop-menu a,.faq-card,#mapas .map-bg img{transition:none}}

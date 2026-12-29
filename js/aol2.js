@@ -106,3 +106,116 @@
     }, 500);
   }
 })();
+
+/* ===== Reajustes 28/12 23:36 ===== */
+(function(){
+"use strict";
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var img=function(u){var s=String(u||"").trim();return s.indexOf("assets/")===0?"/"+s:s};
+
+/* Menu: clicar mantém dropdown aberto (pin); fora/Esc fecha */
+document.querySelectorAll(".nav-drop,.nav-subgroup").forEach(function(drop){
+  var btn=drop.querySelector(":scope > button"); if(!btn) return;
+  btn.addEventListener("click",function(e){
+    e.stopPropagation();
+    var was=drop.classList.contains("pinned");
+    document.querySelectorAll(".nav-drop.pinned,.nav-subgroup.pinned").forEach(function(d){if(d!==drop&&!d.contains(drop))d.classList.remove("pinned")});
+    drop.classList.toggle("pinned",!was);
+    btn.setAttribute("aria-expanded",String(!was));
+  });
+});
+document.addEventListener("click",function(e){if(!e.target.closest(".nav-drop"))document.querySelectorAll(".pinned").forEach(function(d){d.classList.remove("pinned")})});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")document.querySelectorAll(".pinned").forEach(function(d){d.classList.remove("pinned")})});
+
+/* Mundo: transição mapa/dungeon rolando o scroll */
+var mapas=document.getElementById("mapas"),dun=document.getElementById("dungeons");
+if(mapas||dun){
+  var ticking=false;
+  var onScroll=function(){
+    if(ticking)return;ticking=true;
+    requestAnimationFrame(function(){
+      ticking=false;var vh=innerHeight||800;
+      if(mapas){var r=mapas.getBoundingClientRect();var p=Math.min(1,Math.max(0,(vh-r.top)/(vh+r.height)));
+        mapas.style.setProperty("--mundo-scale",(1.14-p*0.14).toFixed(3));
+        mapas.style.setProperty("--mundo-op",(0.55+p*0.45).toFixed(3));}
+      if(dun){var r2=dun.getBoundingClientRect();var p2=Math.min(1,Math.max(0,(vh-r2.top)/vh));
+        dun.style.setProperty("--dun-y",((1-p2)*36).toFixed(1)+"px");}
+    });
+  };
+  addEventListener("scroll",onScroll,{passive:true});onScroll();
+}
+
+/* Home: Última Novidade (automática) + evento, abaixo da Equipe; seção final */
+var equipe=document.getElementById("equipe");
+if(equipe&&typeof sbGet==="function"&&!document.getElementById("ultima-novidade")){
+  var sec=document.createElement("section");
+  sec.className="section aol2-latest";sec.id="ultima-novidade";
+  sec.innerHTML='<div class="wrap"><p class="eyebrow">Última novidade</p><div class="aol2-latest-grid" id="aol2LatestGrid"><p>Carregando…</p></div></div>';
+  equipe.parentNode.insertBefore(sec,equipe.nextSibling);
+  Promise.all([
+    sbGet("/rest/v1/news_posts?select=slug,title,excerpt,published_at,cover_image_url&status=eq.published&order=created_at.desc&limit=1").catch(function(){return[]}),
+    sbGet("/rest/v1/events?select=slug,title,subtitle,excerpt,banner_image_url,starts_at,ends_at,status&order=starts_at.asc.nullsfirst").catch(function(){return[]})
+  ]).then(function(res){
+    var n=res[0]&&res[0][0],evs=res[1]||[],now=Date.now();
+    var ev=evs.filter(function(e){return e.ends_at&&new Date(e.ends_at)>now})[0]||evs[evs.length-1];
+    var grid=document.getElementById("aol2LatestGrid");if(!grid)return;
+    if(!n){sec.remove();return}
+    var href="/novidades/"+encodeURIComponent(n.slug||"");
+    var date=n.published_at?new Date(n.published_at).toLocaleDateString("pt-BR"):"";
+    var html='<article class="aol2-latest-card">'+(n.cover_image_url?'<img src="'+esc(img(n.cover_image_url))+'" alt="'+esc(n.title)+'" loading="lazy">':"")+
+      '<div class="aol2-latest-body"><p class="eyebrow">'+esc(date)+'</p><h3>'+esc(n.title)+'</h3><p>'+esc(n.excerpt||"")+'</p><a class="btn" href="'+href+'">Ler a notícia</a></div></article>';
+    if(ev){
+      var eh="/eventos/"+encodeURIComponent(ev.slug||"");
+      html+='<article class="aol2-event-card"><p class="eyebrow">Evento</p><h3>'+esc(ev.title)+'</h3><p>'+esc(ev.subtitle||ev.excerpt||"")+'</p>'+
+        (ev.banner_image_url?'<img src="'+esc(img(ev.banner_image_url))+'" alt="'+esc(ev.title)+'" loading="lazy" style="min-height:160px;border-radius:6px 20px 6px 20px">':"")+
+        '<a class="btn" href="'+eh+'">Ver evento</a></article>';
+    }
+    grid.innerHTML=html;
+  });
+  var footer=document.querySelector("footer");
+  if(footer&&!document.querySelector(".aol2-final")){
+    var fin=document.createElement("section");fin.className="section aol2-final";
+    fin.innerHTML='<div class="wrap"><p class="eyebrow">Adventure of Liberty</p><h2>Entre em Liberty</h2><p>Crie sua conta, baixe o jogo e encontre a comunidade no Discord oficial.</p><a class="btn" href="/conta">Criar conta</a><a class="btn" href="/#download">Download</a><a class="btn btn-ghost" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord oficial</a></div>';
+    footer.parentNode.insertBefore(fin,footer);
+  }
+}
+
+/* Novidade: cards Anterior/Próxima grandes, título dentro do card */
+var detailNav=document.getElementById("newsDetailNav");
+if(detailNav&&typeof sbGet==="function"){
+  var slug=decodeURIComponent(location.pathname.split("/").filter(Boolean).pop()||"");
+  sbGet("/rest/v1/news_posts?select=slug,title&status=eq.published&order=created_at.desc").then(function(rows){
+    if(!rows||!rows.length)return;
+    var i=rows.findIndex(function(r){return r.slug===slug});if(i<0)return;
+    var prev=rows[i+1],next=rows[i-1],html="";
+    if(prev)html+='<a class="aol2-prevnext" href="/novidades/'+encodeURIComponent(prev.slug)+'"><small>Anterior</small><strong>'+esc(prev.title)+'</strong></a>';
+    if(next)html+='<a class="aol2-prevnext" href="/novidades/'+encodeURIComponent(next.slug)+'"><small>Próxima</small><strong>'+esc(next.title)+'</strong></a>';
+    html+='<a class="aol2-prevnext" href="/novidades"><small>Novidades</small><strong>Ver todas as novidades</strong></a>';
+    detailNav.innerHTML=html;
+  }).catch(function(){});
+}
+
+/* Apoiadores: nome só no selecionado à esquerda; Seja apoiador abaixo; PayPal fora do Brasil */
+var supStage=document.getElementById("supStage"),supSupport=document.getElementById("supSupport");
+if(supStage&&supSupport){
+  var layout=document.getElementById("supLayout");
+  var left=document.createElement("div");left.className="sup-left";
+  var sel=document.createElement("div");sel.className="sup-selected";sel.id="supSelected";
+  sel.innerHTML='<p class="eyebrow">Apoiador selecionado</p><h3>—</h3><p class="sup-sel-title"></p><p class="sup-sel-text"></p>';
+  layout.insertBefore(left,layout.firstChild);left.appendChild(sel);left.appendChild(supSupport);
+  var notice=document.getElementById("supSupportNotice");
+  if(notice&&!/PayPal/i.test(notice.textContent))
+    notice.textContent="QR Code Pix válido apenas para o Brasil. Fora do Brasil, o apoio é via PayPal com o Ozy — entre em contato pelo Discord oficial.";
+  var update=function(){
+    var card=supStage.querySelector(".cf-pos-0");if(!card)return;
+    var name=(card.querySelector(".cf-name")||{}).textContent||"";
+    var title=(card.querySelector(".cf-title")||{}).textContent||"";
+    var back=(card.querySelector(".cf-back p,.cf-back-text")||{}).textContent||"";
+    sel.querySelector("h3").textContent=name.trim()||"—";
+    sel.querySelector(".sup-sel-title").textContent=title.trim();
+    sel.querySelector(".sup-sel-text").textContent=back.trim();
+  };
+  new MutationObserver(update).observe(supStage,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+  setInterval(update,1200);update();
+}
+})();
