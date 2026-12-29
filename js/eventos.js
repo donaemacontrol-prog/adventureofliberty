@@ -163,7 +163,7 @@
         }).join("");
       }
       if (!active.length && !upcoming.length) {
-        emptyEl.innerHTML = `<p class="event-empty">${escapeHtml(texts.empty_text || "Nenhum evento ativo no momento")}</p>`;
+        emptyEl.innerHTML = `<p class="event-empty aol2-soon">${escapeHtml(texts.empty_text || "Nenhum evento ativo no momento")}</p>`;
       }
       if (ended.length) {
         $("#eventsPastTitle").hidden = false;
@@ -172,7 +172,7 @@
       tickCountdowns();
       setInterval(tickCountdowns, 1000);
     } catch (e) {
-      $("#eventsEmpty").innerHTML = `<p class="event-empty">Nenhum evento ativo no momento</p>`;
+      $("#eventsEmpty").innerHTML = `<p class="event-empty aol2-soon">Não foi possível carregar os eventos agora.</p>`;
     }
   })();
 })();

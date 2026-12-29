@@ -187,7 +187,7 @@
       if (backText) bits.push(linkifyHtml(backText));
       else if (s.role) bits.push(escapeHtml(s.role));
       if (s.link) bits.push(`<a href="${escapeHtml(s.link)}" target="_blank" rel="noopener">Visitar link do apoiador</a>`);
-      const back = bits.length ? bits.join("<br>") : escapeHtml(s.name);
+      const back = bits.length ? bits.join("<br>") : "";
       const inner = `<div class="cf-inner"><div class="cf-face cf-front">`
         + `<div class="cf-name">${escapeHtml(s.name)}</div>`
         + `<div class="cf-media">${cardMedia(s)}</div>`

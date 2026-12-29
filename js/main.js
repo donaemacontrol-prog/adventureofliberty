@@ -744,8 +744,10 @@ function renderSlide(i, restart = true) {
       if (isNovidadesPage()) heroBg.style.setProperty("--news-hero-img", `url(${aolImg(normalizeMediaUrl(slideImg))})`);
     }
   }
-  if (heroKicker) { heroKicker.textContent = s.kicker || ""; heroKicker.style.display = s.kicker ? "" : "none"; }
-  if (heroTitle) { heroTitle.textContent = s.title || ""; heroTitle.style.display = s.title ? "" : "none"; }
+  const heroTitleFallback = isNovidadesPage() ? "" : "LUTE PELA LIBERDADE";
+  const heroKickerFallback = isNovidadesPage() ? "" : "AOL — Adventure of Liberty";
+  if (heroKicker) { heroKicker.textContent = s.kicker || heroKickerFallback; heroKicker.style.display = (s.kicker || heroKickerFallback) ? "" : "none"; }
+  if (heroTitle) { heroTitle.textContent = s.title || heroTitleFallback; heroTitle.style.display = (s.title || heroTitleFallback) ? "" : "none"; }
   if (heroText) { heroText.textContent = s.text || ""; heroText.style.display = s.text ? "" : "none"; }
   applyHeroSlideCta(s);
   /* Slide de notícia (hero automática de Novidades): clicar no conteúdo
@@ -1235,10 +1237,14 @@ const DL_ICONS = [
 function renderDownloads() {
   const grid = $("#downloadGrid");
   if (!grid) return;
+  const DL_DEFAULTS = [
+    { title: "Versão Para Computador", img: "/assets/media/download-fundo-desktop.webp" },
+    { title: "Versão Para Android", img: "/assets/media/download-fundo-mobile.webp" }
+  ];
   grid.innerHTML = DOWNLOADS.map((c, i) => `
     <article class="dl-card reveal visible">
-      ${mediaHTML(c.img, "", c.title, true)}
-      <div class="dl-body"><span class="dl-icon" aria-hidden="true">${DL_ICONS[i] || DL_ICONS[0]}</span><div class="dl-text">${String(c.title||"").trim() ? `<h3>${escapeHtml(c.title)}</h3>` : ""}${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}${String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim() ? "" : ` aria-label="Baixar"`}>${escapeHtml(String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim())}</a></div></div>
+      ${mediaHTML(c.img || (DL_DEFAULTS[i] && DL_DEFAULTS[i].img) || "", "", c.title || (DL_DEFAULTS[i] && DL_DEFAULTS[i].title) || "", true)}
+      <div class="dl-body"><span class="dl-icon" aria-hidden="true">${DL_ICONS[i] || DL_ICONS[0]}</span><div class="dl-text">${`<h3>${escapeHtml(String(c.title||"").trim() || (DL_DEFAULTS[i] && DL_DEFAULTS[i].title) || "")}</h3>`}${c.desc ? `<p>${escapeHtml(c.desc)}</p>` : ""}<a class="btn btn-gold dl-btn-pos" style="--dl-btn-x:var(--dl-btn${i}-x,0);--dl-btn-y:var(--dl-btn${i}-y,0);--dl-btn-s:var(--dl-btn${i}-s,1)" href="${escapeHtml(c.btn_link || "#download")}"${downloadAttr(c.btn_link)}${String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim() ? "" : ` aria-label="Baixar"`}>${escapeHtml(String(("btn_label" in c ? c.btn_label : "Baixar") || "").trim())}</a></div></div>
     </article>`).join("");
 }
 
@@ -1545,7 +1551,7 @@ function applySectionTexts() {
   setEyebrow("dungeonsEyebrow", t.dungeons.eyebrow); setText("dungeonsHeading", t.dungeons.heading);
   setEyebrow("equipeEyebrow", t.equipe.eyebrow); setText("equipeHeading", t.equipe.heading);
   setText("equipeIntro", t.equipe.intro);
-  setEyebrow("mapasEyebrow", t.mapas.eyebrow); setText("mapasHeading", t.mapas.heading);
+  setEyebrow("mapasEyebrow", t.mapas.eyebrow); setText("mapasHeading", /^mapas$/i.test(String(t.mapas.heading||"").trim()) ? "Mapas & Dungeons" : t.mapas.heading);
   setEyebrow("dlEyebrow", t.download.eyebrow); setText("dlHeading", t.download.heading);
   if (t.conta) {
     setEyebrow("contaEyebrow", t.conta.eyebrow); setTextOrHide("contaHeading", t.conta.heading);

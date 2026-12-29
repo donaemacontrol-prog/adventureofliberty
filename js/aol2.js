@@ -51,11 +51,11 @@
     }
   }
 
-  function build() {
+  function build(force) {
     if (built || typeof CLASSES === "undefined" || !CLASSES.length) return false;
     /* Espera o conteúdo vivo do painel (vídeos oficiais) chegar. */
     var ready = CLASSES.every(function (c) { return c && c.img; });
-    if (!ready) return false;
+    if (!ready && !force) return false;
     built = true;
 
     var wrap = document.createElement("div");
@@ -102,7 +102,7 @@
     var tries = 0;
     var iv = setInterval(function () {
       tries++;
-      if (build() || tries > 40) clearInterval(iv);
+      if (build(tries > 40) || tries > 40) clearInterval(iv);
     }, 500);
   }
 })();
@@ -215,7 +215,7 @@ if(supStage&&supSupport){
     var card=supStage.querySelector(".cf-pos-0");if(!card)return;
     var name=(card.querySelector(".cf-name")||{}).textContent||"";
     var title=(card.querySelector(".cf-title")||{}).textContent||"";
-    var back=(card.querySelector(".cf-back p,.cf-back-text")||{}).textContent||"";
+    var back=(card.querySelector(".cf-back-desc,.cf-back p,.cf-back-text")||{}).textContent||"";
     sel.querySelector("h3").textContent=name.trim()||"—";
     sel.querySelector(".sup-sel-title").textContent=title.trim();
     sel.querySelector(".sup-sel-text").textContent=back.trim();
@@ -243,12 +243,12 @@ var team=document.getElementById("teamStage");
 if(team&&!document.querySelector(".team-selected")){
   var box=document.createElement("div");box.className="team-selected";
   box.innerHTML='<p class="sup-sel-title"></p><h3>—</h3><p class="team-sel-text"></p>';
-  team.parentNode.insertBefore(box,team);
+  var intro=document.getElementById("equipeIntro"); if(intro&&intro.parentNode) intro.parentNode.insertBefore(box,intro.nextSibling); else team.parentNode.insertBefore(box,team);
   var upd=function(){
     var card=team.querySelector(".cf-pos-0");if(!card)return;
     box.querySelector("h3").textContent=((card.querySelector(".cf-name")||{}).textContent||"—").trim();
     box.querySelector(".sup-sel-title").textContent=((card.querySelector(".cf-title")||{}).textContent||"").trim();
-    box.querySelector(".team-sel-text").textContent=((card.querySelector(".cf-back p,.cf-back-text")||{}).textContent||"").trim();
+    box.querySelector(".team-sel-text").textContent=((card.querySelector(".cf-back-desc,.cf-back p,.cf-back-text")||{}).textContent||"").trim();
   };
   new MutationObserver(upd).observe(team,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
   setInterval(upd,1200);upd();
@@ -292,13 +292,6 @@ if(latest&&!latest.querySelector("h2")){
   var grid=document.getElementById("aol2LatestGrid");
   if(grid) grid.parentNode.insertBefore(h,grid);
 }
-/* Eventos: bloco Em breve quando nenhum ativo (print 23:47), sem duplicar */
-var evEmpty=document.getElementById("eventsEmpty");
-if(evEmpty&&!document.querySelector(".aol2-soon")){
-  var soon=document.createElement("div");soon.className="aol2-soon";
-  soon.innerHTML='<p class="eyebrow">Em breve</p><h3>Nenhum evento ativo agora</h3><p>Acompanhe as novidades para não perder o próximo evento de Adventure of Liberty.</p><a class="btn" href="/novidades">Acompanhar Novidades</a>';
-  evEmpty.parentNode.insertBefore(soon,evEmpty.nextSibling);
-}
 /* ANIMAÇÃO DE SCROLL Mapas->Dungeon: progresso contínuo por seção,
    arte sticky + escala/opacidade/translação perceptíveis, rAF, sem travar */
 var secs=[document.getElementById("mapas"),document.getElementById("dungeons")].filter(Boolean);
@@ -337,25 +330,12 @@ document.addEventListener("click",function(e){
 new MutationObserver(function(){
   try{if(localStorage.getItem(KEY)==="1"){var el=document.querySelector(".aol-news-float");if(el)el.remove()}}catch(e){}
 }).observe(document.body,{childList:true});
-/* Eventos: estado único — sem "nenhum ativo" junto de evento ativo */
-var soon=document.querySelector(".aol2-soon");
-if(soon){
-  var active=document.querySelector(".event-feature,.event-upcoming,.event-card");
-  var txt=active?active.textContent:"";
-  if(active&&!/encerrado|anterior/i.test(txt))soon.remove();
-}
 /* Youtubers/Apoiadores: remove carregando preso quando cards já existem */
 setTimeout(function(){
   document.querySelectorAll(".loading,.carregando,[class*=loading]").forEach(function(el){
     if(document.querySelector(".yt-card,.cf-card"))el.remove();
   });
 },2500);
-/* Gerenciar: sem título duplicado visível */
-var titles={};
-document.querySelectorAll("h1,h2").forEach(function(h){
-  var t=h.textContent.trim().toLowerCase();if(!t)return;
-  if(titles[t])h.style.display="none";else titles[t]=h;
-});
 /* Conta: data dd/mm/aaaa */
 document.querySelectorAll('input[type="date"]').forEach(function(i){i.lang="pt-BR";i.setAttribute("placeholder","dd/mm/aaaa")});
 /* Hero: poster imediato, sem tela vazia */

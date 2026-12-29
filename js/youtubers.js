@@ -198,7 +198,7 @@
     stage.innerHTML = rows.map((y, i) => {
       const href = "/youtubers/" + encodeURIComponent(y.slug);
       const desc = String(y.description || "").trim();
-      const back = desc ? linkifyHtml(desc) : escapeHtml(y.name);
+      const back = desc ? linkifyHtml(desc) : "";
       /* Rodapé ESTÁTICO fora do flip: o botão "Ver Canal" fica no final
          do card embaixo (onde estava o texto "Youtuber") e NUNCA vira
          junto — está sempre visível e clicável, mesmo com o card virado

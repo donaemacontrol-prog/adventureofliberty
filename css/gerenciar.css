@@ -1,11 +1,11 @@
 /* Gerenciar Conta — HUD AOL */
-.ger{background:var(--parchment,#f2eee3);color:#241a0d}
-.ger-hero{position:relative;max-width:1440px;margin:0 auto;padding-top:92px}
+.ger{background:#173f3a;color:#241a0d}
+.ger-hero{position:relative;max-width:none;margin:0;padding-top:92px;background:#173f3a}
 .ger-hero img{width:100%;height:min(33vw,400px);object-fit:cover;display:block}
-.ger-hero-txt{position:absolute;left:5%;bottom:8%;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+.ger-hero-txt{position:static;max-width:1280px;margin:18px auto 0;padding:0 24px;color:#fff}
 .ger-kicker{font-family:var(--font-rune);letter-spacing:.2em;text-transform:uppercase;color:#e8c96a;font-size:12px}
 .ger-hero-txt h1{font-family:var(--font-rune);font-size:clamp(26px,3.4vw,42px);margin:.1em 0}
-.ger-wrap{max-width:1120px;margin:0 auto;padding:28px 18px 56px;display:grid;grid-template-columns:280px 1fr;gap:22px;align-items:start}
+.ger-wrap{max-width:1280px;margin:0 auto;padding:28px 18px 56px;display:grid;grid-template-columns:280px 1fr;gap:22px;align-items:start}
 .ger-side,.ger-main{background:linear-gradient(160deg,#1a1409,#0d0a06);color:#efe6cf;border:1px solid #b98a2f;border-radius:14px;padding:18px;box-shadow:0 18px 40px rgba(30,20,5,.35)}
 .ger-tab{display:block;width:100%;text-align:left;background:transparent;border:1px solid rgba(212,175,55,.35);color:#efe6cf;border-radius:10px;padding:11px 13px;margin-bottom:8px;font-family:var(--font-rune);cursor:pointer}
 .ger-tab.active{background:#f7f1de;color:#241a0d;font-weight:700}
@@ -62,7 +62,7 @@
 .ger-table th[aria-sort=ascending] button::after{content:" ▲"}.ger-table th[aria-sort=descending] button::after{content:" ▼"}
 @media(max-width:560px){.ger-table th,.ger-table td{padding:8px 5px;font-size:13px;overflow-wrap:anywhere}}
 /* Legibilidade do título/intro sobre a arte hero */
-.ger-hero-txt{left:5%;bottom:7%;max-width:min(560px,88%);box-sizing:border-box;padding:16px 20px;background:linear-gradient(160deg,rgba(16,11,4,.86),rgba(8,6,3,.82));border:1px solid rgba(212,175,55,.55);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.ger-hero-txt{box-sizing:border-box}
 .ger-hero-txt .ger-kicker{color:#f0d47a;margin:0}
 .ger-hero-txt h1{color:#fff}
 .ger-hero-txt p:last-child{color:#f7efdb;margin:0;line-height:1.45;font-size:15px}
