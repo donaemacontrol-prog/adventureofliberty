@@ -362,3 +362,24 @@ document.querySelectorAll('input[type="date"]').forEach(function(i){i.lang="pt-B
 var hv=document.getElementById("heroVideo");
 if(hv){hv.poster="/assets/hero-mundo.webp";hv.preload="metadata"}
 })();
+
+/* Visual espaço 29/12: títulos/composição dos prints */
+(function(){
+"use strict";
+var mh=document.getElementById("mapasHeading");
+if(mh)mh.textContent="Mapas & Dungeons";
+var me=document.getElementById("mapasEyebrow");
+if(me)me.textContent="Explore o mundo";
+var cap=document.querySelector(".map-caption");
+if(cap&&!cap.querySelector(".eyebrow")){
+  var e=document.createElement("p");e.className="eyebrow";e.textContent="Mapa • O primeiro mapa";
+  cap.insertBefore(e,cap.firstChild);
+}
+var dt=document.querySelector(".dungeon-text");
+if(dt&&!dt.querySelector(".eyebrow")){
+  var e2=document.createElement("p");e2.className="eyebrow";e2.textContent="Dungeon • 8 jogadores";
+  dt.insertBefore(e2,dt.firstChild);
+}
+var fin=document.querySelector(".aol2-final h2");
+if(fin)fin.innerHTML="Sua lenda<br>começa agora";
+})();
