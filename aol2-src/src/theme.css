@@ -1,0 +1,927 @@
+/* Fontes Cinzel/Cinzel Decorative: <link> no index.html (oficial). */
+@import "tailwindcss";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+  --font-display: "Cinzel Decorative", "Cinzel", serif;
+  --font-rune: "Cinzel", serif;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #ece7db;
+  --surface: #f6f2e8;
+  --text: #14120e;
+  --dim: #6f6a5e;
+  --border: #d8d2c2;
+  --accent: #c8102e;
+  --on-accent: #ffffff;
+  --radius: 4px;
+  --space-surface: var(--surface);
+  --space-surface-alt: #e3ddcd;
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+  --ink: #101010;
+  --bone: #ece7db;
+  --teal-deep: #173f3a;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* The floating fixed menu hovers over the top of the viewport, so
+   scrolled-to sections stop below it instead of hiding underneath. */
+section[id] {
+  scroll-margin-top: 6.75rem;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-rune {
+  font-family: var(--font-rune);
+}
+
+/* Giant faded section watermark, like the original site. */
+.watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.watermark span {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(90px, 22vw, 300px);
+  letter-spacing: 0.04em;
+  color: rgba(20, 18, 14, 0.055);
+  white-space: nowrap;
+}
+
+/* ------------------------- epic MMORPG motion ------------------------- */
+
+@keyframes tw-fade-up {
+  from { opacity: 0; transform: translateY(34px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tw-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes tw-scale-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes tw-class-in {
+  0% { opacity: 0; transform: translateX(-56px) scale(0.96); filter: blur(8px) saturate(0.7); clip-path: inset(0 100% 0 0); }
+  60% { filter: blur(0) saturate(1.15); }
+  100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0) saturate(1); clip-path: inset(0 0 0 0); }
+}
+@keyframes tw-class-art-in {
+  0% { opacity: 0; transform: translateX(-64px) scale(0.93); filter: drop-shadow(0 24px 32px rgba(0,0,0,0.35)) brightness(1.7); clip-path: inset(0 100% 0 0); }
+  100% { opacity: 1; transform: translateX(0) scale(1); filter: drop-shadow(0 24px 32px rgba(0,0,0,0.35)) brightness(1); clip-path: inset(0 0 0 0); }
+}
+/* Epic class selection: art AND description sweep in from the left,
+   revealed left-to-right with a light flash, blur clearing and a
+   slight overshoot as they land. */
+@keyframes tw-epic-ltr {
+  0% { opacity: 0; transform: translateX(-120px) scale(0.94); filter: blur(14px) brightness(1.9) saturate(0.55); clip-path: inset(0 100% 0 0); }
+  45% { opacity: 1; filter: blur(2px) brightness(1.35) saturate(1.12); clip-path: inset(0 28% 0 0); }
+  72% { transform: translateX(12px) scale(1.015); filter: blur(0) brightness(1.08) saturate(1.05); clip-path: inset(0 0 0 0); }
+  100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0) brightness(1) saturate(1); clip-path: inset(0 0 0 0); }
+}
+@keyframes tw-epic-streak {
+  0% { transform: translateX(-140%) skewX(-16deg); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: translateX(260%) skewX(-16deg); opacity: 0; }
+}
+@keyframes tw-kenburns {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.14); }
+}
+@keyframes tw-float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes tw-ember {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  8% { opacity: var(--ember-opacity, 0.8); }
+  100% { transform: translate3d(var(--ember-drift, 24px), -105dvh, 0) scale(0.3); opacity: 0; }
+}
+@keyframes tw-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(200, 16, 46, 0.0), 0 0 22px 2px rgba(200, 16, 46, 0.25); }
+  50% { box-shadow: 0 0 0 0 rgba(200, 16, 46, 0.0), 0 0 38px 8px rgba(200, 16, 46, 0.45); }
+}
+@keyframes tw-shine {
+  from { transform: translateX(-130%) skewX(-18deg); }
+  to { transform: translateX(230%) skewX(-18deg); }
+}
+@keyframes tw-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes tw-rune-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+/* Hero slideshow (like the reference video): each slide's background
+   crossfades while it slowly zooms; kicker, headline, text and CTA sweep
+   up in sequence with a blur-clear, and the accent colour changes per
+   slide via --hero-accent. */
+@keyframes tw-hero-text-in {
+  0% { opacity: 0; transform: translateY(38px); filter: blur(10px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes tw-hero-bg-in {
+  0% { opacity: 0; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1.02); }
+}
+.hero-slide-text > * {
+  animation: tw-hero-text-in 0.85s var(--ease-aol) both;
+}
+.hero-slide-text > *:nth-child(2) { animation-delay: 0.12s; }
+.hero-slide-text > *:nth-child(3) { animation-delay: 0.24s; }
+.hero-slide-text > *:nth-child(4) { animation-delay: 0.38s; }
+.hero-slide-bg {
+  animation: tw-hero-bg-in 1.4s var(--ease-aol) both, tw-kenburns 14s ease-in-out 1.4s infinite alternate;
+  will-change: transform, opacity;
+}
+.hero-accent { color: var(--hero-accent, #c8102e); }
+/* Hero slide backgrounds: every slide renders at the exact same size —
+   one shared base scale for all of them, so the first image never sits
+   larger than the others. The active slide's zoom lives only in the
+   shared keyframes above, identical whichever slide is showing. */
+.hero-bg-img {
+  transform: scale(1.02);
+}
+.hero-thumb {
+  transition: transform 0.35s var(--ease-aol), box-shadow var(--dur-hover) var(--ease-aol), opacity var(--dur-hover) var(--ease-aol);
+}
+.hero-thumb:hover { transform: translateY(-4px); }
+/* The active thumbnail is highlighted by its ring and shadow ONLY —
+   never by size: all thumbnails keep identical dimensions, so the
+   first one (active on load) no longer renders bigger than the rest
+   and cannot shift or break the hero layout. */
+.hero-thumb-active {
+  box-shadow: 0 0 0 3px var(--hero-accent, #c8102e), 0 14px 28px -10px rgba(0, 0, 0, 0.7);
+  transform: translateY(-4px);
+}
+/* Prev/next arrows flanking the hero thumbnail row: same height as the
+   thumbnails, dark glass with a light edge, accent fill on hover. */
+.hero-nav-arrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  color: #fff;
+  background: rgba(10, 8, 6, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: background-color var(--dur-micro) var(--ease-aol), border-color var(--dur-micro) var(--ease-aol), transform var(--dur-micro) var(--ease-aol);
+}
+@media (min-width: 768px) {
+  .hero-nav-arrow { width: 2.75rem; }
+}
+.hero-nav-arrow:hover {
+  background: var(--hero-accent, #c8102e);
+  border-color: transparent;
+}
+.hero-nav-arrow:active { transform: scale(0.94); }
+/* Dungeon feature: art and side text enter together from opposite sides. */
+@keyframes tw-side-in-left {
+  0% { opacity: 0; transform: translateX(-52px); filter: blur(6px); }
+  100% { opacity: 1; transform: translateX(0); filter: blur(0); }
+}
+@keyframes tw-side-in-right {
+  0% { opacity: 0; transform: translateX(52px); filter: blur(6px); }
+  100% { opacity: 1; transform: translateX(0); filter: blur(0); }
+}
+.side-in-left { animation: tw-side-in-left 0.8s var(--ease-aol) both; }
+.side-in-right { animation: tw-side-in-right 0.8s var(--ease-aol) 0.1s both; }
+
+@keyframes tw-title-glow {
+  0%, 100% { text-shadow: 0 0 18px rgba(120, 200, 255, 0.25), 0 2px 30px rgba(0,0,0,0.6); }
+  50% { text-shadow: 0 0 34px rgba(120, 200, 255, 0.55), 0 2px 30px rgba(0,0,0,0.6); }
+}
+
+/* Scroll reveal: elements start hidden only when JS marked them (.rv-armed),
+   so no-JS / failed observers never hide content. */
+.rv {
+  opacity: 1;
+}
+.rv-armed {
+  opacity: 0;
+  transform: translateY(36px);
+  transition:
+    opacity 0.85s var(--ease-aol),
+    transform 0.85s var(--ease-aol);
+  transition-delay: var(--rv-delay, 0ms);
+  will-change: opacity, transform;
+}
+.rv-armed.rv-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+.rv-left.rv-armed { transform: translateX(-44px); }
+.rv-right.rv-armed { transform: translateX(44px); }
+.rv-zoom.rv-armed { transform: scale(0.92); }
+.rv-left.rv-armed.rv-in,
+.rv-right.rv-armed.rv-in,
+.rv-zoom.rv-armed.rv-in { transform: none; }
+
+.hero-bg-anim {
+  animation: tw-kenburns 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.hero-title-glow {
+  animation: tw-title-glow 5s ease-in-out infinite;
+}
+.float-slow {
+  animation: tw-float-y 6s ease-in-out infinite;
+}
+.class-art-enter {
+  animation: tw-class-art-in 0.65s var(--ease-aol) both;
+}
+.class-text-enter {
+  animation: tw-class-in 0.55s var(--ease-aol) both;
+}
+/* Classes section selection: the whole stage (art) and the description
+   block beside it run the same epic left-to-right entrance. */
+.class-stage-enter {
+  position: relative;
+  animation: tw-epic-ltr 0.9s var(--ease-aol) both;
+  will-change: transform, opacity, filter, clip-path;
+}
+.class-stage-enter::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.4), rgba(140, 200, 255, 0.28), transparent);
+  transform: translateX(-140%) skewX(-16deg);
+  animation: tw-epic-streak 0.95s var(--ease-aol) 0.08s both;
+  pointer-events: none;
+}
+.class-desc-enter {
+  animation: tw-epic-ltr 0.9s var(--ease-aol) 0.12s both;
+  will-change: transform, opacity, filter, clip-path;
+}
+.fade-swap {
+  animation: tw-fade-in 0.6s ease both;
+}
+.ember {
+  position: absolute;
+  bottom: -2dvh;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, #ffd9a0 0%, #ff9a3c 55%, rgba(255, 120, 40, 0) 75%);
+  animation: tw-ember linear infinite;
+  will-change: transform, opacity;
+}
+
+/* Epic CTA: red pulse glow + shine sweep on hover. */
+.epic-cta {
+  transition: transform var(--dur-micro) var(--ease-aol), box-shadow var(--dur-micro) var(--ease-aol);
+  overflow: visible;
+}
+.epic-cta:hover {
+  transform: translateY(-2px) scale(1.03);
+  animation: tw-glow-pulse 1.6s ease-in-out infinite;
+}
+.epic-cta .cta-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.epic-cta .cta-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(200, 16, 46, 0.22), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+}
+.epic-cta:hover .cta-shine::after {
+  animation: tw-shine 0.9s ease;
+}
+
+/* Card hover: lift + image zoom + red edge glow. */
+.epic-card {
+  transition: transform 0.35s var(--ease-aol), box-shadow var(--dur-hover) var(--ease-aol);
+}
+.epic-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 44px -14px rgba(20, 18, 14, 0.45), 0 0 0 2px rgba(200, 16, 46, 0.55);
+}
+.epic-card img.zoomable {
+  transition: transform 0.7s var(--ease-aol), filter var(--dur-trans) var(--ease-aol);
+}
+.epic-card:hover img.zoomable {
+  transform: scale(1.08);
+  filter: saturate(1.15);
+}
+
+/* Class tiles cascade in when the Classes section becomes active.
+   No persistent hidden state: before activation they render normally. */
+.tile-enter {
+  animation: tw-fade-up 0.7s var(--ease-aol) both;
+}
+
+/* Portrait tiles: hover zoom, selected tile breathes. */
+.class-tile {
+  transition: transform 0.3s var(--ease-aol), opacity var(--dur-hover) var(--ease-aol), box-shadow var(--dur-hover) var(--ease-aol);
+}
+.class-tile:hover {
+  transform: translateY(-4px) scale(1.04);
+  box-shadow: 0 14px 28px -10px rgba(20, 18, 14, 0.5);
+  z-index: 2;
+}
+.class-tile img {
+  transition: transform 0.6s var(--ease-aol);
+}
+.class-tile:hover img {
+  transform: scale(1.06);
+}
+.class-tile-selected {
+  animation: tw-glow-pulse 2.4s ease-in-out infinite;
+}
+
+/* Auto-advance progress bar under the selected class. */
+.class-progress {
+  transform-origin: left;
+  animation: tw-progress linear both;
+}
+
+/* Floating menu glass: translucent dark glass with a strong blur and
+   saturation boost, a bright top edge (light catching the glass) and a
+   deep soft shadow so the bar floats over any section, light or dark. */
+.glass-bar {
+  background: linear-gradient(
+    135deg,
+    rgba(24, 21, 16, 0.58),
+    rgba(24, 21, 16, 0.38) 55%,
+    rgba(24, 21, 16, 0.5)
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+/* Menu option text shadow: keeps the labels readable over bright art
+   showing through the glass. */
+.menu-text-shadow {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Nav links: underline sweep. */
+.nav-link {
+  position: relative;
+  transition: color var(--dur-micro) var(--ease-aol), text-shadow var(--dur-micro) var(--ease-aol);
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 2px 12px rgba(0, 0, 0, 0.6);
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 2px;
+  background: #c8102e;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease-aol);
+}
+.nav-link:hover {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 2px 12px rgba(0, 0, 0, 0.6),
+    0 0 14px rgba(255, 255, 255, 0.65);
+}
+.nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* Section dots: active diamond pulses. */
+.dot-active {
+  box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.55);
+  transition: box-shadow var(--dur-trans) var(--ease-aol), background-color var(--dur-trans) var(--ease-aol), transform var(--dur-trans) var(--ease-aol);
+  transform: rotate(45deg) scale(1.25) !important;
+}
+
+/* Pointed capsule rail, like the reference video's section nav: a tall
+   pill with diamond-pointed ends that adapts to light/dark sections. */
+.rail-capsule {
+  clip-path: polygon(50% 0%, 100% 4%, 100% 96%, 50% 100%, 0% 96%, 0% 4%);
+}
+
+/* Hairline inner frame over the full-bleed sections, as in the video. */
+.frame-line {
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+
+/* Soft ground shadow under standing figures (the Gods framing in the video). */
+.ground-shadow {
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(16, 14, 10, 0.38) 0%, rgba(16, 14, 10, 0) 68%);
+  filter: blur(2px);
+}
+
+/* Scroll parallax layers: the transform is set from JS on scroll so the
+   layer drifts slower than the section content, like the video. */
+.plx {
+  will-change: transform;
+}
+
+/* Roadmap diamond pop when revealed. */
+.roadmap-node {
+  transition: transform var(--dur-hover) var(--ease-aol), box-shadow var(--dur-hover) var(--ease-aol);
+}
+.roadmap-node:hover {
+  transform: rotate(45deg) scale(1.45);
+  box-shadow: 0 0 14px 2px rgba(200, 16, 46, 0.5);
+}
+
+.rune-ring {
+  animation: tw-rune-spin 46s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-armed {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .hero-bg-anim,
+  .hero-title-glow,
+  .hero-slide-text > *,
+  .hero-slide-bg,
+  .side-in-left,
+  .side-in-right,
+  .float-slow,
+  .class-art-enter,
+  .class-text-enter,
+  .class-stage-enter,
+  .class-stage-enter::after,
+  .class-desc-enter,
+  .fade-swap,
+  .ember,
+  .class-tile-selected,
+  .rune-ring {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Discord highlight: the community lives there, so its buttons breathe
+   with the Discord blurple glow everywhere they appear. */
+@keyframes tw-discord-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(88, 101, 242, 0.55), 0 10px 26px -8px rgba(88, 101, 242, 0.65); }
+  50% { box-shadow: 0 0 0 6px rgba(88, 101, 242, 0.18), 0 14px 34px -6px rgba(88, 101, 242, 0.85); }
+}
+.discord-highlight {
+  background: #5865f2;
+  color: #fff;
+  animation: tw-discord-pulse 2.6s ease-in-out infinite;
+  transition: transform var(--dur-micro) var(--ease-aol), background-color var(--dur-micro) var(--ease-aol);
+}
+.discord-highlight:hover {
+  background: #4752c4;
+  transform: translateY(-2px) scale(1.04);
+}
+.discord-icon-highlight {
+  background: #5865f2;
+  color: #fff !important;
+  border-radius: 9999px;
+  animation: tw-discord-pulse 2.6s ease-in-out infinite;
+  transition: transform var(--dur-micro) var(--ease-aol), background-color var(--dur-micro) var(--ease-aol);
+}
+.discord-icon-highlight:hover {
+  background: #4752c4;
+  transform: scale(1.18);
+}
+
+/* Cookie consent banner entrance (LGPD): rises from the bottom once. */
+@keyframes tw-cookie-in {
+  from { opacity: 0; transform: translateY(48px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cookie-banner-enter {
+  animation: tw-cookie-in 0.6s var(--ease-aol) both;
+}
+
+/* Gold hairline used by the modern footer and the cookie banner. */
+.gold-line {
+  background: linear-gradient(90deg, transparent, rgba(232, 179, 60, 0.75), transparent);
+  height: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discord-highlight,
+  .discord-icon-highlight,
+  .cookie-banner-enter {
+    animation: none !important;
+  }
+}
+
+/* The site's palette is fixed (light parchment + dark sections) in both
+   system schemes; --on-accent stays readable on --accent either way. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --on-accent: #ffffff;
+  }
+}
+
+/* --------------------------- performance --------------------------- */
+
+/* Below-the-fold sections: the browser skips layout/paint of off-screen
+   sections until they approach the viewport, which keeps first paint and
+   scrolling fast on weak phones. The intrinsic size matches the sections'
+   own min-height, so the scrollbar and anchor positions stay stable, and
+   every entrance/reveal animation runs unchanged once a section renders. */
+.cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100dvh;
+}
+.cv-section-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
+/* The floating menu's glass effect is identical on mobile and desktop:
+   the full blur and saturation from .glass-bar apply at every width —
+   no lighter small-screen variant, so both devices get the same look
+   and the same transitions. */
+
+/* Phone tap targets: at least 32px tall. */
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}
+
+/* =====================================================================
+   Acabamento anti-"cara de IA" (pesquisa GitHub 2026-12-16, aplicada
+   primeiro neste espaço interno para avaliação): materialidade nas
+   superfícies planas, movimento com assinatura única, hover com vida
+   interna, foco dourado e tilt com brilho nos cards. Identidade intacta:
+   dourado/preto/pergaminho, Cinzel, coverflow e animações aprovadas.
+   ===================================================================== */
+
+:root {
+  /* Um easing assinatura para o espaço inteiro + durações tokenizadas:
+     micro < 300ms, transição 300–700ms, cinematográfico só nos momentos
+     grandes (hero, entrada épica das classes). Sem bounce genérico. */
+  --ease-aol: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-aol-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --dur-micro: 180ms;
+  --dur-hover: 300ms;
+  --dur-trans: 520ms;
+  --dur-cine: 900ms;
+  --gold: #e8b33c;
+  --gold-bright: #ffd97a;
+  --gold-deep: #b9821e;
+}
+
+/* --- 1) Textura sutil de pergaminho/pedra + ruído fino -----------------
+   Overlay 100% CSS: manchas quentes em gradientes radiais + ruído fino
+   de feTurbulence embutido (tile de 160px, sem imagem pesada). Vai como
+   background-image da própria seção, atrás de todo o conteúdo. */
+.texture-parchment {
+  background-image:
+    radial-gradient(120% 90% at 18% 8%, rgba(185, 130, 30, 0.1), transparent 55%),
+    radial-gradient(90% 80% at 88% 92%, rgba(120, 84, 32, 0.12), transparent 60%),
+    radial-gradient(60% 50% at 70% 20%, rgba(255, 252, 240, 0.5), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 160px 160px;
+}
+.texture-stone {
+  background-image:
+    radial-gradient(110% 85% at 15% 0%, rgba(232, 179, 60, 0.09), transparent 55%),
+    radial-gradient(90% 90% at 90% 100%, rgba(0, 0, 0, 0.35), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 160px 160px;
+}
+
+/* --- 11) Hierarquia tipográfica refinada --------------------------------
+   Tracking/leading por nível: display apertado e confiante, corpo com
+   respiro, números tabulares onde há data/contagem. */
+.font-display { letter-spacing: 0.01em; }
+h1.font-display, h2.font-display { line-height: 1.04; letter-spacing: 0.005em; }
+h3.font-display { line-height: 1.15; }
+p { text-wrap: pretty; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* --- 2) Hover com movimento interno + brilho dourado --------------------
+   O texto desliza, a seta viaja e um brilho dourado varre o botão —
+   nunca só mudança de cor. */
+.epic-cta .cta-shine::after {
+  background: linear-gradient(90deg, transparent, rgba(232, 179, 60, 0.55), rgba(255, 217, 122, 0.35), transparent);
+}
+.epic-cta .cta-label {
+  transition: transform var(--dur-hover) var(--ease-aol);
+}
+.epic-cta .cta-arrow {
+  transition: transform var(--dur-hover) var(--ease-aol);
+}
+@media (hover: hover) and (pointer: fine) {
+  .epic-cta:hover .cta-label { transform: translateX(3px); }
+  .epic-cta:hover .cta-arrow { transform: translateX(5px); }
+}
+/* Varredura dourada reutilizável (Discord, botões principais, links). */
+.gold-sweep {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.gold-sweep::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+  left: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 217, 122, 0.45), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .gold-sweep:hover::after {
+    animation: tw-shine var(--dur-cine) var(--ease-aol);
+  }
+  .gold-sweep > svg, .gold-sweep > span {
+    transition: transform var(--dur-hover) var(--ease-aol);
+  }
+  .gold-sweep:hover > svg { transform: translateX(2px) scale(1.08); }
+  .gold-sweep:hover > span { transform: translateX(2px); }
+}
+/* Links do menu e do rodapé: sublinhado dourado que varre + leve subida. */
+.nav-link::after {
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold-bright));
+  transform-origin: left;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover { transform: translateY(-1px); }
+}
+.nav-link { transition: color var(--dur-micro) var(--ease-aol), text-shadow var(--dur-micro) var(--ease-aol), transform var(--dur-micro) var(--ease-aol); }
+.footer-link {
+  position: relative;
+  transition: color var(--dur-micro) var(--ease-aol), transform var(--dur-hover) var(--ease-aol);
+}
+.footer-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-hover) var(--ease-aol);
+}
+@media (hover: hover) and (pointer: fine) {
+  .footer-link:hover { transform: translateX(4px); }
+  .footer-link:hover::after { transform: scaleX(1); }
+}
+
+/* --- 6) Tilt 3D sutil + brilho que segue o mouse nos cards --------------
+   As variáveis são alimentadas por um listener delegado (pointer fino,
+   sem reduced-motion); sem mouse, o card fica exatamente como aprovado.
+   O coverflow/tiles de classe não usam .epic-card, então não brigam. */
+.epic-card, .tilt-card {
+  transform: perspective(950px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(0);
+  transition: transform var(--dur-hover) var(--ease-aol), box-shadow var(--dur-hover) var(--ease-aol);
+  transform-style: preserve-3d;
+}
+.epic-card::before, .tilt-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(420px circle at var(--glow-x, 50%) var(--glow-y, 50%), rgba(255, 217, 122, 0.22), rgba(232, 179, 60, 0.06) 45%, transparent 70%);
+  transition: opacity var(--dur-hover) var(--ease-aol);
+}
+@media (hover: hover) and (pointer: fine) {
+  .epic-card:hover, .tilt-card:hover {
+    transform: perspective(950px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-6px);
+  }
+  .epic-card:hover::before, .tilt-card:hover::before { opacity: 1; }
+  .epic-card.tilting, .tilt-card.tilting { transition: transform 90ms linear, box-shadow var(--dur-hover) var(--ease-aol); }
+}
+
+/* --- 8) Focus visível dourado + :active tátil --------------------------- */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(232, 179, 60, 0.28);
+}
+button:active, a:active, [role="button"]:active {
+  transform: translateY(1px) scale(0.985);
+}
+.epic-cta:active { transform: translateY(0) scale(0.98); }
+.hero-nav-arrow:active { transform: scale(0.94); }
+
+/* --- 9) Preloader de marca curto (1x por sessão) -------------------------
+   Losango dourado que respira sobre preto e sai revelando o hero.
+   Nunca atrasa: some em ~0,9s e não bloqueia o conteúdo por trás. */
+@keyframes tw-preloader-diamond {
+  0% { transform: rotate(45deg) scale(0.7); opacity: 0; }
+  45% { opacity: 1; }
+  100% { transform: rotate(225deg) scale(1); opacity: 1; }
+}
+@keyframes tw-preloader-out {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+.brand-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  background: radial-gradient(80% 70% at 50% 45%, #1c1710 0%, #070605 70%);
+  animation: tw-preloader-out 0.45s var(--ease-aol) 0.55s both;
+  pointer-events: none;
+}
+.brand-preloader .preloader-diamond {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 24px rgba(232, 179, 60, 0.55), inset 0 0 12px rgba(232, 179, 60, 0.4);
+  animation: tw-preloader-diamond 0.7s var(--ease-aol) both;
+}
+.brand-preloader .preloader-word {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  font-size: 13px;
+  color: var(--gold-bright);
+  animation: tw-fade-in 0.5s var(--ease-aol) 0.15s both;
+}
+
+/* Poeira mágica dourada do hero (canvas leve, ver GoldenDust no App). */
+.golden-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-preloader { display: none !important; }
+  .epic-card, .epic-card:hover, .tilt-card, .tilt-card:hover { transform: none !important; }
+  .epic-card::before, .tilt-card::before { display: none !important; }
+  .gold-sweep:hover::after { animation: none !important; }
+  .nav-link:hover, .footer-link:hover,
+  .epic-cta:hover .cta-label, .epic-cta:hover .cta-arrow { transform: none !important; }
+  button:active, a:active, [role="button"]:active { transform: none !important; }
+}
+
+/* ===== Versão Suprema 28/12/2026: lâminas, drawer ===== */
+.supremo-blade { transition: flex 0.75s var(--ease-aol); }
+@keyframes supremo-drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.supremo-drawer { animation: supremo-drawer-in 0.45s var(--ease-aol) both; }
+@media (prefers-reduced-motion: reduce) {
+  .supremo-drawer { animation: none !important; }
+  .supremo-blade { transition: none !important; }
+}
+
+/* ============================ AOL 2 (28/12/2026) ============================
+   Novo site do zero transplantado para o oficial. Identidade intocável: preto
+   profundo #0d0a08, dourado #e8b33c, Cinzel nos títulos, logotipo oficial
+   inalterado. Linguagem: portal cinematográfico editorial — capítulos
+   numerados, tipografia gigante, assimetria, filetes dourados diagonais,
+   lâminas de classe, sticky-scroll do mundo, lightbox. */
+:root {
+  --a2-ink: #0d0a08;
+  --a2-ink2: #171210;
+  --a2-ink3: #211a14;
+  --a2-gold: #e8b33c;
+  --a2-gold2: #f0c75e;
+  --a2-gold-deep: #8a6420;
+  --a2-parch: #f2eee3;
+  --a2-dim: #b8ab90;
+  --a2-line: rgba(232, 179, 60, 0.28);
+  --a2-red: #c8102e;
+}
+.a2 { background: var(--a2-ink); color: var(--a2-parch); }
+.a2 ::selection { background: rgba(232,179,60,.85); color: #171106; }
+.a2-wrap { width: min(1240px, 100% - 2.5rem); margin-inline: auto; }
+@media (min-width: 768px) { .a2-wrap { width: min(1240px, 100% - 5rem); } }
+.a2-eyebrow { font-family: var(--font-rune); font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: var(--a2-gold2); }
+.a2-giant { font-family: var(--font-display); font-weight: 900; line-height: .94; letter-spacing: .01em; text-transform: uppercase; }
+/* Títulos sem gradient (Kaue): dourado sólido. */
+.a2-gold-text { color: #d99a26; }
+.a2-rule { height: 1px; background: linear-gradient(90deg, transparent, var(--a2-line), transparent); }
+.a2-frame { position: relative; }
+.a2-frame::before, .a2-frame::after { content: ""; position: absolute; width: 22px; height: 22px; border-color: var(--a2-gold); border-style: solid; z-index: 3; pointer-events: none; }
+.a2-frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.a2-frame::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+.a2-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; font-family: var(--font-rune); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; padding: 1rem 1.9rem; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); transition: transform var(--dur-micro) var(--ease-aol), filter var(--dur-micro) var(--ease-aol); overflow: hidden; }
+/* CTA principal branco (Kaue). */
+.a2-btn-gold { background: #ffffff; color: #171106; box-shadow: inset 0 0 0 1px rgba(185, 130, 30, 0.55); }
+.a2-btn-ghost { background: rgba(13,10,8,.55); color: var(--a2-parch); box-shadow: inset 0 0 0 1px rgba(232,179,60,.65); backdrop-filter: blur(8px); }
+.a2-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.a2-btn:active { transform: translateY(0) scale(.985); }
+.a2-chip { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--a2-line); background: rgba(13,10,8,.5); backdrop-filter: blur(6px); padding: .42rem .8rem; font-family: var(--font-rune); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #f3e5bd; }
+.a2-chip i { width: 6px; height: 6px; transform: rotate(45deg); background: var(--a2-gold); flex: none; }
+@keyframes a2-hero-in { from { opacity: 0; transform: translateY(46px); filter: blur(10px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+.a2-hero-in > * { animation: a2-hero-in .95s var(--ease-aol) both; }
+.a2-hero-in > *:nth-child(2) { animation-delay: .14s; }
+.a2-hero-in > *:nth-child(3) { animation-delay: .28s; }
+.a2-hero-in > *:nth-child(4) { animation-delay: .42s; }
+.a2-hero-in > *:nth-child(5) { animation-delay: .56s; }
+@keyframes a2-ken { from { transform: scale(1.06) translateY(0); } to { transform: scale(1.16) translateY(-1.6%); } }
+.a2-ken { animation: a2-ken 26s ease-in-out infinite alternate; will-change: transform; }
+@keyframes a2-scrollcue { 0%,100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(8px); opacity: .45; } }
+.a2-scrollcue { animation: a2-scrollcue 2.2s ease-in-out infinite; }
+.a2-blade { transition: flex .8s var(--ease-aol); }
+.a2-blade img { transition: transform 1.1s var(--ease-aol), filter .8s var(--ease-aol); }
+.a2-blade:hover img, .a2-blade[data-open="true"] img { transform: scale(1.07); }
+.a2-card { transition: transform var(--dur-hover) var(--ease-aol), box-shadow var(--dur-hover) var(--ease-aol), border-color var(--dur-hover) var(--ease-aol); }
+.a2-card:hover { transform: translateY(-6px); border-color: rgba(232,179,60,.75) !important; box-shadow: 0 26px 50px -18px rgba(0,0,0,.85), 0 0 0 1px rgba(232,179,60,.25); }
+.a2-card img.zoomable { transition: transform .8s var(--ease-aol), filter .6s var(--ease-aol); }
+.a2-card:hover img.zoomable { transform: scale(1.07); filter: saturate(1.12); }
+.a2-input { width: 100%; background: rgba(13,10,8,.72); border: 1px solid rgba(232,179,60,.35); color: var(--a2-parch); padding: .85rem 1rem; font-size: 15px; outline: none; transition: border-color var(--dur-micro), box-shadow var(--dur-micro); }
+.a2-input:focus { border-color: var(--a2-gold); box-shadow: 0 0 0 3px rgba(232,179,60,.22); }
+.a2-input::placeholder { color: #8d7f63; }
+select.a2-input option { background: #171210; color: var(--a2-parch); }
+.a2-label { display: block; font-family: var(--font-rune); font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--a2-gold2); margin-bottom: .45rem; }
+@keyframes a2-drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.a2-drawer { animation: a2-drawer-in .45s var(--ease-aol) both; }
+@keyframes a2-modal-in { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.a2-modal { animation: a2-modal-in .45s var(--ease-aol) both; }
+/* Só opacity: transform retido criaria containing block e prenderia
+   drawers/modais fixos (carrinho, quick-view, checkout) no topo da página. */
+@keyframes a2-page-in { from { opacity: 0; } to { opacity: 1; } }
+/* backwards (não both): fill retido criaria stacking context e o cabeçalho ficaria sobre drawers/modais. */
+.a2-page { animation: a2-page-in .55s var(--ease-aol) backwards; }
+.a2-navlink { position: relative; font-family: var(--font-rune); font-size: 12.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #f2eee3; padding: .55rem .2rem; text-shadow: 0 1px 8px rgba(0,0,0,.8); transition: color var(--dur-micro); white-space: nowrap; }
+.a2-navlink::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--a2-gold-deep), var(--a2-gold2)); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-hover) var(--ease-aol); }
+.a2-navlink:hover, .a2-navlink[data-active="true"] { color: var(--a2-gold2); }
+.a2-navlink:hover::after, .a2-navlink[data-active="true"]::after { transform: scaleX(1); }
+.a2-drop { animation: a2-modal-in .3s var(--ease-aol) both; }
+.a2-vert { writing-mode: vertical-rl; font-family: var(--font-rune); letter-spacing: .5em; font-size: 10px; text-transform: uppercase; color: rgba(240,199,94,.75); }
+@media (prefers-reduced-motion: reduce) {
+  .a2-ken, .a2-scrollcue, .a2-hero-in > *, .a2-drawer, .a2-modal, .a2-page, .a2-drop { animation: none !important; }
+  .a2-blade, .a2-blade img, .a2-card, .a2-card img.zoomable { transition: none !important; }
+}
+
+/* Cores intercaladas como no oficial: pergaminho / teal / escuro.
+   --parchment #f2eee3, --teal #173f3a, --dark #0d0a08, --dark-2 #171210. */
+.a2-sec-parch { background-color: #f2eee3; }
+.a2-sec-teal { background-color: #173f3a; }
+.a2-sec-parch .a2-eyebrow { color: #8a6420; }
+/* Barras de progresso do DEV (como no oficial): preenchem ao entrar na tela. */
+.a2-dev-bar { height: 100%; width: 0; background: linear-gradient(90deg, #1e7a34, #35b558 55%, #63d97e); transition: width 1.3s var(--ease-aol); }
+.a2-dev-bar[data-on="true"] { width: var(--a2-pct, 0%); }
+@media (prefers-reduced-motion: reduce) { .a2-dev-bar { transition: none !important; } }

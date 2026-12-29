@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/aol2.html"
+    },
+    {
       "source": "/favicon.ico",
       "destination": "/assets/favicon-2026-48.png"
     },
@@ -91,7 +95,7 @@
     },
     {
       "source": "/novidades",
-      "destination": "/novidades.html"
+      "destination": "/aol2.html"
     },
     {
       "source": "/eventos/:slug",
@@ -99,7 +103,7 @@
     },
     {
       "source": "/eventos",
-      "destination": "/eventos.html"
+      "destination": "/aol2.html"
     },
     {
       "source": "/youtubers/:slug/:post",
@@ -111,11 +115,11 @@
     },
     {
       "source": "/youtubers",
-      "destination": "/youtubers.html"
+      "destination": "/aol2.html"
     },
     {
       "source": "/apoiadores",
-      "destination": "/apoiadores.html"
+      "destination": "/aol2.html"
     },
     {
       "source": "/manutencao",
@@ -123,27 +127,27 @@
     },
     {
       "source": "/equipe",
-      "destination": "/api/pagina?tipo=secao&slug=equipe&caminho=/equipe"
+      "destination": "/aol2.html"
     },
     {
       "source": "/classes",
-      "destination": "/api/pagina?tipo=secao&slug=classes&caminho=/classes"
+      "destination": "/aol2.html"
     },
     {
       "source": "/mapas",
-      "destination": "/api/pagina?tipo=secao&slug=mapas&caminho=/mapas"
+      "destination": "/aol2.html"
     },
     {
       "source": "/dungeons",
-      "destination": "/api/pagina?tipo=secao&slug=dungeons&caminho=/dungeons"
+      "destination": "/aol2.html"
     },
     {
       "source": "/download",
-      "destination": "/api/pagina?tipo=secao&slug=download&caminho=/download"
+      "destination": "/aol2.html"
     },
     {
       "source": "/faq",
-      "destination": "/api/pagina?tipo=secao&slug=faq&caminho=/faq"
+      "destination": "/aol2.html"
     },
     {
       "source": "/admin/eventos",
@@ -167,7 +171,7 @@
     },
     {
       "source": "/dev",
-      "destination": "/dev.html"
+      "destination": "/aol2.html"
     },
     {
       "source": "/admin/progresso",
@@ -175,7 +179,7 @@
     },
     {
       "source": "/suporte",
-      "destination": "/suporte.html"
+      "destination": "/aol2.html"
     },
     {
       "source": "/conta",

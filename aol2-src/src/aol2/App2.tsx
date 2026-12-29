@@ -1,0 +1,263 @@
+// AOL2 transplantado do espaço para o site oficial (29/12/2026).
+// Sem Loja e sem painel de edição do espaço. Conta/Gerenciar são as
+// páginas reais do oficial (/conta e /gerenciar-conta). Rotas por
+// pathname com pushState/popstate.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
+import { api } from "../api";
+import { ART } from "./assets";
+import {
+  CookieBanner,
+  Footer,
+  Header,
+  LEGAL_DOCS,
+  type Lang,
+  type LegalId,
+  type Nav,
+  type Route,
+} from "./core";
+import { Home } from "./home";
+import { Apoiadores, Dev, Eventos, Legal, Novidades, Suporte, YoutuberPosts, Youtubers } from "./pages";
+
+const TITLES: Partial<Record<Route, string>> = {
+  home: "AOL — Adventure of Liberty | MMORPG de fantasia épica",
+  novidades: "Novidades | AOL — Adventure of Liberty",
+  eventos: "Eventos | AOL — Adventure of Liberty",
+  dev: "DEV — Progresso do jogo | AOL — Adventure of Liberty",
+  youtubers: "Youtubers | AOL — Adventure of Liberty",
+  youtuber: "Canal | AOL — Adventure of Liberty",
+  apoiadores: "Apoiadores | AOL — Adventure of Liberty",
+  suporte: "Suporte | AOL — Adventure of Liberty",
+  legal: "Institucional | AOL — Adventure of Liberty",
+};
+
+const ROUTE_PATH: Partial<Record<Route, string>> = {
+  home: "/",
+  novidades: "/novidades",
+  eventos: "/eventos",
+  dev: "/dev",
+  youtubers: "/youtubers",
+  apoiadores: "/apoiadores",
+  suporte: "/suporte",
+};
+
+// Seções da home com URL própria no oficial.
+const SECTION_ANCHORS: Record<string, string> = {
+  "/equipe": "equipe",
+  "/classes": "classes",
+  "/mapas": "mundo",
+  "/dungeons": "mundo",
+  "/download": "download",
+  "/faq": "faq",
+};
+
+type ParsedRoute = { route: Route; legalDoc?: LegalId; youtuberSlug?: string; anchor?: string };
+
+function parsePath(pathname: string): ParsedRoute {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (path === "/") return { route: "home" };
+  const anchor = SECTION_ANCHORS[path];
+  if (anchor) return { route: "home", anchor };
+  const legal = LEGAL_DOCS.find((d) => `/${d.id}` === path);
+  if (legal) return { route: "legal", legalDoc: legal.id };
+  if (path.startsWith("/youtubers/")) {
+    return { route: "youtuber", youtuberSlug: decodeURIComponent(path.slice("/youtubers/".length)) };
+  }
+  const entry = (Object.entries(ROUTE_PATH) as [Route, string][]).find(([, p]) => p === path);
+  if (entry) return { route: entry[0] };
+  return { route: "home" };
+}
+
+const NEWS_POPUP_KEY = "aol2-news-float-closed";
+
+/** Popup "Confira as últimas novidades": fechar persiste (localStorage),
+ *  mesma chave do site oficial — não volta depois de fechado. */
+function NewsPopup({ nav, route }: { nav: Nav; route: Route }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let closed = false;
+    try {
+      closed = localStorage.getItem(NEWS_POPUP_KEY) === "1";
+    } catch {
+      closed = false;
+    }
+    if (closed) return;
+    const t = window.setTimeout(() => setOpen(true), 2500);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (!open || route === "novidades") return null;
+  const dismiss = () => {
+    try {
+      localStorage.setItem(NEWS_POPUP_KEY, "1");
+    } catch {
+      /* armazenamento indisponível: fecha só nesta visita */
+    }
+    setOpen(false);
+  };
+  return (
+    <div className="a2-modal fixed bottom-3 left-3 z-[84] w-[min(320px,calc(100vw-1.5rem))] border border-[var(--a2-line)] bg-[rgba(18,13,10,.97)] shadow-[0_30px_70px_-20px_rgba(0,0,0,.95)] backdrop-blur-xl md:bottom-6 md:left-6">
+      <button
+        type="button"
+        onClick={() => {
+          dismiss();
+          nav.go("novidades");
+        }}
+        className="block w-full text-left"
+        aria-label="Confira as últimas novidades do AOL"
+      >
+        <img
+          src={ART.confiraNovidades}
+          alt="Confira as últimas novidades"
+          className="block aspect-[16/9] w-full object-cover"
+          loading="lazy"
+          decoding="async"
+        />
+      </button>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label="Fechar aviso de novidades"
+        className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.8)] text-[var(--a2-parch)] backdrop-blur transition-colors hover:border-[var(--a2-gold)] hover:text-white"
+      >
+        <X size={17} />
+      </button>
+    </div>
+  );
+}
+
+export function App2() {
+  const site = useQuery({ queryKey: ["aol2-site"], queryFn: () => api.getSite() });
+  const initial = parsePath(window.location.pathname);
+  const [route, setRoute] = useState<Route>(initial.route);
+  const [legalDoc, setLegalDoc] = useState<LegalId>(initial.legalDoc ?? "termos");
+  const [youtuberSlug, setYoutuberSlug] = useState(initial.youtuberSlug ?? "rynzuk");
+  const [lang, setLang] = useState<Lang>("PT");
+  const [cookiesOpen, setCookiesOpen] = useState(false);
+  const pendingAnchor = useRef<string | null>(initial.anchor ?? null);
+
+  const applyParsed = useCallback((parsed: ParsedRoute) => {
+    if (parsed.legalDoc) setLegalDoc(parsed.legalDoc);
+    if (parsed.youtuberSlug) setYoutuberSlug(parsed.youtuberSlug);
+    pendingAnchor.current = parsed.anchor ?? null;
+    setRoute(parsed.route);
+    if (!parsed.anchor) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => applyParsed(parsePath(window.location.pathname));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [applyParsed]);
+
+  const go = useCallback(
+    (next: Route, anchor?: string) => {
+      // Conta/Gerenciar: páginas reais do oficial (sistema do amigo).
+      if (next === "conta") {
+        window.location.href = "/conta";
+        return;
+      }
+      if (next === "gerenciar") {
+        window.location.href = "/gerenciar-conta";
+        return;
+      }
+      let path = ROUTE_PATH[next] ?? "/";
+      if (next === "youtuber") {
+        const slug = anchor ?? "rynzuk";
+        setYoutuberSlug(slug);
+        path = `/youtubers/${encodeURIComponent(slug)}`;
+        anchor = undefined;
+      }
+      if (next === "legal") path = `/${legalDoc}`;
+      const url = anchor ? `${path}#${anchor}` : path;
+      if (window.location.pathname + window.location.hash !== url) {
+        window.history.pushState(null, "", url);
+      }
+      pendingAnchor.current = anchor ?? null;
+      setRoute(next);
+      if (!anchor) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    },
+    [legalDoc],
+  );
+
+  const goLegal = useCallback((id: LegalId) => {
+    setLegalDoc(id);
+    const url = `/${id}`;
+    if (window.location.pathname !== url) window.history.pushState(null, "", url);
+    pendingAnchor.current = null;
+    setRoute("legal");
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, []);
+
+  useEffect(() => {
+    document.title = TITLES[route] ?? TITLES.home!;
+    const anchor = pendingAnchor.current;
+    if (anchor) {
+      pendingAnchor.current = null;
+      const t = window.setTimeout(() => {
+        document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+      return () => window.clearTimeout(t);
+    }
+  }, [route]);
+
+  const nav: Nav = { go, route };
+
+  if (site.isPending) {
+    return (
+      <div className="a2 flex min-h-[100dvh] flex-col items-center justify-center gap-6 px-6 text-center">
+        <img src={ART.logo} alt="AOL — Adventure of Liberty" className="w-[min(360px,80vw)] object-contain" />
+        <p className="font-[family-name:var(--font-rune)] text-xs uppercase tracking-[.4em] text-[var(--a2-gold2)]">
+          Abrindo os portões de Liberty…
+        </p>
+      </div>
+    );
+  }
+  if (site.isError || !site.data) {
+    return (
+      <div className="a2 flex min-h-[100dvh] flex-col items-center justify-center gap-5 px-6 text-center">
+        <img src={ART.logo} alt="AOL — Adventure of Liberty" className="w-[min(320px,80vw)] object-contain" />
+        <h1 className="a2-giant text-3xl text-[var(--a2-parch)]">Reino não encontrado</h1>
+        <p className="max-w-md leading-relaxed text-[var(--a2-dim)]">
+          Não foi possível carregar o conteúdo agora. Tente de novo em instantes.
+        </p>
+        <button type="button" onClick={() => site.refetch()} className="a2-btn a2-btn-gold gold-sweep">
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+
+  const { settings, items } = site.data;
+
+  return (
+    <div className="a2 min-h-[100dvh]">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:bg-[var(--a2-gold)] focus:px-4 focus:py-2 focus:font-bold focus:text-black"
+      >
+        Pular para o conteúdo
+      </a>
+      <Header settings={settings} nav={nav} lang={lang} setLang={setLang} />
+      <main id="conteudo" key={route}>
+        {route === "home" ? <Home settings={settings} items={items} nav={nav} /> : null}
+        {route === "novidades" ? <Novidades settings={settings} items={items} nav={nav} /> : null}
+        {route === "eventos" ? <Eventos nav={nav} /> : null}
+        {route === "dev" ? <Dev nav={nav} /> : null}
+        {route === "youtubers" ? <Youtubers nav={nav} /> : null}
+        {route === "youtuber" ? <YoutuberPosts slug={youtuberSlug} nav={nav} /> : null}
+        {route === "apoiadores" ? <Apoiadores settings={settings} /> : null}
+        {route === "suporte" ? <Suporte settings={settings} nav={nav} /> : null}
+        {route === "legal" ? <Legal doc={legalDoc} setDoc={goLegal} /> : null}
+      </main>
+      <Footer
+        settings={settings}
+        nav={nav}
+        onLegal={goLegal}
+        onCookies={() => setCookiesOpen(true)}
+      />
+      <CookieBanner settings={settings} forceOpen={cookiesOpen} onClose={() => setCookiesOpen(false)} />
+      <NewsPopup nav={nav} route={route} />
+    </div>
+  );
+}
