@@ -338,11 +338,11 @@
       var members = r[0] && r[0].members;
       if (Array.isArray(members)) {
         var lista = members
-          .filter(function (m) { return m && str(m.name).trim(); })
+          .filter(function (m) { return m && str(m.name).trim() && m.visivel !== false; })
           .map(function (m) {
             return { nome: str(m.name).trim(), cargo: str(m.role).trim(), img: str(m.img).trim() };
           });
-        if (lista.length) membros = lista;
+        if (members.length) membros = lista; /* todos ocultos = lista vazia de verdade */
       }
       var cfg = r[1] && r[1].badges;
       if (cfg && typeof cfg === "object") {

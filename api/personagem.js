@@ -495,6 +495,7 @@ async function configPersonagem() {
   if (equipe.status === "fulfilled" && equipe.value.ok) {
     const data = obj(arr(equipe.value.data)[0] && arr(equipe.value.data)[0].data);
     equipeNomes = arr(data.members)
+      .filter(m => obj(m).visivel !== false)
       .map(m => str(obj(m).name).trim()).filter(Boolean);
   }
   return { links, ctx: { config, equipeNomes } };

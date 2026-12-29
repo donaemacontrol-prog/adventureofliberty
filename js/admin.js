@@ -1209,12 +1209,12 @@ function collectForm(root) {
    ferramentas (↑ ↓ ✕); os campos ficam no corpo recolhível e continuam
    sendo coletados pelo collectForm mesmo fechados. Item novo (botão
    "+ Adicionar") já nasce aberto para editar sem clique extra. */
-function listItemHTML(head, bodyHTML, idx) {
+function listItemHTML(head, bodyHTML, idx, extraTools = "") {
   return `<div class="list-item menu-item" data-idx="${idx}">
     <div class="list-item-head menu-item-head">
       <button type="button" class="icon-btn menu-toggle" data-act="menu-toggle" aria-expanded="false" title="Abrir/fechar">+</button>
       <strong>${head}</strong>
-      <span class="list-item-tools">
+      <span class="list-item-tools">${extraTools}
         <button type="button" class="icon-btn" data-act="item-up" title="Mover para cima">↑</button>
         <button type="button" class="icon-btn" data-act="item-down" title="Mover para baixo">↓</button>
         <button type="button" class="icon-btn danger" data-act="item-del" title="Excluir">✕</button>
@@ -1652,15 +1652,30 @@ function renderDungeons() {
       field("Descrição 2 (texto complementar)", "desc2", g.desc2 || "", { type: "textarea", rows: 2 }), i))) +
     sectionFoot("dungeons");
 }
+/* Olho de visibilidade do membro: aberto = aparece no site (home e
+   Character Page), fechado = some na hora, sem excluir o membro.
+   O estado mora em members[].visivel (site_content 'equipe'); ausente
+   = visível (membros antigos). Clicar salva na hora (tempo real). */
+function memberEyeHTML(m) {
+  const vis = !m || m.visivel !== false;
+  const eye = vis
+    ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>';
+  return `<button type="button" class="icon-btn member-eye${vis ? "" : " is-off"}" data-act="member-eye" aria-pressed="${vis}" title="${vis ? "Visível no site — clique para ocultar" : "Oculto do site — clique para mostrar"}">${eye}</button>`;
+}
+function memberVisivelField(m) {
+  return `<input type="checkbox" data-field="visivel" ${!m || m.visivel !== false ? "checked" : ""} hidden>`;
+}
 function renderEquipe() {
   const d = contentOf("equipe");
   return sectionHead("Equipe", "As pessoas por trás do AOL, na ordem de exibição.", "equipe") +
     (state.contentReady ? "" : needSetup()) +
     adminPlus("Textos da seção", sectionFields(d, [["Eyebrow (texto pequeno)", "eyebrow"], ["Título", "heading"], ["Introdução", "intro", { type: "textarea", rows: 2 }]]), true) +
-    adminPlus("Membros da equipe", itemsList("members", d.members || [], (m, i) => listItemHTML(`Membro — ${esc(m.name || "sem nome")}`,
+    adminPlus("Membros da equipe", `<p class="hint">Olho aberto = membro visível no site (home e Página do Personagem). Olho fechado = some na hora, sem excluir — clique de novo para ele voltar. Salva em tempo real.</p>` + itemsList("members", d.members || [], (m, i) => listItemHTML(`Membro — ${esc(m.name || "sem nome")}${m.visivel === false ? " (oculto)" : ""}`,
+      memberVisivelField(m) +
       `<div class="admin-row">${field("Nome", "name", m.name || "")}${field("Função", "role", m.role || "")}</div>` +
       imageField("Foto (fundo transparente)", "img", m.img || "") +
-      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i))) +
+      field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3, hint: "Dica: escreva [palavra](https://...) para transformar uma palavra em link clicável." }), i, memberEyeHTML(m)))) +
     sectionFoot("equipe");
 }
 /* ---------- download: wallpaper arrastável + prévia ao vivo ----------
@@ -5017,6 +5032,24 @@ document.addEventListener("click", async e => {
     try { await saveAol2Group(btn.dataset.group, card); }
     catch (err) { toast("Erro ao salvar: " + err.message, true); }
     finally { btn.disabled = false; btn.textContent = original; }
+    return;
+  }
+  if (act === "member-eye") {
+    const item = btn.closest(".list-item");
+    const card = btn.closest("[data-section]");
+    const check = item && item.querySelector('[data-field="visivel"]');
+    if (!item || !card || !check) return;
+    if (!state.contentReady) { toast("Os dados ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
+    check.checked = !check.checked;
+    const vis = check.checked;
+    btn.outerHTML = memberEyeHTML({ visivel: vis });
+    const head = item.querySelector(".list-item-head strong");
+    if (head) head.textContent = head.textContent.replace(/ \(oculto\)$/, "") + (vis ? "" : " (oculto)");
+    try {
+      const data = { ...(contentOf("equipe") || {}), ...collectForm(card) };
+      await saveSection("equipe", data);
+      toast(vis ? "Membro visível no site." : "Membro oculto do site (não foi excluído).");
+    } catch (err) { toast("Erro ao salvar visibilidade: " + err.message, true); }
     return;
   }
   if (act === "save-section") {

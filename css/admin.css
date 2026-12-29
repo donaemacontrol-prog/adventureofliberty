@@ -809,3 +809,7 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
   .admin-body .btn:hover, .aol2-chip:hover, .aol2-item:hover,
   .admin-img-preview:hover{transform:none}
 }
+/* Olho de visibilidade do membro da Equipe */
+.icon-btn.member-eye{display:inline-flex;align-items:center;justify-content:center}
+.icon-btn.member-eye.is-off{opacity:.45;border-style:dashed}
+.icon-btn.member-eye.is-off:hover{opacity:.85}

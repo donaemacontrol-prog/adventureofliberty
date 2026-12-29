@@ -634,7 +634,7 @@ async function fetchOfficialContent(): Promise<{
         );
       });
     const team = rawTeam
-      .filter((m) => (m.name ?? "").trim())
+      .filter((m) => (m.name ?? "").trim() && (m as Record<string, unknown>).visivel !== false)
       .map((m, i) =>
         item(
           31 + i, "god", i + 1,
