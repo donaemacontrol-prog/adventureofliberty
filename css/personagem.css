@@ -207,7 +207,13 @@ a.per-emblema{cursor:pointer;transition:transform .15s,box-shadow .15s,border-co
 a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box-shadow:0 10px 24px rgba(138,100,32,.25)}
 
 /* inventário */
-.per-inv-lista{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.per-inv-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.per-inv-categoria{min-width:0;border:1px solid #d8d2c2;border-radius:14px;overflow:hidden;background:rgba(255,253,244,.55)}
+.per-inv-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:11px 14px;background:linear-gradient(180deg,#e8d9a8,#d9c586);color:#241a0d;font-size:17px}
+.per-inv-total{font-family:var(--font-rune);font-size:12px;font-weight:700;background:rgba(36,26,13,.12);border-radius:20px;padding:2px 9px}
+.per-inv-lista{list-style:none;display:flex;flex-direction:column;gap:8px;padding:12px}
+@media (max-width:980px){.per-inv-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.per-inv-grade{grid-template-columns:minmax(0,1fr)}}
 .per-inv-item{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   border:1px solid #d8d2c2;border-radius:12px;padding:11px 14px;background:#fffdf4;min-width:0;

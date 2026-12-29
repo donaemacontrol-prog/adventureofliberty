@@ -134,12 +134,29 @@
     ["capa", "Capa"], ["pet", "Pet"], ["misc", "Misc"]
   ];
   /* Ordem de exibição das categorias do inventário. */
+  /* Divisões igual AQW, na ordem da referência. */
   var ORDEM_CATEGORIAS = [
     "Classe", "Armadura", "Capacete", "Capa", "Arma", "Espada", "Adaga",
-    "Maça", "Cajado", "Escudo", "Colar", "Anel", "Cinto", "Botas", "Luvas",
-    "Pet", "Montaria", "Misc", "Consumível", "Material"
+    "Maça", "Machado", "Arco", "Lança", "Cajado", "Escudo", "Pet", "Recurso",
+    "Item", "Misc", "Colar", "Anel", "Cinto", "Botas", "Luvas", "Montaria",
+    "Consumível", "Material", "Item de Missão"
   ];
-  var CATEGORIAS_OCULTAS = { house: 1, wall: 1, floor: 1, casa: 1, parede: 1, chao: 1, piso: 1 };
+  var CATEGORIA_CANONICA = {
+    class: "Classe", classe: "Classe", armor: "Armadura", armadura: "Armadura",
+    helmet: "Capacete", helm: "Capacete", capacete: "Capacete",
+    cape: "Capa", cloak: "Capa", capa: "Capa", weapon: "Arma", arma: "Arma",
+    sword: "Espada", espada: "Espada", dagger: "Adaga", adaga: "Adaga",
+    mace: "Maça", maca: "Maça", axe: "Machado", machado: "Machado",
+    bow: "Arco", arco: "Arco", spear: "Lança", lanca: "Lança", polearm: "Lança",
+    staff: "Cajado", wand: "Cajado", cajado: "Cajado", shield: "Escudo", escudo: "Escudo",
+    pet: "Pet", resource: "Recurso", recurso: "Recurso", item: "Item",
+    misc: "Misc", miscellaneous: "Misc", necklace: "Colar", colar: "Colar", amulet: "Colar",
+    ring: "Anel", anel: "Anel", belt: "Cinto", cinto: "Cinto",
+    boots: "Botas", botas: "Botas", gloves: "Luvas", luvas: "Luvas",
+    mount: "Montaria", montaria: "Montaria", consumable: "Consumível",
+    consumivel: "Consumível", material: "Material"
+  };
+  var CATEGORIAS_OCULTAS = { house: 1, wall: 1, floor: 1, casa: 1, parede: 1, chao: 1, piso: 1, houseitem: 1, wallitem: 1, flooritem: 1 };
 
   var form = document.getElementById("perBusca");
   var input = document.getElementById("perNome");
@@ -449,7 +466,8 @@
     }
     var porCategoria = {};
     itens.forEach(function (it) {
-      var cat = it.categoria || "Misc";
+      var chave = slugify(it.categoria).replace(/-/g, "");
+      var cat = CATEGORIA_CANONICA[chave] || it.categoria || "Misc";
       (porCategoria[cat] = porCategoria[cat] || []).push(it);
     });
     var categorias = Object.keys(porCategoria).sort(function (a, b) {
@@ -458,8 +476,13 @@
       if (ib === -1) ib = ORDEM_CATEGORIAS.length;
       return ia - ib || a.localeCompare(b, "pt-BR");
     });
+    var grade = make("div", "per-inv-grade");
     categorias.forEach(function (cat) {
-      secao.appendChild(make("h3", "", cat));
+      var bloco = make("div", "per-inv-categoria");
+      var cab = make("h3", "per-inv-cab");
+      cab.appendChild(make("span", "", cat));
+      cab.appendChild(make("span", "per-inv-total", String(porCategoria[cat].length)));
+      bloco.appendChild(cab);
       var ul = make("ul", "per-inv-lista");
       porCategoria[cat].slice()
         .sort(function (a, b) { return str(a.nome).localeCompare(str(b.nome), "pt-BR"); })
@@ -476,8 +499,10 @@
           }
           ul.appendChild(li);
         });
-      secao.appendChild(ul);
+      bloco.appendChild(ul);
+      grade.appendChild(bloco);
     });
+    secao.appendChild(grade);
     return secao;
   }
 

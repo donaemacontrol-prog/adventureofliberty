@@ -104,7 +104,7 @@ const SLOT_ALIASES = {
   pet: ["pet"], misc: ["misc", "miscellaneous", "acessorio", "accessory"],
 };
 /* Categorias que nunca aparecem no perfil público. */
-const CATEGORIAS_OCULTAS = new Set(["house", "wall", "floor", "casa", "parede", "chao", "piso"]);
+const CATEGORIAS_OCULTAS = new Set(["house", "wall", "floor", "casa", "parede", "chao", "piso", "houseitem", "wallitem", "flooritem", "itemdecasa", "itemdeparede", "itemdechao"]);
 const CATEGORIA_LABEL = {
   class: "Classe", classe: "Classe", armor: "Armadura", armadura: "Armadura",
   helmet: "Capacete", helm: "Capacete", capacete: "Capacete",
@@ -118,6 +118,10 @@ const CATEGORIA_LABEL = {
   boots: "Botas", botas: "Botas", gloves: "Luvas", luvas: "Luvas",
   shield: "Escudo", escudo: "Escudo", mount: "Montaria", montaria: "Montaria",
   consumable: "Consumível", consumivel: "Consumível", material: "Material",
+  resource: "Recurso", recurso: "Recurso", item: "Item", itens: "Item",
+  axe: "Machado", machado: "Machado", bow: "Arco", arco: "Arco",
+  spear: "Lança", lanca: "Lança", polearm: "Lança", gun: "Arma de Fogo",
+  accessory: "Misc", acessorio: "Misc", trinket: "Misc", questitem: "Item de Missão",
 };
 function categoriaLabel(raw) {
   const key = slugify(raw).replace(/-/g, "");
@@ -364,8 +368,16 @@ function normalizaPerfil(payload, links, source, ctx) {
   const p = obj(root.personagem || root.character || root.profile || root);
   const nome = str(p.nome || p.name).trim();
   if (!nome) return null;
-  const inventario = arr(root.inventario || root.inventory || p.inventario || p.inventory)
-    .map(it => normalizaItem(it)).filter(Boolean);
+  /* Inventário lista plana OU agrupado por categoria igual AQW
+     { Class:[...], Armor:[...], Helm:[...], Cape:[...], Sword:[...],
+       Dagger:[...], Mace:[...], Pet:[...], Resource:[...], Item:[...],
+       Misc:[...], Necklace:[...] } — House/Wall/Floor filtrados. */
+  const invRaw = root.inventario || root.inventory || p.inventario || p.inventory;
+  const inventario = (Array.isArray(invRaw)
+    ? invRaw.map(it => normalizaItem(it))
+    : Object.entries(obj(invRaw)).flatMap(([categoria, itens]) =>
+        arr(itens).map(it => normalizaItem(it, categoria))))
+    .filter(Boolean);
   const level = Number(p.level ?? p.nivel);
   const conquistas = normalizaConquistas(
     root.conquistas || root.achievements || p.conquistas || p.achievements, links);
