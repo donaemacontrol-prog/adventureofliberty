@@ -561,3 +561,34 @@ body.aol2-scrolled .geco-nav .nav-inner{padding-top:0!important;padding-bottom:0
 .geco-cart svg{width:21px;height:21px}
 .geco-cart-count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:linear-gradient(180deg,#e5484d,#c8102e);color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 4px 12px rgba(200,16,46,.5)}
 .geco-cart-count[hidden]{display:none}
+
+/* Espaçamento menu desktop (Kaue 29/12): Usuário/status/carrinho/
+   idioma grudados e selo MANUTENÇÃO sobrepondo. Reserva real p/
+   ferramentas (status 42 + carrinho 42 + idioma ~92 + gaps),
+   gap consistente 12px, status vira só bolinha com rótulo em
+   tooltip abaixo (não expande nem invade o Usuário). */
+@media (min-width:901px){
+  .geco-tools{gap:12px;right:clamp(14px,1.6vw,24px)}
+  .geco-links-right{padding-right:224px}
+  .geco-tools .server-ball,.geco-tools .a2-server-ball{
+    position:relative;width:42px;height:42px;padding:0;
+    align-items:center;justify-content:center;border-radius:50%}
+  .geco-tools .server-label{display:none!important}
+  .geco-tools .server-ball:hover .server-label,
+  .geco-tools .server-ball:focus-visible .server-label,
+  .geco-tools .a2-server-ball:hover .server-label{
+    display:block!important;position:absolute;top:calc(100% + 10px);right:0;
+    padding:7px 12px;border:1px solid rgba(212,164,55,.55);border-radius:8px;
+    background:rgba(16,13,21,.97);z-index:140;pointer-events:none}
+  .geco-links{gap:10px}
+}
+@media (min-width:901px) and (max-width:1180px){
+  .geco-links-right{padding-right:208px}
+  .geco-tools{gap:10px}
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{
+    padding-inline:5px;letter-spacing:.08em}
+}
+@media (max-width:900px){
+  .geco-tools{gap:10px}
+  .geco-cart{width:42px;height:42px}
+}
