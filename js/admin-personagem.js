@@ -7,7 +7,9 @@
    de admin_permissions (igual ao discoverScope do painel; a RLS do
    banco continua sendo a trava de verdade na escrita).
    Grava site_content key='personagem', data={ achievement_links:
-   { <id da conquista>: <url da Wiki> } } — mesclando com o que já
+   { <id da conquista>: <url da Wiki> }, badges: { textos/liga-desliga/
+   nomes extras dos selos Desenvolvedor/Apoiador do AOL } } — mesclando
+   com o que já
    estiver na chave, para nunca apagar outra configuração da página.
    Catálogo: as mesmas 17 conquistas de js/gerenciar-conquistas.js. */
 (function () {
@@ -233,7 +235,45 @@
     box.append(head, label, foot);
     return box;
   }
-  function render(links) {
+  /* ----- selos de destaque (data.badges) ----- */
+  function nomesTexto(v) {
+    return (Array.isArray(v) ? v : []).map(function (n) { return String(n || "").trim(); })
+      .filter(Boolean).join("\n");
+  }
+  function nomesLista(texto) {
+    var vistos = {}, out = [];
+    String(texto || "").split(/\r?\n/).forEach(function (n) {
+      n = n.trim().replace(/\s+/g, " ").slice(0, 32);
+      var k = n.toLowerCase();
+      if (n && !vistos[k]) { vistos[k] = 1; out.push(n); }
+    });
+    return out.slice(0, 200);
+  }
+  function renderSelos(badges) {
+    var b = badges && typeof badges === "object" && !Array.isArray(badges) ? badges : {};
+    $("aprSeloDevLabel").value = String(b.desenvolvedor_label || "");
+    $("aprSeloApoLabel").value = String(b.apoiador_label || "");
+    $("aprSeloDevMostrar").checked = b.mostrar_desenvolvedor !== false;
+    $("aprSeloApoMostrar").checked = b.mostrar_apoiador !== false;
+    $("aprSeloDevNomes").value = nomesTexto(b.equipe_nomes);
+    $("aprSeloApoNomes").value = nomesTexto(b.apoiador_nomes);
+  }
+  function lerSelos() {
+    var badges = {};
+    var dev = $("aprSeloDevLabel").value.trim().slice(0, 48);
+    var apo = $("aprSeloApoLabel").value.trim().slice(0, 48);
+    if (dev) badges.desenvolvedor_label = dev;
+    if (apo) badges.apoiador_label = apo;
+    if (!$("aprSeloDevMostrar").checked) badges.mostrar_desenvolvedor = false;
+    if (!$("aprSeloApoMostrar").checked) badges.mostrar_apoiador = false;
+    var equipe = nomesLista($("aprSeloDevNomes").value);
+    var apoiadores = nomesLista($("aprSeloApoNomes").value);
+    if (equipe.length) badges.equipe_nomes = equipe;
+    if (apoiadores.length) badges.apoiador_nomes = apoiadores;
+    return badges;
+  }
+  function render(links, badges) {
+    renderSelos(badges);
     var wrap = $("aprGroups");
     wrap.replaceChildren();
     Object.keys(CATALOGO).forEach(function (section) {
@@ -251,26 +291,30 @@
     var data = (rows && rows[0] && rows[0].data) || {};
     state.existing = data && typeof data === "object" && !Array.isArray(data) ? data : {};
     var links = state.existing.achievement_links;
-    return links && typeof links === "object" && !Array.isArray(links) ? links : {};
+    return {
+      links: links && typeof links === "object" && !Array.isArray(links) ? links : {},
+      badges: state.existing.badges || {},
+    };
   }
   async function enter() {
     if (!(await checkPermission())) {
       showLogin("Este acesso não tem permissão de Conta para editar a Página do Personagem.");
       return false;
     }
-    var links = await loadLinks();
+    var dados = await loadLinks();
     showApp();
-    render(links);
+    render(dados.links, dados.badges);
     msg("");
     return true;
   }
   async function reload() {
     if (state.busy) return;
     state.busy = true;
-    msg("Recarregando os links salvos…");
+    msg("Recarregando os links e selos salvos…");
     try {
-      render(await loadLinks());
-      msg("Links recarregados do banco. Alterações não salvas foram descartadas.", "ok");
+      var dados = await loadLinks();
+      render(dados.links, dados.badges);
+      msg("Links e selos recarregados do banco. Alterações não salvas foram descartadas.", "ok");
     } catch (e) {
       if (e.status === 401) { showLogin("Sessão vencida. Entre de novo."); return; }
       msg("Não foi possível recarregar agora: " + e.message, "erro");
@@ -297,7 +341,9 @@
     buttons.forEach(function (b) { b.disabled = true; b.textContent = "Salvando…"; });
     msg("Salvando…");
     try {
-      var data = Object.assign({}, state.existing, { achievement_links: links });
+      var data = Object.assign({}, state.existing, {
+        achievement_links: links, badges: lerSelos(),
+      });
       await sb("/rest/v1/site_content?on_conflict=key", {
         method: "POST",
         body: { key: "personagem", data: data },
@@ -306,16 +352,18 @@
       /* Avisa as abas do site abertas, igual ao painel (admin.js). */
       try { new BroadcastChannel("aol-site").postMessage({ type: "aol-updated", at: Date.now() }); } catch (e) {}
       /* Recarrega do banco para mostrar exatamente o que ficou gravado. */
-      render(await loadLinks());
+      var dados = await loadLinks();
+      render(dados.links, dados.badges);
       var n = Object.keys(links).length;
       msg("Salvo e publicado: " + n + " de " + TODAS.length +
-        " conquistas com link da Wiki. A página pública já usa estes endereços.", "ok");
+        " conquistas com link da Wiki e os selos de destaque atualizados. " +
+        "A página pública já usa estas configurações.", "ok");
     } catch (e) {
       if (e.status === 401) { showLogin("Sessão vencida. Entre de novo para salvar."); return; }
       msg("Não foi possível salvar agora: " + e.message + ". Nada foi publicado; tente de novo.", "erro");
     } finally {
       state.busy = false;
-      buttons.forEach(function (b) { b.disabled = false; b.textContent = "Salvar links"; });
+      buttons.forEach(function (b) { b.disabled = false; b.textContent = "Salvar"; });
     }
   }
 

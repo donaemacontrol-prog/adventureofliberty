@@ -323,14 +323,16 @@ export function Eventos({ nav, content }: { nav: Nav; content: Aol2Content }) {
       <section className="texture-parchment a2-sec-parch py-16 md:py-24">
         <div className="a2-wrap">
           <Reveal>
-            <article className="a2-card grid overflow-hidden border border-[var(--a2-line)] bg-[#120d0a] lg:grid-cols-[1.2fr_1fr]">
-              <div className="relative min-h-72 overflow-hidden">
-                <img src={feat.image || ART.keyart} alt="Herói de cabelos brancos e o dragão vermelho sobre o reino" loading="lazy" decoding="async" className="zoomable absolute inset-0 h-full w-full object-cover" />
+            {/* Kaue 29/12: capa à esquerda + descrição à direita no
+                desktop/tablet; mobile empilha, capa inteira sem corte. */}
+            <article className="a2-card grid overflow-hidden border border-[var(--a2-line)] bg-[#120d0a] md:grid-cols-[1.15fr_1fr]">
+              <div className="relative overflow-hidden bg-[#0d0a08] md:min-h-[320px]">
+                <img src={feat.image || ART.keyart} alt="Herói de cabelos brancos e o dragão vermelho sobre o reino" loading="lazy" decoding="async" className="zoomable block h-auto w-full object-contain md:absolute md:inset-0 md:h-full" />
                 <span className={`absolute left-5 top-5 px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] ${ativo ? "bg-[var(--a2-red)] text-white" : "bg-[#3a332a] text-[#e8dcc0]"}`}>
                   {featChip}
                 </span>
               </div>
-              <div className="flex flex-col items-start justify-center gap-4 p-7 md:p-10">
+              <div className="flex min-w-0 flex-col items-start justify-center gap-4 p-7 md:p-8 lg:p-10">
                 <p className="a2-eyebrow flex items-center gap-2"><Trophy size={15} /> {featEyebrow}</p>
                 <h2 className="a2-giant text-3xl leading-tight text-[var(--a2-parch)] md:text-4xl">
                   {feat.title || "Concurso AOL — seu desenho vira um mascote exclusivo"}
@@ -359,19 +361,23 @@ export function Eventos({ nav, content }: { nav: Nav; content: Aol2Content }) {
             </article>
           </Reveal>
           {ev.events.length ? (
-            <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="mt-10 grid gap-6 xl:grid-cols-2">
               {ev.events.map((e) => {
                 const ended = e.endsAt ? new Date(e.endsAt).getTime() < Date.now() : e.status === "ended";
                 const upcoming = e.startsAt ? new Date(e.startsAt).getTime() > Date.now() : e.status === "upcoming";
                 const state = ended ? "Encerrado" : upcoming ? "Em breve" : "Ativo";
                 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "");
                 return (
-                  <Reveal key={`${e.slug}-${e.title}`}>
-                    <article className="a2-card group overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]">
+                  <Reveal key={`${e.slug}-${e.title}`} className="h-full">
+                    {/* Idem destaque: capa esquerda + descrição direita
+                        (sm+); mobile empilha com a capa inteira. */}
+                    <article className={`a2-card group grid h-full overflow-hidden border border-[var(--a2-line)] bg-[#120d0a] ${e.banner ? "sm:grid-cols-[240px_1fr]" : ""}`}>
                       {e.banner ? (
-                        <img src={e.banner} alt={e.title} loading="lazy" decoding="async" className="aspect-[16/9] w-full object-contain bg-[#0d0a08] transition-[filter] duration-500 group-hover:brightness-110" />
+                        <div className="relative overflow-hidden bg-[#0d0a08] sm:min-h-[220px]">
+                          <img src={e.banner} alt={e.title} loading="lazy" decoding="async" className="block h-auto w-full object-contain transition-[filter] duration-500 group-hover:brightness-110 sm:absolute sm:inset-0 sm:h-full" />
+                        </div>
                       ) : null}
-                      <div className="flex flex-col items-start gap-3 p-6">
+                      <div className="flex min-w-0 flex-col items-start justify-center gap-3 p-6">
                         <p className="flex flex-wrap gap-2">
                           <span className="a2-chip"><i aria-hidden="true" />{state}</span>
                           {e.endsAt ? <span className="a2-chip"><CalendarDays size={13} />Até {fmt(e.endsAt)}</span> : null}
@@ -536,6 +542,12 @@ export function Dev({ nav, content }: { nav: Nav; content: Aol2Content }) {
             {categories.map((cat, ci) => {
               const pct = devAvg(cat.items);
               const open = openCat === ci;
+              // Kaue 29/12: ícone do item pequenininho (32px) à esquerda
+              // do nome, mesmo tamanho/alinhamento em todas as listas
+              // DEV (classes, mapas etc.) — nunca imagem gigante abaixo.
+              const hasIcon = cat.items.some(
+                (i) => "image" in i && typeof i.image === "string" && i.image,
+              );
               return (
                 <Reveal key={cat.name} delay={ci * 70}>
                   <article className="a2-dev-cat border border-[rgba(138,100,32,.5)] bg-[rgba(255,252,240,.65)]">
@@ -557,27 +569,37 @@ export function Dev({ nav, content }: { nav: Nav; content: Aol2Content }) {
                     {open ? (
                       <div className="a2-fade-slide">
                         <ul className="flex flex-col gap-5 border-t border-[rgba(138,100,32,.35)] px-6 py-6 md:px-7">
-                          {cat.items.map((item) => (
-                            <li key={item.title}>
-                              <div className="flex items-baseline justify-between gap-4">
-                                <h3 className="font-[family-name:var(--font-rune)] text-[15px] font-bold uppercase tracking-[.08em] text-[#1c1710]">
-                                  {item.title}
-                                </h3>
-                                <span className="font-[family-name:var(--font-rune)] text-sm font-bold text-[#8a6420]" aria-hidden="true">
-                                  {item.percent}%
-                                </span>
-                              </div>
-                              <div className="mt-2">
-                                <DevBar percent={item.percent} label={item.title} />
-                              </div>
-                              {item.description ? (
-                                <p className="mt-2 text-sm leading-relaxed text-[#5f5747]">{item.description}</p>
-                              ) : null}
-                              {"image" in item && typeof item.image === "string" && item.image ? (
-                                <img src={item.image} alt={item.title} loading="lazy" decoding="async" className="mt-3 aspect-[16/9] w-full max-w-md border border-[rgba(138,100,32,.4)] bg-[#171210] object-contain" />
-                              ) : null}
-                            </li>
-                          ))}
+                          {cat.items.map((item) => {
+                            const icon =
+                              "image" in item && typeof item.image === "string" && item.image
+                                ? item.image
+                                : "";
+                            return (
+                              <li key={item.title}>
+                                <div className="flex items-center gap-3">
+                                  {hasIcon ? (
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">
+                                      {icon ? (
+                                        <img src={icon} alt="" loading="lazy" decoding="async" className="h-8 w-8 object-contain" />
+                                      ) : null}
+                                    </span>
+                                  ) : null}
+                                  <h3 className="min-w-0 flex-1 font-[family-name:var(--font-rune)] text-[15px] font-bold uppercase tracking-[.08em] text-[#1c1710]">
+                                    {item.title}
+                                  </h3>
+                                  <span className="shrink-0 font-[family-name:var(--font-rune)] text-sm font-bold text-[#8a6420]" aria-hidden="true">
+                                    {item.percent}%
+                                  </span>
+                                </div>
+                                <div className="mt-2">
+                                  <DevBar percent={item.percent} label={item.title} />
+                                </div>
+                                {item.description ? (
+                                  <p className="mt-2 text-sm leading-relaxed text-[#5f5747]">{item.description}</p>
+                                ) : null}
+                              </li>
+                            );
+                          })}
                         </ul>
                       </div>
                     ) : null}

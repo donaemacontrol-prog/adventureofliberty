@@ -845,10 +845,23 @@ export function Header({
           </nav>
 
           <div className="ml-auto flex items-center gap-2 xl:ml-6">
+            {/* Kaue 29/12: ordem do menu = logo | Início Conteúdos
+                Download Suporte | usuário/login épico (direita do
+                Suporte) | Discord AOL Oficial | PT. */}
+            <AccountMenu nav={nav} />
+            <a
+              href={settings.socialDiscord}
+              target="_blank"
+              rel="noreferrer"
+              className="discord-highlight gold-sweep hidden cursor-pointer h-11 items-center gap-2 px-4 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.14em] md:inline-flex"
+            >
+              <DiscordIcon size={17} />
+              <span>AOL Oficial</span>
+            </a>
             <div className="relative hidden md:block">
               <button
                 type="button"
-                className="flex h-11 items-center gap-1.5 border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] px-3 font-[family-name:var(--font-rune)] text-xs font-bold tracking-[.18em] text-[var(--a2-parch)] transition-colors hover:border-[var(--a2-gold)]"
+                className="flex h-11 items-center gap-1.5 border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] px-3 font-[family-name:var(--font-rune)] text-xs font-bold tracking-[.18em] text-[var(--a2-parch)] cursor-pointer transition-colors hover:border-[var(--a2-gold)] hover:text-[var(--a2-gold2)]"
                 aria-expanded={langOpen}
                 aria-haspopup="menu"
                 aria-controls="a2-menu-idioma"
@@ -889,16 +902,6 @@ export function Header({
                 </div>
               ) : null}
             </div>
-            <a
-              href={settings.socialDiscord}
-              target="_blank"
-              rel="noreferrer"
-              className="discord-highlight gold-sweep hidden h-11 items-center gap-2 px-4 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.14em] md:inline-flex"
-            >
-              <DiscordIcon size={17} />
-              <span>AOL Oficial</span>
-            </a>
-            <AccountMenu nav={nav} />
             <button
               type="button"
               className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-parch)] xl:hidden"

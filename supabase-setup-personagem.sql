@@ -18,6 +18,9 @@
 --      Maça/Cajado, Pet, Misc, Colar...). House/Wall/Floor NÃO entram:
 --      quem sincroniza simplesmente não grava essas categorias, e a
 --      API/página também as filtram por segurança.
+--   3b. Selos de destaque: colunas equipe/apoiador em
+--      character_profiles (Desenvolvedor do AOL / Apoiador do AOL;
+--      apoiador também vem da conquista 'apoiador' desbloqueada).
 --   4. Cria public.achievement_links: link da Wiki por conquista
 --      (clique no emblema). Alternativa editável no painel:
 --      site_content key='personagem', data.achievement_links
@@ -56,6 +59,16 @@ create table if not exists public.character_profiles (
 
 create unique index if not exists character_profiles_nome_lower_uidx
   on public.character_profiles (nome_lower);
+
+-- Selos de destaque (idempotente; banco já criado ganha as colunas).
+-- equipe=true -> selo "Desenvolvedor do AOL" (a API também reconhece
+-- toda a Equipe pela lista do painel, mesmo sem esta coluna);
+-- apoiador=true -> selo "Apoiador do AOL" (idem pela conquista
+-- 'apoiador' desbloqueada em character_achievements).
+alter table public.character_profiles
+  add column if not exists equipe boolean not null default false;
+alter table public.character_profiles
+  add column if not exists apoiador boolean not null default false;
 
 -- ---------------------------------------------------------------------
 -- 2. Conquistas desbloqueadas

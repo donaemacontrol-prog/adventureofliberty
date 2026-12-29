@@ -161,20 +161,22 @@ function NewsPopup({ nav, route, confiraImage }: { nav: Nav; route: Route; confi
     setOpen(false);
   };
   return (
-    <div className="a2-modal fixed bottom-3 left-3 z-[84] w-[min(320px,calc(100vw-1.5rem))] border border-[var(--a2-line)] bg-[rgba(18,13,10,.97)] shadow-[0_30px_70px_-20px_rgba(0,0,0,.95)] md:bottom-6 md:left-6">
+    /* Kaue 29/12: só a imagem (transparente, proporção natural) + X.
+       Sem quadrado/caixa/borda/fundo/sombra em volta. */
+    <div className="a2-modal fixed bottom-3 left-3 z-[84] w-[min(320px,calc(100vw-1.5rem))] border-0 bg-transparent shadow-none md:bottom-6 md:left-6">
       <button
         type="button"
         onClick={() => {
           dismiss();
           nav.go("novidades");
         }}
-        className="block w-full text-left"
+        className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left shadow-none"
         aria-label="Confira as últimas novidades do AOL"
       >
         <img
           src={confiraImage || ART.confiraNovidades}
           alt="Confira as últimas novidades"
-          className="block aspect-[16/9] w-full object-cover"
+          className="block h-auto w-full bg-transparent object-contain"
           loading="lazy"
           decoding="async"
         />
@@ -183,9 +185,9 @@ function NewsPopup({ nav, route, confiraImage }: { nav: Nav; route: Route; confi
         type="button"
         onClick={dismiss}
         aria-label="Fechar aviso de novidades"
-        className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.85)] text-[var(--a2-parch)] transition-colors hover:border-[var(--a2-gold)] hover:text-white"
+        className="absolute right-1 top-1 flex h-9 w-9 cursor-pointer items-center justify-center border-0 bg-transparent text-[var(--a2-parch)] shadow-none drop-shadow-[0_2px_6px_rgba(0,0,0,.9)] transition-[color,transform] duration-300 hover:scale-110 hover:text-[var(--a2-gold2)]"
       >
-        <X size={17} />
+        <X size={20} />
       </button>
     </div>
   );

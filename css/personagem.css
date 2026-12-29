@@ -25,24 +25,11 @@ a{color:inherit;text-decoration:none}
 h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
 :focus-visible{outline:2px solid var(--gold-light);outline-offset:3px;border-radius:6px}
 
-/* ---------- topo simples: logo + Início/Gerenciar Conta/Discord ---------- */
-.per-topo{
-  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
-  gap:16px;padding:10px clamp(16px,4vw,44px);
-  background:rgba(13,10,8,.82);backdrop-filter:blur(16px) saturate(160%);
-  border-bottom:1px solid var(--border-soft);
-}
-.per-logo img{height:46px;width:auto}
-.per-nav{display:flex;gap:clamp(12px,3vw,30px);flex-wrap:wrap;justify-content:flex-end}
-.per-nav a{
-  font-family:var(--font-rune);font-weight:700;font-size:13px;letter-spacing:.08em;
-  text-transform:uppercase;color:#f4ead2;padding:6px 2px;cursor:pointer;
-  border-bottom:2px solid transparent;transition:color .2s,border-color .2s;
-}
-.per-nav a:hover{color:var(--gold-light);border-bottom-color:var(--gold)}
+/* Menu: oficial completo (barra flutuante) de css/style.css +
+   css/aol2.css + css/menu-oficial.css — sem header simples próprio. */
 
 /* ---------- estrutura ---------- */
-.per-main{max-width:1180px;margin:0 auto;padding:clamp(28px,5vw,56px) 20px 72px}
+.per-main{max-width:1180px;margin:0 auto;padding:clamp(118px,14vw,148px) 20px 72px} /* folga da barra fixa */
 .per-hero{text-align:center;margin-bottom:clamp(26px,4vw,42px)}
 .per-eyebrow{font-family:var(--font-rune);color:var(--gold);letter-spacing:.35em;font-size:12px;text-transform:uppercase;font-weight:700}
 .per-hero h1{font-size:clamp(34px,6vw,58px);color:var(--parchment);margin:8px 0 4px}
@@ -109,6 +96,32 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
 .per-dados{padding:clamp(22px,3.4vw,34px)}
 .per-nome{font-size:clamp(30px,4.6vw,44px);color:var(--parchment);overflow-wrap:anywhere;line-height:1.12}
 .per-cargo{font-family:var(--font-rune);color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-size:13px;font-weight:700;margin-top:6px}
+/* Selos de destaque: Equipe = Desenvolvedor do AOL; conquista
+   Apoiador habilitada = Apoiador do AOL (API: personagem.badges). */
+.per-selos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.per-selo{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 11px;
+  font-family:var(--font-rune);font-weight:700;font-size:12.5px;letter-spacing:.1em;
+  text-transform:uppercase;border-radius:999px;white-space:nowrap;
+}
+.per-selo::before{content:"";width:8px;height:8px;flex:none;transform:rotate(45deg)}
+.per-selo-desenvolvedor-aol{
+  color:#241a0d;background:linear-gradient(180deg,#ffe9a8,var(--gold-light) 45%,var(--gold) 75%,#c9952e);
+  border:1px solid #ffe9a8;box-shadow:0 6px 20px rgba(232,179,60,.4),inset 0 1px 0 rgba(255,255,255,.65);
+}
+.per-selo-desenvolvedor-aol::before{background:#241a0d;box-shadow:0 0 0 2px rgba(36,26,13,.25)}
+.per-selo-apoiador-aol{
+  color:#ffe9a8;background:linear-gradient(180deg,rgba(200,16,46,.32),rgba(120,8,32,.42));
+  border:1px solid rgba(232,179,60,.75);box-shadow:0 6px 20px rgba(200,16,46,.28),inset 0 1px 0 rgba(255,233,168,.35);
+}
+.per-selo-apoiador-aol::before{background:var(--gold-light);box-shadow:0 0 8px rgba(240,199,94,.9)}
+.per-selo-personalizado{color:var(--parchment);background:rgba(232,179,60,.12);border:1px solid var(--border)}
+.per-selo-personalizado::before{background:var(--gold)}
+/* Selo na lista da Equipe (menor, abaixo do cargo) */
+.per-equipe-selo{margin-top:7px;padding:4px 10px 4px 8px;font-size:10.5px;letter-spacing:.08em}
+.per-equipe-selo::before{width:6px;height:6px}
+/* Imagens do perfil/equipe fora da animação genérica do main.js */
+.per-main .epic-img{clip-path:none;transform:none;filter:none;opacity:1}
 .per-aviso{
   margin-top:16px;padding:12px 16px;border-radius:12px;font-size:14px;
   border:1px solid var(--border);background:rgba(232,179,60,.1);color:#f0dfae;
@@ -175,7 +188,7 @@ a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box
 
 /* ---------- Equipe AOL (coluna da direita) ---------- */
 .per-equipe{
-  position:sticky;top:86px;border:1px solid var(--border);border-radius:var(--radius);
+  position:sticky;top:96px;border:1px solid var(--border);border-radius:var(--radius);
   padding:22px;background:linear-gradient(180deg,rgba(255,253,244,.06),rgba(255,253,244,.02));
   box-shadow:var(--shadow);
 }
@@ -194,7 +207,8 @@ a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box
 .per-equipe-nome{font-family:var(--font-rune);font-weight:700;letter-spacing:.05em;color:var(--parchment);overflow-wrap:anywhere}
 .per-equipe-cargo{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-top:2px;overflow-wrap:anywhere}
 
-.per-rodape{border-top:1px solid var(--border-soft);padding:26px 20px 34px;text-align:center;color:var(--muted);font-size:14px}
+.per-rodape{border-top:1px solid var(--border-soft);padding:26px 20px 34px;text-align:center;color:var(--muted);font-size:14px;background:transparent}
+.per-rodape::before{display:none}
 .per-rodape a{cursor:pointer;color:#c9b896}
 .per-rodape a:hover{color:var(--gold-light)}
 
@@ -210,10 +224,7 @@ a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box
   .per-emblemas{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 }
 @media (max-width:520px){
-  .per-topo{padding:10px 14px}
-  .per-logo img{height:38px}
-  .per-nav{gap:14px}
-  .per-nav a{font-size:12px}
+  .per-selo{white-space:normal}
   .per-ficha{grid-template-columns:minmax(0,1fr)}
   .per-busca button{flex:1 1 100%}
   .per-equipe-lista{grid-template-columns:minmax(0,1fr)}

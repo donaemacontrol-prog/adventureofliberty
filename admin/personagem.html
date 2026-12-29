@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/css/admin-tickets.css?v=20261229t1">
-<link rel="stylesheet" href="/css/admin-personagem.css?v=20261229p1">
+<link rel="stylesheet" href="/css/admin-personagem.css?v=20261229m2">
 <link rel="icon" type="image/png" href="/assets/favicon-2026.png">
 </head>
 <body class="atk-body">
@@ -18,7 +18,7 @@
   <a class="atk-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol-2026.webp" alt="AOL"></a>
   <div>
     <h1>Página do Personagem</h1>
-    <p>Links da Wiki de cada conquista: na <a href="/personagem" target="_blank" rel="noopener">página pública do personagem</a>, clicar no emblema abre o artigo ligado aqui. Campo vazio = emblema sem link.</p>
+    <p>Links da Wiki de cada conquista e selos de destaque: na <a href="/personagem" target="_blank" rel="noopener">página pública do personagem</a>, clicar no emblema abre o artigo ligado aqui. Campo vazio = emblema sem link.</p>
   </div>
   <span class="atk-user" id="aprUser" hidden></span>
   <button class="atk-btn ghost" type="button" id="aprLogout" hidden>Sair</button>
@@ -42,21 +42,45 @@
       <div class="apr-actions">
         <a class="atk-mini apr-open-public" href="/personagem" target="_blank" rel="noopener">Ver página pública ↗</a>
         <button class="atk-mini" type="button" id="aprReload">Recarregar</button>
-        <button class="atk-btn apr-save" type="button" id="aprSave">Salvar links</button>
+        <button class="atk-btn apr-save" type="button" id="aprSave">Salvar</button>
       </div>
     </div>
     <p class="atk-msg apr-msg" id="aprMsg" role="status" aria-live="polite"></p>
     <p class="atk-note">Cole o endereço completo do artigo, começando com <strong>https://aolwiki.vercel.app/</strong>. Qualquer outro endereço é recusado na hora de salvar — nada é gravado com link inválido.</p>
+    <section class="apr-selos" aria-labelledby="aprSelosTitulo">
+      <h2 class="apr-group-title" id="aprSelosTitulo">Selos de destaque</h2>
+      <p class="atk-note">Toda a <strong>Equipe AOL</strong> ganha o selo de desenvolvedor no perfil e na lista da página pública. Quem tem a conquista <strong>Apoiador</strong> habilitada ganha o selo de apoiador. Aqui você troca os textos, desliga um selo ou acrescenta nomes (um por linha) que também recebem cada selo.</p>
+      <div class="apr-selos-grid">
+        <div class="apr-card">
+          <div class="apr-card-head"><div>
+            <strong>Desenvolvedor do AOL</strong>
+            <small>Automático para toda a Equipe AOL.</small>
+          </div></div>
+          <label>Texto do selo<input id="aprSeloDevLabel" type="text" maxlength="48" placeholder="Desenvolvedor do AOL"></label>
+          <label class="apr-check"><input id="aprSeloDevMostrar" type="checkbox" checked> Mostrar este selo</label>
+          <label>Nomes extras da equipe<textarea id="aprSeloDevNomes" rows="3" placeholder="Um nome de personagem por linha"></textarea></label>
+        </div>
+        <div class="apr-card">
+          <div class="apr-card-head"><div>
+            <strong>Apoiador do AOL</strong>
+            <small>Automático para quem tem a conquista Apoiador habilitada.</small>
+          </div></div>
+          <label>Texto do selo<input id="aprSeloApoLabel" type="text" maxlength="48" placeholder="Apoiador do AOL"></label>
+          <label class="apr-check"><input id="aprSeloApoMostrar" type="checkbox" checked> Mostrar este selo</label>
+          <label>Nomes extras de apoiadores<textarea id="aprSeloApoNomes" rows="3" placeholder="Um nome de personagem por linha"></textarea></label>
+        </div>
+      </div>
+    </section>
     <div id="aprGroups"></div>
     <div class="apr-toolbar apr-toolbar-bottom">
       <p class="apr-count" id="aprCountBottom"></p>
       <div class="apr-actions">
         <button class="atk-mini" type="button" id="aprReloadBottom">Recarregar</button>
-        <button class="atk-btn apr-save" type="button" id="aprSaveBottom">Salvar links</button>
+        <button class="atk-btn apr-save" type="button" id="aprSaveBottom">Salvar</button>
       </div>
     </div>
   </section>
 </main>
-<script src="/js/admin-personagem.js?v=20261229p1"></script>
+<script src="/js/admin-personagem.js?v=20261229m2"></script>
 </body>
 </html>

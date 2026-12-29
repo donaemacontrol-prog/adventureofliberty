@@ -28,4 +28,8 @@
 .apr-preview.invalido{color:#fca5a5;text-decoration:none}
 .apr-clear{background:none;border:0;color:#d8cdb2;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px}
 .apr-clear:hover{color:#fff}
+.apr-selos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;margin-top:14px}
+.apr-card textarea{width:100%;box-sizing:border-box;border-radius:9px;border:1px solid #b98a2f;background:#120d06;color:#efe6cf;padding:11px 12px;margin-top:5px;font:inherit;font-size:14px;text-transform:none;letter-spacing:normal;resize:vertical}
+.apr-card label.apr-check{display:flex;align-items:center;gap:9px;text-transform:none;letter-spacing:normal;font-size:14px;color:#efe6cf;cursor:pointer}
+.apr-card label.apr-check input{width:18px;height:18px;margin:0;accent-color:#e8b33c}
 @media(max-width:640px){.apr-grid{grid-template-columns:1fr}.apr-actions{width:100%}.apr-actions .apr-save{flex:1}}

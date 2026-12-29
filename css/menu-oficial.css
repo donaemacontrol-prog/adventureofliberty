@@ -1,0 +1,25 @@
+/* AOL — Adventure of Liberty | css/menu-oficial.css
+   Menu oficial de todas as páginas estáticas (Kaue, 29/12): barra
+   flutuante arredondada, logo à esquerda, INÍCIO · CONTEÚDOS▾ ·
+   DOWNLOAD · SUPORTE · USUÁRIO▾, Discord "AOL OFICIAL", botão de
+   login épico (nick) e seletor PT — Usuário/login à DIREITA do
+   Suporte. A barra/dropdowns/hamburger vêm de css/style.css +
+   css/aol2.css e o login/PT são injetados por js/aol2.js e
+   js/i18n.js ao lado do Discord; aqui ficam só os ajustes do
+   item "Página do Personagem" e do painel mobile. Carregar DEPOIS
+   de style.css/aol2.css e ANTES do CSS da página. */
+
+/* "Página do Personagem" no painel do ícone de login, abaixo do
+   botão "Gerenciar Conta" (mesmo CTA fantasma do "Registrar"). */
+.aol2-login-personagem{margin-top:12px}
+
+/* Painel mobile (hamburger): mesmo painel de sempre, rolável quando
+   Conteúdos/Usuário abrem em telas baixas — nada fica cortado. */
+.mobile-panel{max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain}
+
+/* Mobile: logo + login + PT + hamburger sem estourar a barra. */
+@media (max-width:520px){
+  .nav-logo{min-width:0}
+  .nav-logo img{max-width:34vw;object-fit:contain}
+  .aol2-login-btn{padding:0 8px}
+}

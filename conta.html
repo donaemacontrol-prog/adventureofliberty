@@ -22,6 +22,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/css/aol2.css?v=20261229l">
+<link rel="stylesheet" href="/css/menu-oficial.css?v=20261229m1">
 <link rel="stylesheet" href="/css/conta.css?v=20261229l">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026.png">
 <link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
@@ -42,9 +43,9 @@
           <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">Comunidade <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/youtubers">Youtubers</a><a href="/apoiadores">Apoiadores</a></div></div>
         </div></div>
       <a href="/download">Download</a>
-      <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Usuário <span class="caret">▾</span></button>
-        <div class="nav-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a></div></div>
       <a href="/suporte">Suporte</a>
+      <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Usuário <span class="caret">▾</span></button>
+        <div class="nav-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a><a href="/personagem">Página do Personagem</a></div></div>
     </nav>
     <a class="discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a>
     <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
@@ -57,11 +58,102 @@
     <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/equipe">Equipe</a><a href="/classes">Classes</a><a href="/mapas">Mapas</a><a href="/dungeons">Dungeons</a><a href="/faq">FAQ</a></div></div>
     <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">Comunidade <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/youtubers">Youtubers</a><a href="/apoiadores">Apoiadores</a></div></div></div></div>
   <a href="/download">Download</a>
-  <div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false">Usuário <span class="caret">▾</span></button>
-    <div class="mobile-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a></div></div>
   <a href="/suporte">Suporte</a>
+  <div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false">Usuário <span class="caret">▾</span></button>
+    <div class="mobile-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a><a href="/personagem">Página do Personagem</a></div></div>
   <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord — AOL Oficial</a>
 </nav>
+
+<script>
+/* Menu oficial (Kaue): Usuário/login à DIREITA do Suporte e
+   "Página do Personagem" abaixo de "Gerenciar Conta" no dropdown
+   Usuário e no painel do ícone de login épico (injetado por
+   js/aol2.js). O HTML já nasce nessa ordem; este guarda só corrige
+   se o js/main.js reconstruir o menu a partir do menu salvo no
+   painel (ordem antiga, sem Personagem) ou quando o painel de
+   login é redesenhado. Idempotente: sem mudança, não toca no DOM. */
+(function () {
+  "use strict";
+  var scheduled = false;
+  function usuarioDrop(container, cls) {
+    if (!container) return null;
+    return Array.prototype.find.call(container.children, function (el) {
+      return el.classList && el.classList.contains(cls) &&
+        el.querySelector('a[href="/gerenciar-conta"]');
+    }) || null;
+  }
+  function ensurePersonagem(drop, menuCls) {
+    if (!drop) return;
+    var menu = drop.querySelector("." + menuCls);
+    var ger = menu && menu.querySelector('a[href="/gerenciar-conta"]');
+    if (!menu || !ger) return;
+    var per = menu.querySelector('a[href="/personagem"]');
+    if (!per) {
+      per = document.createElement("a");
+      per.href = "/personagem";
+      per.textContent = "Página do Personagem";
+      per.addEventListener("click", function () {
+        var panel = document.getElementById("mobilePanel");
+        if (panel) panel.classList.remove("open");
+        var burger = document.getElementById("hamburger");
+        if (burger) burger.setAttribute("aria-expanded", "false");
+      });
+    }
+    if (per.previousElementSibling !== ger) ger.after(per);
+  }
+  function order(container, dropCls, menuCls) {
+    if (!container) return;
+    var suporte = Array.prototype.find.call(container.children, function (el) {
+      return el.tagName === "A" && el.getAttribute("href") === "/suporte";
+    });
+    var usuario = usuarioDrop(container, dropCls);
+    if (suporte && usuario &&
+        (usuario.compareDocumentPosition(suporte) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+      suporte.after(usuario);
+    }
+    ensurePersonagem(usuario, menuCls);
+  }
+  function loginPersonagem() {
+    var panel = document.querySelector(".aol2-login-panel");
+    var ger = panel && panel.querySelector('a[href="/gerenciar-conta"]');
+    if (!panel || !ger) return;
+    var per = panel.querySelector('a[href="/personagem"]');
+    if (!per) {
+      per = document.createElement("a");
+      per.className = "aol2-login-cta ghost aol2-login-personagem";
+      per.href = "/personagem";
+      per.textContent = "Página do Personagem";
+    }
+    var anchor = ger.nextElementSibling &&
+      ger.nextElementSibling.classList.contains("aol2-login-sub")
+      ? ger.nextElementSibling : ger;
+    if (per.previousElementSibling !== anchor) anchor.after(per);
+  }
+  function rightSide() {
+    var inner = document.querySelector(".nav .nav-inner");
+    if (!inner) return;
+    var login = inner.querySelector(":scope > .aol2-login");
+    var lang = inner.querySelector(":scope > .aol-lang");
+    if (login && lang &&
+        (login.compareDocumentPosition(lang) & Node.DOCUMENT_POSITION_PRECEDING)) {
+      lang.before(login);
+    }
+  }
+  function fix() {
+    scheduled = false;
+    order(document.getElementById("navLinks"), "nav-drop", "nav-drop-menu");
+    order(document.getElementById("mobilePanel"), "mobile-drop", "mobile-drop-menu");
+    loginPersonagem();
+    rightSide();
+  }
+  fix();
+  new MutationObserver(function () {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(fix);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 
 <!-- CONTA DO JOGADOR: criar conta e recuperar senha (js/conta.js) -->
 <section class="hero" data-order-section="hero">

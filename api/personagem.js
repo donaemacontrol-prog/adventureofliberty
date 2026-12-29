@@ -16,6 +16,13 @@
       dado inventado (level/classe/itens vêm vazios).
    Fora isso: 404 JSON { ok:false, error:"not_found" }.
 
+   Selos de destaque (personagem.badges + personagem.apoiador/equipe):
+   toda a Equipe AOL (seed + site_content key='equipe') ganha
+   "Desenvolvedor do AOL"; quem tem a conquista "apoiador" habilitada
+   (ou flag apoiador do servidor) ganha "Apoiador do AOL". Textos,
+   liga/desliga e nomes extras são editáveis no painel
+   (/admin/personagem) em site_content key='personagem' data.badges.
+
    Links das conquistas (clique no emblema -> Wiki): mescla a tabela
    achievement_links com site_content key='personagem'
    data.achievement_links { "<id>": "<url>" } (site_content vence, é o
@@ -202,10 +209,75 @@ function normalizaConquistas(rawList, links) {
   return out;
 }
 
+/* ---------- selos de destaque (badges) ---------- */
+const SELO_DESENVOLVEDOR = { id: "desenvolvedor-aol", label: "Desenvolvedor do AOL", tipo: "equipe" };
+const SELO_APOIADOR = { id: "apoiador-aol", label: "Apoiador do AOL", tipo: "apoiador" };
+const SELO_ALIASES = {
+  desenvolvedor: SELO_DESENVOLVEDOR.id, "desenvolvedor-aol": SELO_DESENVOLVEDOR.id,
+  developer: SELO_DESENVOLVEDOR.id, equipe: SELO_DESENVOLVEDOR.id, team: SELO_DESENVOLVEDOR.id,
+  apoiador: SELO_APOIADOR.id, "apoiador-aol": SELO_APOIADOR.id, supporter: SELO_APOIADOR.id,
+};
+const verdade = v => v === true || v === 1 || /^(true|sim|yes|1)$/i.test(str(v).trim());
+/* Config do painel (site_content personagem.data.badges); ausente =
+   padrão do Kaue: os dois selos ligados, textos oficiais. */
+function normalizaConfigSelos(raw) {
+  const c = obj(raw);
+  const nomes = v => arr(v).map(n => nomeKey(n)).filter(Boolean);
+  return {
+    desenvolvedorLabel: str(c.desenvolvedor_label).trim() || SELO_DESENVOLVEDOR.label,
+    apoiadorLabel: str(c.apoiador_label).trim() || SELO_APOIADOR.label,
+    mostrarDesenvolvedor: c.mostrar_desenvolvedor !== false,
+    mostrarApoiador: c.mostrar_apoiador !== false,
+    equipeNomes: nomes(c.equipe_nomes),
+    apoiadorNomes: nomes(c.apoiador_nomes),
+  };
+}
+/* ctx: { config, equipeNomes } — equipeNomes = seed + site_content
+   'equipe' (a lista viva do painel). Payload do servidor pode mandar
+   equipe/desenvolvedor, apoiador/supporter e badges:[...] (ids
+   conhecidos ou selos próprios {id,label}, no máx. 6). */
+function montaSelos(nome, p, root, conquistas, ctx) {
+  const config = (ctx && ctx.config) || normalizaConfigSelos(null);
+  const key = nomeKey(nome);
+  const equipeNomes = new Set([
+    ...EQUIPE_SEED.map(m => nomeKey(m.nome)),
+    ...arr(ctx && ctx.equipeNomes).map(n => nomeKey(n)),
+    ...config.equipeNomes,
+  ]);
+  let equipe = equipeNomes.has(key) ||
+    verdade(p.equipe ?? p.desenvolvedor ?? p.developer ?? p.is_team ?? root.equipe);
+  let apoiador = config.apoiadorNomes.includes(key) ||
+    verdade(p.apoiador ?? p.supporter ?? p.is_supporter ?? root.apoiador) ||
+    conquistas.some(c => c.id === "apoiador" && c.unlocked);
+  const badges = [];
+  const vistos = new Set();
+  const add = (id, label, tipo) => {
+    if (!id || !label || vistos.has(id) || badges.length >= 6) return;
+    vistos.add(id);
+    badges.push({ id, label, tipo: tipo || "personalizado" });
+  };
+  for (const raw of arr(root.badges || p.badges || p.selos)) {
+    const b = typeof raw === "string" ? { id: raw } : obj(raw);
+    const bruto = slugify(b.id || b.tipo || b.label || b.nome || "");
+    const id = SELO_ALIASES[bruto] || bruto;
+    if (id === SELO_DESENVOLVEDOR.id) equipe = true;
+    else if (id === SELO_APOIADOR.id) apoiador = true;
+    else add(id, str(b.label || b.nome || b.title).trim(), str(b.tipo).trim() || null);
+  }
+  const oficiais = [];
+  if (equipe && config.mostrarDesenvolvedor) {
+    oficiais.push({ ...SELO_DESENVOLVEDOR, label: config.desenvolvedorLabel });
+  }
+  if (apoiador && config.mostrarApoiador) {
+    oficiais.push({ ...SELO_APOIADOR, label: config.apoiadorLabel });
+  }
+  return { equipe, apoiador, badges: [...oficiais, ...badges] };
+}
+
 /* Payload do amigo/Supabase -> formato único da página. Aceita
    { personagem:{...}, conquistas, inventario } e o formato plano em
    inglês { name, level, class, guild, equipped, achievements, inventory }. */
-function normalizaPerfil(payload, links, source) {
+function normalizaPerfil(payload, links, source, ctx) {
   const root = obj(payload);
   const p = obj(root.personagem || root.character || root.profile || root);
   const nome = str(p.nome || p.name).trim();
@@ -213,6 +285,9 @@ function normalizaPerfil(payload, links, source) {
   const inventario = arr(root.inventario || root.inventory || p.inventario || p.inventory)
     .map(it => normalizaItem(it)).filter(Boolean);
   const level = Number(p.level ?? p.nivel);
+  const conquistas = normalizaConquistas(
+    root.conquistas || root.achievements || p.conquistas || p.achievements, links);
+  const selos = montaSelos(nome, p, root, conquistas, ctx);
   return {
     ok: true,
     source,
@@ -226,14 +301,18 @@ function normalizaPerfil(payload, links, source) {
       image_url: str(p.image_url || p.image || p.img || p.avatar).trim() || null,
       equipped: normalizaEquipados(p.equipped || p.equipados || root.equipped, inventario),
       updated_at: str(p.updated_at || p.atualizado_em).trim() || null,
+      equipe: selos.equipe,
+      apoiador: selos.apoiador,
+      badges: selos.badges,
     },
-    conquistas: normalizaConquistas(
-      root.conquistas || root.achievements || p.conquistas || p.achievements, links),
+    conquistas,
     inventario,
   };
 }
 
-function perfilSeed(membro, links) {
+function perfilSeed(membro, links, ctx) {
+  const conquistas = normalizaConquistas([], links);
+  const selos = montaSelos(membro.nome, { equipe: true }, {}, conquistas, ctx);
   return {
     ok: true,
     source: "equipe-seed",
@@ -242,8 +321,11 @@ function perfilSeed(membro, links) {
       nome: membro.nome, level: null, classe: null, guilda: null,
       cargo: membro.cargo, image_url: membro.image_url,
       equipped: normalizaEquipados({}, []), updated_at: null,
+      equipe: selos.equipe,
+      apoiador: selos.apoiador,
+      badges: selos.badges,
     },
-    conquistas: normalizaConquistas([], links),
+    conquistas,
     inventario: [],
   };
 }
@@ -275,13 +357,18 @@ async function sbGet(path, timeoutMs) {
     { apikey: key, Authorization: "Bearer " + key }, timeoutMs || 2500);
 }
 
-/* Links das conquistas: tabela achievement_links + site_content
-   key='personagem' data.achievement_links (este vence). Falha = {}. */
-async function linksConquistas() {
+/* Configuração da página numa leitura só: links das conquistas
+   (tabela achievement_links + site_content 'personagem', este vence),
+   selos editáveis (site_content 'personagem'.data.badges) e nomes da
+   Equipe viva (site_content 'equipe'.data.members). Falha = padrão. */
+async function configPersonagem() {
   const links = {};
-  const [tabela, conteudo] = await Promise.allSettled([
+  let config = normalizaConfigSelos(null);
+  let equipeNomes = [];
+  const [tabela, conteudo, equipe] = await Promise.allSettled([
     sbGet("/achievement_links?select=id,wiki_url"),
     sbGet("/site_content?select=data&key=eq.personagem&limit=1"),
+    sbGet("/site_content?select=data&key=eq.equipe&limit=1"),
   ]);
   if (tabela.status === "fulfilled" && tabela.value.ok) {
     for (const row of arr(tabela.value.data)) {
@@ -293,14 +380,20 @@ async function linksConquistas() {
     for (const [id, url] of Object.entries(obj(data.achievement_links))) {
       if (str(url).trim()) links[id] = str(url).trim();
     }
+    config = normalizaConfigSelos(data.badges);
   }
-  return links;
+  if (equipe.status === "fulfilled" && equipe.value.ok) {
+    const data = obj(arr(equipe.value.data)[0] && arr(equipe.value.data)[0].data);
+    equipeNomes = arr(data.members)
+      .map(m => str(obj(m).name).trim()).filter(Boolean);
+  }
+  return { links, ctx: { config, equipeNomes } };
 }
 
 /* 1) Servidor do jogo. URL: "...{nome}..." substitui; terminando em "/"
    anexa o nome; senão "?nome=". Retorna { perfil } | { notFound } |
    { erro } | null (não configurado). */
-async function doServidorDoJogo(nome, links) {
+async function doServidorDoJogo(nome, links, ctx) {
   const base = env("CHARACTER_API_URL");
   if (!base) return null;
   let url;
@@ -321,18 +414,24 @@ async function doServidorDoJogo(nome, links) {
   if (res.data.ok === false) {
     return res.data.error === "not_found" ? { notFound: true } : { erro: true };
   }
-  const perfil = normalizaPerfil(res.data, links, "servidor");
+  const perfil = normalizaPerfil(res.data, links, "servidor", ctx);
   return perfil ? { perfil } : { erro: true };
 }
 
 /* 2) Supabase. Tabela ausente/erro de leitura = null (cai para o seed),
    nunca inventa personagem. */
-async function doSupabase(nome, links) {
+async function doSupabase(nome, links, ctx) {
   try {
     const lower = encodeURIComponent(nome.toLowerCase());
-    const prof = await sbGet(
-      "/character_profiles?select=nome,level,classe,guilda,image_url,equipped,updated_at" +
-      "&nome_lower=eq." + lower + "&public=eq.true&limit=1");
+    const filtro = "&nome_lower=eq." + lower + "&public=eq.true&limit=1";
+    let prof = await sbGet(
+      "/character_profiles?select=nome,level,classe,guilda,image_url,equipped,updated_at,apoiador,equipe" + filtro);
+    if (!prof.ok) {
+      /* Banco sem as colunas de selo (setup antigo): lê sem elas —
+         apoiador ainda vem da conquista habilitada. */
+      prof = await sbGet(
+        "/character_profiles?select=nome,level,classe,guilda,image_url,equipped,updated_at" + filtro);
+    }
     if (!prof.ok || !arr(prof.data).length) return null;
     const p = prof.data[0];
     const [conq, inv] = await Promise.allSettled([
@@ -345,7 +444,7 @@ async function doSupabase(nome, links) {
       personagem: p,
       conquistas: conq.status === "fulfilled" && conq.value.ok ? conq.value.data : [],
       inventario: inv.status === "fulfilled" && inv.value.ok ? inv.value.data : [],
-    }, links, "supabase");
+    }, links, "supabase", ctx);
   } catch (e) {
     return null;
   }
@@ -376,26 +475,27 @@ async function handler(req, res) {
   }
 
   const seed = EQUIPE_SEED.find(m => nomeKey(m.nome) === nomeKey(nome)) || null;
-  const links = await linksConquistas().catch(() => ({}));
+  const { links, ctx } = await configPersonagem()
+    .catch(() => ({ links: {}, ctx: { config: normalizaConfigSelos(null), equipeNomes: [] } }));
 
-  const doJogo = await doServidorDoJogo(nome, links);
+  const doJogo = await doServidorDoJogo(nome, links, ctx);
   if (doJogo && doJogo.perfil) {
     return json(res, 200, doJogo.perfil, "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
   }
   if (!doJogo || doJogo.notFound) {
-    const doBanco = await doSupabase(nome, links);
+    const doBanco = await doSupabase(nome, links, ctx);
     if (doBanco) {
       return json(res, 200, doBanco, "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
     }
     if (seed) {
-      return json(res, 200, perfilSeed(seed, links), "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
+      return json(res, 200, perfilSeed(seed, links, ctx), "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
     }
     return json(res, 404, { ok: false, error: "not_found" }, "public, max-age=30, s-maxage=30");
   }
   /* Servidor do jogo configurado mas falhando: membro da equipe ainda
      aparece como aguardando sincronização; o resto é erro honesto. */
   if (seed) {
-    return json(res, 200, perfilSeed(seed, links), "public, max-age=30, s-maxage=30");
+    return json(res, 200, perfilSeed(seed, links, ctx), "public, max-age=30, s-maxage=30");
   }
   return json(res, 502, { ok: false, error: "server" });
 }
@@ -405,3 +505,5 @@ module.exports.slugify = slugify;
 module.exports.normalizaPerfil = normalizaPerfil;
 module.exports.EQUIPE_SEED = EQUIPE_SEED;
 module.exports.CATALOGO = CATALOGO;
+module.exports.montaSelos = montaSelos;
+module.exports.normalizaConfigSelos = normalizaConfigSelos;

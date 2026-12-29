@@ -62,6 +62,7 @@ consome depois da normalização):
   },
   "conquistas": [
     { "id": "alpha",     "unlocked_at": "2026-12-20T15:04:00Z" },
+    { "id": "apoiador",  "unlocked_at": "2026-12-21T10:00:00Z" },
     { "id": "redfungos", "unlocked_at": "2027-01-05T21:30:00Z", "wiki_url": "https://aolwiki.vercel.app/entry/matador-de-redfungos" }
   ],
   "inventario": [
@@ -112,6 +113,54 @@ consome depois da normalização):
 - `raridade` — texto livre; cores automáticas para Comum, Incomum, Raro,
   Épico, Lendário e Mítico.
 
+### Selos de destaque (`badges` / `apoiador` / `equipe`)
+
+A página mostra selos de destaque abaixo do nome do personagem:
+
+| Selo | Quem ganha | Como a API decide |
+|---|---|---|
+| **Desenvolvedor do AOL** (`desenvolvedor-aol`) | **Toda a Equipe AOL** | Nome na lista da Equipe (seed + `site_content` chave `equipe`, a lista viva do painel), nome extra configurado no painel, ou flag do servidor (abaixo) |
+| **Apoiador do AOL** (`apoiador-aol`) | Apoiadores com a conquista habilitada | Conquista `apoiador` presente em `conquistas` (desbloqueada), nome extra configurado no painel, ou flag do servidor (abaixo) |
+
+O servidor do jogo **não precisa mandar nada novo** para os dois selos
+oficiais funcionarem (Equipe é conhecida do site; apoiador vem da
+conquista). Se quiser, pode mandar flags/selos explícitos em
+`personagem` (ou na raiz do JSON):
+
+```json
+{
+  "personagem": {
+    "nome": "OZY",
+    "equipe": true,
+    "apoiador": true,
+    "badges": [
+      "desenvolvedor-aol",
+      { "id": "fundador", "label": "Fundador de Liberty" }
+    ]
+  }
+}
+```
+
+- `equipe` (aceita também `desenvolvedor`, `developer`, `is_team`) e
+  `apoiador` (aceita `supporter`, `is_supporter`): booleanos.
+- `badges` (aceita `selos`): lista de ids conhecidos
+  (`desenvolvedor-aol`/`equipe`/`developer`, `apoiador-aol`/`apoiador`/
+  `supporter`) e/ou selos próprios `{ "id", "label" }` (máx. 6 no
+  total; selo próprio aparece depois dos oficiais).
+- Na alternativa Supabase, `character_profiles` tem as colunas
+  booleanas `equipe` e `apoiador` (setup atualizado; banco antigo sem
+  as colunas continua lendo — apoiador ainda vem da conquista).
+
+**Editável no painel** (`/admin/personagem`, seção "Selos de
+destaque", permissão Conta ou admin total): textos dos dois selos,
+mostrar/desligar cada um e nomes extras que também recebem cada selo.
+Grava em `site_content` chave `personagem`, `data.badges`:
+`{ desenvolvedor_label?, apoiador_label?, mostrar_desenvolvedor?,
+mostrar_apoiador?, equipe_nomes?: [], apoiador_nomes?: [] }` —
+ausente/vazio = padrão (selos ligados, textos oficiais). A lista da
+Equipe na página pública também mostra o selo de desenvolvedor em
+cada membro.
+
 ### Formato alternativo aceito (inglês, plano)
 
 A normalização também aceita `{ name, level, class, guild, image_url,
@@ -141,6 +190,7 @@ Se for mais fácil empurrar os dados em vez de expor endpoint: rodar
 
 - `character_profiles` — `nome` (único sem diferenciar maiúsculas), `level`,
   `classe`, `guilda`, `image_url`, `equipped` (JSONB, mesmo formato acima),
+  `equipe`/`apoiador` (booleanos dos selos de destaque, opcionais),
   `"public"` (só `true` aparece na página);
 - `character_achievements` — `character`, `achievement_id`, `unlocked_at`,
   `wiki_url` opcional;
@@ -159,7 +209,8 @@ Duas fontes, mescladas pela API (a segunda vence):
    e `wiki_url` nulo;
 2. `site_content` chave `personagem`, `data.achievement_links`:
    `{ "alpha": "https://aolwiki.vercel.app/entry/alpha-tester" }` —
-   editável no painel quando a aba existir.
+   editável no painel em `/admin/personagem` (junto dos selos de
+   destaque, `data.badges`).
 
 ## Resposta de `/api/personagem` (o que a página recebe)
 
@@ -171,6 +222,11 @@ Duas fontes, mescladas pela API (a segunda vence):
   "personagem": {
     "nome": "OZY", "level": 42, "classe": "Arcano", "guilda": "…",
     "cargo": null, "image_url": "…",
+    "equipe": true, "apoiador": true,
+    "badges": [
+      { "id": "desenvolvedor-aol", "label": "Desenvolvedor do AOL", "tipo": "equipe" },
+      { "id": "apoiador-aol", "label": "Apoiador do AOL", "tipo": "apoiador" }
+    ],
     "equipped": { "arma": { "nome": "…", "categoria": "Arma", "quantidade": 1,
       "wiki_slug": "…", "wiki_url": "https://aolwiki.vercel.app/entry/…",
       "raridade": "Lendário", "image_url": null, "equipado": true },
