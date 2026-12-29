@@ -493,6 +493,50 @@ async function sendConfirmationEmail(f, order, codes) {
   }
 }
 
+
+/* Estoque: baixa UMA vez por pedido pago (claim único em loja_events);
+   reembolso devolve uma vez, só se houve baixa. Produto sem stock
+   (null) = ilimitado, não mexe. Falha libera o claim p/ retry. */
+async function stockClaimExists(f, provider, orderKey) {
+  const res = await f(sbBase() + "/rest/v1/loja_events?select=event_id&limit=1&provider=eq." +
+    provider + "&event_id=eq." + encodeURIComponent(orderKey), { headers: sbServiceHeaders() });
+  if (!res.ok) return false;
+  const rows = await res.json().catch(() => []);
+  return !!(rows && rows.length);
+}
+async function adjustStock(f, order, sign) {
+  const provider = sign < 0 ? "estoque-baixa" : "estoque-devolucao";
+  if (sign > 0 && !(await stockClaimExists(f, "estoque-baixa", order.order_key))) return;
+  const claim = await recordEvent(f, provider, order.order_key, provider, order.order_key);
+  if (claim.duplicate) return;
+  try {
+    const cfg = await loadLojaConfig(f);
+    const products = Array.isArray(cfg.products) ? cfg.products : [];
+    let changed = false;
+    (order.items || []).forEach((l) => {
+      const prod = products.find((x) => x && x.slug === l.slug);
+      if (prod && prod.stock != null && Number.isFinite(Number(prod.stock))) {
+        prod.stock = Math.max(0, Math.round(Number(prod.stock)) + sign * Math.round(Number(l.qty) || 0));
+        if (prod.stock === 0 && prod.status === "publicado") prod.status = "esgotado";
+        if (sign > 0 && prod.stock > 0 && prod.status === "esgotado") prod.status = "publicado";
+        changed = true;
+      }
+    });
+    if (!changed) return;
+    cfg.products = products;
+    const res = await f(sbBase() + "/rest/v1/site_content?key=eq.loja", {
+      method: "PATCH", headers: sbServiceHeaders({ Prefer: "return=minimal" }),
+      body: JSON.stringify({ data: cfg })
+    });
+    if (!res.ok) throw new Error("estoque_patch_http_" + res.status);
+  } catch (e) {
+    console.error("[loja] estoque: " + e.message);
+    await f(sbBase() + "/rest/v1/loja_events?provider=eq." + provider +
+      "&event_id=eq." + encodeURIComponent(order.order_key),
+      { method: "DELETE", headers: sbServiceHeaders() }).catch(() => {});
+  }
+}
+
 const PAID_STATUSES = ["pago", "entregue"];
 /* Marca pago (uma vez) e tenta entregar. Seguro para repetir:
    já entregue = no-op; entrega pendente = tenta de novo com a mesma
@@ -509,6 +553,7 @@ async function markPaidAndDeliver(f, order, patch) {
   } else if (patch && Object.keys(patch).length) {
     current = await sbPatchOrder(f, current.order_key, patch) || current;
   }
+  await adjustStock(f, current, -1);
   const codes = await ensureOrderCodes(f, current);
   if (current.delivery_status === "entregue") {
     return await sendConfirmationEmail(f, current, codes || []);
@@ -530,6 +575,7 @@ async function markRefundedAndRevoke(f, order, status, patch) {
   let current = await sbPatchOrder(f, order.order_key, Object.assign({
     status, refunded_at: new Date().toISOString()
   }, patch || {})) || order;
+  await adjustStock(f, current, +1);
   const codes = await ensureOrderCodes(f, current).catch(() => []);
   await revokeOrderCodes(f, current.order_key);
   if (current.delivery_status === "revogada") return current;
@@ -573,12 +619,14 @@ function verifyStripeSignature(rawBody, header, secret, toleranceSec) {
   if (!t || !sigs.length) return false;
   const age = Math.abs(Math.floor(Date.now() / 1000) - Number(t));
   if (!Number.isFinite(age) || age > (toleranceSec || 300)) return false;
-  const expected = crypto.createHmac("sha256", secret)
-    .update(t + "." + rawBody, "utf8").digest("hex");
-  const expBuf = Buffer.from(expected, "utf8");
-  return sigs.some((s) => {
-    const b = Buffer.from(s, "utf8");
-    return b.length === expBuf.length && crypto.timingSafeEqual(b, expBuf);
+  return String(secret).split(",").map((x) => x.trim()).filter(Boolean).some((sec) => {
+    const expected = crypto.createHmac("sha256", sec)
+      .update(t + "." + rawBody, "utf8").digest("hex");
+    const expBuf = Buffer.from(expected, "utf8");
+    return sigs.some((s) => {
+      const b = Buffer.from(s, "utf8");
+      return b.length === expBuf.length && crypto.timingSafeEqual(b, expBuf);
+    });
   });
 }
 
@@ -639,6 +687,6 @@ module.exports = {
   cleanOrderKey, newOrderKey,
   sbBase, sbServiceHeaders, orderByKey, orderByRef, sbPatchOrder,
   createOrder, recordEvent, callDelivery, markPaidAndDeliver,
-  markRefundedAndRevoke, ensureOrderCodes, sendConfirmationEmail, newRedeemCode, codeHash, stripeApi, verifyStripeSignature,
+  markRefundedAndRevoke, adjustStock, ensureOrderCodes, sendConfirmationEmail, newRedeemCode, codeHash, stripeApi, verifyStripeSignature,
   paypalApiBase, paypalToken, paypalApi, verifyPaypalWebhook
 };

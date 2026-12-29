@@ -22,6 +22,32 @@ async function handler(req, res) {
   try {
     let order = await L.orderByKey(f, key);
     if (!order) return L.json(res, 404, { ok: false, error: "pedido", message: "Pedido não encontrado." });
+    /* Reconciliação: webhook pode falhar/atrasar (assinatura, rede).
+       Consulta a sessão direto na Stripe com a chave secreta: se está
+       paga e o valor bate, conclui pago/entrega/e-mail/estoque aqui. */
+    if (order.provider === "stripe" && order.status === "aguardando_pagamento" &&
+        order.provider_ref && String(order.provider_ref).startsWith("cs_") &&
+        L.env("STRIPE_SECRET_KEY")) {
+      try {
+        const session = await L.stripeApi(f, "GET",
+          "/v1/checkout/sessions/" + encodeURIComponent(order.provider_ref) +
+          "?expand[]=payment_intent.latest_charge");
+        if (session.payment_status === "paid" &&
+            Number(session.amount_total) === order.total_cents) {
+          const pi = session.payment_intent || {};
+          const type = pi.latest_charge && pi.latest_charge.payment_method_details &&
+            pi.latest_charge.payment_method_details.type;
+          order = await L.markPaidAndDeliver(f, order, {
+            payment_intent_id: pi.id || null,
+            payment_method: type || null
+          });
+        } else if (session.status === "expired") {
+          order = await L.sbPatchOrder(f, order.order_key, { status: "cancelado" }) || order;
+        }
+      } catch (e) {
+        console.error("[loja-pedido] reconciliação Stripe: " + String(e.message).slice(0, 160));
+      }
+    }
     if (["pago", "entregue"].includes(order.status) &&
         order.delivery_status !== "entregue") {
       order = await L.markPaidAndDeliver(f, order, {});

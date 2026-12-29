@@ -574,7 +574,10 @@
         showConfirmation("Este pedido já estava pago — nenhum valor novo foi cobrado. A entrega é feita no personagem informado.");
         return;
       }
-      if (res.ok && data.provider === "stripe" && data.client_secret) { await mountStripe(data); return; }
+      if (res.ok && data.provider === "stripe" && data.client_secret) {
+        try { sessionStorage.setItem("aol-loja-pedido-pendente", data.order_key || ""); } catch (e) {}
+        await mountStripe(data); return;
+      }
       if (res.ok && data.provider === "paypal" && data.order_id) { await mountPaypal(data); return; }
       if (res.status === 401) { gotoStep(1); exigirLogin(); return; }
       /* Erro definitivo do servidor: nova tentativa = novo pedido. */
@@ -596,12 +599,14 @@
     var ok = $("#lojaSuccess"), notice = $("#lojaNotice");
     notice.textContent = "Confirmando seu pagamento com o provedor…";
     notice.hidden = false;
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < 40; i++) {
       try {
         var res = await fetch("/api/loja-pedido?pedido=" + encodeURIComponent(orderKey));
         var data = await res.json().catch(function () { return {}; });
         if (res.ok && (data.status === "pago" || data.status === "entregue")) {
           cart = []; saveCart(); notice.hidden = true; renderDrawer();
+          try { sessionStorage.removeItem("aol-loja-pedido-pendente"); } catch (e) {}
+          history.replaceState(null, "", "/loja");
           showConfirmation(data.delivery_status === "entregue"
             ? "Pagamento confirmado e entrega concluída no personagem informado. Obrigado por apoiar o AOL!"
             : "Pagamento confirmado! A entrega no personagem informado está sendo processada. Guarde o comprovante do provedor.");
@@ -615,7 +620,8 @@
       await new Promise(function (r) { setTimeout(r, 3000); });
     }
     notice.textContent = "Pagamento ainda em confirmação (Pix pode levar alguns instantes). " +
-      "Assim que o provedor confirmar, a entrega é feita no personagem informado. Guarde o comprovante.";
+      "Você receberá o e-mail de confirmação e a compra aparecerá no Histórico do Gerenciar Conta. " +
+      "Se já pagou e nada chegar em alguns minutos, fale com a equipe pelo Suporte com o comprovante.";
   }
 
   var toastTimer = null;
@@ -656,8 +662,10 @@
   }
   async function load() {
     var params = new URLSearchParams(location.search);
-    if (params.get("pedido")) {
-      checkReturnOrder(params.get("pedido"));
+    var pendente = "";
+    try { pendente = sessionStorage.getItem("aol-loja-pedido-pendente") || ""; } catch (e) {}
+    if (params.get("pedido") || pendente) {
+      checkReturnOrder(params.get("pedido") || pendente);
     } else if (params.get("sucesso") === "1" || params.get("retorno") === "1") {
       var n0 = $("#lojaNotice");
       n0.textContent = "Se você acabou de pagar, a confirmação chega pelo provedor e a entrega é feita no personagem informado. Guarde o comprovante.";

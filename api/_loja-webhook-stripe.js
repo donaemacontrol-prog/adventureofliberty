@@ -44,6 +44,7 @@ async function handler(req, res) {
   const raw = await L.readRawBody(req);
   const sig = req.headers && req.headers["stripe-signature"];
   if (!L.verifyStripeSignature(raw, sig, L.env("STRIPE_WEBHOOK_SECRET"))) {
+    console.error("[loja-webhook-stripe] assinatura inválida — confira STRIPE_WEBHOOK_SECRET (whsec do endpoint live)");
     return L.json(res, 400, { ok: false, error: "assinatura_invalida" });
   }
   let event;
