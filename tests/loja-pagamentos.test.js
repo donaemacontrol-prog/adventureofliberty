@@ -8,12 +8,12 @@ const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("crypto");
 
-const checkout = require("../api/loja-checkout");
-const capture = require("../api/loja-paypal-capture");
-const webhookStripe = require("../api/loja-webhook-stripe");
-const webhookPaypal = require("../api/loja-webhook-paypal");
-const adminSync = require("../api/loja-admin-sync");
-const pedido = require("../api/loja-pedido");
+const checkout = require("../api/_loja-checkout");
+const capture = require("../api/_loja-paypal-capture");
+const webhookStripe = require("../api/_loja-webhook-stripe");
+const webhookPaypal = require("../api/_loja-webhook-paypal");
+const adminSync = require("../api/_loja-admin-sync");
+const pedido = require("../api/_loja-pedido");
 
 /* ---------- estado mock ---------- */
 let orders, events, deliveries, stripeForms, paypalOrders, stripeCatalog;

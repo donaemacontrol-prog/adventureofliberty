@@ -2,6 +2,30 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/loja-pedido",
+      "destination": "/api/loja?acao=pedido"
+    },
+    {
+      "source": "/api/loja-admin-sync",
+      "destination": "/api/loja?acao=admin-sync"
+    },
+    {
+      "source": "/api/loja-webhook-paypal",
+      "destination": "/api/loja?acao=webhook-paypal"
+    },
+    {
+      "source": "/api/loja-webhook-stripe",
+      "destination": "/api/loja?acao=webhook-stripe"
+    },
+    {
+      "source": "/api/loja-paypal-capture",
+      "destination": "/api/loja?acao=capture"
+    },
+    {
+      "source": "/api/loja-checkout",
+      "destination": "/api/loja?acao=checkout"
+    },
+    {
       "source": "/",
       "destination": "/aol2.html"
     },

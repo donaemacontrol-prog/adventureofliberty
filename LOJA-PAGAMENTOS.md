@@ -17,6 +17,9 @@ sem SDK pesado no servidor — Stripe/PayPal via `fetch`):
 - Entrega no servidor do amigo pelo contrato abaixo; reembolso/chargeback
   marca o pedido e **revoga** a entrega.
 
+As 6 rotas `/api/loja-*` são rewrites para uma função só (`api/loja.js`,
+limite de 12 funções do plano Hobby); implementações em `api/_loja-*.js`.
+
 ## Variáveis de ambiente (Vercel → Settings → Environment Variables)
 
 Só os **nomes** — valores nunca vão para código, chat ou este arquivo.
