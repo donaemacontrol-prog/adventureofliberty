@@ -37,7 +37,11 @@
       b.el.setAttribute("aria-expanded", open ? "true" : "false");
       if (b.video) {
         if (open) {
-          b.video.loop = true;
+          b.video.loop = true; b.video.muted = true; b.video.playsInline = true;
+          b.video.setAttribute("autoplay", "");
+          if (!b.video.getAttribute("src") && b.video.dataset.src) {
+            b.video.preload = "auto"; b.video.src = b.video.dataset.src; b.video.load();
+          }
           var p = b.video.play();
           if (p && p.catch) p.catch(function () {});
         } else {
@@ -69,10 +73,11 @@
       b.setAttribute("aria-expanded", "false");
       b.setAttribute("aria-label", c.name);
       var isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(String(c.img));
+      var poster = c.poster || c.thumb || c.cover || "/assets/hero-mundo.webp";
       b.innerHTML =
         (isVideo
-          ? '<video muted loop playsinline preload="auto" src="' + esc(mediaUrl(c.img)) + '"></video>'
-          : '<video muted loop playsinline preload="none"></video>') +
+          ? '<video muted loop playsinline autoplay preload="none" poster="' + esc(mediaUrl(poster)) + '" data-src="' + esc(mediaUrl(c.img)) + '"></video>'
+          : '<video muted loop playsinline preload="none" poster="' + esc(mediaUrl(poster)) + '"></video>') +
         '<span class="blade-shade" aria-hidden="true"></span>' +
         '<span class="blade-closed"><span aria-hidden="true">' + iconHTML(c) + '</span>' +
         '<span class="blade-name">' + esc(c.name) + "</span></span>" +
@@ -167,7 +172,7 @@ if(equipe&&typeof sbGet==="function"&&!document.getElementById("ultima-novidade"
     if(ev){
       var eh="/eventos/"+encodeURIComponent(ev.slug||"");
       html+='<article class="aol2-event-card"><p class="eyebrow">Evento</p><h3>'+esc(ev.title)+'</h3><p>'+esc(ev.subtitle||ev.excerpt||"")+'</p>'+
-        (ev.banner_image_url?'<img src="'+esc(img(ev.banner_image_url))+'" alt="'+esc(ev.title)+'" loading="lazy" style="min-height:160px;border-radius:6px 20px 6px 20px">':"")+
+        (ev.banner_image_url?'<img src="'+esc(img(ev.banner_image_url))+'" alt="'+esc(ev.title)+'" loading="lazy">':"")+
         '<a class="btn" href="'+eh+'">Ver evento</a></article>';
     }
     grid.innerHTML=html;
@@ -214,7 +219,7 @@ if(supStage&&supSupport){
   var update=function(){
     var card=supStage.querySelector(".cf-pos-0");if(!card)return;
     var name=card.dataset.aol2Name||(card.querySelector(".cf-name")||{}).textContent||"";
-    var title=(card.querySelector(".cf-title")||{}).textContent||"";
+    var title=card.dataset.aol2Title||(card.querySelector(".cf-title")||{}).textContent||"";
     var back=(card.querySelector(".cf-back-desc,.cf-back p,.cf-back-text")||{}).textContent||"";
     sel.querySelector("h3").textContent=name.trim()||"—";
     sel.querySelector(".sup-sel-title").textContent=title.trim();
@@ -450,9 +455,10 @@ var stripSup=function(){
   document.querySelectorAll("#supStage .cf-card").forEach(function(card){
     var nameEl=card.querySelector(".cf-name");
     if(nameEl&&nameEl.textContent.trim())card.dataset.aol2Name=nameEl.textContent.trim();
-    card.querySelectorAll(".cf-name,.cf-title,.cf-back-name,.cf-back-eyebrow").forEach(function(el){
-      el.textContent="";el.style.display="none";el.setAttribute("aria-hidden","true");
-    });
+    var titleEl=card.querySelector(".cf-title");
+    if(titleEl&&titleEl.textContent.trim())card.dataset.aol2Title=titleEl.textContent.trim();
+    /* Remove o nó da fonte: nome/título não existem no card (nem ocultos) */
+    card.querySelectorAll(".cf-name,.cf-title,.cf-back-name,.cf-back-eyebrow").forEach(function(el){el.remove()});
   });
 };
 stripSup();setInterval(stripSup,1000);
@@ -496,4 +502,67 @@ setTimeout(function(){
     el.hidden=!el.dataset.show.split(" ").includes("fora");
   });
 },7000);
+})();
+
+/* ===== Resíduos visual navegador 00:27 ===== */
+(function(){
+"use strict";
+/* Menu encolhe e fica opaco ao rolar: nunca cobre título de seção */
+var onScrollNav=function(){document.body.classList.toggle("aol2-scrolled",(window.scrollY||0)>40)};
+addEventListener("scroll",onScrollNav,{passive:true});onScrollNav();
+/* Hero: arte que já traz a logo embutida não recebe título tipográfico
+   por cima (LUTE PELA LIBERDADE sobre a logo). Título só em arte limpa;
+   subtítulo/CTA ficam livres embaixo. */
+var heroBg=document.getElementById("heroBg"),heroTitle=document.getElementById("heroTitle");
+if(heroBg&&heroTitle&&document.body.dataset.page!=="novidades"){
+  var checkHero=function(){
+    var bg=(heroBg.style.backgroundImage||"")+" "+(heroBg.className||"");
+    var vid=document.getElementById("heroVideo");
+    var videoOn=vid&&vid.style.display!=="none"&&vid.getAttribute("src");
+    var logoArt=/hero-mundo|logo-aol|hero-cta|conta-hero/i.test(bg);
+    document.body.classList.toggle("aol2-hero-logo-art",!!logoArt&&!videoOn);
+  };
+  checkHero();
+  new MutationObserver(checkHero).observe(heroBg,{attributes:true,attributeFilter:["style","class"]});
+  setInterval(checkHero,900);
+}
+/* Conta home: botão não repete o título do card (print: ABRIR →) */
+var pinConta=function(){
+  ["contaBtnLabel","contaRecoverLabel","contaManageLabel"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el&&el.textContent.trim()!=="Abrir →")el.textContent="Abrir →";
+  });
+};
+pinConta();setInterval(pinConta,1200);
+/* Equipe: espaço após pontuação colada em qualquer texto do banco
+   (AOL.Sua, aventura.É, LibertyResponsável) */
+var fixGlued=function(){
+  document.querySelectorAll("#teamStage .cf-back-desc,.team-selected .team-sel-text,#equipeIntro,.team-selected h3").forEach(function(el){
+    var t=el.textContent;
+    var n=t.replace(/([A-Za-zÀ-Úà-ú]{2,})([.!?])([A-ZÀ-Ú][a-zà-ú])/g,"$1$2 $3")
+           .replace(/([a-zà-ú])(Responsável|Responsavel)/g,"$1 $2")
+           .replace(/LibertyRespons/g,"Liberty Respons");
+    if(n!==t)el.textContent=n;
+  });
+};
+fixGlued();setInterval(fixGlued,1200);
+/* Youtubers/Apoiadores: arte do selecionado carrega já (sem preto inicial) */
+var eagerCards=function(){
+  document.querySelectorAll("#ytStage .cf-media img,#supStage .cf-media img,#teamStage .cf-media img").forEach(function(m){
+    m.loading="eager";m.decoding="sync";m.style.opacity="1";
+  });
+};
+eagerCards();setInterval(eagerCards,1500);
+/* Conta: espelho da data sempre visível como dd/mm/aaaa */
+var pinMirror=function(){
+  document.querySelectorAll('input[type="date"][data-aol2-mask]').forEach(function(inp){
+    var mirror=inp.nextElementSibling;
+    if(mirror&&mirror.tagName==="INPUT"){
+      mirror.classList.add("aol2-date-mirror");
+      mirror.placeholder="dd/mm/aaaa";
+      mirror.style.display="block";
+    }
+  });
+};
+pinMirror();setInterval(pinMirror,1000);
 })();

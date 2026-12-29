@@ -542,3 +542,89 @@ body[data-page="novidades"] #heroText{max-width:620px!important;line-height:1.55
 .ger-hero-txt h1{font-size:clamp(2.4rem,6vw,4.6rem)!important;text-transform:uppercase;line-height:1.02;white-space:normal}
 .ger-wrap{background:transparent}
 @media(max-width:760px){.ger-hero{min-height:340px;padding-top:120px!important}}
+
+/* ===== AOL 2 inteiro no oficial + resíduos navegador 00:27 =====
+   Porte do design/estrutura do espaço (fullstack, sem export de código):
+   reimplementação fiel sobre dados/mídias oficiais, sem Loja. */
+/* Menu encolhe/opaco ao rolar; títulos FAQ/Novidades livres */
+.nav{transition:top .3s ease,background .3s ease,box-shadow .3s ease}
+.nav-inner{transition:padding .3s ease}
+.nav-logo img{transition:height .3s ease}
+body.aol2-scrolled .nav{top:8px;background:rgba(10,8,5,.97)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.65)}
+body.aol2-scrolled .nav-inner{padding-top:4px;padding-bottom:4px}
+body.aol2-scrolled .nav-logo img{height:34px!important}
+#faq,#novidades{padding-top:196px!important}
+#faq h2,#novidades h2,#faq .eyebrow,#novidades .eyebrow{scroll-margin-top:150px}
+#faq .reveal,#novidades .reveal{transform:none}
+@media(max-width:760px){#faq,#novidades{padding-top:150px!important}
+  body.aol2-scrolled .nav-logo img{height:30px!important}}
+/* Hero arte com logo embutida: sem título tipográfico por cima */
+body.aol2-hero-logo-art #heroTitle{display:none!important}
+body.aol2-hero-logo-art .hero-content{padding-bottom:128px}
+body.aol2-hero-logo-art #heroText{background:rgba(10,8,5,.58);
+  border-left:3px solid var(--aol2-gold);padding:14px 18px;max-width:560px;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* Conta home: banner atrás, nunca sobre os topos dos cards */
+.conta-section .wrap{position:relative;z-index:2}
+.conta-art{z-index:0!important;opacity:.32;pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 34%,#000 72%,transparent);
+  mask-image:linear-gradient(180deg,transparent,#000 34%,#000 72%,transparent)}
+.conta-art img{opacity:.55!important}
+.conta-grid{margin-top:26px}
+/* Classes: vídeo perceptível na expandida */
+.class-blade.open video{opacity:1!important;visibility:visible!important}
+.class-blade video{background:#0d0906}
+/* Última Novidade: barra de evento fina, uma linha no desktop */
+.aol2-event-card{display:grid!important;grid-template-columns:auto auto 1fr auto;
+  align-items:center;gap:16px!important;padding:8px 18px!important;min-height:64px}
+.aol2-event-card img{order:-1;width:96px!important;height:48px!important;
+  min-height:0!important;object-fit:cover!important;border-radius:4px 14px 4px 14px}
+.aol2-event-card .eyebrow{margin:0;white-space:nowrap}
+.aol2-event-card h3{font-size:1.08rem!important;margin:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.aol2-event-card p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aol2-event-card .btn{padding:10px 22px;white-space:nowrap}
+@media(max-width:860px){.aol2-event-card{grid-template-columns:auto 1fr auto}
+  .aol2-event-card p{display:none}.aol2-event-card h3{white-space:normal}}
+/* Novidades: thumb quadrada 1:1, arte inteira */
+#novidades .news-card{grid-template-columns:300px 1fr!important}
+#novidades .news-card .news-thumb{width:300px;height:300px;aspect-ratio:1/1;
+  align-self:start;overflow:hidden;background:var(--aol2-parchment)!important}
+#novidades .news-card .news-thumb img,#novidades .news-card .news-thumb video{
+  width:100%!important;height:100%!important;object-fit:contain!important;
+  background:var(--aol2-parchment)!important}
+@media(max-width:760px){#novidades .news-card{grid-template-columns:1fr!important}
+  #novidades .news-card .news-thumb{width:100%;height:auto;aspect-ratio:1/1}}
+/* Youtubers: arte no topo, nome visível abaixo dela, sem preto inicial */
+#ytStage .cf-card{background:#0d0a08}
+#ytStage .cf-front{display:block!important}
+#ytStage .cf-media{position:absolute!important;inset:0 0 auto 0!important;
+  height:72%!important;overflow:hidden}
+#ytStage .cf-media img,#ytStage .cf-media video{width:100%!important;height:100%!important;
+  object-fit:cover!important;object-position:top center!important;opacity:1!important}
+#ytStage .cf-name{position:absolute!important;left:0!important;right:0;top:72%;
+  bottom:auto!important;z-index:5;background:#0d0a08!important;
+  padding:14px 18px!important;text-align:left!important;max-width:none!important;
+  border-radius:0}
+#ytStage .cf-name::after{display:none!important}
+#ytStage .cf-card:not(.cf-pos-0) .cf-name{font-size:.82rem!important;padding:10px 12px!important}
+/* Apoiadores: nenhum nome/título sobre a imagem (nós removidos no JS) */
+#supStage .cf-name,#supStage .cf-title,#supStage .cf-back-name,
+#supStage .cf-back-eyebrow{display:none!important;visibility:hidden!important}
+/* Conta: contraste sólido, frase inteira sem corte, data dd/mm/aaaa */
+.conta-intro{background:#0d0a08!important;color:#f3ead2!important;opacity:1!important}
+#contaWelcomeTitle{white-space:normal!important;overflow:visible!important;
+  font-size:clamp(1.3rem,3vw,2rem)!important;line-height:1.18;text-align:center;
+  color:#fff8e7!important;-webkit-text-fill-color:#fff8e7!important}
+.conta-intro p{color:#f3ead2!important}
+.aol2-date-mirror{display:block!important;width:100%!important;min-height:44px;
+  box-sizing:border-box}
+.aol2-date-mirror::placeholder{color:#d8cdb2!important;opacity:1}
+/* Gerenciar: hero full width sem emenda nem pergaminho vazio */
+main.ger{width:100%!important;max-width:none!important;margin:0!important;
+  background:var(--aol2-teal)!important}
+.ger-hero{width:100%!important;max-width:none!important;margin:0!important}
+.ger-hero>img{width:100%!important;height:100%!important;object-fit:cover!important;
+  object-position:center!important;display:block}
+body:has(.ger){background:var(--aol2-teal)!important}
