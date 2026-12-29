@@ -175,12 +175,13 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
 .per-item-link{cursor:pointer;border-bottom:1px dotted rgba(240,199,94,.55);transition:color .18s,border-color .18s}
 .per-item-link:hover{color:var(--gold-light);border-bottom-color:var(--gold-light)}
 .per-raridade{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-left:8px;white-space:nowrap}
-[data-raridade="comum"]{color:#b8b2a4}
-[data-raridade="incomum"]{color:#7fc96b}
-[data-raridade="raro"]{color:#5aa7e8}
-[data-raridade="epico"]{color:#b07fe8}
-[data-raridade="lendario"]{color:var(--gold-light)}
-[data-raridade="mitico"]{color:#e85a5a}
+/* Raridades idênticas à Wiki (wiki_core_options kind=rarity) */
+[data-raridade="comum"]{color:#8a8378}
+[data-raridade="incomum"]{color:#2e9e4f}
+[data-raridade="raro"]{color:#2f6fd0}
+[data-raridade="epico"]{color:#8b3fd9}
+[data-raridade="lendario"]{color:#d9930d}
+[data-raridade="unico"]{color:#ff0000}
 
 /* ---------- seções do perfil (pergaminho) ---------- */
 .per-secao{
@@ -294,15 +295,20 @@ a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box
 }
 .aol2-final .btn:hover,.aol2-final .btn-ghost:hover{color:#241a0d;filter:brightness(1.03)}
 
-/* Viewer girando da classe + slots completos (5 por lado) */
-.per-slot{min-height:86px;padding:8px 6px}
-.per-slot-icone{width:34px;height:34px}
-.per-slot-icone img{max-width:34px;max-height:34px}
-.per-viewer{position:relative;z-index:2;width:100%;height:100%;min-height:420px;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.per-viewer:active{cursor:grabbing}
-.per-viewer-midia{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;transition:transform .12s ease-out;pointer-events:none}
-.per-viewer-dica{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:44px;white-space:nowrap;
-  font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-light);
-  background:rgba(13,10,8,.72);border:1px solid var(--border);border-radius:999px;padding:5px 14px;text-shadow:0 1px 4px #000}
-@media (max-width:720px){.per-viewer{min-height:340px}.per-slot{min-height:76px}.per-viewer-dica{bottom:40px;font-size:10px}}
-@media (max-width:420px){.per-viewer{min-height:300px}.per-slot{min-height:70px}}
+
+/* Equipados sem modelo no centro: grade de 10 cards (5x2 desktop,
+   2 colunas no mobile), card todo clicável para a Wiki do item. */
+.per-equipados-titulo{font-family:var(--font-rune);font-size:15px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-light);margin:20px 0 12px}
+.per-equipados{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:860px;margin:0 auto}
+.per-equipados .per-slot{min-height:118px;padding:14px 10px}
+a.per-slot{cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+a.per-slot:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 12px 26px rgba(0,0,0,.45)}
+a.per-selo{cursor:pointer;transition:transform .15s,filter .15s}
+a.per-selo:hover{transform:translateY(-2px);filter:brightness(1.05)}
+a.per-inv-item{cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;color:inherit}
+a.per-inv-item:hover{transform:translateY(-2px);border-color:var(--gold-dark);box-shadow:0 10px 22px rgba(138,100,32,.22)}
+.per-inv-lista>li{display:flex}.per-inv-lista>li>.per-inv-item{flex:1}
+@media (max-width:720px){
+  .per-equipados{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .per-equipados .per-slot{min-height:104px}
+}

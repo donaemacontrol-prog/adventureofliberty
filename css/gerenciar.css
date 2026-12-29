@@ -320,3 +320,19 @@ footer{overflow:visible}
   .ger-card{padding:10px}
   .ger-dl div{grid-template-columns:minmax(0,92px) minmax(0,1fr)}
 }
+
+/* Conquista: card todo clicável -> Wiki (link esticado) */
+.ger-emblem{position:relative}
+.ger-emblem-wiki{position:absolute;inset:0;z-index:2;border-radius:12px;cursor:pointer}
+.ger-emblem:has(.ger-emblem-wiki){transition:transform .15s,border-color .15s,box-shadow .15s}
+.ger-emblem:has(.ger-emblem-wiki):hover{transform:translateY(-3px);border-color:#8a6420;box-shadow:0 12px 26px rgba(138,100,32,.28)}
+/* Inventário: linha toda clicável -> Wiki + raridade idêntica à Wiki */
+#gerInvBody tr.ger-inv-clicavel{cursor:pointer}
+#gerInvBody tr.ger-inv-clicavel:hover td{background:rgba(232,179,60,.12)}
+.ger-raridade{margin-left:8px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.ger-raridade[data-raridade="comum"]{color:#8a8378}
+.ger-raridade[data-raridade="incomum"]{color:#2e9e4f}
+.ger-raridade[data-raridade="raro"]{color:#2f6fd0}
+.ger-raridade[data-raridade="epico"]{color:#8b3fd9}
+.ger-raridade[data-raridade="lendario"]{color:#d9930d}
+.ger-raridade[data-raridade="unico"]{color:#ff0000}

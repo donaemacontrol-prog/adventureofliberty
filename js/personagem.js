@@ -114,10 +114,10 @@
 
   var SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
   var SUPABASE_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
-  var WIKI_BASE = "https://wiki.adventureofliberty.com/entry/";
+  var WIKI_BASE = "https://aolwiki.vercel.app/entry/";
   /* Link de conquista/item vindo da API com host antigo vira o domínio oficial. */
   function wikiUrl(u) {
-    return u ? String(u).replace(/^https?:\/\/[^/]+(\/entry\/)/i, "https://wiki.adventureofliberty.com$1") : u;
+    return u ? String(u).replace(/^https?:\/\/[^/]+(\/entry\/)/i, "https://aolwiki.vercel.app$1") : u;
   }
 
   /* Seed da Equipe AOL — mesma ordem e imagens da seção Equipe
@@ -136,83 +136,14 @@
   var SLOTS = [
     ["arma", "Arma"], ["armadura", "Armadura"], ["capacete", "Capacete"],
     ["ombreira", "Ombreiras"], ["luvas", "Luvas"], ["cinto", "Cinto"],
-    ["botas", "Botas"], ["capa", "Capa"], ["pet", "Pet"], ["misc", "Misc"]
+    ["botas", "Botas"], ["capa", "Capa"], ["pet", "Pet"], ["misc", "Colar"]
   ];
-  /* Viewer girando da classe (fallback bonito, nunca silhueta):
-     vídeo 360 oficial da classe + arte oficial. Arrastar gira
-     (scrub do giro), roda/pinça dá zoom. Quando o servidor enviar
-     render_url/render_layers/modelo do personagem real, ele vence. */
-  var CLASSE_VIEWER = {
-    arcano: { video: "/assets/media/1796995952989-video-do-arcano-masculino-com-giro-360.mp4", arte: "/assets/media/1797136880956-arcano.webp" },
-    guerreiro: { video: "/assets/media/1796964398646-trailer-guerreiro-360-corpo-inteiro-2.mp4", arte: "/assets/media/1797136871370-guerreiro.webp" },
-    mago: { video: "/assets/media/1796995940258-video-do-mago-com-cajado-e-giro-360-2.mp4", arte: "/assets/media/1797137131719-file-000000001360820e9201e2625de05c3e.webp" },
-    curandeiro: { video: "/assets/media/1796964851387-trailer-curandeiro-360-2.mp4", arte: "/assets/media/1797136842587-curandeiro.webp" },
-    assassino: { video: "/assets/media/1796963746338-trailer-assassino-360-nome-na-frente.mp4", arte: "/assets/media/1797136857208-assassino.webp" }
-  };
-  function viewerClasseEl(p) {
-    var chave = slugify(p.classe).replace(/-/g, "");
-    var cfg = CLASSE_VIEWER[chave];
-    var wrap = make("div", "per-viewer");
-    wrap.setAttribute("role", "img");
-    wrap.setAttribute("aria-label", "Modelo girando da classe " + str(p.classe) + ". Arraste para girar, pinçe ou use a roda para zoom.");
-    var midiaEl;
-    if (cfg && cfg.video) {
-      midiaEl = document.createElement("video");
-      midiaEl.src = cfg.video; midiaEl.poster = cfg.arte || "";
-      midiaEl.muted = true; midiaEl.loop = true; midiaEl.autoplay = true;
-      midiaEl.playsInline = true; midiaEl.preload = "metadata";
-      midiaEl.setAttribute("muted", ""); midiaEl.setAttribute("playsinline", "");
-    } else {
-      midiaEl = document.createElement("img");
-      midiaEl.src = (cfg && cfg.arte) || "/assets/media/hero-apoiador.webp";
-      midiaEl.alt = "";
-    }
-    midiaEl.className = "per-viewer-midia"; midiaEl.draggable = false;
-    wrap.appendChild(midiaEl);
-    wrap.appendChild(make("span", "per-viewer-dica", "Arraste para girar · pinçe para zoom"));
-    var zoom = 1, arrastando = false, ultimoX = 0, pinca = 0;
-    function aplicaZoom() { midiaEl.style.transform = "scale(" + zoom + ")"; }
-    wrap.addEventListener("pointerdown", function (e) {
-      arrastando = true; ultimoX = e.clientX;
-      wrap.setPointerCapture(e.pointerId);
-      if (midiaEl.pause) midiaEl.pause();
-    });
-    wrap.addEventListener("pointermove", function (e) {
-      if (!arrastando) return;
-      var dx = e.clientX - ultimoX; ultimoX = e.clientX;
-      if (midiaEl.duration && isFinite(midiaEl.duration)) {
-        var t = midiaEl.currentTime + dx * 0.02;
-        midiaEl.currentTime = ((t % midiaEl.duration) + midiaEl.duration) % midiaEl.duration;
-      } else {
-        midiaEl.style.transform = "scale(" + zoom + ") rotateY(" + (dx * 2) + "deg)";
-      }
-    });
-    function solta() { arrastando = false; if (midiaEl.play) midiaEl.play().catch(function () {}); }
-    wrap.addEventListener("pointerup", solta);
-    wrap.addEventListener("pointercancel", solta);
-    wrap.addEventListener("wheel", function (e) {
-      e.preventDefault();
-      zoom = Math.min(2.6, Math.max(1, zoom - Math.sign(e.deltaY) * 0.12));
-      aplicaZoom();
-    }, { passive: false });
-    wrap.addEventListener("touchmove", function (e) {
-      if (e.touches.length === 2) {
-        e.preventDefault();
-        var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        if (pinca) { zoom = Math.min(2.6, Math.max(1, zoom * d / pinca)); aplicaZoom(); }
-        pinca = d;
-      }
-    }, { passive: false });
-    wrap.addEventListener("touchend", function () { pinca = 0; });
-    if (midiaEl.play) midiaEl.play().catch(function () {});
-    return wrap;
-  }
   /* Ordem de exibição das categorias do inventário. */
   /* Divisões igual AQW, na ordem da referência. */
   var ORDEM_CATEGORIAS = [
     "Classe", "Armadura", "Capacete", "Capa", "Arma", "Espada", "Adaga",
     "Maça", "Machado", "Arco", "Lança", "Cajado", "Escudo", "Pet", "Recurso",
-    "Item", "Misc", "Colar", "Anel", "Cinto", "Botas", "Luvas", "Montaria",
+    "Item", "Colar", "Anel", "Cinto", "Botas", "Luvas", "Montaria",
     "Consumível", "Material", "Item de Missão"
   ];
   var CATEGORIA_CANONICA = {
@@ -224,7 +155,7 @@
     bow: "Arco", arco: "Arco", spear: "Lança", lanca: "Lança", polearm: "Lança",
     staff: "Cajado", wand: "Cajado", cajado: "Cajado", shield: "Escudo", escudo: "Escudo",
     pet: "Pet", resource: "Recurso", recurso: "Recurso", item: "Item",
-    misc: "Misc", miscellaneous: "Misc", necklace: "Colar", colar: "Colar", amulet: "Colar",
+    misc: "Colar", miscellaneous: "Colar", necklace: "Colar", colar: "Colar", amulet: "Colar",
     ring: "Anel", anel: "Anel", belt: "Cinto", cinto: "Cinto",
     boots: "Botas", botas: "Botas", gloves: "Luvas", luvas: "Luvas",
     mount: "Montaria", montaria: "Montaria", consumable: "Consumível",
@@ -322,10 +253,15 @@
     mostrarDesenvolvedor: true,
     mostrarApoiador: true
   };
-  function seloEl(id, label, extraCls) {
+  function seloEl(id, label, extraCls, semLink) {
     var cls = "per-selo per-selo-" + (id === "desenvolvedor-aol" || id === "apoiador-aol" ? id : "personalizado");
     if (extraCls) cls += " " + extraCls;
-    var el = make("span", cls);
+    /* Destaque clicável: Equipe AOL -> /equipe, Apoiador do AOL -> /apoiadores.
+       Na lista da Equipe o selo fica dentro do link do membro (semLink). */
+    var href = semLink ? "" : id === "desenvolvedor-aol" ? "/equipe" :
+      id === "apoiador-aol" ? "/apoiadores" : "";
+    var el = make(href ? "a" : "span", cls);
+    if (href) { el.href = href; el.title = label; }
     if (id === "desenvolvedor-aol" || id === "apoiador-aol") {
       var cristal = document.createElement("img");
       cristal.className = "per-selo-cristal";
@@ -390,7 +326,7 @@
       if (m.cargo) textos.appendChild(make("span", "per-equipe-cargo", m.cargo));
       /* Toda a Equipe tem o selo de destaque. */
       if (SELOS.mostrarDesenvolvedor) {
-        textos.appendChild(seloEl("desenvolvedor-aol", SELOS.desenvolvedorLabel, "per-equipe-selo"));
+        textos.appendChild(seloEl("desenvolvedor-aol", SELOS.desenvolvedorLabel, "per-equipe-selo", true));
       }
       a.append(foto, textos);
       li.appendChild(a);
@@ -504,13 +440,21 @@
     return wrap;
   }
 
+  var WIKI_CONQUISTA = {
+    alpha: "alpha-tester", tester: "tester", tiger: "tiger", apoiador: "apoiador",
+    redfungos: "matador-de-redfungos", mogrown: "amigo-do-mogrown",
+    raid_aranha: "raid-aranha", hard_drop: "hard-drop", ptr_friend: "ptr-friend",
+    ptr_classes: "ptr-classes", ptr_habilidades: "ptr-habilidades",
+    ptr_lag: "ptr-lag", ptr_mount: "ptr-mount", curtidas_100: "100-curtidas",
+    curtidas_1000: "1000-curtidas", arte_1: "concurso-arte-1", pvp: "aprendiz-de-pvp"
+  };
   function renderConquistas(conquistas, sincronizado) {
     var secao = make("section", "per-secao");
     var ganhas = conquistas.filter(function (c) { return c.unlocked; }).length;
     secao.appendChild(make("h2", "", "Conquistas (" + ganhas + "/" + conquistas.length + ")"));
     secao.appendChild(make("div", "per-gold-line"));
     secao.appendChild(make("p", "per-secao-sub", sincronizado
-      ? "Emblemas claros já foram conquistados; os escuros ainda aguardam o feito. Toque em um emblema com link para abrir a Wiki."
+      ? "Emblemas claros já foram conquistados; os escuros ainda aguardam o feito. Toque em um emblema para abrir a Wiki."
       : "Aguardando sincronização do servidor: os emblemas abaixo são o catálogo oficial, ainda sem o registro deste personagem."));
 
     var categorias = [];
@@ -524,14 +468,14 @@
       secao.appendChild(make("h3", "", cat));
       var ul = make("ul", "per-emblemas");
       porCategoria[cat].forEach(function (c) {
-        var card = c.wiki_url ? make("a", "per-emblema") : make("li", "per-emblema");
+        /* Card todo clicável -> Wiki da conquista (slug do nome,
+           pré-pronto mesmo sem wiki_url da API). */
+        var card = make("a", "per-emblema");
         if (!c.unlocked) card.classList.add("locked");
-        if (c.wiki_url) {
-          card.href = wikiUrl(c.wiki_url);
-          card.target = "_blank";
-          card.rel = "noopener";
-          card.title = "Ver na Wiki oficial do AOL";
-        }
+        card.href = wikiUrl(c.wiki_url) || (WIKI_BASE + (WIKI_CONQUISTA[c.id] || slugify(c.nome || c.id)));
+        card.target = "_blank";
+        card.rel = "noopener";
+        card.title = "Ver na Wiki oficial do AOL";
         var img = document.createElement("img");
         img.src = c.image_url || ("/assets/emblemas/" + c.id + ".webp");
         img.alt = ""; img.width = 286; img.height = 258; img.loading = "lazy";
@@ -542,13 +486,9 @@
           c.unlocked
             ? (c.unlocked_at ? "Conquistado em " + dataBR(c.unlocked_at) : "Conquistado")
             : (sincronizado ? "Ainda não conquistado" : "Não sincronizado")));
-        if (card.tagName === "A") {
-          var li = make("li");
-          li.appendChild(card);
-          ul.appendChild(li);
-        } else {
-          ul.appendChild(card);
-        }
+        var li = make("li");
+        li.appendChild(card);
+        ul.appendChild(li);
       });
       secao.appendChild(ul);
     });
@@ -574,7 +514,7 @@
     var porCategoria = {};
     itens.forEach(function (it) {
       var chave = slugify(it.categoria).replace(/-/g, "");
-      var cat = CATEGORIA_CANONICA[chave] || it.categoria || "Misc";
+      var cat = CATEGORIA_CANONICA[chave] || it.categoria || "Colar";
       (porCategoria[cat] = porCategoria[cat] || []).push(it);
     });
     var categorias = Object.keys(porCategoria).sort(function (a, b) {
@@ -594,16 +534,21 @@
       porCategoria[cat].slice()
         .sort(function (a, b) { return str(a.nome).localeCompare(str(b.nome), "pt-BR"); })
         .forEach(function (it) {
-          var li = make("li", "per-inv-item");
+          var li = make("li");
+          var card = make("a", "per-inv-item");
+          card.href = wikiUrl(it.wiki_url) || (WIKI_BASE + slugify(it.wiki_slug || it.nome));
+          card.target = "_blank"; card.rel = "noopener";
+          card.title = "Ver na Wiki oficial do AOL";
           var nomeWrap = make("span", "per-inv-nome");
-          nomeWrap.appendChild(linkWiki(it, "per-inv-nome"));
+          nomeWrap.appendChild(make("span", "per-inv-nome", it.nome));
           var r = raridadeEl(it);
           if (r) nomeWrap.appendChild(r);
-          li.appendChild(nomeWrap);
-          if (it.equipado) li.appendChild(make("span", "per-inv-equipado", "Equipado"));
+          card.appendChild(nomeWrap);
+          if (it.equipado) card.appendChild(make("span", "per-inv-equipado", "Equipado"));
           if (Number(it.quantidade) > 1) {
-            li.appendChild(make("span", "per-inv-qtd", "x" + Math.floor(it.quantidade)));
+            card.appendChild(make("span", "per-inv-qtd", "x" + Math.floor(it.quantidade)));
           }
+          li.appendChild(card);
           ul.appendChild(li);
         });
       bloco.appendChild(ul);
@@ -613,34 +558,17 @@
     return secao;
   }
 
-  /* Silhueta oficial (fallback honesto): herói encapuzado em SVG
-     próprio — nunca foto do usuário/equipe como personagem. */
-  function silhuetaEl() {
-    var wrap = make("div", "per-silhueta");
-    wrap.setAttribute("aria-hidden", "true");
-    wrap.innerHTML =
-      '<svg viewBox="0 0 200 260" focusable="false">' +
-      '<defs><linearGradient id="per-silueta-gold" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="#3a2c17"/><stop offset="1" stop-color="#14100b"/></linearGradient></defs>' +
-      /* capa */
-      '<path d="M100 18c-26 0-42 20-44 48l-14 150c-1 14 8 22 20 20l14-4 6 18h36l6-18 14 4c12 2 21-6 20-20L144 66c-2-28-18-48-44-48Z" fill="url(#per-silueta-gold)" stroke="rgba(232,179,60,.65)" stroke-width="2"/>' +
-      /* capuz + rosto em sombra */
-      '<path d="M100 30c-17 0-28 13-28 31 0 20 12 34 28 34s28-14 28-34c0-18-11-31-28-31Z" fill="#0d0a08" stroke="rgba(232,179,60,.8)" stroke-width="2"/>' +
-      '<circle cx="88" cy="62" r="3.2" fill="#f0c75e"/><circle cx="112" cy="62" r="3.2" fill="#f0c75e"/>' +
-      /* ombreiras + peitoral */
-      '<path d="M52 108c14-12 30-18 48-18s34 6 48 18l-8 26c-12-8-25-12-40-12s-28 4-40 12Z" fill="rgba(232,179,60,.16)" stroke="rgba(232,179,60,.55)" stroke-width="1.6"/>' +
-      '<path d="M100 122l14 20-14 20-14-20Z" fill="none" stroke="rgba(240,199,94,.85)" stroke-width="2"/>' +
-      /* cinto + fivela */
-      '<rect x="66" y="196" width="68" height="10" rx="3" fill="rgba(232,179,60,.22)" stroke="rgba(232,179,60,.55)"/>' +
-      '<path d="M100 193l9 8-9 8-9-8Z" fill="#e8b33c"/>' +
-      '</svg>';
-    return wrap;
-  }
-
   /* Um slot de equipamento (lado da moldura): ícone do asset atual,
      nome clicável p/ Wiki e raridade. Vazio = declarado vazio. */
   function slotEl(slot, rotulo, item) {
-    var box = make("div", "per-slot" + (item && item.nome ? " per-slot-cheio" : " per-slot-vazio"));
+    /* Card todo clicável -> Wiki do item (slug do nome/wiki_slug). */
+    var box = make(item && item.nome ? "a" : "div",
+      "per-slot" + (item && item.nome ? " per-slot-cheio" : " per-slot-vazio"));
+    if (item && item.nome) {
+      box.href = wikiUrl(item.wiki_url) || (WIKI_BASE + slugify(item.wiki_slug || item.nome));
+      box.target = "_blank"; box.rel = "noopener";
+      box.title = "Ver na Wiki oficial do AOL";
+    }
     if (item && item.raridade) box.setAttribute("data-raridade", slugify(item.raridade));
     var icone = make("span", "per-slot-icone");
     var asset = item && (item.asset_url || item.image_url);
@@ -658,7 +586,7 @@
     box.appendChild(icone);
     box.appendChild(make("span", "per-slot-rotulo", rotulo));
     if (item && item.nome) {
-      box.appendChild(linkWiki(item, "per-slot-nome"));
+      box.appendChild(make("span", "per-slot-nome", item.nome));
       var r = raridadeEl(item);
       if (r) box.appendChild(r);
     } else {
@@ -691,55 +619,23 @@
     palco.appendChild(cabeca);
 
     var equipped = p.equipped || {};
-    var moldura = make("div", "per-moldura");
-    var esquerda = make("div", "per-slots per-slots-esq");
-    [["capacete", "Capacete"], ["ombreira", "Ombreiras"], ["armadura", "Armadura"], ["luvas", "Luvas"], ["capa", "Capa"]].forEach(function (slot) {
-      esquerda.appendChild(slotEl(slot[0], slot[1], equipped[slot[0]]));
+    /* Sem modelo/viewer no centro: só os cards equipados (10 slots),
+       grade bonita no desktop e no mobile, cada card -> Wiki. */
+    palco.appendChild(make("h3", "per-equipados-titulo", "Equipamentos equipados"));
+    var grade = make("div", "per-equipados");
+    [["arma", "Arma"], ["capacete", "Capacete"], ["ombreira", "Ombreiras"],
+     ["armadura", "Armadura"], ["luvas", "Luvas"], ["capa", "Capa"],
+     ["pet", "Pet"], ["cinto", "Cinto"], ["botas", "Botas"],
+     ["misc", "Colar"]].forEach(function (slot) {
+      grade.appendChild(slotEl(slot[0], slot[1], equipped[slot[0]]));
     });
-    var direita = make("div", "per-slots per-slots-dir");
-    [["arma", "Arma"], ["pet", "Pet"], ["cinto", "Cinto"], ["botas", "Botas"], ["misc", "Misc"]].forEach(function (slot) {
-      direita.appendChild(slotEl(slot[0], slot[1], equipped[slot[0]]));
-    });
-
-    var frame = make("div", "per-frame");
-    /* Render do jogo: composto (render_url) ou camadas empilhadas.
-       Sem sincronização, NUNCA usa image_url (pode ser foto antiga
-       da equipe em cache): silhueta oficial aguardando o servidor. */
-    var layers = sincronizado && Array.isArray(p.render_layers) ? p.render_layers : [];
-    var renderUrl = sincronizado ? str(p.render_url).trim() : "";
-    if (renderUrl) {
-      var render = midia(renderUrl, "Personagem " + str(p.nome) + " com o equipamento atual");
-      render.className = "per-render";
-      frame.appendChild(render);
-    } else if (layers.length) {
-      var pilha = make("div", "per-camadas");
-      pilha.setAttribute("role", "img");
-      pilha.setAttribute("aria-label", "Personagem " + str(p.nome) + " com o equipamento atual");
-      layers.slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(function (l) {
-        if (!l || !l.url) return;
-        var img = document.createElement("img");
-        img.src = l.url; img.alt = ""; img.loading = "lazy";
-        img.style.zIndex = String(l.z || 0);
-        pilha.appendChild(img);
-      });
-      frame.appendChild(pilha);
-    } else {
-      /* Sem render do servidor: modelo girando da classe oficial
-         (arrastar gira, zoom no toque/roda) — nunca silhueta. */
-      frame.appendChild(viewerClasseEl(p));
-      frame.appendChild(make("p", "per-frame-legenda", sincronizado
-        ? "Modelo da classe — render do personagem aguardando envio do servidor"
-        : "Modelo da classe — personagem aguardando sincronização do servidor"));
-    }
-    frame.appendChild(make("span", "per-frame-pedestal"));
-    moldura.append(esquerda, frame, direita);
-    palco.appendChild(moldura);
+    palco.appendChild(grade);
 
     if (!sincronizado) {
       palco.appendChild(make("p", "per-aviso",
         "Aguardando sincronização do servidor: este perfil ainda não recebeu o personagem do jogo " +
         "(visual, level, classe, equipamentos, conquistas e inventário). Nada aqui é inventado — " +
-        "assim que o servidor sincronizar, o personagem real aparece nesta moldura."));
+        "assim que o servidor sincronizar, o personagem real aparece nesta página."));
     }
     card.appendChild(palco);
 

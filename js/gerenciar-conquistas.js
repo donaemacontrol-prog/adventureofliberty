@@ -37,6 +37,79 @@
       ["pvp", "Aprendiz de PVP", "Vença um duelo contra outro jogador."]]
   };
   var TODAS = Object.values(CATALOGO).flat();
+  var WIKI = "https://aolwiki.vercel.app/entry/";
+  var WIKI_CONQUISTA = {
+    alpha: "alpha-tester", tester: "tester", tiger: "tiger", apoiador: "apoiador",
+    redfungos: "matador-de-redfungos", mogrown: "amigo-do-mogrown",
+    raid_aranha: "raid-aranha", hard_drop: "hard-drop", ptr_friend: "ptr-friend",
+    ptr_classes: "ptr-classes", ptr_habilidades: "ptr-habilidades",
+    ptr_lag: "ptr-lag", ptr_mount: "ptr-mount", curtidas_100: "100-curtidas",
+    curtidas_1000: "1000-curtidas", arte_1: "concurso-arte-1", pvp: "aprendiz-de-pvp"
+  };
+  function slugify(nome) {
+    return String(nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+  /* Card da conquista todo clicável -> artigo da Wiki (slug oficial
+     da categoria /category/conquistas). Link esticado sobre o card:
+     não mexe no render/backend do amigo. */
+  function linkConquistas() {
+    document.querySelectorAll("#gerEmblems .ger-emblem[data-emblema]").forEach(function (card) {
+      if (card.querySelector(".ger-emblem-wiki")) return;
+      var slug = WIKI_CONQUISTA[card.dataset.emblema];
+      if (!slug) return;
+      var a = make("a", "ger-emblem-wiki");
+      a.href = WIKI + slug;
+      a.target = "_blank"; a.rel = "noopener";
+      a.title = "Ver na Wiki oficial do AOL";
+      a.setAttribute("aria-label", "Ver na Wiki oficial do AOL");
+      card.appendChild(a);
+    });
+  }
+  /* Inventário: linha/card do equipamento todo clicável -> Wiki do
+     item; raridade (nome + cor idênticos à Wiki) quando a API pública
+     do personagem a informa — nada é inventado sem o dado. */
+  var RARIDADES = { comum: "Comum", incomum: "Incomum", raro: "Raro",
+    epico: "Épico", lendario: "Lendário", unico: "Único" };
+  var invInfo = {}; /* nome slug -> {slug, raridade} */
+  function linkInventario() {
+    document.querySelectorAll("#gerInvBody tr").forEach(function (tr) {
+      var td = tr.querySelector("td");
+      if (!td) return;
+      var nome = td.textContent.trim();
+      if (!nome) return;
+      var info = invInfo[slugify(nome)] || {};
+      var href = WIKI + (info.slug || slugify(nome));
+      if (tr.dataset.wikiHref !== href) {
+        tr.dataset.wikiHref = href;
+        tr.classList.add("ger-inv-clicavel");
+        tr.title = "Ver na Wiki oficial do AOL";
+        if (!tr.dataset.wikiBound) {
+          tr.dataset.wikiBound = "1";
+          tr.addEventListener("click", function () {
+            if (tr.dataset.wikiHref) window.open(tr.dataset.wikiHref, "_blank", "noopener");
+          });
+        }
+      }
+      if (info.raridade && !td.querySelector(".ger-raridade")) {
+        var chave = slugify(info.raridade);
+        var badge = make("span", "ger-raridade", RARIDADES[chave] || info.raridade);
+        badge.setAttribute("data-raridade", chave);
+        td.appendChild(badge);
+      }
+    });
+  }
+  function aplicarInventario(lista) {
+    if (!Array.isArray(lista)) return;
+    lista.forEach(function (it) {
+      if (!it || !it.nome) return;
+      invInfo[slugify(it.nome)] = {
+        slug: slugify(it.wiki_slug || it.nome),
+        raridade: it.raridade || ""
+      };
+    });
+    linkInventario();
+  }
   var TOTAL = TODAS.length; /* 17 */
   var POR_NOME = {};
   TODAS.forEach(function (item) { POR_NOME[item[1]] = item; });
@@ -113,6 +186,8 @@
         });
       }
     } finally { busy = false; }
+    linkConquistas();
+    linkInventario();
   }
 
   /* ---------- tempo real: /api/personagem?nome=<nick> ---------- */
@@ -195,10 +270,11 @@
     }).then(function (res) {
       return res.ok ? res.json() : null; /* 404/erro: não inventa nada */
     }).then(function (data) {
-      if (!data || data.ok !== true || !Array.isArray(data.conquistas)) return;
+      if (!data || data.ok !== true) return;
       var nomeApi = data.personagem && String(data.personagem.nome || "").trim();
       if (nomeApi && nomeApi.toLowerCase() !== nick.toLowerCase()) return;
-      aplicarConquistas(data.conquistas);
+      if (Array.isArray(data.conquistas)) aplicarConquistas(data.conquistas);
+      aplicarInventario(data.inventario);
     }).catch(function () { /* rede falhou: mantém a tela, tenta no próximo ciclo */ })
       .finally(function () { clearTimeout(timer); syncBusy = false; });
   }
