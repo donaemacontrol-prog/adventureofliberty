@@ -69,3 +69,50 @@ begin
       using (public.aol_is_admin());
   end if;
 end $$;
+
+-- =====================================================================
+-- Pagamentos embutidos (2026-12-29): pedido idempotente, entrega no
+-- servidor do amigo, reembolso/chargeback. Idempotente: pode rodar de
+-- novo. Ver LOJA-PAGAMENTOS.md (envs, webhooks, contrato de entrega).
+-- =====================================================================
+alter table public.loja_orders
+  add column if not exists order_key text,
+  add column if not exists country text,
+  add column if not exists payment_intent_id text,
+  add column if not exists charge_id text,
+  add column if not exists capture_id text,
+  add column if not exists delivery_status text not null default 'nao_entregue',
+  add column if not exists delivery_attempts integer not null default 0,
+  add column if not exists delivery_error text,
+  add column if not exists paid_at timestamptz,
+  add column if not exists delivered_at timestamptz,
+  add column if not exists refunded_at timestamptz,
+  add column if not exists revoked_at timestamptz;
+
+-- order_key é a chave de idempotência do pedido (única).
+create unique index if not exists loja_orders_order_key_uidx
+  on public.loja_orders (order_key) where order_key is not null;
+create index if not exists loja_orders_provider_ref_idx
+  on public.loja_orders (provider, provider_ref);
+create index if not exists loja_orders_payment_intent_idx
+  on public.loja_orders (payment_intent_id) where payment_intent_id is not null;
+create index if not exists loja_orders_capture_idx
+  on public.loja_orders (capture_id) where capture_id is not null;
+
+-- status usados: aguardando_pagamento | pago | entregue | falhou |
+-- cancelado | reembolsado | reembolso_parcial | chargeback
+-- delivery_status: nao_entregue | pendente | pendente_configuracao |
+-- entregue | revogada | revogacao_pendente
+
+-- Eventos de webhook já processados (duplicado = idempotente).
+create table if not exists public.loja_events (
+  id bigint generated always as identity primary key,
+  provider text not null check (provider in ('stripe', 'paypal')),
+  event_id text not null,
+  type text,
+  order_key text,
+  created_at timestamptz not null default now(),
+  unique (provider, event_id)
+);
+alter table public.loja_events enable row level security;
+-- Sem políticas públicas: só a service role (funções /api/loja-*) acessa.

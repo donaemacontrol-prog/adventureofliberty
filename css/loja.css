@@ -157,9 +157,9 @@
 .loja-step{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
   background:linear-gradient(180deg,#f0c75e,#c9962e);color:#1a1206;font-size:14px;flex:none}
 .loja-field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#d8d2c2}
-.loja-field input,.loja-field textarea{background:#0d0a08;border:1px solid rgba(232,179,60,.35);
+.loja-field input,.loja-field textarea,.loja-field select{background:#0d0a08;border:1px solid rgba(232,179,60,.35);
   border-radius:10px;color:#f2eee3;padding:12px 14px;font-size:14.5px;outline:0;width:100%}
-.loja-field input:focus,.loja-field textarea:focus{border-color:#f0c75e;box-shadow:0 0 0 3px rgba(232,179,60,.15)}
+.loja-field input:focus,.loja-field textarea:focus,.loja-field select:focus{border-color:#f0c75e;box-shadow:0 0 0 3px rgba(232,179,60,.15)}
 .loja-resumo-item{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#e7dec6;
   padding:9px 0;border-bottom:1px dashed rgba(232,179,60,.2)}
 .loja-pay{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(232,179,60,.3);
@@ -206,3 +206,10 @@
   .loja-modal-buy .loja-btn{flex:1}
   .loja-checkout{padding-top:96px}
 }
+
+/* checkout embutido (Stripe Embedded / botões PayPal) dentro da /loja */
+#lojaEmbedded{margin-top:16px}
+#lojaStripeEmbedded{background:#fff;border-radius:12px;overflow:hidden;min-height:200px}
+#lojaStripeEmbedded:empty{display:none}
+#lojaPaypalButtons{min-height:50px}
+#lojaPaypalButtons:empty{display:none}

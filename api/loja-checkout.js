@@ -1,258 +1,187 @@
-/* AOL — checkout da Loja (função serverless da Vercel).
-   POST { provider: "stripe"|"paypal", items: [{slug, qty}],
-          customer: { nome, email, personagem, observacoes } }
-   -> { ok: true, url } para redirecionar ao provedor, ou erro claro.
+/* AOL — checkout da Loja EMBUTIDO no site (sem redirect para página
+   hospedada, sem SDK pesado no servidor).
 
-   Segurança: preço NUNCA vem do navegador. Os produtos são relidos de
-   site_content (chave "loja") no Supabase e só entra no pedido item
-   publicado, com preço definido e estoque suficiente. Rascunho,
-   esgotado ou preço null = recusa (400), sem cobrar nada.
-
-   Sem as variáveis do provedor escolhido, responde 501
-   "pagamento não configurado" — nunca cobra, nunca finge sucesso:
-   - Stripe (cartão + Pix Brasil): STRIPE_SECRET_KEY
-   - PayPal: PAYPAL_CLIENT_ID + PAYPAL_CLIENT_SECRET
-     (PAYPAL_ENV=sandbox|live, padrão live)
-   Opcionais: SITE_URL (base dos retornos), SUPABASE_URL,
-   SUPABASE_ANON_KEY (publishable), SUPABASE_SERVICE_ROLE_KEY
-   (só para registrar o pedido em loja_orders, best-effort). */
+   POST { provider:"stripe"|"paypal", items:[{slug,qty}],
+          customer:{nome,email,personagem,observacoes},
+          country:"BR"|..., currency:"BRL", idempotency_key }
+   Stripe -> { ok, provider:"stripe", order_key, client_secret,
+               publishable_key, payment_methods:["card","pix"|"card"] }
+             O front monta o Embedded Checkout (Stripe.js v3) na
+             própria /loja. Pix só com country=BR e currency=BRL;
+             outro país = só cartão internacional (cobrado em BRL).
+   PayPal -> { ok, provider:"paypal", order_key, order_id, client_id,
+               currency:"BRL" }  O front monta os botões PayPal na
+             /loja e, na aprovação, chama /api/loja-paypal-capture
+             (capture verificado no servidor; nunca confia no front).
+   Sem as envs do provedor: 501 com os NOMES das variáveis que faltam
+   (ver LOJA-PAGAMENTOS.md). Nunca cobra, nunca finge sucesso.
+   Preço sempre relido do catálogo no servidor; pedido idempotente
+   por idempotency_key (retry devolve a mesma sessão/ordem). */
 "use strict";
 
-const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
-const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+const L = require("./_loja");
 
-function env(name) { return String(process.env[name] || "").trim(); }
-function json(res, status, body) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(body));
-}
-function siteBase(req) {
-  if (env("SITE_URL")) return env("SITE_URL").replace(/\/+$/, "");
-  const host = req.headers["x-forwarded-host"] || req.headers.host || "www.adventureofliberty.com";
-  const proto = req.headers["x-forwarded-proto"] || "https";
-  return proto + "://" + host;
-}
-
-/* ---------- catálogo (fonte da verdade dos preços) ---------- */
-async function loadCatalog(fetchImpl) {
-  const url = env("SUPABASE_URL") || SUPABASE_URL_DEFAULT;
-  const key = env("SUPABASE_ANON_KEY") || SUPABASE_ANON_DEFAULT;
-  const res = await fetchImpl(url + "/rest/v1/site_content?select=data&key=eq.loja", {
-    headers: { apikey: key, Authorization: "Bearer " + key }
-  });
-  if (!res.ok) throw new Error("catalogo_http_" + res.status);
-  const rows = await res.json();
-  const cfg = rows && rows[0] && rows[0].data;
-  return cfg && Array.isArray(cfg.products) ? cfg.products : [];
-}
-
-/* Valida o pedido contra o catálogo. Retorna {lines, totalCents} ou
-   {error, message} — rascunho/esgotado/sem preço nunca passa. */
-function validateOrder(products, items) {
-  if (!Array.isArray(items) || !items.length || items.length > 30) {
-    return { error: "carrinho_vazio", message: "Seu carrinho está vazio." };
-  }
-  const bySlug = new Map(products.filter(p => p && p.slug).map(p => [String(p.slug), p]));
-  const lines = [];
-  let totalCents = 0;
-  for (const item of items) {
-    const slug = String((item && item.slug) || "");
-    const qty = Math.floor(Number(item && item.qty));
-    if (!slug || !Number.isFinite(qty) || qty < 1 || qty > 99) {
-      return { error: "item_invalido", message: "Item inválido no carrinho." };
-    }
-    const p = bySlug.get(slug);
-    if (!p) return { error: "produto_nao_encontrado", message: "Um produto do carrinho não existe mais na loja." };
-    if (p.status !== "publicado") {
-      return { error: "produto_indisponivel", message: "\"" + p.name + "\" ainda não está à venda." };
-    }
-    if (p.price_cents == null || !(Number(p.price_cents) > 0)) {
-      return { error: "preco_indefinido", message: "\"" + p.name + "\" está com preço a definir e não pode ser comprado ainda." };
-    }
-    if (p.stock != null && Number(p.stock) < qty) {
-      return { error: "sem_estoque", message: "Estoque insuficiente para \"" + p.name + "\"." };
-    }
-    const unit = Math.round(Number(p.price_cents));
-    lines.push({ slug, name: String(p.name), qty, unit_cents: unit });
-    totalCents += unit * qty;
-  }
-  return { lines, totalCents };
-}
-
-function validateCustomer(c) {
-  const nome = String((c && c.nome) || "").trim().slice(0, 120);
-  const email = String((c && c.email) || "").trim().slice(0, 160);
-  if (!nome) return { error: "nome", message: "Informe seu nome completo." };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "email", message: "Informe um e-mail válido." };
-  return {
-    nome, email,
-    personagem: String((c && c.personagem) || "").trim().slice(0, 80),
-    observacoes: String((c && c.observacoes) || "").trim().slice(0, 500)
-  };
-}
-
-/* ---------- Stripe Checkout (cartão + Pix), sem SDK ---------- */
-async function stripeCheckout(fetchImpl, req, order, customer) {
-  const secret = env("STRIPE_SECRET_KEY");
-  if (!secret) return null; // não configurado -> 501 no handler
-  const base = siteBase(req);
+async function stripeEmbedded(f, req, orderRow, lines, customer, geo) {
   const form = new URLSearchParams();
   form.set("mode", "payment");
+  form.set("ui_mode", "embedded");
   form.set("payment_method_types[0]", "card");
-  form.set("payment_method_types[1]", "pix"); // Pix: moeda BRL, conta Stripe BR
+  if (geo.pix) form.set("payment_method_types[1]", "pix"); // só BR + BRL
   form.set("customer_email", customer.email);
-  form.set("success_url", base + "/loja?sucesso=1&session_id={CHECKOUT_SESSION_ID}");
-  form.set("cancel_url", base + "/loja?cancelado=1");
-  form.set("locale", "pt-BR");
-  order.lines.forEach((l, i) => {
+  form.set("client_reference_id", orderRow.order_key);
+  form.set("return_url", L.siteBase(req) +
+    "/loja?retorno=1&pedido=" + encodeURIComponent(orderRow.order_key) +
+    "&session_id={CHECKOUT_SESSION_ID}");
+  form.set("locale", geo.country === "BR" ? "pt-BR" : "auto");
+  lines.forEach((l, i) => {
     form.set("line_items[" + i + "][quantity]", String(l.qty));
-    form.set("line_items[" + i + "][price_data][currency]", "brl");
-    form.set("line_items[" + i + "][price_data][unit_amount]", String(l.unit_cents));
-    form.set("line_items[" + i + "][price_data][product_data][name]", l.name);
+    /* Preço sincronizado no Stripe (admin) só é usado se o valor
+       gravado bate com o preço atual do catálogo; senão price_data
+       com o preço do servidor — nunca cobra valor velho. */
+    if (l.stripe_price_id && l.stripe_price_cents === l.unit_cents) {
+      form.set("line_items[" + i + "][price]", l.stripe_price_id);
+    } else {
+      form.set("line_items[" + i + "][price_data][currency]", "brl");
+      form.set("line_items[" + i + "][price_data][unit_amount]", String(l.unit_cents));
+      form.set("line_items[" + i + "][price_data][product_data][name]", l.name);
+      form.set("line_items[" + i + "][price_data][product_data][metadata][slug]", l.slug);
+    }
   });
-  form.set("metadata[nome]", customer.nome);
+  form.set("metadata[order_key]", orderRow.order_key);
   form.set("metadata[personagem]", customer.personagem);
-  form.set("metadata[itens]", order.lines.map(l => l.slug + "x" + l.qty).join(",").slice(0, 500));
-  const res = await fetchImpl("https://api.stripe.com/v1/checkout/sessions", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + secret,
-      "Content-Type": "application/x-www-form-urlencoded"
-    },
-    body: form.toString()
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.url) {
-    const msg = (data.error && data.error.message) || "Stripe HTTP " + res.status;
-    throw new Error("stripe: " + msg);
-  }
-  return { url: data.url, providerRef: data.id || "" };
+  form.set("metadata[pais]", geo.country);
+  form.set("payment_intent_data[metadata][order_key]", orderRow.order_key);
+  form.set("payment_intent_data[metadata][personagem]", customer.personagem);
+  const session = await L.stripeApi(f, "POST", "/v1/checkout/sessions", form,
+    "loja-session-" + orderRow.order_key);
+  if (!session.client_secret) throw new Error("stripe: sessão sem client_secret");
+  return session;
 }
 
-/* ---------- PayPal Orders v2, sem SDK ---------- */
-async function paypalCheckout(fetchImpl, req, order, customer) {
-  const clientId = env("PAYPAL_CLIENT_ID");
-  const secret = env("PAYPAL_CLIENT_SECRET");
-  if (!clientId || !secret) return null; // não configurado -> 501
-  const api = env("PAYPAL_ENV") === "sandbox"
-    ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com";
-  const tokenRes = await fetchImpl(api + "/v1/oauth2/token", {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + Buffer.from(clientId + ":" + secret).toString("base64"),
-      "Content-Type": "application/x-www-form-urlencoded"
-    },
-    body: "grant_type=client_credentials"
-  });
-  const tokenData = await tokenRes.json().catch(() => ({}));
-  if (!tokenRes.ok || !tokenData.access_token) throw new Error("paypal: oauth HTTP " + tokenRes.status);
-  const base = siteBase(req);
-  const total = (order.totalCents / 100).toFixed(2);
-  const res = await fetchImpl(api + "/v2/checkout/orders", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + tokenData.access_token,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      intent: "CAPTURE",
-      purchase_units: [{
-        description: ("Loja AOL — " + order.lines.map(l => l.name + " x" + l.qty).join(", ")).slice(0, 127),
-        custom_id: (customer.personagem || customer.email).slice(0, 127),
-        amount: {
-          currency_code: "BRL",
-          value: total,
-          breakdown: { item_total: { currency_code: "BRL", value: total } }
-        },
-        items: order.lines.map(l => ({
-          name: l.name.slice(0, 127),
-          quantity: String(l.qty),
-          unit_amount: { currency_code: "BRL", value: (l.unit_cents / 100).toFixed(2) }
-        }))
-      }],
-      application_context: {
-        brand_name: "AOL — Adventure of Liberty",
-        locale: "pt-BR",
-        user_action: "PAY_NOW",
-        return_url: base + "/loja?sucesso=1",
-        cancel_url: base + "/loja?cancelado=1"
-      }
-    })
-  });
-  const data = await res.json().catch(() => ({}));
-  const approve = Array.isArray(data.links) &&
-    data.links.filter(l => l.rel === "approve" || l.rel === "payer-action")[0];
-  if (!res.ok || !approve) throw new Error("paypal: order HTTP " + res.status);
-  return { url: approve.href, providerRef: data.id || "" };
-}
-
-/* Registro do pedido (best-effort): só com service role e tabela
-   loja_orders criada por supabase-setup-loja.sql. Falha aqui nunca
-   bloqueia o pagamento. */
-async function persistOrder(fetchImpl, provider, order, customer, providerRef) {
-  const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceKey) return;
-  const url = env("SUPABASE_URL") || SUPABASE_URL_DEFAULT;
-  await fetchImpl(url + "/rest/v1/loja_orders", {
-    method: "POST",
-    headers: {
-      apikey: serviceKey, Authorization: "Bearer " + serviceKey,
-      "Content-Type": "application/json", Prefer: "return=minimal"
-    },
-    body: JSON.stringify({
-      provider, provider_ref: providerRef, status: "aguardando_pagamento",
-      total_cents: order.totalCents, currency: "BRL",
-      items: order.lines, customer
-    })
-  });
+async function paypalOrder(f, orderRow, lines, customer) {
+  const total = (orderRow.total_cents / 100).toFixed(2);
+  const data = await L.paypalApi(f, "POST", "/v2/checkout/orders", {
+    intent: "CAPTURE",
+    purchase_units: [{
+      reference_id: orderRow.order_key,
+      custom_id: orderRow.order_key,
+      description: ("Loja AOL — " + lines.map((l) => l.name + " x" + l.qty).join(", ")).slice(0, 127),
+      amount: {
+        currency_code: "BRL", value: total,
+        breakdown: { item_total: { currency_code: "BRL", value: total } }
+      },
+      items: lines.map((l) => ({
+        name: l.name.slice(0, 127), quantity: String(l.qty),
+        unit_amount: { currency_code: "BRL", value: (l.unit_cents / 100).toFixed(2) }
+      }))
+    }],
+    application_context: {
+      brand_name: "AOL — Adventure of Liberty",
+      locale: "pt-BR", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING"
+    }
+  }, "loja-order-" + orderRow.order_key);
+  if (!data.id) throw new Error("paypal: ordem sem id");
+  return data;
 }
 
 async function handler(req, res) {
-  if (req.method !== "POST") return json(res, 405, { ok: false, error: "metodo", message: "Método não permitido." });
-  let body = req.body;
-  if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = null; } }
+  if (req.method !== "POST") return L.json(res, 405, { ok: false, error: "metodo", message: "Método não permitido." });
+  const body = await L.readJsonBody(req);
   if (!body || typeof body !== "object") {
-    return json(res, 400, { ok: false, error: "corpo", message: "Pedido inválido." });
+    return L.json(res, 400, { ok: false, error: "corpo", message: "Pedido inválido." });
   }
   const provider = body.provider === "paypal" ? "paypal" : "stripe";
-  const customer = validateCustomer(body.customer);
-  if (customer.error) return json(res, 400, { ok: false, error: customer.error, message: customer.message });
+  /* 501 antes de qualquer outra coisa: sem env, prova limpa de que
+     nada é cobrado e o que falta ligar (só nomes, nunca valores). */
+  const missing = L.missingEnv(provider === "paypal" ? L.PAYPAL_ENVS : L.STRIPE_ENVS);
+  if (missing.length) {
+    return L.notConfigured(res, provider === "paypal" ? "o PayPal" : "o Pix/cartão (Stripe)", missing);
+  }
+  const customer = L.validateCustomer(body.customer);
+  if (customer.error) return L.json(res, 400, { ok: false, error: customer.error, message: customer.message });
+  const geo = L.validateCountryCurrency(body);
+  if (geo.error) return L.json(res, 400, { ok: false, error: geo.error, message: geo.message });
 
-  const fetchImpl = typeof fetch === "function" ? fetch : null;
-  if (!fetchImpl) return json(res, 500, { ok: false, error: "runtime", message: "Servidor sem suporte a requisições externas." });
+  const f = L.fetchImpl();
+  if (!f) return L.json(res, 500, { ok: false, error: "runtime", message: "Servidor sem suporte a requisições externas." });
 
   let products;
-  try {
-    products = await loadCatalog(fetchImpl);
-  } catch (e) {
-    return json(res, 502, { ok: false, error: "catalogo", message: "Não foi possível confirmar os preços agora. Tente novamente em instantes." });
+  try { products = await L.loadCatalog(f); }
+  catch (e) {
+    return L.json(res, 502, { ok: false, error: "catalogo", message: "Não foi possível confirmar os preços agora. Tente novamente em instantes." });
   }
-  const order = validateOrder(products, body.items);
-  if (order.error) return json(res, 400, { ok: false, error: order.error, message: order.message });
+  const order = L.validateOrder(products, body.items);
+  if (order.error) return L.json(res, 400, { ok: false, error: order.error, message: order.message });
 
+  const orderKey = L.cleanOrderKey(body.idempotency_key) || L.newOrderKey();
   try {
-    const result = provider === "paypal"
-      ? await paypalCheckout(fetchImpl, req, order, customer)
-      : await stripeCheckout(fetchImpl, req, order, customer);
-    if (!result) {
-      return json(res, 501, {
-        ok: false,
-        error: "pagamento_nao_configurado",
-        message: "Pagamento não configurado: a loja ainda não ligou " +
-          (provider === "paypal" ? "o PayPal" : "o Pix/cartão (Stripe)") +
-          ". Nenhum valor foi cobrado. Fale com a equipe pelo Discord ou pela página de Suporte."
-      });
+    const { order: row, existed } = await L.createOrder(f, {
+      order_key: orderKey, provider, provider_ref: null,
+      status: "aguardando_pagamento", delivery_status: "nao_entregue",
+      total_cents: order.totalCents, currency: L.CURRENCY,
+      country: geo.country, items: order.lines, customer
+    });
+    if (existed) {
+      /* Retry com a mesma chave: mesmo pedido, mesma sessão/ordem. */
+      if (row.provider !== provider || row.total_cents !== order.totalCents) {
+        return L.json(res, 409, { ok: false, error: "idempotencia_conflito",
+          message: "Este pedido já foi criado com outros dados. Recarregue a página e tente de novo." });
+      }
+      if (["pago", "entregue"].includes(row.status)) {
+        return L.json(res, 200, { ok: true, provider, order_key: orderKey, status: row.status, ja_pago: true });
+      }
+      if (["reembolsado", "reembolso_parcial", "chargeback", "cancelado", "falhou"].includes(row.status)) {
+        return L.json(res, 409, { ok: false, error: "pedido_encerrado",
+          message: "Este pedido já foi encerrado. Inicie uma nova compra." });
+      }
+      if (provider === "stripe" && row.provider_ref) {
+        const session = await L.stripeApi(f, "GET",
+          "/v1/checkout/sessions/" + encodeURIComponent(row.provider_ref));
+        if (session.status === "open" && session.client_secret) {
+          return L.json(res, 200, stripeReply(orderKey, session, geo));
+        }
+        return L.json(res, 409, { ok: false, error: "sessao_encerrada",
+          message: "A sessão de pagamento expirou. Inicie uma nova compra." });
+      }
+      if (provider === "paypal" && row.provider_ref) {
+        return L.json(res, 200, paypalReply(orderKey, row.provider_ref));
+      }
+      /* Pedido criado mas provedor ainda não respondeu: segue e cria
+         a sessão/ordem agora (Idempotency-Key do provedor protege). */
     }
-    try { await persistOrder(fetchImpl, provider, order, customer, result.providerRef); } catch (e) {}
-    return json(res, 200, { ok: true, url: result.url });
+
+    if (provider === "stripe") {
+      const session = await stripeEmbedded(f, req, row, order.lines, customer, geo);
+      await L.sbPatchOrder(f, orderKey, { provider_ref: session.id });
+      return L.json(res, 200, stripeReply(orderKey, session, geo));
+    }
+    const pp = await paypalOrder(f, row, order.lines, customer);
+    await L.sbPatchOrder(f, orderKey, { provider_ref: pp.id });
+    return L.json(res, 200, paypalReply(orderKey, pp.id));
   } catch (e) {
     console.error("[loja-checkout] " + String(e && e.message).slice(0, 200));
-    return json(res, 502, { ok: false, error: "provedor", message: "O provedor de pagamento recusou a criação do pedido. Nenhum valor foi cobrado; tente novamente." });
+    return L.json(res, 502, { ok: false, error: "provedor",
+      message: "O provedor de pagamento recusou a criação do pedido. Nenhum valor foi cobrado; tente novamente." });
   }
+}
+function stripeReply(orderKey, session, geo) {
+  return {
+    ok: true, provider: "stripe", order_key: orderKey,
+    client_secret: session.client_secret,
+    publishable_key: L.env("STRIPE_PUBLISHABLE_KEY"),
+    payment_methods: geo.pix ? ["card", "pix"] : ["card"],
+    currency: L.CURRENCY
+  };
+}
+function paypalReply(orderKey, orderId) {
+  return {
+    ok: true, provider: "paypal", order_key: orderKey, order_id: orderId,
+    client_id: L.env("PAYPAL_CLIENT_ID"), currency: L.CURRENCY,
+    env: L.env("PAYPAL_ENV") === "sandbox" ? "sandbox" : "live"
+  };
 }
 
 module.exports = handler;
-module.exports.validateOrder = validateOrder;
-module.exports.validateCustomer = validateCustomer;
+module.exports.validateOrder = L.validateOrder;
+module.exports.validateCustomer = L.validateCustomer;
+module.exports.validateCountryCurrency = L.validateCountryCurrency;

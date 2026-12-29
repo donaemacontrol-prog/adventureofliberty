@@ -62,6 +62,7 @@
   function saveCart() {
     try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
     renderCartCount();
+    if (typeof newCheckoutKey === "function") newCheckoutKey();
   }
   function productBySlug(slug) {
     return state.products.filter(function (p) { return p.slug === slug; })[0] || null;
@@ -296,44 +297,161 @@
     el.textContent = msg;
     el.hidden = !msg;
   }
+  /* Checkout EMBUTIDO: Stripe Embedded Checkout / botões PayPal
+     montados nesta página. Chave de idempotência por tentativa:
+     duplo clique/retry reaproveita o mesmo pedido no servidor. */
+  var checkoutKey = null, embeddedCheckout = null;
+  function newCheckoutKey() {
+    checkoutKey = "aol_" + (window.crypto && crypto.randomUUID
+      ? crypto.randomUUID().replace(/-/g, "")
+      : String(Date.now()) + Math.random().toString(16).slice(2));
+    return checkoutKey;
+  }
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var el = document.createElement("script");
+      el.src = src; el.onload = resolve;
+      el.onerror = function () { reject(new Error("script")); };
+      document.head.appendChild(el);
+    });
+  }
+  function embeddedHint(msg) { $("#lojaEmbeddedHint").textContent = msg || ""; }
+  async function mountStripe(data) {
+    if (!window.Stripe) await loadScript("https://js.stripe.com/v3");
+    var stripe = window.Stripe(data.publishable_key);
+    var init = stripe.initEmbeddedCheckout || stripe.createEmbeddedCheckoutPage;
+    embeddedCheckout = await init.call(stripe, { clientSecret: data.client_secret });
+    $("#lojaEmbedded").hidden = false;
+    embeddedCheckout.mount("#lojaStripeEmbedded");
+    embeddedHint(data.payment_methods.indexOf("pix") !== -1
+      ? "Escolha Pix ou cartão no formulário seguro acima, sem sair da loja."
+      : "Cartão internacional no formulário seguro acima, sem sair da loja (cobrado em BRL).");
+    $("#lojaEmbedded").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  async function mountPaypal(data) {
+    if (!window.paypal) {
+      await loadScript("https://www.paypal.com/sdk/js?client-id=" +
+        encodeURIComponent(data.client_id) + "&currency=BRL&intent=capture");
+    }
+    $("#lojaEmbedded").hidden = false;
+    embeddedHint("Confirme no botão do PayPal acima, sem sair da loja.");
+    await window.paypal.Buttons({
+      createOrder: function () { return data.order_id; },
+      onApprove: async function (actions) {
+        embeddedHint("Confirmando o pagamento no servidor…");
+        try {
+          var res = await fetch("/api/loja-paypal-capture", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order_id: actions.orderID || data.order_id })
+          });
+          var out = await res.json().catch(function () { return {}; });
+          if (res.ok && out.ok) {
+            cart = []; saveCart(); newCheckoutKey();
+            $("#lojaEmbedded").hidden = true;
+            var ok = $("#lojaSuccess");
+            ok.textContent = out.delivery_status === "entregue"
+              ? "Pagamento confirmado e entrega concluída no personagem informado. Obrigado por apoiar o AOL!"
+              : "Pagamento confirmado! A entrega no personagem informado está sendo processada pela equipe. Guarde o comprovante do PayPal.";
+            ok.hidden = false;
+            hideCheckout();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else {
+            checkoutError(out.message || "Não foi possível confirmar o pagamento no PayPal.");
+            embeddedHint("");
+          }
+        } catch (e) {
+          checkoutError("Falha de conexão ao confirmar o pagamento. Se o PayPal cobrou, fale com a equipe pelo Suporte.");
+          embeddedHint("");
+        }
+      },
+      onCancel: function () { embeddedHint("Pagamento cancelado — nenhum valor foi cobrado."); },
+      onError: function () { checkoutError("O PayPal recusou o pagamento. Tente novamente ou use Pix/cartão."); }
+    }).render("#lojaPaypalButtons");
+    $("#lojaEmbedded").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   async function submitCheckout(ev) {
     ev.preventDefault();
     checkoutError("");
     var form = ev.target;
     var nome = form.nome.value.trim();
     var email = form.email.value.trim();
+    var personagem = form.personagem.value.trim();
     if (!nome) { checkoutError("Informe seu nome completo."); form.nome.focus(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { checkoutError("Informe um e-mail válido."); form.email.focus(); return; }
+    if (!personagem) { checkoutError("Informe o nome do personagem/conta no AOL para a entrega."); form.personagem.focus(); return; }
     var lines = cartLines();
     if (!lines.length) { checkoutError("Seu carrinho está vazio."); return; }
     var provider = (form.querySelector('input[name="pagamento"]:checked') || {}).value || "stripe";
+    var pais = (form.pais && form.pais.value) || "BR";
     var btn = $("#lojaPayBtn");
     btn.disabled = true;
     btn.textContent = "Preparando pagamento…";
     try {
+      if (embeddedCheckout && embeddedCheckout.destroy) embeddedCheckout.destroy();
+      $("#lojaStripeEmbedded").innerHTML = "";
+      $("#lojaPaypalButtons").innerHTML = "";
       var res = await fetch("/api/loja-checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: provider,
+          country: pais, currency: "BRL",
+          idempotency_key: checkoutKey || newCheckoutKey(),
           items: lines.map(function (l) { return { slug: l.product.slug, qty: l.qty }; }),
           customer: {
-            nome: nome, email: email,
-            personagem: form.personagem.value.trim(),
+            nome: nome, email: email, personagem: personagem,
             observacoes: form.observacoes.value.trim()
           }
         })
       });
       var data = await res.json().catch(function () { return {}; });
-      if (res.ok && data.url) { location.href = data.url; return; }
+      if (res.ok && data.ja_pago) {
+        cart = []; saveCart(); newCheckoutKey();
+        var okPago = $("#lojaSuccess");
+        okPago.textContent = "Este pedido já estava pago — nenhum valor novo foi cobrado. A entrega é feita no personagem informado.";
+        okPago.hidden = false; hideCheckout();
+        return;
+      }
+      if (res.ok && data.provider === "stripe" && data.client_secret) { await mountStripe(data); return; }
+      if (res.ok && data.provider === "paypal" && data.order_id) { await mountPaypal(data); return; }
+      /* Erro definitivo do servidor: nova tentativa = novo pedido. */
+      if (res.status !== 502) newCheckoutKey();
       checkoutError(data.message || data.error ||
         "Não foi possível iniciar o pagamento agora. Tente novamente em instantes.");
     } catch (e) {
       checkoutError("Falha de conexão ao iniciar o pagamento. Verifique sua internet e tente de novo.");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Ir para o pagamento";
+      btn.textContent = "Pagar aqui na loja";
     }
+  }
+  /* Retorno do Stripe (Pix/cartão): quem confirma é o servidor
+     (/api/loja-pedido + webhook), nunca o parâmetro da URL. */
+  async function checkReturnOrder(orderKey) {
+    var ok = $("#lojaSuccess"), notice = $("#lojaNotice");
+    notice.textContent = "Confirmando seu pagamento com o provedor…";
+    notice.hidden = false;
+    for (var i = 0; i < 10; i++) {
+      try {
+        var res = await fetch("/api/loja-pedido?pedido=" + encodeURIComponent(orderKey));
+        var data = await res.json().catch(function () { return {}; });
+        if (res.ok && (data.status === "pago" || data.status === "entregue")) {
+          cart = []; saveCart(); notice.hidden = true;
+          ok.textContent = data.delivery_status === "entregue"
+            ? "Pagamento confirmado e entrega concluída no personagem informado. Obrigado por apoiar o AOL!"
+            : "Pagamento confirmado! A entrega no personagem informado está sendo processada. Guarde o comprovante do provedor.";
+          ok.hidden = false;
+          return;
+        }
+        if (res.ok && ["falhou", "cancelado", "reembolsado", "chargeback"].indexOf(data.status) !== -1) {
+          notice.textContent = "Este pagamento não foi concluído — nenhum item foi entregue. Seu carrinho continua salvo.";
+          return;
+        }
+      } catch (e) {}
+      await new Promise(function (r) { setTimeout(r, 3000); });
+    }
+    notice.textContent = "Pagamento ainda em confirmação (Pix pode levar alguns instantes). " +
+      "Assim que o provedor confirmar, a entrega é feita no personagem informado. Guarde o comprovante.";
   }
 
   var toastTimer = null;
@@ -372,11 +490,12 @@
   }
   async function load() {
     var params = new URLSearchParams(location.search);
-    if (params.get("sucesso") === "1") {
-      var ok = $("#lojaSuccess");
-      ok.textContent = "Pagamento recebido! Obrigado por apoiar o AOL — a entrega é feita pela equipe no personagem informado. Guarde o comprovante do provedor de pagamento.";
-      ok.hidden = false;
-      cart = []; saveCart();
+    if (params.get("pedido")) {
+      checkReturnOrder(params.get("pedido"));
+    } else if (params.get("sucesso") === "1" || params.get("retorno") === "1") {
+      var n0 = $("#lojaNotice");
+      n0.textContent = "Se você acabou de pagar, a confirmação chega pelo provedor e a entrega é feita no personagem informado. Guarde o comprovante.";
+      n0.hidden = false;
     } else if (params.get("cancelado") === "1") {
       var n = $("#lojaNotice");
       n.textContent = "Pagamento cancelado — nenhum valor foi cobrado. Seu carrinho continua salvo.";
@@ -424,6 +543,14 @@
   $("#lojaGoCheckout").addEventListener("click", showCheckout);
   $("#lojaCheckoutBack").addEventListener("click", hideCheckout);
   $("#lojaCheckoutForm").addEventListener("submit", submitCheckout);
+  var paisSel = $("#lojaPais");
+  if (paisSel) paisSel.addEventListener("change", function () {
+    var br = paisSel.value === "BR";
+    $("#lojaStripeHint").textContent = br
+      ? "Pagamento seguro via Stripe, aqui na loja — Pix (só Brasil/BRL) ou cartão de crédito."
+      : "Pagamento seguro via Stripe, aqui na loja — cartão internacional (sem Pix fora do Brasil), cobrado em BRL.";
+    newCheckoutKey();
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { closeModal(); closeDrawer(); }
   });

@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="/css/style.css?v=20261229i18n2">
 <link rel="stylesheet" href="/css/aol2.css?v=20261229i18n2">
 <link rel="stylesheet" href="/css/menu-oficial.css?v=20261229geco1">
-<link rel="stylesheet" href="/css/loja.css?v=20261229loja1">
+<link rel="stylesheet" href="/css/loja.css?v=20261229loja2">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-2026-48.png">
 <link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
@@ -131,6 +131,23 @@
             <input type="email" name="email" autocomplete="email" required placeholder="voce@email.com"></label>
           <label class="loja-field"><span>Nome do personagem / conta no AOL</span>
             <input type="text" name="personagem" autocomplete="username" placeholder="Para entregarmos no personagem certo"></label>
+          <label class="loja-field"><span>País de compra</span>
+            <select name="pais" id="lojaPais" autocomplete="country">
+              <option value="BR" selected>Brasil (Pix ou cartão)</option>
+              <option value="PT">Portugal (cartão internacional)</option>
+              <option value="US">Estados Unidos (cartão internacional)</option>
+              <option value="ES">Espanha (cartão internacional)</option>
+              <option value="AR">Argentina (cartão internacional)</option>
+              <option value="MX">México (cartão internacional)</option>
+              <option value="GB">Reino Unido (cartão internacional)</option>
+              <option value="DE">Alemanha (cartão internacional)</option>
+              <option value="FR">França (cartão internacional)</option>
+              <option value="IT">Itália (cartão internacional)</option>
+              <option value="CA">Canadá (cartão internacional)</option>
+              <option value="JP">Japão (cartão internacional)</option>
+              <option value="ZZ">Outro país (cartão internacional)</option>
+            </select>
+            <small class="loja-hint" id="lojaPaisHint">Pix só para Brasil, em real (BRL). Fora do Brasil: cartão internacional, cobrado em BRL.</small></label>
           <label class="loja-field"><span>Observações</span>
             <textarea name="observacoes" rows="3" placeholder="Algo que a equipe precise saber?"></textarea></label>
         </div>
@@ -144,15 +161,20 @@
           <h3><span class="loja-step">3</span> Pagamento</h3>
           <label class="loja-pay">
             <input type="radio" name="pagamento" value="stripe" checked>
-            <span><strong>Pix ou cartão</strong><small>Pagamento seguro via Stripe — Pix (Brasil) ou cartão de crédito.</small></span>
+            <span><strong>Pix ou cartão</strong><small id="lojaStripeHint">Pagamento seguro via Stripe, aqui na loja — Pix (só Brasil/BRL) ou cartão de crédito.</small></span>
           </label>
           <label class="loja-pay">
             <input type="radio" name="pagamento" value="paypal">
-            <span><strong>PayPal</strong><small>Pague com sua conta PayPal ou cartão internacional.</small></span>
+            <span><strong>PayPal</strong><small>Pague com sua conta PayPal ou cartão internacional, aqui na loja (cobrado em BRL).</small></span>
           </label>
           <p class="loja-error" id="lojaCheckoutError" role="alert" hidden></p>
-          <button class="loja-btn loja-btn-gold loja-pay-btn" type="submit" id="lojaPayBtn">Ir para o pagamento</button>
-          <p class="loja-hint">Você será redirecionado para a página segura do provedor de pagamento. Nenhum dado de cartão passa por este site.</p>
+          <button class="loja-btn loja-btn-gold loja-pay-btn" type="submit" id="lojaPayBtn">Pagar aqui na loja</button>
+          <p class="loja-hint">O pagamento abre aqui mesmo, dentro da loja, no formulário seguro do provedor. Nenhum dado de cartão passa por este site.</p>
+          <div id="lojaEmbedded" hidden>
+            <div id="lojaStripeEmbedded"></div>
+            <div id="lojaPaypalButtons"></div>
+            <p class="loja-hint" id="lojaEmbeddedHint" role="status"></p>
+          </div>
         </div>
       </div>
     </form>
@@ -212,7 +234,7 @@
 <script src="/js/i18n.js?v=20261229geco1" defer></script>
 <script src="/js/main.js?v=20261229geco1" defer></script>
 <script src="/js/cookies.js?v=20261227" defer></script>
-<script src="/js/loja.js?v=20261229loja1" defer></script>
+<script src="/js/loja.js?v=20261229loja2" defer></script>
 <script src="/js/aol2.js?v=20261229geco1" defer></script>
 <script src="/js/analytics.js?v=20261227" defer></script>
 </body>

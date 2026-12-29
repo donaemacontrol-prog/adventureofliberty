@@ -345,7 +345,8 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
     var dup = config.products.some(function (p, i) { return p.slug === slug && i !== editingIndex; });
     if (dup) { alert("Já existe um produto com o slug \"" + slug + "\"."); return null; }
     var stockRaw = $("#pStock").value.trim();
-    return {
+    var anterior = editingIndex >= 0 ? (config.products[editingIndex] || {}) : {};
+    return Object.assign({}, anterior, {
       name: name, slug: slug, category: $("#pCategory").value,
       rarity: $("#pRarity").value, status: $("#pStatus").value,
       description: $("#pDesc").value.trim(), media_url: $("#pMedia").value.trim(),
@@ -354,7 +355,7 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
       stock: stockRaw === "" ? null : Math.max(0, Math.floor(Number(stockRaw) || 0)),
       order: Number($("#pOrder").value) || 0,
       destaque: $("#pDestaque").checked
-    };
+    });
   }
 
   async function saveAll() {
@@ -372,14 +373,62 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
       });
       try { new BroadcastChannel("aol-site").postMessage({ type: "aol-updated", at: Date.now() }); } catch (e) {}
       msg.className = "msg ok";
-      msg.textContent = "Loja salva! A página /loja já mostra o novo conteúdo (recarregue se ela estiver aberta).";
+      msg.textContent = "Loja salva! A página /loja já mostra o novo conteúdo (recarregue se ela estiver aberta). Sincronizando com o Stripe…";
       msg.hidden = false;
+      await syncStripe(msg);
     } catch (e) {
       msg.className = "msg err";
       msg.textContent = "Não foi possível salvar: " + e.message +
         ". Se a tabela site_content ainda não existe, rode supabase-setup.sql; para a loja, rode supabase-setup-loja.sql.";
       msg.hidden = false;
     } finally { btn.disabled = false; }
+  }
+
+  /* Sincroniza Products/Prices no Stripe (servidor). Sem a chave no
+     servidor a API responde 501: avisa e segue — a loja salva e o
+     checkout usa o preço do catálogo. Com chave, grava os ids de
+     volta no catálogo e salva de novo. */
+  async function syncStripe(msg) {
+    try {
+      var res = await fetch("/api/loja-admin-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json",
+          Authorization: "Bearer " + await validToken() },
+        body: "{}"
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (res.status === 501) {
+        msg.textContent = "Loja salva! Stripe ainda não ligado no servidor (falta " +
+          ((data.missing_env || []).join(", ") || "configurar as variáveis") +
+          ") — produtos salvos sem sincronizar; o checkout usa o preço do catálogo.";
+        return;
+      }
+      if (!res.ok || !data.ok) {
+        msg.className = "msg err";
+        msg.textContent = "Loja salva, mas a sincronização com o Stripe falhou: " +
+          (data.message || ("HTTP " + res.status));
+        return;
+      }
+      var changed = false;
+      config.products.forEach(function (p) {
+        var info = data.synced && data.synced[p.slug];
+        if (info) { Object.assign(p, info); changed = true; }
+      });
+      if (changed) {
+        await sb("/rest/v1/site_content?on_conflict=key", {
+          method: "POST", body: { key: "loja", data: config },
+          prefer: "resolution=merge-duplicates,return=representation"
+        });
+        renderProds();
+      }
+      var n = Object.keys(data.synced || {}).length;
+      msg.textContent = "Loja salva e sincronizada com o Stripe (" + n +
+        " produto(s) com preço). A página /loja já mostra o novo conteúdo." +
+        ((data.errors || []).length ? " Atenção: " + data.errors.length + " produto(s) falharam na sincronização." : "");
+    } catch (e) {
+      msg.className = "msg err";
+      msg.textContent = "Loja salva, mas não foi possível falar com a sincronização do Stripe: " + e.message;
+    }
   }
 
   async function enter() {
@@ -436,6 +485,9 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
   $("#saveProd").addEventListener("click", function () {
     var p = collectProduct();
     if (!p) return;
+    if (p.stripe_price_cents != null && p.stripe_price_cents !== p.price_cents) {
+      delete p.stripe_price_id; delete p.stripe_price_cents;
+    }
     if (editingIndex >= 0) config.products[editingIndex] = p;
     else config.products.push(p);
     $("#editorCard").hidden = true;
