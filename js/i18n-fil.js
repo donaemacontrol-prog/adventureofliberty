@@ -908,5 +908,20 @@ window.AOL_DICT = {
  "Você será redirecionado para a página segura do provedor de pagamento. Nenhum dado de cartão passa por este site.": "Ire-redirect ka sa ligtas na pahina ng payment provider. Walang datos ng card na dumadaan sa site na ito.",
  "A loja está sendo preparada: os itens abaixo são exemplos ilustrativos (rascunho), com preço a definir — ainda não estão à venda.": "Inihahanda pa ang tindahan: halimbawang draft ang mga item sa ibaba, presyong itatakda pa — hindi pa ibinebenta.",
  "Produto esgotado no momento.": "Ubos na ang produktong ito sa ngayon.",
- "Seu carrinho está vazio.": "Walang laman ang iyong cart."
+ "Seu carrinho está vazio.": "Walang laman ang iyong cart.",
+ "Reembolsada": "Na-refund",
+ "Entrega em andamento": "Inihahatid pa",
+ "No jogo": "Sa laro",
+ "Histórico": "Kasaysayan",
+ "Histórico de Compras": "Kasaysayan ng Pagbili",
+ "Histórico de Resgate de Códigos": "Kasaysayan ng mga Na-redeem na Code",
+ "Onde": "Saan",
+ "Valor": "Halaga",
+ "Data": "Petsa",
+ "Todas as compras da sua conta, feitas no site e dentro do jogo, aparecem aqui.": "Lumalabas dito ang lahat ng binili ng account mo, sa website at sa loob ng laro.",
+ "Nenhuma compra registrada ainda. Quando você comprar no site ou no jogo, o registro aparece aqui.": "Wala pang binili. Kapag bumili ka sa website o sa laro, lalabas ito rito.",
+ "Os códigos que você já resgatou aparecem aqui pelo nome do item ou da recompensa recebida. O código em si nunca é exibido.": "Lumalabas dito ang mga na-redeem mong code ayon sa pangalan ng item o gantimpala. Hindi ipinapakita ang mismong code.",
+ "Nenhum resgate registrado ainda. Quando você resgatar um código, a recompensa aparece aqui.": "Wala pang na-redeem. Kapag nag-redeem ka ng code, lalabas dito ang gantimpala.",
+ "Item ou recompensa": "Item o gantimpala",
+ "Data do resgate": "Petsa ng pag-redeem"
 };

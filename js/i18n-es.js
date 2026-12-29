@@ -908,5 +908,20 @@ window.AOL_DICT = {
  "Você será redirecionado para a página segura do provedor de pagamento. Nenhum dado de cartão passa por este site.": "Serás redirigido a la página segura del proveedor de pago. Ningún dato de tarjeta pasa por este sitio.",
  "A loja está sendo preparada: os itens abaixo são exemplos ilustrativos (rascunho), com preço a definir — ainda não estão à venda.": "La tienda se está preparando: los artículos siguientes son ejemplos ilustrativos (borradores), con precio por definir; aún no están a la venta.",
  "Produto esgotado no momento.": "Producto agotado por el momento.",
- "Seu carrinho está vazio.": "Tu carrito está vacío."
+ "Seu carrinho está vazio.": "Tu carrito está vacío.",
+ "Reembolsada": "Reembolsada",
+ "Entrega em andamento": "Entrega en curso",
+ "No jogo": "En el juego",
+ "Histórico": "Historial",
+ "Histórico de Compras": "Historial de compras",
+ "Histórico de Resgate de Códigos": "Historial de códigos canjeados",
+ "Onde": "Dónde",
+ "Valor": "Valor",
+ "Data": "Fecha",
+ "Todas as compras da sua conta, feitas no site e dentro do jogo, aparecem aqui.": "Aquí aparecen todas las compras de tu cuenta, hechas en el sitio y dentro del juego.",
+ "Nenhuma compra registrada ainda. Quando você comprar no site ou no jogo, o registro aparece aqui.": "Todavía no hay compras. Cuando compres en el sitio o en el juego, aparecerán aquí.",
+ "Os códigos que você já resgatou aparecem aqui pelo nome do item ou da recompensa recebida. O código em si nunca é exibido.": "Los códigos que canjeaste aparecen aquí con el nombre del objeto o recompensa. El código nunca se muestra.",
+ "Nenhum resgate registrado ainda. Quando você resgatar um código, a recompensa aparece aqui.": "Todavía no hay canjes. Cuando canjees un código, la recompensa aparecerá aquí.",
+ "Item ou recompensa": "Objeto o recompensa",
+ "Data do resgate": "Fecha del canje"
 };

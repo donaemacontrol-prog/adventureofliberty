@@ -78,7 +78,9 @@
         var strong = card.querySelector("strong");
         var item = strong && POR_NOME[strong.textContent.trim()];
         if (item && !card.dataset.emblema) card.dataset.emblema = item[0];
-        if (strong) existing[strong.textContent.trim()] = true;
+        /* pelo id: com o site em outro idioma o nome vem traduzido e os
+           emblemas apareciam repetidos */
+        if (card.dataset.emblema) existing[card.dataset.emblema] = true;
       });
 
       /* seções existentes: h3 -> grade seguinte */
@@ -89,6 +91,7 @@
       });
 
       Object.keys(CATALOGO).forEach(function (section) {
+        if (CATALOGO[section].every(function (item) { return existing[item[0]]; })) return;
         var grid = sections[section];
         if (!grid) {
           grid = make("ul", "ger-emblems");
@@ -96,7 +99,7 @@
           sections[section] = grid;
         }
         CATALOGO[section].forEach(function (item) {
-          if (!existing[item[1]]) grid.append(cardLocked(item));
+          if (!existing[item[0]]) grid.append(cardLocked(item));
         });
       });
 

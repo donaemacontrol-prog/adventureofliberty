@@ -293,6 +293,10 @@ async function callDelivery(f, order, acao, codes) {
       })
     });
     const data = await res.json().catch(() => ({}));
+    /* pendente: o servidor guardou a compra e entrega sozinho depois (conta
+       que ainda não existe, inventário cheio, produto sem conteúdo definido).
+       Não é entrega concluída: o pedido continua "pendente" e tenta de novo. */
+    if (res.ok && data.pendente === true) return { configured: true, ok: false, error: "entrega_pendente_no_servidor" };
     if (res.ok && data.ok !== false) return { configured: true, ok: true };
     return { configured: true, ok: false, error: "entrega_http_" + res.status };
   } catch (e) {

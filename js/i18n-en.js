@@ -908,5 +908,20 @@ window.AOL_DICT = {
  "Você será redirecionado para a página segura do provedor de pagamento. Nenhum dado de cartão passa por este site.": "You will be redirected to the payment provider's secure page. No card data passes through this site.",
  "A loja está sendo preparada: os itens abaixo são exemplos ilustrativos (rascunho), com preço a definir — ainda não estão à venda.": "The store is being prepared: the items below are illustrative examples (drafts), with prices to be announced — they are not for sale yet.",
  "Produto esgotado no momento.": "This product is currently sold out.",
- "Seu carrinho está vazio.": "Your cart is empty."
+ "Seu carrinho está vazio.": "Your cart is empty.",
+ "Reembolsada": "Refunded",
+ "Entrega em andamento": "Delivery in progress",
+ "No jogo": "In the game",
+ "Histórico": "History",
+ "Histórico de Compras": "Purchase History",
+ "Histórico de Resgate de Códigos": "Redeemed Codes History",
+ "Onde": "Where",
+ "Valor": "Amount",
+ "Data": "Date",
+ "Todas as compras da sua conta, feitas no site e dentro do jogo, aparecem aqui.": "All purchases on your account, made on the website and in the game, appear here.",
+ "Nenhuma compra registrada ainda. Quando você comprar no site ou no jogo, o registro aparece aqui.": "No purchases yet. When you buy on the website or in the game, it appears here.",
+ "Os códigos que você já resgatou aparecem aqui pelo nome do item ou da recompensa recebida. O código em si nunca é exibido.": "The codes you redeemed appear here by the name of the item or reward received. The code itself is never shown.",
+ "Nenhum resgate registrado ainda. Quando você resgatar um código, a recompensa aparece aqui.": "No codes redeemed yet. When you redeem a code, the reward appears here.",
+ "Item ou recompensa": "Item or reward",
+ "Data do resgate": "Redeemed on"
 };

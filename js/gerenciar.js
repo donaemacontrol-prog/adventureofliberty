@@ -149,6 +149,7 @@
       items.forEach(([id, name, how, staff]) => {
         const won = when.get(id);
         const card = make("li", "ger-emblem" + (won ? "" : " locked") + (id === title ? " using" : ""));
+        card.dataset.emblema = id; // gerenciar-conquistas.js acha pelo id: o nome muda com o idioma
         const img = make("img", "");
         img.src = `/assets/emblemas/${id}.webp`; img.alt = ""; img.width = 286; img.height = 258; img.loading = "lazy";
         card.append(img, make("strong", "", name));
@@ -217,7 +218,7 @@
     const money = c => c == null ? "—" : (Number(c) / 100).toLocaleString(LOCALE, { style: "currency", currency: "BRL" });
     $("gerComprasBody").replaceChildren(...list.map(c => row([
       { privado: c.nome || c.item || "Item" },
-      c.onde === "jogo" ? "No jogo" : "Site",
+      c.status === "reembolsado" ? "Reembolsada" : c.status === "pendente" ? "Entrega em andamento" : c.onde === "jogo" ? "No jogo" : "Site",
       { privado: c.quando ? moment(c.quando) : "—" },
       { privado: money(c.valor_cents != null ? c.valor_cents : c.valor) }
     ])));
