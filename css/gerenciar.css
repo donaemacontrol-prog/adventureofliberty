@@ -1,6 +1,6 @@
 /* Gerenciar Conta — HUD AOL */
-.ger{background:#173f3a;color:#241a0d}
-.ger-hero{position:relative;max-width:none;margin:0;padding-top:92px;background:#173f3a}
+.ger{background:#173f3a;color:#241a0d;width:100%;max-width:none;margin:0}
+.ger-hero{position:relative;width:100%;max-width:none;margin:0;padding-top:92px;background:#173f3a;overflow:hidden}
 .ger-hero img{width:100%;height:min(33vw,400px);object-fit:cover;display:block}
 .ger-hero-txt{position:static;max-width:1280px;margin:18px auto 0;padding:0 24px;color:#fff}
 .ger-kicker{font-family:var(--font-rune);letter-spacing:.2em;text-transform:uppercase;color:#e8c96a;font-size:12px}

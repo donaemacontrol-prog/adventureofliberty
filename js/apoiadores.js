@@ -68,7 +68,9 @@
      cooldown após a última interação) — nunca uma flag que possa travar. */
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cardMedia = s => {
-    const html = s.img ? mediaHTMLLocal(s.img, "", s.name, true) : "";
+    let html = s.img ? mediaHTMLLocal(s.img, "", s.name, true) : "";
+    html = html.replace(/loading="lazy"/g, 'loading="eager" fetchpriority="high"')
+               .replace(/<video /, '<video poster="/assets/hero-mundo.webp" ');
     if (html) return html;
     return `<div class="cf-ph" aria-hidden="true"><img src="/assets/favicon-2026.png" alt="AOL" class="cf-logo-ph"></div>`;
   };
@@ -188,17 +190,15 @@
       else if (s.role) bits.push(escapeHtml(s.role));
       if (s.link) bits.push(`<a href="${escapeHtml(s.link)}" target="_blank" rel="noopener">Visitar link do apoiador</a>`);
       const back = bits.length ? bits.join("<br>") : "";
+      /* Nome/título NUNCA dentro do card (Kaue): os nós nem são criados;
+         nome e título vivem só no painel do selecionado, via data-*. */
       const inner = `<div class="cf-inner"><div class="cf-face cf-front">`
-        + `<div class="cf-name">${escapeHtml(s.name)}</div>`
         + `<div class="cf-media">${cardMedia(s)}</div>`
-        + (s.role ? `<div class="cf-title">${escapeHtml(s.role)}</div>` : "")
         + `</div><div class="cf-face cf-back">`
-        + `<div class="cf-back-eyebrow">Apoiador</div>`
-        + `<div class="cf-back-name">${escapeHtml(s.name)}</div>`
         + `<div class="cf-back-desc">${back}</div>`
         + `<div class="cf-back-hint">Clique para voltar</div>`
         + `</div></div>`;
-      return `<article class="cf-card cf-flip" data-idx="${i}" role="button" tabindex="0" aria-label="${escapeHtml(s.name)}">${inner}</article>`;
+      return `<article class="cf-card cf-flip" data-idx="${i}" data-aol2-name="${escapeHtml(s.name)}" data-aol2-title="${escapeHtml(s.role || "")}" role="button" tabindex="0" aria-label="${escapeHtml(s.name)}">${inner}</article>`;
     }).join("");
     dots.innerHTML = rows.map(() => `<button type="button" class="cf-dot" aria-label="Ir para o card"></button>`).join("");
     flow.classList.toggle("cf-single", rows.length <= 1);

@@ -744,10 +744,18 @@ function renderSlide(i, restart = true) {
       if (isNovidadesPage()) heroBg.style.setProperty("--news-hero-img", `url(${aolImg(normalizeMediaUrl(slideImg))})`);
     }
   }
-  const heroTitleFallback = isNovidadesPage() ? "" : "LUTE PELA LIBERDADE";
-  const heroKickerFallback = isNovidadesPage() ? "" : "AOL — Adventure of Liberty";
-  if (heroKicker) { heroKicker.textContent = s.kicker || heroKickerFallback; heroKicker.style.display = (s.kicker || heroKickerFallback) ? "" : "none"; }
-  if (heroTitle) { heroTitle.textContent = s.title || heroTitleFallback; heroTitle.style.display = (s.title || heroTitleFallback) ? "" : "none"; }
+  /* Arte que já traz a logo embutida (hero-mundo/logo/cta/conta-hero ou
+     slide sem título vindo do painel sobre essa arte): nenhum título
+     tipográfico por cima — a logo da arte é o título. */
+  const logoArt = /hero-mundo|logo-aol|hero-cta|conta-hero/i.test(String(s.img || "") + " " + String(s.poster || ""));
+  if (heroSection) heroSection.classList.toggle("hero-logo-art", logoArt);
+  const heroTitleFallback = (isNovidadesPage() || logoArt) ? "" : "LUTE PELA LIBERDADE";
+  const heroKickerFallback = (isNovidadesPage() || logoArt) ? "" : "AOL — Adventure of Liberty";
+  const heroTitleText = logoArt ? "" : (s.title || heroTitleFallback);
+  const heroKickerText = logoArt ? "" : (s.kicker || heroKickerFallback);
+  if (heroKicker) { heroKicker.textContent = heroKickerText; heroKicker.style.display = heroKickerText ? "" : "none"; }
+  if (heroTitle) { heroTitle.textContent = heroTitleText; heroTitle.style.display = heroTitleText ? "" : "none"; }
+  if (heroLogo && logoArt) heroLogo.style.display = "none";
   if (heroText) { heroText.textContent = s.text || ""; heroText.style.display = s.text ? "" : "none"; }
   applyHeroSlideCta(s);
   /* Slide de notícia (hero automática de Novidades): clicar no conteúdo

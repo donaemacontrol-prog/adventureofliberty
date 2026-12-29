@@ -628,3 +628,41 @@ main.ger{width:100%!important;max-width:none!important;margin:0!important;
 .ger-hero>img{width:100%!important;height:100%!important;object-fit:cover!important;
   object-position:center!important;display:block}
 body:has(.ger){background:var(--aol2-teal)!important}
+
+/* ===== v20261229f — resíduos 00:31 corrigidos na fonte ===== */
+/* Menu flutuante sobre o hero apenas: absoluto, rola junto — nunca cobre
+   título de seção durante a rolagem (fixed cobria FAQ/NOVIDADES). */
+.nav{position:absolute!important;top:14px}
+.section{padding-top:110px!important}
+#faq,#novidades{padding-top:110px!important}
+html{scroll-padding-top:24px!important}
+section[id],.section,.hero{scroll-margin-top:24px!important}
+@media(max-width:760px){.section,#faq,#novidades{padding-top:84px!important}}
+/* Hero arte com logo: título/kicker/logo tipográficos fora (main.js também) */
+.hero-logo-art #heroTitle,.hero-logo-art #heroKicker,.hero-logo-art .hero-logo{display:none!important}
+/* Novidades: thumb quadrada de verdade, grid forçado */
+#novidades .news-card{display:grid!important;grid-template-columns:300px 1fr!important}
+#novidades .news-card .news-thumb{width:300px!important;height:300px!important;
+  aspect-ratio:1/1!important;flex:none!important;align-self:start!important}
+#novidades .news-card .news-thumb img,#novidades .news-card .news-thumb video{
+  width:100%!important;height:100%!important;min-height:0!important;
+  aspect-ratio:1/1!important;object-fit:contain!important}
+@media(max-width:760px){#novidades .news-card{grid-template-columns:1fr!important}
+  #novidades .news-card .news-thumb{width:100%!important;height:auto!important}}
+/* Youtubers selecionado: arte no topo + nome visível desde o estado inicial */
+#ytStage .cf-card.cf-pos-0 .cf-media{height:72%!important}
+#ytStage .cf-card.cf-pos-0 .cf-media img,#ytStage .cf-card.cf-pos-0 .cf-media video,
+#ytStage .cf-card.cf-pos-0 .cf-ph{opacity:1!important;visibility:visible!important}
+#ytStage .cf-card.cf-pos-0 .cf-name{display:block!important;visibility:visible!important;opacity:1!important}
+/* Apoiadores: nome fora do card em qualquer estado (nós removidos no JS) */
+#supStage .cf-name,#supStage .cf-title,#supStage .cf-back-name,
+#supStage .cf-back-eyebrow{display:none!important}
+/* Conta: data dd/mm/aaaa visível; input nativo fora da tela */
+.aol2-date-mirror{display:block!important;width:100%!important;min-height:44px!important}
+input[type="date"][data-aol2-mask]{display:none!important}
+/* Gerenciar: hero full width, sem emenda/pergaminho vazio */
+main.ger,.ger{width:100%!important;max-width:none!important;margin:0!important}
+.ger-hero{width:100vw!important;max-width:100vw!important;
+  margin-left:calc(50% - 50vw)!important;overflow:hidden!important}
+.ger-hero>img{position:absolute!important;inset:0!important;width:100%!important;
+  height:100%!important;object-fit:cover!important;object-position:center!important}

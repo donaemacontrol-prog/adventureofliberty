@@ -486,8 +486,8 @@ var maskDate=function(inp){
       inp.dispatchEvent(new Event("input",{bubbles:true}));
       inp.dispatchEvent(new Event("change",{bubbles:true}))}
   });
-  inp.style.position="absolute";inp.style.opacity="0";inp.style.pointerEvents="none";
-  inp.style.width="1px";inp.style.height="1px";
+  inp.style.display="none";mirror.classList.add("aol2-date-mirror");
+  mirror.style.display="block";
   inp.parentNode.insertBefore(mirror,inp.nextSibling);
 };
 var scanDates=function(){document.querySelectorAll('input[type="date"]').forEach(maskDate)};

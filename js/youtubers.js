@@ -61,7 +61,9 @@
      página de detalhe do canal — nunca no card. */
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cardMedia = y => {
-    const html = y.avatar_image_url ? mediaHTMLLocal(y.avatar_image_url, "", y.name, true) : "";
+    let html = y.avatar_image_url ? mediaHTMLLocal(y.avatar_image_url, "", y.name, true) : "";
+    html = html.replace(/loading="lazy"/g, 'loading="eager" fetchpriority="high"')
+               .replace(/<video /, '<video poster="/assets/hero-mundo.webp" ');
     if (html) return html;
     return `<div class="cf-ph" aria-hidden="true"><img src="/assets/favicon-2026.png" alt="AOL" class="cf-logo-ph"></div>`;
   };
