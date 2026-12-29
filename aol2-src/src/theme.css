@@ -51,7 +51,7 @@ html {
 /* The floating fixed menu hovers over the top of the viewport, so
    scrolled-to sections stop below it instead of hiding underneath. */
 section[id] {
-  scroll-margin-top: 6.75rem;
+  scroll-margin-top: 7.75rem; /* menu flutuante com margens */
 }
 
 .font-display {
@@ -876,10 +876,10 @@ button:active, a:active, [role="button"]:active {
 .a2-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; font-family: var(--font-rune); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; padding: 1rem 1.9rem; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); transition: transform var(--dur-micro) var(--ease-aol), filter var(--dur-micro) var(--ease-aol); overflow: hidden; }
 /* CTA principal branco (Kaue). */
 .a2-btn-gold { background: #ffffff; color: #171106; box-shadow: inset 0 0 0 1px rgba(185, 130, 30, 0.55); }
-.a2-btn-ghost { background: rgba(13,10,8,.55); color: var(--a2-parch); box-shadow: inset 0 0 0 1px rgba(232,179,60,.65); backdrop-filter: blur(8px); }
+.a2-btn-ghost { background: rgba(13,10,8,.72); color: var(--a2-parch); box-shadow: inset 0 0 0 1px rgba(232,179,60,.65); }
 .a2-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
 .a2-btn:active { transform: translateY(0) scale(.985); }
-.a2-chip { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--a2-line); background: rgba(13,10,8,.5); backdrop-filter: blur(6px); padding: .42rem .8rem; font-family: var(--font-rune); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #f3e5bd; }
+.a2-chip { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--a2-line); background: rgba(13,10,8,.72); padding: .42rem .8rem; font-family: var(--font-rune); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #f3e5bd; }
 .a2-chip i { width: 6px; height: 6px; transform: rotate(45deg); background: var(--a2-gold); flex: none; }
 @keyframes a2-hero-in { from { opacity: 0; transform: translateY(46px); filter: blur(10px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
 .a2-hero-in > * { animation: a2-hero-in .95s var(--ease-aol) both; }
@@ -929,6 +929,77 @@ select.a2-input option { background: #171210; color: var(--a2-parch); }
 .a2-sec-teal { background-color: #173f3a; }
 .a2-sec-parch .a2-eyebrow { color: #8a6420; }
 /* Barras de progresso do DEV (como no oficial): preenchem ao entrar na tela. */
-.a2-dev-bar { height: 100%; width: 0; background: linear-gradient(90deg, #1e7a34, #35b558 55%, #63d97e); transition: width 1.3s var(--ease-aol); }
-.a2-dev-bar[data-on="true"] { width: var(--a2-pct, 0%); }
+.a2-dev-bar { height: 100%; width: 100%; transform: scaleX(0); transform-origin: left center; background: linear-gradient(90deg, #1e7a34, #35b558 55%, #63d97e); transition: transform 1.1s var(--ease-aol); }
+.a2-dev-bar[data-on="true"] { transform: scaleX(var(--a2-pct, 0)); }
 @media (prefers-reduced-motion: reduce) { .a2-dev-bar { transition: none !important; } }
+
+
+/* ===== Correções Kaue 29/12/2026: cursor, hover épico otimizado,
+   menu flutuante, hero em slides, equipe, conta, DEV 60–120fps ===== */
+
+/* Cursor pointer em tudo que é clicável (menu, dropdowns, cards, setas). */
+a, button, [role="button"], [role="tab"], select, summary, label[for],
+input[type="checkbox"], input[type="radio"], input[type="file"] { cursor: pointer; }
+button:disabled, a[aria-disabled="true"] { cursor: not-allowed; }
+input[type="text"], input[type="email"], input[type="search"], textarea { cursor: text; }
+
+/* Hover épico só onde há mouse de verdade (sem hover preso no toque) e
+   só com transform/opacity/cor — nada de blur/filter animado em massa. */
+@media (hover: hover) and (pointer: fine) {
+  .a2-navlink { transition: color var(--dur-micro), transform var(--dur-micro) var(--ease-aol); }
+  .a2-navlink:hover { transform: translateY(-1px); }
+  /* Dropdown: item desliza, ganha faixa dourada e brilho interno. */
+  .a2-drop-item {
+    position: relative;
+    transition: color var(--dur-micro), background-color var(--dur-micro), transform var(--dur-hover) var(--ease-aol);
+  }
+  .a2-drop-item::before {
+    content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px;
+    background: linear-gradient(180deg, var(--a2-gold-deep), var(--a2-gold2));
+    transform: scaleY(0); transition: transform var(--dur-hover) var(--ease-aol);
+  }
+  .a2-drop-item:hover {
+    color: var(--a2-gold2);
+    background: linear-gradient(90deg, rgba(232,179,60,.16), rgba(232,179,60,.03) 70%, transparent);
+    transform: translateX(5px);
+  }
+  .a2-drop-item:hover::before { transform: scaleY(1); }
+}
+.a2-drop { transform-origin: top center; }
+
+/* Entrada de conteúdo trocado (slide do hero, membro da equipe, FAQ do
+   suporte, categoria do DEV): fade + subida curta, só compositor. */
+@keyframes a2-fade-slide {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.a2-fade-slide { animation: a2-fade-slide .55s var(--ease-aol) both; }
+
+/* Cards de conta (sem banner): brilho dourado interno no hover/foco. */
+.a2-conta-glow {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(420px circle at 18% 0%, rgba(255,217,122,.2), rgba(232,179,60,.05) 48%, transparent 72%);
+  transition: opacity var(--dur-hover) var(--ease-aol);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a2-conta-card:hover .a2-conta-glow { opacity: 1; }
+}
+.a2-conta-card:focus-visible .a2-conta-glow { opacity: 1; }
+
+/* Equipe: cards da direita abrem/fecham pela flex (transição declarada
+   no componente via classes de transição específicas). */
+.a2-team-card { transition: flex .75s var(--ease-aol), border-color var(--dur-hover) var(--ease-aol), box-shadow var(--dur-hover) var(--ease-aol); }
+.a2-team-name-sm { writing-mode: vertical-rl; margin-inline: auto; max-height: 150px; overflow: hidden; letter-spacing: .08em; }
+@media (max-width: 640px) {
+  .a2-team-name-sm { font-size: 9px; max-height: 110px; }
+}
+
+/* DEV: categorias fora da tela não pintam; nada de blur animado. */
+.a2-dev-cat { content-visibility: auto; contain-intrinsic-size: auto 190px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .a2-fade-slide { animation: none !important; }
+  .a2-team-card, .a2-drop-item, .a2-navlink, .a2-conta-glow { transition: none !important; }
+  .a2-drop-item:hover, .a2-navlink:hover { transform: none !important; }
+  .a2-card:hover, .a2-btn:hover { transform: none !important; }
+}

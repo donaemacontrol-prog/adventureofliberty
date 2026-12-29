@@ -22,6 +22,20 @@ const ASSETS = [
   "assets/hero-cta.webp", "assets/red-forest.webp",
   "assets/download-fundo.webp",
   "assets/seta-esquerda.webp",
+  /* Artes oficiais do AOL 2 (aol2-src/src/aol2/assets.ts), para o
+     seletor de imagens de todas as abas oferecer as mesmas artes. */
+  "assets/banner-eventos.webp", "assets/banner-youtubers.webp",
+  "assets/banner-apoiadores.webp",
+  "assets/media/capa-raid-aranha.webp", "assets/media/conjunto-arcano-1.webp",
+  "assets/media/conta-hero-pagina.webp",
+  "assets/media/download-fundo-desktop.webp",
+  "assets/media/download-fundo-mobile.webp",
+  "assets/media/confira-ultimas-novidades.webp",
+  "assets/media/1797136829568-mago.webp",
+  "assets/media/1797136842587-curandeiro.webp",
+  "assets/media/1797136857208-assassino.webp",
+  "assets/media/1797136871370-guerreiro.webp",
+  "assets/media/1797136880956-arcano.webp",
 ];
 
 const state = {
@@ -1225,6 +1239,7 @@ function fromLocalInput(v) {
 /* ---------- abas (filtradas pelo escopo do acesso) ---------- */
 const TABS = [
   { id: "dashboard", label: "Dashboard", scope: "dashboard" },
+  { id: "aol2", label: "AOL 2 · Imagens", scope: "aol2" },
   { id: "hero", label: "Hero", scope: "hero" },
   { id: "classes", label: "Classes", scope: "classes" },
   { id: "mapas", label: "Mapas", scope: "mapas" },
@@ -1264,6 +1279,10 @@ function visibleTabs() {
        estilo — para o youtuber vinculado, o escopo youtubers sozinho não
        conta (ele não edita o estilo da página de Youtubers). */
     if (t.id === "secoes") return SECTION_STYLE_KEYS.some(k => canEdit(k) && !(isLinkedYoutuberMod() && k === "youtubers"));
+    /* "AOL 2 · Imagens" reúne todas as seções: aparece se o acesso pode
+       editar ao menos uma delas; dentro, cada grupo respeita o escopo
+       da própria seção (grupo sem permissão nasce travado). */
+    if (t.id === "aol2") return AOL2_GROUPS.some(g => aol2CanGroup(g));
     return state.scope.includes("*") || state.scope.includes(t.scope);
   });
 }
@@ -1280,17 +1299,18 @@ function visibleTabs() {
    17 páginas numa linha só ficavam cortadas, principalmente no celular.
    Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
 const MENU_GROUPS = [
-  { label: "Painel", ids: ["dashboard"] },
+  { label: "Painel", ids: ["dashboard", "aol2"] },
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
   { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "conta", "progresso", "suporte", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos", "aol2"];
 /* Ícones do menu do painel (SVG inline na identidade dourada do AOL). */
 const TAB_ICONS = {
   dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  aol2: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5.5-4.5L14 17l3-2.5L21 18"/><path d="M18.5 2.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
   hero: '<path d="M12 3l2.2 5.3L20 9l-4.2 3.9 1.2 5.6L12 15.7 7 18.5l1.2-5.6L4 9l5.8-.7z"/>',
   novidades: '<path d="M4 11v3l13 5V6L4 11z"/><path d="M7 14v5a2 2 0 0 0 4 0v-3.5"/>',
   download: '<path d="M12 4v11"/><path d="M6 11l6 6 6-6"/><path d="M4 20h16"/>',
@@ -4302,9 +4322,574 @@ function paintDashWeek(agg) {
   requestAnimationFrame(() => el.classList.add("in"));
 }
 
+
+/* ---------- AOL 2 / Imagens do site ----------
+   Página única e organizada com TODAS as imagens e textos das seções
+   do AOL 2 (hero/chips, download, conta, equipe, classes, mapas —
+   Red Forest —, dungeons — Ninho da Aranha —, novidades, eventos,
+   DEV, youtubers, apoiadores, suporte, FAQ, rodapé e menu).
+   Regras de segurança/dados:
+   - nada de chave nova solta: salva nas chaves reais já usadas
+     (site_content: hero, classes, mapas, dungeons, equipe, download,
+     conta, progresso, suporte, faq, menu, links, footer, novidades,
+     eventos, youtubers, apoiadores, ticker) e nas tabelas reais
+     (news_posts, events, youtubers, youtuber_posts, supporters);
+   - artes que hoje só existem fixas no front AOL 2 (ART.* em
+     aol2-src/src/aol2/assets.ts) ficam num sub-objeto "aol2" dentro
+     da chave da própria seção (ex.: hero.aol2.bg_image) — salvam de
+     verdade no banco, sem apagar nenhum campo existente, e o front
+     passa a mostrar assim que ler esse sub-objeto;
+   - salvar MESCLA com o registro atual: listas, section_style,
+     layout, Pix, filhos do menu etc. nunca são apagados por aqui;
+   - permissão por seção: cada grupo só abre/salva com o escopo da
+     própria seção (admin total vê tudo); youtuber vinculado não vê
+     o grupo Youtubers (continua só nos Posts dele);
+   - adicionar/remover/reordenar itens continua nas abas próprias
+     (link em cada grupo); aqui edita imagem+texto de cada item.
+   Estado real do front AOL 2 hoje (aol2-src/src/api.ts): lê ao vivo
+   classes, equipe e novidades (news_posts). O resto do AOL 2 ainda
+   usa arte/texto fixo no código — por isso cada grupo traz o selo
+   "Ao vivo no AOL 2" ou "Salva no banco · front AOL 2 ainda fixo". */
+const AOL2_ART = {
+  hero: "assets/hero-mundo.webp", logo: "assets/logo-aol-2026.webp",
+  classesBg: "assets/hero-classes.webp", gates: "assets/hero-cta.webp",
+  forest: "assets/hero-red-forest.webp", spider: "assets/media/capa-raid-aranha.webp",
+  contaHero: "assets/media/conta-hero-pagina.webp",
+  downloadPc: "assets/media/download-fundo-desktop.webp",
+  downloadMobile: "assets/media/download-fundo-mobile.webp",
+  confira: "assets/media/confira-ultimas-novidades.webp",
+  bannerEventos: "assets/banner-eventos.webp",
+  bannerYoutubers: "assets/banner-youtubers.webp",
+  bannerApoiadores: "assets/banner-apoiadores.webp",
+};
+const AOL2_GROUPS = [
+  { id: "hero", label: "Hero e chips", scope: "hero", tab: "hero", status: "saved" },
+  { id: "download", label: "Download", scope: "download", tab: "download", status: "saved" },
+  { id: "conta", label: "Conta (cards)", scope: "conta", tab: "conta", status: "saved" },
+  { id: "classes", label: "Classes", scope: "classes", tab: "classes", status: "live" },
+  { id: "mapas", label: "Mapas · Red Forest", scope: "mapas", tab: "mapas", status: "saved" },
+  { id: "dungeons", label: "Dungeons · Ninho da Aranha", scope: "dungeons", tab: "dungeons", status: "saved" },
+  { id: "equipe", label: "Equipe", scope: "equipe", tab: "equipe", status: "live" },
+  { id: "novidades", label: "Novidades", scope: "novidades", tab: "novidades", status: "mixed" },
+  { id: "eventos", label: "Eventos", scope: "eventos", tab: "eventos", status: "saved" },
+  { id: "progresso", label: "DEV / Progresso", scope: "progresso", tab: "progresso", status: "saved" },
+  { id: "youtubers", label: "Youtubers", scope: "youtubers", tab: "youtubers", status: "saved" },
+  { id: "apoiadores", label: "Apoiadores", scope: "apoiadores", tab: "apoiadores", status: "saved" },
+  { id: "suporte", label: "Suporte", scope: "suporte", tab: "suporte", status: "saved" },
+  { id: "faq", label: "FAQ", scope: "faq", tab: "faq", status: "saved" },
+  { id: "menu", label: "Menu e links", scope: "menu", tab: "menu", status: "saved" },
+  { id: "footer", label: "Rodapé", scope: "footer", tab: "footer", status: "saved" },
+];
+function aol2StatusBadge(status) {
+  if (status === "live") return `<span class="aol2-badge aol2-badge-live">Ao vivo no AOL 2</span>`;
+  if (status === "mixed") return `<span class="aol2-badge aol2-badge-mixed">Capas ao vivo · banners salvam no banco</span>`;
+  return `<span class="aol2-badge">Salva no banco · front AOL 2 ainda usa arte fixa</span>`;
+}
+function aol2CanGroup(g) {
+  if (g.id === "youtubers" && isLinkedYoutuberMod()) return false;
+  return canEdit(g.scope);
+}
+function aol2Group(g, desc, bodyHTML) {
+  if (!aol2CanGroup(g)) {
+    return `<div class="admin-card aol2-card aol2-locked" id="aol2-${g.id}">
+      <div class="aol2-card-head"><h2>${esc(g.label)}</h2>${aol2StatusBadge(g.status)}</div>
+      <p>Seu acesso não pode editar esta seção. ${g.id === "youtubers" && isLinkedYoutuberMod()
+        ? `Você edita as capas dos posts do seu canal em <a href="/admin/posts">Posts</a>.`
+        : `Quem tiver o escopo “${esc(g.scope)}” edita aqui ou na aba <a href="/admin/${g.tab}">${esc(g.label)}</a>.`}</p></div>`;
+  }
+  return `<div class="admin-card aol2-card" id="aol2-${g.id}" data-aol2-group="${g.id}">
+    <div class="aol2-card-head"><h2>${esc(g.label)}</h2>${aol2StatusBadge(g.status)}</div>
+    <p>${desc} <a class="aol2-tab-link" href="/admin/${g.tab}">Abrir aba completa (adicionar, remover e reordenar) ↗</a></p>
+    ${bodyHTML}
+    <div class="admin-actions aol2-save-row">
+      <button class="btn btn-gold" type="button" data-act="save-aol2" data-group="${g.id}">Salvar ${esc(g.label)}</button>
+    </div></div>`;
+}
+function aol2Item(list, idx, title, bodyHTML, extra = "") {
+  return `<div class="aol2-item" data-aol2-item="${list}" data-idx="${idx}" ${extra}>
+    <div class="aol2-item-head"><strong>${esc(title)}</strong></div>${bodyHTML}</div>`;
+}
+function aol2ItemsGrid(html) { return html ? `<div class="aol2-grid">${html}</div>` : ""; }
+const aol2Arr = v => (Array.isArray(v) ? v : []);
+const aol2Obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+
+function renderAol2() {
+  const hero = contentOf("hero"), heroA = aol2Obj(hero.aol2);
+  const download = contentOf("download"), dlA = aol2Obj(download.aol2);
+  const conta = contentOf("conta"), contaPg = aol2Obj(conta.pagina);
+  const classes = contentOf("classes"), mapas = contentOf("mapas"), dungeons = contentOf("dungeons");
+  const equipe = contentOf("equipe"), novidades = contentOf("novidades"), novA = aol2Obj(novidades.aol2);
+  const eventos = contentOf("eventos"), evA = aol2Obj(eventos.aol2);
+  const progresso = Object.keys(contentOf("progresso")).length ? contentOf("progresso") : PROGRESSO_DEFAULT;
+  const youtubers = contentOf("youtubers"), apoiadores = contentOf("apoiadores");
+  const suporte = Object.keys(contentOf("suporte")).length ? contentOf("suporte") : SUPORTE_DEFAULT;
+  const faq = contentOf("faq"), menu = contentOf("menu"), links = contentOf("links"), footer = contentOf("footer");
+  const ticker = contentOf("ticker");
+  const G = Object.fromEntries(AOL2_GROUPS.map(g => [g.id, g]));
+
+  /* Slides do hero sempre em 3 posições editáveis — 1 principal,
+     2 apoiador, 3 vídeo — cada um com imagem/vídeo, textos e botão.
+     Slide já salvo manda (inclusive campo apagado de propósito);
+     posição que ainda não existe nasce com a arte/texto oficial
+     atual. Slides extras já salvos (4+) continuam aparecendo. */
+  const heroSlideDefaults = [
+    { img: AOL2_ART.hero, kicker: "AOL — Adventure of Liberty", title: "Lute pela Liberdade",
+      text: "", thumb: "Principal", cta_label: "Jogar agora", cta_href: "/conta" },
+    { img: AOL2_ART.bannerApoiadores, kicker: "Comunidade", title: "Apoiadores oficiais",
+      text: "Quem acredita no AOL e ajuda o jogo a crescer: conheça os apoiadores oficiais de Adventure of Liberty.",
+      thumb: "Apoiadores", cta_label: "Ver apoiadores", cta_href: "/apoiadores" },
+    { img: "assets/media/1796995952989-video-do-arcano-masculino-com-giro-360.mp4",
+      poster: AOL2_ART.gates, kicker: "Vídeo", title: "Adventure of Liberty em movimento",
+      text: "", thumb: "Vídeo", cta_label: "Download — Versão Alpha", cta_href: "/download" },
+  ];
+  const savedSlides = aol2Arr(hero.slides);
+  const heroSlides = heroSlideDefaults
+    .map((d, i) => ({ ...d, ...(savedSlides[i] || {}) }))
+    .concat(savedSlides.slice(3));
+  const heroSlideName = (s, i) =>
+    i === 0 ? "Slide 1 — Principal" : i === 1 ? "Slide 2 — Apoiador" : i === 2 ? "Slide 3 — Vídeo"
+    : `Slide ${i + 1} — ${s.title || "sem título"}`;
+  const classItems = aol2Arr(classes.items).length ? classes.items : [
+    { id: "mago", name: "Mago", tag: "Dano mágico • Longo alcance", img: "assets/media/1796995940258-video-do-mago-com-cajado-e-giro-360-2.mp4", icon_image: "assets/media/1797136829568-mago.webp", desc: "" },
+    { id: "curandeiro", name: "Curandeiro", tag: "Cura • Suporte", img: "assets/media/1796964851387-trailer-curandeiro-360-2.mp4", icon_image: "assets/media/1797136842587-curandeiro.webp", desc: "" },
+    { id: "assassino", name: "Assassino", tag: "Dano físico • Agilidade", img: "assets/media/1796963746338-trailer-assassino-360-nome-na-frente.mp4", icon_image: "assets/media/1797136857208-assassino.webp", desc: "" },
+    { id: "guerreiro", name: "Guerreiro", tag: "Tanque • Linha de frente", img: "assets/media/1796964398646-trailer-guerreiro-360-corpo-inteiro-2.mp4", icon_image: "assets/media/1797136871370-guerreiro.webp", desc: "" },
+    { id: "arcano", name: "Arcano", tag: "Magia angelical • Penas de luz", img: "assets/media/1796995952989-video-do-arcano-masculino-com-giro-360.mp4", icon_image: "assets/media/1797136880956-arcano.webp", desc: "" },
+  ];
+  const mapaItems = aol2Arr(mapas.items).length ? mapas.items : [{
+    id: "red-forest", name: "RED FOREST", tag: "Mapa • O primeiro mapa", img: AOL2_ART.forest,
+    desc: "Uma floresta encantada de árvores vermelhas gigantes e cogumelos colossais banhados pela luz do sol: explore as trilhas da Red Forest, enfrente suas criaturas e descubra os segredos escondidos entre as raízes.",
+  }];
+  const dungeonItems = aol2Arr(dungeons.items).length ? dungeons.items : [{
+    id: "ninho-da-aranha", name: "NINHO DA ARANHA", tag: "Dungeon • 8 jogadores", img: AOL2_ART.spider,
+    desc: "Desça às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde: o Ninho da Aranha é uma dungeon para 8 jogadores, com um grande desafio esperando no coração do ninho.", desc2: "",
+  }];
+  const teamItems = aol2Arr(equipe.members);
+  const dlCards = aol2Arr(download.cards).length ? download.cards : [
+    { title: "Versão Para Computador", desc: "", btn_label: "Baixar para PC", btn_link: "", img: AOL2_ART.downloadPc },
+    { title: "Versão Para Android", desc: "", btn_label: "Baixar para Android", btn_link: "", img: AOL2_ART.downloadMobile },
+  ];
+  const contaCards = aol2Arr(conta.aol2_cards).length ? conta.aol2_cards : [
+    { title: "Criar conta", text: "Entre no reino com o seu nome de herói.", href: "/conta", img: AOL2_ART.contaHero },
+    { title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", href: "/conta#senha", img: AOL2_ART.classesBg },
+    { title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", img: AOL2_ART.gates },
+  ];
+  const menuItems = aol2Arr(menu.items).length ? menu.items : [
+    { label: "Início", href: "/" }, { label: "Novidades", href: "/novidades" },
+    { label: "Eventos", href: "/eventos" }, { label: "DEV", href: "/dev" },
+    { label: "Youtubers", href: "/youtubers" }, { label: "Apoiadores", href: "/apoiadores" },
+    { label: "Download", href: "/download" }, { label: "Suporte", href: "/suporte" },
+  ];
+
+  const chips = AOL2_GROUPS.map(g =>
+    `<a class="aol2-chip${aol2CanGroup(g) ? "" : " aol2-chip-locked"}" href="#aol2-${g.id}">${esc(g.label)}</a>`).join("");
+
+  return `<div class="admin-card aol2-hero-card">
+      <div class="aol2-card-head"><h2>AOL 2 / Imagens do site</h2><span class="aol2-badge aol2-badge-live">Tudo num lugar só</span></div>
+      <p>Todas as imagens e textos das seções do AOL 2, organizados por seção, com <strong>upload e prévia</strong> em cada campo de imagem (mesmo padrão das outras abas: enviar arquivo, colar URL ou escolher uma mídia do site). Salvar grava nas <strong>chaves e tabelas reais</strong> do Supabase, mesclando com o que já existe — nada é apagado.</p>
+      <p class="aol2-note"><strong>Honestidade do estado atual:</strong> o front AOL 2 já lê ao vivo <strong>Classes, Equipe e capas das Novidades</strong>. Nas outras seções ele ainda usa arte fixa no código, então o selo de cada grupo diz a verdade: salvar aqui grava no banco na hora, e a troca visual nessas seções acontece quando o front passar a ler a chave (o valor já fica pronto e editável). Os chips de tipo/data/tempo de leitura da novidade aberta são calculados pelo site, não são texto editável.</p>
+      ${state.contentReady ? "" : needSetup()}
+      <nav class="aol2-chips" aria-label="Seções do AOL 2">${chips}</nav>
+    </div>` +
+
+  aol2Group(G.hero, "Fundo do topo, logotipo, chip (eyebrow), título, subtítulo, botões e cada slide com sua imagem, miniatura e botão.",
+    adminPlus("Hero do AOL 2", imageField("Imagem de fundo do hero (AOL 2)", "aol2_bg_image", heroA.bg_image || AOL2_ART.hero) +
+      imageField("Logotipo do hero", "logo", hero.logo || AOL2_ART.logo) +
+      `<div class="admin-row">${field("Chip / eyebrow", "aol2_eyebrow", heroA.eyebrow ?? "AOL — Adventure of Liberty")}${field("Título", "aol2_heading", heroA.heading ?? "Lute pela Liberdade")}</div>` +
+      field("Subtítulo", "aol2_subtitle", heroA.subtitle ?? "", { type: "textarea", rows: 2, hint: "Vazio mantém o subtítulo atual do AOL 2." }) +
+      `<div class="admin-row">${field("Botão principal", "aol2_primary_label", heroA.primary_label ?? "Jogar agora")}${field("Botão secundário", "aol2_secondary_label", heroA.secondary_label ?? "Download — Versão Alpha")}</div>`, true) +
+    adminPlus("Slides do hero — 1 principal · 2 apoiador · 3 vídeo (imagem, textos e botão de cada um)", aol2ItemsGrid(heroSlides.map((s, i) =>
+      aol2Item("slides", i, heroSlideName(s, i),
+        imageField("Imagem / vídeo do slide", "img", s.img || "") +
+        imageField("Imagem mobile (opcional)", "img_mobile", s.img_mobile || "") +
+        imageField("Pôster do vídeo (opcional)", "poster", s.poster || "") +
+        `<div class="admin-row">${field("Chip / kicker", "kicker", s.kicker || "")}${field("Título", "title", s.title || "")}</div>` +
+        field("Texto", "text", s.text || "", { type: "textarea", rows: 2 }) +
+        `<div class="admin-row">${field("Miniatura (rótulo do chip)", "thumb", s.thumb || "")}${field("Botão (texto; vazio esconde)", "cta_label", s.cta_label ?? s.cta ?? "")}</div>` +
+        field("Botão (destino)", "cta_href", s.cta_href || "") +
+        checkField("Esconder o logotipo neste slide", "hide_logo", !!s.hide_logo))).join("")), true) +
+    (canEdit("ticker") ? adminPlus("Barra de notícias (chip do topo)",
+      field("Título da barra", "ticker_title", ticker.title || "") +
+      imageField("Imagem de fundo das notícias da barra", "ticker_news_bg_image", ticker.news_bg_image || "") +
+      checkField("Mostrar o logotipo entre as notícias", "ticker_show_logo", ticker.show_logo !== false)) : "")) +
+
+  aol2Group(G.download, "Wallpaper, textos, chip “Versão Alpha” e os cards de PC/Android com imagem, texto e botão.",
+    adminPlus("Textos e wallpaper", `<div class="admin-row">${field("Eyebrow", "eyebrow", download.eyebrow ?? "Download")}${field("Título", "heading", download.heading ?? "Sua jornada começa aqui")}</div>` +
+      field("Introdução (AOL 2)", "aol2_intro", dlA.intro ?? "Baixe direto, sem página intermediária: a Versão Alpha do AOL para computador e para Android.", { type: "textarea", rows: 2 }) +
+      field("Chip dos cards", "aol2_chip", dlA.chip ?? "Versão Alpha") +
+      imageField("Wallpaper do Download", "wallpaper", download.wallpaper || "assets/download-fundo.webp"), true) +
+    adminPlus("Cards de download", aol2ItemsGrid(dlCards.map((c, i) =>
+      aol2Item("cards", i, `Card — ${c.title || "sem título"}`,
+        imageField("Imagem do card", "img", c.img || (i === 0 ? AOL2_ART.downloadPc : AOL2_ART.downloadMobile)) +
+        field("Título do card", "title", c.title || "") +
+        field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 2 }) +
+        `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "")}</div>`)).join("")), true)) +
+
+  aol2Group(G.conta, "Textos da seção Conta, hero da página /conta e os 3 cards (Criar conta, Recuperar senha, Gerenciar Conta) com imagem de fundo. Só visual/texto: formulário e servidor do jogo não mudam.",
+    adminPlus("Textos da seção Conta", `<div class="admin-row">${field("Eyebrow", "eyebrow", conta.eyebrow ?? "")}${field("Título", "heading", conta.heading ?? "")}</div>` +
+      field("Descrição", "intro", conta.intro ?? "", { type: "textarea", rows: 3 }) +
+      `<div class="admin-row">${field("Botão Criar conta", "button_label", conta.button_label ?? "")}${field("Link Recuperar senha", "recover_label", conta.recover_label ?? "")}</div>` +
+      `<div class="admin-row">${field("Card Gerenciar Conta", "manage_label", conta.manage_label ?? "")}${field("Nota", "note", conta.note ?? "")}</div>` +
+      imageField("Imagem da hero da página Conta", "pagina_hero_image", contaPg.hero_image || AOL2_ART.contaHero), true) +
+    adminPlus("Cards da Conta (AOL 2)", aol2ItemsGrid(contaCards.map((c, i) =>
+      aol2Item("aol2_cards", i, `Card — ${c.title || "sem título"}`,
+        imageField("Imagem de fundo do card", "img", c.img || "") +
+        field("Título", "title", c.title || "") +
+        field("Texto", "text", c.text || "", { type: "textarea", rows: 2 }) +
+        field("Destino (href)", "href", c.href || "", { hint: "Destinos atuais: /conta, /conta#senha e /gerenciar-conta. Mudar aqui não muda a ligação com o servidor." }))).join("")), true)) +
+
+  aol2Group(G.classes, "Cada classe com vídeo/imagem, arte duo (pôster/ícone), chip de função e descrição. O AOL 2 lê esta chave ao vivo.",
+    adminPlus("Textos da seção", `<div class="admin-row">${field("Eyebrow", "eyebrow", classes.eyebrow ?? "Escolha o seu destino")}${field("Título", "heading", classes.heading ?? "Cinco classes lendárias")}</div>` +
+      field("Introdução", "intro", classes.intro ?? "", { type: "textarea", rows: 3 }), true) +
+    adminPlus("Classes", aol2ItemsGrid(classItems.map((c, i) =>
+      aol2Item("items", i, `Classe — ${c.name || "sem nome"}`,
+        `<div class="admin-row">${field("ID", "id", c.id || "")}${field("Nome", "name", c.name || "")}</div>` +
+        imageField("Vídeo ou imagem da classe", "img", c.img || "") +
+        imageField("Arte duo / pôster / ícone", "icon_image", c.icon_image || "") +
+        field("Chip / função (tag)", "tag", c.tag || "") +
+        field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 3 }))).join("")), true)) +
+
+  aol2Group(G.mapas, "Mapas do mundo — a <strong>Red Forest</strong> já vem com a imagem oficial atual e upload para trocar.",
+    adminPlus("Textos da seção", `<div class="admin-row">${field("Eyebrow", "eyebrow", mapas.eyebrow ?? "Explore o mundo")}${field("Título", "heading", mapas.heading ?? "Mapas")}</div>`, true) +
+    adminPlus("Mapas", aol2ItemsGrid(mapaItems.map((m, i) =>
+      aol2Item("items", i, `Mapa — ${m.name || "sem nome"}`,
+        `<div class="admin-row">${field("ID", "id", m.id || "")}${field("Nome", "name", m.name || "")}</div>` +
+        imageField("Imagem do mapa (upload ou URL)", "img", m.img || AOL2_ART.forest) +
+        field("Chip / tag", "tag", m.tag || "") +
+        field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3 }))).join("")), true)) +
+
+  aol2Group(G.dungeons, "Dungeons — o <strong>Ninho da Aranha</strong> já vem com a imagem oficial atual e upload para trocar.",
+    adminPlus("Textos da seção", `<div class="admin-row">${field("Eyebrow", "eyebrow", dungeons.eyebrow ?? "Explore o mundo")}${field("Título", "heading", dungeons.heading ?? "Dungeons")}</div>` +
+      field("Introdução", "intro", dungeons.intro ?? "", { type: "textarea", rows: 2 }), true) +
+    adminPlus("Dungeons", aol2ItemsGrid(dungeonItems.map((d, i) =>
+      aol2Item("items", i, `Dungeon — ${d.name || "sem nome"}`,
+        `<div class="admin-row">${field("ID", "id", d.id || "")}${field("Nome", "name", d.name || "")}</div>` +
+        imageField("Imagem da dungeon (upload ou URL)", "img", d.img || AOL2_ART.spider) +
+        field("Chip / tag", "tag", d.tag || "") +
+        field("Descrição", "desc", d.desc || "", { type: "textarea", rows: 3 }) +
+        field("Descrição 2", "desc2", d.desc2 || "", { type: "textarea", rows: 2 }))).join("")), true)) +
+
+  aol2Group(G.equipe, "Cada membro com foto/vídeo, função e descrição. O AOL 2 lê esta chave ao vivo.",
+    adminPlus("Textos da seção", `<div class="admin-row">${field("Eyebrow", "eyebrow", equipe.eyebrow ?? "Quem faz o jogo")}${field("Título", "heading", equipe.heading ?? "A Equipe")}</div>` +
+      field("Introdução", "intro", equipe.intro ?? "", { type: "textarea", rows: 2 }), true) +
+    adminPlus("Membros", teamItems.length ? aol2ItemsGrid(teamItems.map((m, i) =>
+      aol2Item("members", i, `Membro — ${m.name || "sem nome"}`,
+        `<div class="admin-row">${field("Nome", "name", m.name || "")}${field("Função", "role", m.role || "")}</div>` +
+        imageField("Foto / vídeo (fundo transparente)", "img", m.img || "") +
+        field("Descrição", "desc", m.desc || "", { type: "textarea", rows: 3 }))).join(""))
+      : `<p class="admin-empty">Nenhum membro salvo ainda — adicione na aba Equipe.</p>`, true)) +
+
+  aol2Group(G.novidades, "Banner da página, arte “Confira as últimas novidades”, textos e a capa de cada notícia (capa/título/resumo salvam na tabela news_posts, que o AOL 2 lê ao vivo).",
+    adminPlus("Página de Novidades", `<div class="admin-row">${field("Eyebrow", "aol2_eyebrow", novA.eyebrow ?? "Novidades de Liberty")}${field("Título", "aol2_heading", novA.heading ?? "Novidades")}</div>` +
+      field("Introdução", "aol2_intro", novA.intro ?? "", { type: "textarea", rows: 2 }) +
+      imageField("Banner / fundo do topo (AOL 2)", "aol2_hero_bg", novA.hero_bg || AOL2_ART.spider) +
+      imageField("Arte “Confira as últimas novidades”", "aol2_confira_image", novA.confira_image || AOL2_ART.confira) +
+      imageField("Wallpaper da página (fundo da seção)", "novidades_wallpaper", (aol2Obj(novidades.section_style).background_image) || ""), true) +
+    adminPlus("Capas das notícias", state.news.length ? aol2ItemsGrid(state.news.map((n, i) =>
+      aol2Item("news", i, `Notícia — ${n.title || "sem título"}`,
+        imageField("Imagem de capa", "cover_image_url", n.cover_image_url || "") +
+        field("Título", "title", n.title || "") +
+        field("Resumo", "excerpt", n.excerpt || "", { type: "textarea", rows: 2 }),
+        `data-id="${escAttr(n.id)}"`)).join(""))
+      : `<p class="admin-empty">Nenhuma notícia ainda — crie na aba Novidades.</p>`, true)) +
+
+  aol2Group(G.eventos, "Banner da página, card do evento em destaque (imagem, chip e textos) e o banner de cada evento da tabela events.",
+    adminPlus("Página de Eventos", `<div class="admin-row">${field("Eyebrow", "eyebrow", eventos.eyebrow ?? "Eventos do AOL")}${field("Título", "heading", eventos.heading ?? "Eventos")}</div>` +
+      field("Introdução", "intro", eventos.intro ?? "", { type: "textarea", rows: 2 }) +
+      imageField("Banner da página", "banner_image_url", eventos.banner_image_url || AOL2_ART.bannerEventos) +
+      field("Texto quando não há evento", "empty_text", eventos.empty_text ?? "", { type: "textarea", rows: 2 }), true) +
+    adminPlus("Evento em destaque (AOL 2)", imageField("Imagem do destaque", "aol2_featured_image", evA.featured_image || AOL2_ART.hero) +
+      `<div class="admin-row">${field("Chip do destaque", "aol2_featured_chip", evA.featured_chip ?? "Encerrado em 23/12")}${field("Eyebrow do destaque", "aol2_featured_eyebrow", evA.featured_eyebrow ?? "Evento anterior")}</div>` +
+      field("Título do destaque", "aol2_featured_title", evA.featured_title ?? "") +
+      field("Texto do destaque", "aol2_featured_text", evA.featured_text ?? "", { type: "textarea", rows: 3 }), true) +
+    adminPlus("Banners dos eventos", state.events.length ? aol2ItemsGrid(state.events.map((ev, i) =>
+      aol2Item("events", i, `Evento — ${ev.title || "sem título"}`,
+        imageField("Imagem banner", "banner_image_url", ev.banner_image_url || "") +
+        field("Título", "title", ev.title || "") +
+        field("Subtítulo", "subtitle", ev.subtitle || "") +
+        field("Resumo", "excerpt", ev.excerpt || "", { type: "textarea", rows: 2 }),
+        `data-id="${escAttr(ev.id)}"`)).join(""))
+      : `<p class="admin-empty">Nenhum evento na tabela ainda — crie na aba Eventos. O destaque acima continua editável.</p>`, true)) +
+
+  aol2Group(G.progresso, "Topo da página DEV e a imagem de cada item de progresso, por categoria.",
+    adminPlus("Topo da página DEV", `<div class="admin-row">${field("Eyebrow", "eyebrow", progresso.eyebrow ?? "DEV")}${field("Título", "title", progresso.title ?? "")}</div>` +
+      field("Subtítulo", "subtitle", progresso.subtitle ?? "") +
+      imageField("Imagem de fundo do topo", "hero_image", progresso.hero_image || AOL2_ART.classesBg) +
+      checkField("Mostrar a barra de progresso geral", "show_overall", progresso.show_overall !== false), true) +
+    adminPlus("Itens do progresso (imagem e %)",
+      aol2Arr(progresso.categories).map((cat, ci) =>
+        `<h4 class="aol2-subhead">${esc(cat.name || "Categoria")}</h4>` + aol2ItemsGrid(aol2Arr(cat.items).map((it, ii) =>
+          aol2Item("dev-items", ii, `${cat.name || "Categoria"} — ${it.title || "sem título"}`,
+            field("Título", "title", it.title || "") +
+            imageField("Imagem do item", "image", it.image || "") +
+            field("Percentual (0–100)", "percent", it.percent ?? 0, { type: "number" }) +
+            field("Descrição", "description", it.description || "", { type: "textarea", rows: 2 }),
+            `data-cat="${ci}"`)).join(""))).join("") ||
+      `<p class="admin-empty">Sem categorias salvas — monte na aba Progresso.</p>`, true)) +
+
+  aol2Group(G.youtubers, "Banner da página, banner/avatar de cada canal e capa de cada post.",
+    adminPlus("Página de Youtubers", `<div class="admin-row">${field("Eyebrow", "eyebrow", youtubers.eyebrow ?? "Comunidade")}${field("Título", "heading", youtubers.heading ?? "Youtubers")}</div>` +
+      field("Introdução", "intro", youtubers.intro ?? "", { type: "textarea", rows: 2 }) +
+      imageField("Banner da página", "banner_image_url", youtubers.banner_image_url || AOL2_ART.bannerYoutubers), true) +
+    adminPlus("Canais", state.youtubers.length ? aol2ItemsGrid(state.youtubers.map((y, i) =>
+      aol2Item("channels", i, `Canal — ${y.name || "sem nome"}`,
+        imageField("Banner do canal", "banner_image_url", y.banner_image_url || AOL2_ART.bannerYoutubers) +
+        imageField("Foto / avatar do canal", "avatar_image_url", y.avatar_image_url || "") +
+        field("Nome do canal", "name", y.name || "") +
+        field("Descrição", "description", y.description || "", { type: "textarea", rows: 3 }),
+        `data-id="${escAttr(y.id)}"`)).join(""))
+      : `<p class="admin-empty">Nenhum canal ainda — adicione na aba Youtubers.</p>`, true) +
+    adminPlus("Capas dos posts", state.youtuberPosts.length ? aol2ItemsGrid(state.youtuberPosts.map((p, i) =>
+      aol2Item("yt-posts", i, `Post — ${p.title || "sem título"}`,
+        imageField("Imagem de capa", "cover_image_url", p.cover_image_url || "") +
+        field("Título", "title", p.title || ""),
+        `data-id="${escAttr(p.id)}"`)).join(""))
+      : `<p class="admin-empty">Nenhum post ainda.</p>`)) +
+
+  aol2Group(G.apoiadores, "Banner da página, bloco de apoio (QR e logotipo) e foto de cada apoiador. O código Pix não é mostrado aqui e nunca é apagado por esta página.",
+    adminPlus("Página de Apoiadores", `<div class="admin-row">${field("Eyebrow", "eyebrow", apoiadores.eyebrow ?? "Comunidade")}${field("Título", "heading", apoiadores.heading ?? "Apoiadores oficiais")}</div>` +
+      field("Introdução", "intro", apoiadores.intro ?? "", { type: "textarea", rows: 2 }) +
+      imageField("Banner da página", "banner_image_url", apoiadores.banner_image_url || AOL2_ART.bannerApoiadores), true) +
+    adminPlus("Bloco de apoio", checkField("Mostrar o bloco de apoio com QR Code", "support_enabled", apoiadores.support_enabled !== false) +
+      field("Título do bloco", "support_title", apoiadores.support_title || "") +
+      field("Texto de incentivo", "support_text", apoiadores.support_text || "", { type: "textarea", rows: 3 }) +
+      field("Aviso abaixo do botão", "support_notice", apoiadores.support_notice || "", { type: "textarea", rows: 2 }) +
+      imageField("Imagem do QR Code", "support_qr_image", apoiadores.support_qr_image || "") +
+      imageField("Logotipo do bloco", "support_logo", apoiadores.support_logo || AOL2_ART.logo), true) +
+    adminPlus("Apoiadores", state.supporters.length ? aol2ItemsGrid(state.supporters.map((s, i) =>
+      aol2Item("supporters", i, `Apoiador — ${s.name || "sem nome"}`,
+        imageField("Foto", "img", s.img || "") +
+        field("Nome", "name", s.name || "") +
+        field("Cargo / chip", "role", s.role || ""),
+        `data-id="${escAttr(s.id)}"`)).join(""))
+      : `<p class="admin-empty">Nenhum apoiador ainda — adicione na aba Apoiadores.</p>`, true)) +
+
+  aol2Group(G.suporte, "Topo da Central de Suporte: imagem de fundo e textos. FAQ, tipos e formulário continuam na aba Suporte e são preservados ao salvar aqui.",
+    adminPlus("Topo da página", `<div class="admin-row">${field("Eyebrow", "eyebrow", suporte.eyebrow ?? "Suporte")}${field("Título", "title", suporte.title ?? "Central de Suporte")}</div>` +
+      field("Subtítulo", "subtitle", suporte.subtitle ?? "") +
+      imageField("Imagem de fundo do topo", "hero_image", suporte.hero_image || AOL2_ART.hero), true)) +
+
+  aol2Group(G.faq, "Textos da seção e cada pergunta/resposta.",
+    adminPlus("Textos da seção", `<div class="admin-row">${field("Eyebrow", "eyebrow", faq.eyebrow ?? "Dúvidas frequentes")}${field("Título", "heading", faq.heading ?? "FAQ")}</div>` +
+      field("Introdução", "intro", faq.intro ?? "", { type: "textarea", rows: 2 }), true) +
+    adminPlus("Perguntas", aol2Arr(faq.items).length ? aol2ItemsGrid(faq.items.map((f, i) =>
+      aol2Item("items", i, `Pergunta — ${f.q || "sem pergunta"}`,
+        field("Pergunta", "q", f.q || "") +
+        field("Resposta", "a", f.a || "", { type: "textarea", rows: 3 }))).join(""))
+      : `<p class="admin-empty">Sem perguntas salvas — adicione na aba FAQ.</p>`, true)) +
+
+  aol2Group(G.menu, "Logotipo do menu, itens (rótulo e destino; subitens e estilos são preservados) e links principais.",
+    adminPlus("Logotipo e links", imageField("Logotipo do menu (AOL 2)", "aol2_logo", menu.aol2_logo || AOL2_ART.logo) +
+      field("Convite do Discord", "links_discord", links.discord || "") +
+      field("Wiki (URL)", "links_wiki", links.wiki || ""), true) +
+    adminPlus("Itens do menu", aol2ItemsGrid(menuItems.map((m, i) =>
+      aol2Item("items", i, `Item — ${m.label || "sem rótulo"}`,
+        `<div class="admin-row">${field("Rótulo", "label", m.label || "")}${field("Destino (href)", "href", m.href || "")}</div>`)).join("")), true)) +
+
+  aol2Group(G.footer, "Logotipo do rodapé e textos. Documentos legais e banner de cookies continuam na aba Rodapé e Legal.",
+    adminPlus("Rodapé", imageField("Logotipo do rodapé (AOL 2)", "aol2_logo", footer.aol2_logo || AOL2_ART.logo) +
+      field("Sobre", "about", footer.about || "", { type: "textarea", rows: 3 }) +
+      field("Texto do Discord", "tagline", footer.tagline || "", { type: "textarea", rows: 2 }) +
+      field("Nota", "note", footer.note || "", { type: "textarea", rows: 2 }) +
+      field("Contato oficial / privacidade", "contact", footer.contact || "", { type: "textarea", rows: 2 }) +
+      field("Copyright", "copyright", footer.copyright || ""), true));
+}
+
+/* Coleta um grupo AOL 2: campos soltos + listas de itens (cada item só
+   os campos dele). Nomes repetidos entre itens não se sobrescrevem. */
+function aol2Collect(card) {
+  const read = scope => {
+    const obj = {};
+    scope.querySelectorAll("[data-field]").forEach(el => {
+      if (scope !== card && el.closest("[data-aol2-item]") !== scope) return;
+      if (scope === card && el.closest("[data-aol2-item]")) return;
+      obj[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value;
+    });
+    return obj;
+  };
+  const lists = {};
+  card.querySelectorAll("[data-aol2-item]").forEach(item => {
+    const name = item.dataset.aol2Item;
+    (lists[name] = lists[name] || []).push({
+      _idx: parseInt(item.dataset.idx, 10) || 0,
+      _id: item.dataset.id || "", _cat: parseInt(item.dataset.cat, 10),
+      ...read(item),
+    });
+  });
+  return { fields: read(card), lists };
+}
+const aol2Trim = v => String(v ?? "").trim();
+/* Mescla itens editados sobre os salvos, por posição: campo não
+   mostrado aqui (section_style do item, children, icon, sort…) fica. */
+function aol2MergeItems(saved, edited) {
+  const base = aol2Arr(saved);
+  const out = base.map(x => ({ ...(x || {}) }));
+  (edited || []).forEach(it => {
+    const { _idx, _id, _cat, ...fields } = it;
+    const clean = {};
+    Object.entries(fields).forEach(([k, v]) => { clean[k] = typeof v === "string" ? v.trim() : v; });
+    out[_idx] = { ...(out[_idx] || {}), ...clean };
+  });
+  return out;
+}
+/* Tabelas: PATCH só do que mudou de verdade, coluna por coluna. */
+async function aol2PatchRows(table, rows, edited, columns, requiredCol) {
+  let changed = 0;
+  for (const it of edited || []) {
+    const row = rows.find(r => String(r.id) === String(it._id));
+    if (!row) continue;
+    if (requiredCol && !aol2Trim(it[requiredCol])) throw new Error("Um item ficou sem título/nome — preencha antes de salvar.");
+    const body = {};
+    columns.forEach(col => {
+      const next = aol2Trim(it[col]);
+      if (next !== String(row[col] ?? "").trim()) body[col] = next || null;
+    });
+    if (!Object.keys(body).length) continue;
+    await sb(`/rest/v1/${table}?id=eq.${encodeURIComponent(row.id)}`, {
+      method: "PATCH", body, prefer: "return=representation",
+    });
+    Object.assign(row, body);
+    changed++;
+  }
+  return changed;
+}
+async function saveAol2Group(groupId, card) {
+  const g = AOL2_GROUPS.find(x => x.id === groupId);
+  if (!g || !aol2CanGroup(g)) { toast("Seu acesso não pode editar esta seção.", true); return; }
+  if (!state.contentReady) { toast("Os dados ainda não carregaram — aguarde um pouco e tente de novo.", true); return; }
+  const { fields: f, lists } = aol2Collect(card);
+  const pick = (obj, keys) => { const o = {}; keys.forEach(k => { if (k in obj) o[k] = typeof obj[k] === "string" ? obj[k].trim() : obj[k]; }); return o; };
+  const aol2Sub = (base, map) => {
+    const sub = { ...aol2Obj(base.aol2) };
+    Object.entries(map).forEach(([fieldName, key]) => { if (fieldName in f) sub[key] = aol2Trim(f[fieldName]); });
+    return sub;
+  };
+
+  if (groupId === "hero") {
+    const base = { ...contentOf("hero") };
+    const data = { ...base, logo: aol2Trim(f.logo),
+      aol2: aol2Sub(base, { aol2_bg_image: "bg_image", aol2_eyebrow: "eyebrow", aol2_heading: "heading", aol2_subtitle: "subtitle", aol2_primary_label: "primary_label", aol2_secondary_label: "secondary_label" }),
+      slides: aol2MergeItems(base.slides, lists.slides) };
+    await saveSection("hero", normalizeHeroData(data), "hero");
+    if (canEdit("ticker") && ("ticker_title" in f)) {
+      const cfg = { ...contentOf("ticker") };
+      if (aol2Trim(f.ticker_title)) cfg.title = aol2Trim(f.ticker_title);
+      if (aol2Trim(f.ticker_news_bg_image)) cfg.news_bg_image = aol2Trim(f.ticker_news_bg_image);
+      else delete cfg.news_bg_image;
+      cfg.show_logo = f.ticker_show_logo === true;
+      await saveSection("ticker", cfg, "ticker");
+    }
+    return;
+  }
+  if (groupId === "download") {
+    const base = { ...contentOf("download") };
+    await saveSection("download", { ...base, ...pick(f, ["eyebrow", "heading", "wallpaper"]),
+      aol2: aol2Sub(base, { aol2_intro: "intro", aol2_chip: "chip" }),
+      cards: aol2MergeItems(base.cards, lists.cards) }, "download");
+    return;
+  }
+  if (groupId === "conta") {
+    const base = { ...contentOf("conta") };
+    await saveSection("conta", { ...base,
+      ...pick(f, ["eyebrow", "heading", "intro", "button_label", "recover_label", "manage_label", "note"]),
+      pagina: { ...aol2Obj(base.pagina), hero_image: aol2Trim(f.pagina_hero_image) },
+      aol2_cards: aol2MergeItems(base.aol2_cards, lists.aol2_cards) }, "conta");
+    return;
+  }
+  if (groupId === "classes") {
+    const base = { ...contentOf("classes") };
+    const data = { ...base, ...pick(f, ["eyebrow", "heading", "intro"]),
+      items: aol2MergeItems(base.items, lists.items) };
+    await saveSection("classes", normalizeClassesData(data), "classes");
+    return;
+  }
+  if (groupId === "mapas" || groupId === "dungeons" || groupId === "equipe" || groupId === "faq") {
+    const base = { ...contentOf(groupId) };
+    const listKey = groupId === "equipe" ? "members" : "items";
+    await saveSection(groupId, { ...base, ...pick(f, ["eyebrow", "heading", "intro"]),
+      [listKey]: aol2MergeItems(base[listKey], lists[listKey]) }, groupId);
+    return;
+  }
+  if (groupId === "novidades") {
+    const base = { ...contentOf("novidades") };
+    const style = { ...aol2Obj(base.section_style) };
+    if (aol2Trim(f.novidades_wallpaper)) style.background_image = aol2Trim(f.novidades_wallpaper);
+    else delete style.background_image;
+    const data = { ...base, aol2: aol2Sub(base, { aol2_eyebrow: "eyebrow", aol2_heading: "heading", aol2_intro: "intro", aol2_hero_bg: "hero_bg", aol2_confira_image: "confira_image" }) };
+    if (Object.keys(style).length) data.section_style = style; else delete data.section_style;
+    await saveSection("novidades", data, "novidades");
+    const n = await aol2PatchRows("news_posts", state.news, lists.news, ["cover_image_url", "title", "excerpt"], "title");
+    if (n) toast(`${n} notícia(s) atualizada(s) na tabela.`);
+    return;
+  }
+  if (groupId === "eventos") {
+    const base = { ...contentOf("eventos") };
+    await saveSection("eventos", { ...base, ...pick(f, ["eyebrow", "heading", "intro", "banner_image_url", "empty_text"]),
+      aol2: aol2Sub(base, { aol2_featured_image: "featured_image", aol2_featured_chip: "featured_chip", aol2_featured_eyebrow: "featured_eyebrow", aol2_featured_title: "featured_title", aol2_featured_text: "featured_text" }) }, "eventos");
+    const n = await aol2PatchRows("events", state.events, lists.events, ["banner_image_url", "title", "subtitle", "excerpt"], "title");
+    if (n) toast(`${n} evento(s) atualizado(s) na tabela.`);
+    return;
+  }
+  if (groupId === "progresso") {
+    const saved = contentOf("progresso");
+    const base = { ...(Object.keys(saved).length ? saved : PROGRESSO_DEFAULT) };
+    const categories = aol2Arr(base.categories).map(cat => ({
+      ...cat, items: aol2Arr(cat.items).map(it => ({ ...it })),
+    }));
+    (lists["dev-items"] || []).forEach(it => {
+      const cat = categories[it._cat];
+      if (!cat || !cat.items[it._idx]) return;
+      cat.items[it._idx] = { ...cat.items[it._idx],
+        title: aol2Trim(it.title), image: aol2Trim(it.image),
+        percent: Math.min(100, Math.max(0, Math.round(Number(it.percent)) || 0)),
+        description: aol2Trim(it.description) };
+    });
+    await saveSection("progresso", { ...base, ...pick(f, ["eyebrow", "title", "subtitle", "hero_image"]),
+      show_overall: f.show_overall === true, categories }, "progresso");
+    return;
+  }
+  if (groupId === "youtubers") {
+    const base = { ...contentOf("youtubers") };
+    await saveSection("youtubers", { ...base, ...pick(f, ["eyebrow", "heading", "intro", "banner_image_url"]) }, "youtubers");
+    const a = await aol2PatchRows("youtubers", state.youtubers, lists.channels, ["banner_image_url", "avatar_image_url", "name", "description"], "name");
+    const b = await aol2PatchRows("youtuber_posts", state.youtuberPosts, lists["yt-posts"], ["cover_image_url", "title"], "title");
+    if (a || b) toast(`${a} canal(is) e ${b} post(s) atualizado(s) nas tabelas.`);
+    return;
+  }
+  if (groupId === "apoiadores") {
+    const base = { ...contentOf("apoiadores") }; /* support_pix_code fica intacto */
+    await saveSection("apoiadores", { ...base,
+      ...pick(f, ["eyebrow", "heading", "intro", "banner_image_url", "support_title", "support_text", "support_notice", "support_qr_image", "support_logo"]),
+      support_enabled: f.support_enabled === true }, "apoiadores");
+    const n = await aol2PatchRows("supporters", state.supporters, lists.supporters, ["img", "name", "role"], "name");
+    if (n) toast(`${n} apoiador(es) atualizado(s) na tabela.`);
+    return;
+  }
+  if (groupId === "suporte") {
+    const saved = contentOf("suporte");
+    const base = { ...(Object.keys(saved).length ? saved : SUPORTE_DEFAULT) };
+    await saveSection("suporte", { ...base, ...pick(f, ["eyebrow", "title", "subtitle", "hero_image"]) }, "suporte");
+    return;
+  }
+  if (groupId === "menu") {
+    const base = { ...contentOf("menu") };
+    await saveSection("menu", { ...base, aol2_logo: aol2Trim(f.aol2_logo),
+      items: aol2MergeItems(base.items, lists.items) }, "menu");
+    await saveSection("links", { ...contentOf("links"),
+      discord: aol2Trim(f.links_discord), wiki: aol2Trim(f.links_wiki) }, "menu");
+    return;
+  }
+  if (groupId === "footer") {
+    const base = { ...contentOf("footer") };
+    await saveSection("footer", { ...base, aol2_logo: aol2Trim(f.aol2_logo),
+      ...pick(f, ["about", "tagline", "note", "contact", "copyright"]) }, "footer");
+  }
+}
+
+
 /* ---------- dispatcher de abas ---------- */
 const RENDERERS = {
-  dashboard: renderDashboard,
+  dashboard: renderDashboard, aol2: renderAol2,
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
   equipe: renderEquipe, download: renderDownload, progresso: renderProgresso, suporte: renderSuporte,
   conta: renderConta, faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, "secoes-site": renderSecoesSite, novidades: renderNovidades,
@@ -4334,6 +4919,16 @@ document.addEventListener("click", async e => {
   if (act === "retry-boot") { boot(); return; }
   if (act === "open-pass") { e.preventDefault(); openPassModal(); return; }
   if (act === "logout") { e.preventDefault(); doLogout(); return; }
+  if (act === "save-aol2") {
+    const card = btn.closest("[data-aol2-group]");
+    if (!card) return;
+    const original = btn.textContent;
+    btn.disabled = true; btn.textContent = "Salvando…";
+    try { await saveAol2Group(btn.dataset.group, card); }
+    catch (err) { toast("Erro ao salvar: " + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = original; }
+    return;
+  }
   if (act === "save-section") {
     const key = btn.dataset.key;
     /* Trava de segurança: se os dados da página ainda não carregaram,

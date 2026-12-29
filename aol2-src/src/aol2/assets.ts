@@ -10,6 +10,13 @@ const bannerApoiadores = "/assets/banner-apoiadores.webp";
 const heroCta = "/assets/hero-cta.webp";
 const heroClasses = "/assets/hero-classes.webp";
 const heroRedForest = "/assets/hero-red-forest.webp";
+// Uploads OFICIAIS de Mapas/Dungeons (os mesmos do site antigo, editáveis
+// no admin): site_content.mapas.items[id="red-forest"].img e
+// site_content.dungeons.items[id="ninho"].img — api.ts lê essas chaves
+// ao vivo; estes são só os padrões oficiais quando o banco não responde.
+const mapaRedForestOficial = "/assets/red-forest.webp";
+const dungeonNinhoOficial =
+  "https://3lutwtkpckpqa3yv.public.blob.vercel-storage.com/uploads/wiki/1797476742224-1000109186.webp";
 const redForest = "/assets/red-forest.webp";
 const logoAol2026 = "/assets/logo-aol-2026.webp";
 const capaRaidAranha = "/assets/media/capa-raid-aranha.webp";
@@ -61,9 +68,9 @@ export const ASSETS: Record<string, string> = {
   "hero-classes": heroClasses,
   "hero-cta-gates": heroCta,
   "map-red-forest": redForest,
-  "map-red-forest-clean": heroRedForest,
-  "dungeon-spider": capaRaidAranha,
-  "dungeon-spider-clean": capaRaidAranha,
+  "map-red-forest-clean": mapaRedForestOficial,
+  "dungeon-spider": dungeonNinhoOficial,
+  "dungeon-spider-clean": dungeonNinhoOficial,
   // Equipe oficial (site_content "equipe" do oficial; OZY é vídeo).
   "team-cris": "/assets/media/1797005482595-file-000000008408820e84edbe9386374bb3.webp",
   "team-kaue": "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/1797898309492-from-klickpin-com-green-sunrise-moments-.mp4",
@@ -113,9 +120,9 @@ export const ASSET_OPTIONS: { key: string; label: string }[] = [
   { key: "hero-classes", label: "As cinco classes (fundo)" },
   { key: "hero-cta-gates", label: "Batalha nos portões dourados" },
   { key: "aol-keyart", label: "Herói e dragão" },
-  { key: "map-red-forest-clean", label: "Mapa — Red Forest (arte limpa)" },
+  { key: "map-red-forest-clean", label: "Mapa — Red Forest (upload oficial; admin: site_content.mapas.items[red-forest].img)" },
   { key: "map-red-forest", label: "Mapa — Red Forest" },
-  { key: "dungeon-spider-clean", label: "Dungeon — Ninho da Aranha (arte limpa)" },
+  { key: "dungeon-spider-clean", label: "Dungeon — Ninho da Aranha (upload oficial; admin: site_content.dungeons.items[ninho].img)" },
   { key: "dungeon-spider", label: "Dungeon — Ninho da Aranha" },
   { key: "class-mago-duo", label: "Classe — Mago (masc. e fem.)" },
   { key: "class-curandeiro-duo", label: "Classe — Curandeiro (masc. e fem.)" },
@@ -178,8 +185,8 @@ export const ART = {
   gates: heroCta,
   classesBg: heroClasses,
   keyart: heroMundo,
-  forestClean: heroRedForest,
-  spiderClean: capaRaidAranha,
+  forestClean: mapaRedForestOficial,
+  spiderClean: dungeonNinhoOficial,
   confiraNovidades,
   downloadFundo,
   apoiadorBlackDoom: "/assets/media/1797177679143-senhor-da-tempestade-violeta.webp",

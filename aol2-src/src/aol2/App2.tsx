@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { api, type SiteData } from "../api";
+import { api, DEFAULT_CONTENT, SEED_HERO_SLIDES, type Aol2Content, type SiteData } from "../api";
 import { ART } from "./assets";
 import {
   CookieBanner,
@@ -89,7 +89,7 @@ const FALLBACK_SITE: SiteData = {
     godsIntro:
       "Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia.",
     newsIntro:
-      "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.",
+      "Notas de desenvolvimento, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.",
     newsCtaText: "Ver novidade",
     faqIntro:
       "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece.",
@@ -107,6 +107,8 @@ const FALLBACK_SITE: SiteData = {
       "Usamos armazenamento local essencial para o site funcionar e lembrar suas preferências (idioma e esta escolha). Não usamos cookies opcionais de análise ou publicidade, e contamos visitas de forma anônima e agregada, sem identificar você. Responsável: Christiano Farias — privacidade: contato@adventureofliberty.com. Você pode aceitar, manter somente o essencial ou negar os opcionais; sua escolha fica registrada e pode ser alterada em “Gerenciar cookies”, no rodapé.",
   },
   items: [],
+  heroSlides: SEED_HERO_SLIDES,
+  content: DEFAULT_CONTENT,
 };
 
 type CachedSite = { at: number; data: SiteData };
@@ -136,7 +138,7 @@ const NEWS_POPUP_KEY = "aol2-news-float-closed";
 
 /** Popup "Confira as últimas novidades": fechar persiste (localStorage),
  *  mesma chave do site oficial — não volta depois de fechado. */
-function NewsPopup({ nav, route }: { nav: Nav; route: Route }) {
+function NewsPopup({ nav, route, confiraImage }: { nav: Nav; route: Route; confiraImage?: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let closed = false;
@@ -159,7 +161,7 @@ function NewsPopup({ nav, route }: { nav: Nav; route: Route }) {
     setOpen(false);
   };
   return (
-    <div className="a2-modal fixed bottom-3 left-3 z-[84] w-[min(320px,calc(100vw-1.5rem))] border border-[var(--a2-line)] bg-[rgba(18,13,10,.97)] shadow-[0_30px_70px_-20px_rgba(0,0,0,.95)] backdrop-blur-xl md:bottom-6 md:left-6">
+    <div className="a2-modal fixed bottom-3 left-3 z-[84] w-[min(320px,calc(100vw-1.5rem))] border border-[var(--a2-line)] bg-[rgba(18,13,10,.97)] shadow-[0_30px_70px_-20px_rgba(0,0,0,.95)] md:bottom-6 md:left-6">
       <button
         type="button"
         onClick={() => {
@@ -170,7 +172,7 @@ function NewsPopup({ nav, route }: { nav: Nav; route: Route }) {
         aria-label="Confira as últimas novidades do AOL"
       >
         <img
-          src={ART.confiraNovidades}
+          src={confiraImage || ART.confiraNovidades}
           alt="Confira as últimas novidades"
           className="block aspect-[16/9] w-full object-cover"
           loading="lazy"
@@ -181,7 +183,7 @@ function NewsPopup({ nav, route }: { nav: Nav; route: Route }) {
         type="button"
         onClick={dismiss}
         aria-label="Fechar aviso de novidades"
-        className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.8)] text-[var(--a2-parch)] backdrop-blur transition-colors hover:border-[var(--a2-gold)] hover:text-white"
+        className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.85)] text-[var(--a2-parch)] transition-colors hover:border-[var(--a2-gold)] hover:text-white"
       >
         <X size={17} />
       </button>
@@ -313,6 +315,7 @@ export function App2() {
   }
 
   const { settings, items } = site.data;
+  const content: Aol2Content = site.data.content ?? DEFAULT_CONTENT;
 
   return (
     <div className="a2 min-h-[100dvh]">
@@ -322,26 +325,27 @@ export function App2() {
       >
         Pular para o conteúdo
       </a>
-      <Header settings={settings} nav={nav} lang={lang} setLang={setLang} />
+      <Header settings={settings} nav={nav} lang={lang} setLang={setLang} content={content} />
       <main id="conteudo" key={route}>
-        {route === "home" ? <Home settings={settings} items={items} nav={nav} /> : null}
-        {route === "novidades" ? <Novidades settings={settings} items={items} nav={nav} /> : null}
-        {route === "eventos" ? <Eventos nav={nav} /> : null}
-        {route === "dev" ? <Dev nav={nav} /> : null}
-        {route === "youtubers" ? <Youtubers nav={nav} /> : null}
-        {route === "youtuber" ? <YoutuberPosts slug={youtuberSlug} nav={nav} /> : null}
-        {route === "apoiadores" ? <Apoiadores settings={settings} /> : null}
-        {route === "suporte" ? <Suporte settings={settings} nav={nav} /> : null}
+        {route === "home" ? <Home settings={settings} items={items} nav={nav} heroSlides={site.data.heroSlides ?? SEED_HERO_SLIDES} content={content} /> : null}
+        {route === "novidades" ? <Novidades settings={settings} items={items} nav={nav} content={content} /> : null}
+        {route === "eventos" ? <Eventos nav={nav} content={content} /> : null}
+        {route === "dev" ? <Dev nav={nav} content={content} /> : null}
+        {route === "youtubers" ? <Youtubers nav={nav} content={content} /> : null}
+        {route === "youtuber" ? <YoutuberPosts slug={youtuberSlug} nav={nav} content={content} /> : null}
+        {route === "apoiadores" ? <Apoiadores settings={settings} content={content} /> : null}
+        {route === "suporte" ? <Suporte settings={settings} nav={nav} content={content} /> : null}
         {route === "legal" ? <Legal doc={legalDoc} setDoc={goLegal} /> : null}
       </main>
       <Footer
+        content={content}
         settings={settings}
         nav={nav}
         onLegal={goLegal}
         onCookies={() => setCookiesOpen(true)}
       />
       <CookieBanner settings={settings} forceOpen={cookiesOpen} onClose={() => setCookiesOpen(false)} />
-      <NewsPopup nav={nav} route={route} />
+      <NewsPopup nav={nav} route={route} confiraImage={content.novidades.confiraImage} />
     </div>
   );
 }

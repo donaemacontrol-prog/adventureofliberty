@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { ART, CLASS_VIDEOS, resolveImage } from "./assets";
-import { fixText } from "../api";
+import { fixText, type Aol2Content, type HeroSlide } from "../api";
 import {
   ChapterHead,
   DiscordIcon,
@@ -57,14 +57,14 @@ function Embers() {
     if (!ctx) return;
     let raf = 0;
     let running = true;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = 1; // 60–120fps: sem supersampling no canvas decorativo
     const resize = () => {
       canvas.width = canvas.offsetWidth * dpr;
       canvas.height = canvas.offsetHeight * dpr;
     };
     resize();
     window.addEventListener("resize", resize);
-    const N = Math.min(64, Math.max(28, Math.floor(canvas.offsetWidth / 26)));
+    const N = Math.min(42, Math.max(18, Math.floor(canvas.offsetWidth / 38)));
     const parts = Array.from({ length: N }, () => ({
       x: Math.random(),
       y: Math.random(),
@@ -86,13 +86,15 @@ function Embers() {
           p.x = Math.random();
         }
         const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t / 700 + p.tw));
-        const grad = ctx.createRadialGradient(p.x * w, p.y * h, 0, p.x * w, p.y * h, p.r * dpr * 4);
-        grad.addColorStop(0, `rgba(255,217,122,${a})`);
-        grad.addColorStop(0.45, `rgba(232,179,60,${a * 0.45})`);
-        grad.addColorStop(1, "rgba(232,179,60,0)");
-        ctx.fillStyle = grad;
+        // Halo barato: dois círculos sólidos (sem createRadialGradient
+        // por partícula/frame — era o maior custo de repaint do hero).
+        ctx.fillStyle = `rgba(232,179,60,${a * 0.22})`;
         ctx.beginPath();
-        ctx.arc(p.x * w, p.y * h, p.r * dpr * 4, 0, Math.PI * 2);
+        ctx.arc(p.x * w, p.y * h, p.r * 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255,217,122,${a})`;
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
         ctx.fill();
       }
       raf = requestAnimationFrame(tick);
@@ -119,72 +121,206 @@ function Embers() {
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
 
-function Hero({ settings, nav }: { settings: Settings; nav: Nav }) {
-  const [par, setPar] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setPar(Math.min(window.scrollY, 900)));
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-  return (
-    <section id="inicio" className="relative flex min-h-[100dvh] flex-col overflow-hidden">
-      <div className="absolute inset-0" style={{ transform: `translateY(${par * 0.28}px)` }}>
-        <img
-          src={ART.hero}
-          alt="Os cinco heróis de cabelos brancos diante do reino dourado de Liberty, com o dragão vermelho sobre o cristal azul"
-          className="a2-ken h-[112%] w-full object-cover object-[68%_18%] md:object-[center_18%]"
-          fetchPriority="high"
-        />
-      </div>
-      <div className="absolute inset-0 bg-gradient-to-r from-[rgba(13,10,8,.88)] via-[rgba(13,10,8,.42)] to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.55)] via-transparent to-[var(--a2-ink)]" />
-      <Embers />
-      <span aria-hidden="true" className="a2-vert absolute right-5 top-1/2 hidden -translate-y-1/2 lg:block">
-        Adventure of Liberty — Alpha
-      </span>
+function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav; slides: HeroSlide[]; content: Aol2Content }) {
+  // Hero em slides (como antes): 1 principal, 2 Seja um apoiador, 3 vídeo.
+  // Imagens/textos/botões editáveis no admin: site_content.hero.slides[]
+  // (img, img_mobile, poster, kicker, title, text, cta_label, cta_href,
+  // thumb) — ver api.ts. SÓ o slide ativo é renderizado (key por slide):
+  // o botão do slide anterior desmonta antes do próximo entrar, então
+  // nenhum botão sobrepõe o seguinte. Arte completa (contain, proporção
+  // original) abaixo do menu flutuante, em qualquer dispositivo.
+  const list = slides.length ? slides : [];
+  const [idx, setIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef<number | null>(null);
+  const slide = list[Math.min(idx, Math.max(0, list.length - 1))];
+  const reduced =
+    typeof window !== "undefined" &&
+    (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData));
 
-      {/* Texto ancorado na base: a logo embutida na arte fica livre no topo,
-          sem subtítulo sobre ela. */}
-      <div className="a2-wrap a2-hero-in relative flex flex-1 flex-col items-start justify-end gap-5 pb-24 pt-44 md:pb-28">
+  useEffect(() => {
+    if (paused || reduced || list.length < 2) return;
+    const t = window.setInterval(() => setIdx((v) => (v + 1) % list.length), 6000);
+    return () => window.clearInterval(t);
+  }, [paused, reduced, list.length, idx]);
+
+  if (!slide) return null;
+  // Grupo Hero do admin (hero.aol2.*) manda no slide 1 quando preenchido;
+  // bg_image só troca a arte se for diferente da oficial atual, para não
+  // esconder a imagem editada no próprio slide.
+  const heroA = content.hero;
+  const first = idx === 0;
+  const slideImg =
+    first && heroA.bgImage && !/hero-mundo\.webp$/i.test(heroA.bgImage) ? heroA.bgImage : slide.img;
+  const kicker = first && heroA.eyebrow ? heroA.eyebrow : slide.kicker;
+  const title = first && heroA.heading ? heroA.heading : slide.title;
+  const ctaLabel = first && heroA.primaryLabel ? heroA.primaryLabel : slide.ctaLabel;
+  const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(slideImg);
+  const go = (i: number) => setIdx(((i % list.length) + list.length) % list.length);
+
+  const cta = ctaLabel ? (
+    slide.ctaHref === "/apoiadores" ? (
+      <button type="button" onClick={() => nav.go("apoiadores")} className="a2-btn a2-btn-gold gold-sweep">
+        <Play size={17} /> {ctaLabel}
+      </button>
+    ) : (
+      <a
+        href={slide.ctaHref}
+        {...(/^https?:\/\//i.test(slide.ctaHref) ? { target: "_blank", rel: "noreferrer" } : {})}
+        className="a2-btn a2-btn-gold gold-sweep"
+      >
+        <Play size={17} /> {ctaLabel}
+      </a>
+    )
+  ) : null;
+
+  return (
+    <section
+      id="inicio"
+      aria-roledescription="carrossel"
+      aria-label="Destaques do AOL"
+      className="relative overflow-hidden bg-[var(--a2-ink)]"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={(e) => {
+        touchX.current = e.changedTouches[0]?.clientX ?? null;
+        setPaused(true);
+      }}
+      onTouchEnd={(e) => {
+        const x = e.changedTouches[0]?.clientX;
+        if (touchX.current !== null && x !== undefined) {
+          const dx = x - touchX.current;
+          if (Math.abs(dx) > 42) go(idx + (dx < 0 ? 1 : -1));
+        }
+        touchX.current = null;
+      }}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0"
+        style={{ background: "radial-gradient(90% 70% at 72% 18%, rgba(232,179,60,.16), transparent 60%), radial-gradient(70% 60% at 12% 90%, rgba(200,16,46,.12), transparent 65%), var(--a2-ink)" }}
+      />
+      <Embers />
+      <div className="relative mx-auto w-full max-w-[1680px] px-3 pt-28 sm:px-5 md:pt-32">
+        <figure
+          key={`media-${idx}`}
+          className="a2-frame a2-fade-slide relative aspect-[16/9] max-h-[74dvh] w-full overflow-hidden border border-[var(--a2-line)] bg-[#0d0a08] shadow-[0_40px_90px_-30px_rgba(0,0,0,.95)]"
+        >
+          {isVideo && !reduced ? (
+            <video
+              key={slideImg}
+              src={slideImg}
+              poster={slide.poster}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label={slide.title}
+              className="absolute inset-0 h-full w-full object-contain"
+            />
+          ) : (
+            <picture>
+              {slide.imgMobile ? <source media="(max-width: 760px)" srcSet={slide.imgMobile} /> : null}
+              <img
+                src={isVideo ? slide.poster || slideImg : slideImg}
+                alt={slide.title}
+                className="absolute inset-0 h-full w-full object-contain"
+                fetchPriority={idx === 0 ? "high" : undefined}
+                loading={idx === 0 ? undefined : "lazy"}
+                decoding="async"
+              />
+            </picture>
+          )}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[rgba(13,10,8,.92)] via-[rgba(13,10,8,.38)] to-transparent" />
+        </figure>
+
+        {/* Controles fora da área dos botões: setas + miniaturas + contador. */}
+        {list.length > 1 ? (
+          <div className="mt-4 flex items-center justify-end gap-3">
+            <span className="mr-auto font-[family-name:var(--font-rune)] text-xs tabular-nums tracking-[.24em] text-[var(--a2-dim)]" aria-live="polite">
+              {String(idx + 1).padStart(2, "0")} / {String(list.length).padStart(2, "0")} — {slide.thumb}
+            </span>
+            <button
+              type="button"
+              aria-label="Slide anterior"
+              onClick={() => go(idx - 1)}
+              className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] text-[var(--a2-gold2)] transition-[border-color,color,transform] duration-300 hover:-translate-x-0.5 hover:border-[var(--a2-gold)] hover:text-white"
+            >
+              <ChevronLeft size={19} />
+            </button>
+            <div className="flex gap-2" role="tablist" aria-label="Slides do hero">
+              {list.map((sl, i) => (
+                <button
+                  key={`${sl.thumb}-${i}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === idx}
+                  aria-label={`Ver destaque ${sl.thumb}`}
+                  onClick={() => go(i)}
+                  className={`relative h-11 w-16 overflow-hidden border transition-[border-color,opacity,transform] duration-300 hover:-translate-y-0.5 ${
+                    i === idx ? "border-[var(--a2-gold)] opacity-100" : "border-[var(--a2-line)] opacity-55 hover:opacity-90"
+                  }`}
+                >
+                  <img
+                    src={/\.(mp4|webm|mov)(\?|$)/i.test(sl.img) ? sl.poster || "" : sl.img}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                  <span className="absolute inset-x-0 bottom-0 bg-[rgba(13,10,8,.78)] px-1 py-0.5 text-center font-[family-name:var(--font-rune)] text-[9px] font-bold uppercase tracking-[.14em] text-[var(--a2-gold2)]">
+                    {sl.thumb}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label="Próximo slide"
+              onClick={() => go(idx + 1)}
+              className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] text-[var(--a2-gold2)] transition-[border-color,color,transform] duration-300 hover:translate-x-0.5 hover:border-[var(--a2-gold)] hover:text-white"
+            >
+              <ChevronRight size={19} />
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Conteúdo do slide ativo (key): o anterior sai inteiro — texto e
+          botão — antes de o próximo entrar. Altura mínima evita salto. */}
+      <div key={`content-${idx}`} className="a2-wrap a2-hero-in relative flex min-h-[340px] flex-col items-start gap-5 pb-16 pt-8 md:pb-20">
         <span className="a2-eyebrow flex items-center gap-3 !text-[13px]">
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
-          AOL — Adventure of Liberty
+          {kicker}
         </span>
-        <h1 className="a2-giant max-w-3xl text-[13.5vw] leading-[.92] text-[var(--a2-parch)] sm:text-7xl lg:text-[6.2rem]">
-          Lute pela
-          <br />
-          <span className="text-[var(--a2-gold2)]">Liberdade</span>
+        <h1 className="a2-giant max-w-3xl text-[12vw] leading-[.95] text-[var(--a2-parch)] sm:text-6xl lg:text-[5.4rem]">
+          {title}
         </h1>
-        <p className="max-w-xl border-l-2 border-[var(--a2-gold)] bg-[rgba(13,10,8,.62)] px-4 py-3 text-base leading-relaxed text-[#efe3c2] backdrop-blur-sm md:text-lg">
-          {settings.heroSubtitle}
+        {idx === 0 ? (
+          <ul className="flex flex-wrap gap-2" aria-label="Sobre o jogo">
+            <li className="a2-chip"><i aria-hidden="true" />Alpha Fechado</li>
+            <li className="a2-chip"><i aria-hidden="true" />PC + Android</li>
+            <li className="a2-chip"><i aria-hidden="true" />MMORPG Épico</li>
+          </ul>
+        ) : null}
+        <p className="max-w-xl border-l-2 border-[var(--a2-gold)] bg-[rgba(13,10,8,.78)] px-4 py-3 text-base leading-relaxed text-[#efe3c2] md:text-lg">
+          {idx === 0 ? settings.heroSubtitle || slide.text : slide.text}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => nav.go("conta")} className="a2-btn a2-btn-gold gold-sweep">
-            <Play size={17} /> Jogar agora
-          </button>
-          <button type="button" onClick={() => nav.go("home", "download")} className="a2-btn a2-btn-ghost gold-sweep">
-            <Download size={17} /> Download — Versão Alpha
-          </button>
+          {cta}
+          {idx === 0 ? (
+            <a href="#download" className="a2-btn a2-btn-ghost gold-sweep">
+              <Download size={17} /> {heroA.secondaryLabel || "Download — Versão Alpha"}
+            </a>
+          ) : null}
         </div>
       </div>
-
-      <div className="absolute inset-x-0 bottom-0">
-        <div className="a2-wrap flex items-end justify-end gap-6 pb-7">
-          <span className="a2-scrollcue hidden flex-col items-center gap-1 text-[var(--a2-gold2)] md:flex" aria-hidden="true">
-            <span className="a2-vert">Role</span>
-            <ChevronDown size={18} />
-          </span>
-        </div>
-        <div className="a2-rule" />
-      </div>
+      <div className="a2-rule relative" />
     </section>
   );
 }
@@ -194,7 +330,7 @@ function classVideo(c: Item): string {
   return CLASS_VIDEOS[c.title] ?? "";
 }
 
-function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
+function Classes({ settings, items, content }: { settings: Settings; items: Item[]; content: Aol2Content }) {
   const classes = itemsOf(items, "class");
   const wide = useWide(1024);
   const [open, setOpen] = useState(0);
@@ -223,8 +359,7 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
     if (isOpen && video) {
       return (
         <>
-          <img src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async"
-            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-xl" />
+          <span aria-hidden="true" className="absolute inset-0" style={{ background: "radial-gradient(100% 80% at 50% 100%, rgba(232,179,60,.18), #120d0a 72%)" }} />
           <video key={video} src={video} poster={poster} autoPlay muted loop playsInline
             preload="auto" aria-label={`Vídeo oficial da classe ${c.title}`}
             className={`absolute inset-0 h-full w-full object-contain ${mobile ? "pb-2" : "pb-28 pt-20"}`} />
@@ -252,13 +387,17 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
         <div className="flex flex-wrap items-end justify-between gap-8">
           <ChapterHead
             tone="light"
-            eyebrow="Escolha o seu destino"
+            eyebrow={content.classes.eyebrow}
             title={
-              <>
-                Cinco classes
-                <br />
-                <span className="a2-gold-text">lendárias</span>
-              </>
+              content.classes.heading ? (
+                <>{content.classes.heading}</>
+              ) : (
+                <>
+                  Cinco classes
+                  <br />
+                  <span className="a2-gold-text">lendárias</span>
+                </>
+              )
             }
           />
           <Reveal delay={120} className="max-w-md">
@@ -300,7 +439,7 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                   />
                   {topBadge(c, i, accent, isOpen)}
                   <div
-                    className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] p-6 transition-all duration-700"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] p-6 transition-[opacity,transform] duration-700"
                     style={{ opacity: isOpen ? 1 : 0, transform: isOpen ? "translateY(0)" : "translateY(16px)" }}
                   >
                     <p className="font-[family-name:var(--font-rune)] text-[11px] uppercase tracking-[.3em]" style={{ color: accent }}>
@@ -335,7 +474,7 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                     />
                   </button>
                   <div
-                    className="grid transition-all duration-700"
+                    className="grid transition-[grid-template-rows,opacity] duration-700"
                     style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}
                   >
                     <div className="min-h-0 overflow-hidden">
@@ -368,26 +507,26 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
   );
 }
 
-function Mundo({ items, nav }: { items: Item[]; nav: Nav }) {
+function Mundo({ items, nav, content }: { items: Item[]; nav: Nav; content: Aol2Content }) {
   const forest = itemsOf(items, "game_mode")[0];
   const spider = itemsOf(items, "realm")[0] ?? itemsOf(items, "game_mode")[1];
   const panels = [
     {
       id: "mapas",
-      tag: "Mapa • O primeiro mapa",
+      tag: forest?.subtitle || "Mapa • O primeiro mapa",
       title: forest?.title ?? "RED FOREST",
       text: forest?.description ?? "",
-      img: ART.forestClean,
+      img: resolveImage(forest?.image ?? "") || ART.forestClean,
       alt: "Red Forest — floresta de árvores vermelhas gigantes e cogumelos colossais",
       cta: "Ler a novidade do mapa",
       route: "novidades" as const,
     },
     {
       id: "dungeons",
-      tag: "Dungeon • 8 jogadores",
+      tag: spider?.subtitle || "Dungeon • 8 jogadores",
       title: spider?.title ?? "NINHO DA ARANHA",
       text: spider?.description ?? "",
-      img: ART.spiderClean,
+      img: resolveImage(spider?.image ?? "") || ART.spiderClean,
       alt: "Ninho da Aranha — caverna verde com a aranha gigante",
       cta: "Ver a Raid da Aranha",
       route: "novidades" as const,
@@ -427,13 +566,13 @@ function Mundo({ items, nav }: { items: Item[]; nav: Nav }) {
     <section id="mundo" className="a2-sec-teal relative">
       <div className="a2-wrap pt-24 md:pt-32">
         <ChapterHead
-          eyebrow="Explore o mundo"
+          eyebrow={content.mapas.eyebrow}
           title={
             <>
-              Mapas &amp; <span className="a2-gold-text">Dungeons</span>
+              {content.mapas.heading} &amp; <span className="a2-gold-text">{content.dungeons.heading}</span>
             </>
           }
-          intro="Da floresta vermelha ao coração do ninho: o mundo de Liberty nasceu para ser explorado em grupo."
+          intro={content.dungeons.intro}
         />
       </div>
       <div className="relative mt-14 lg:grid lg:grid-cols-2">
@@ -446,7 +585,7 @@ function Mundo({ items, nav }: { items: Item[]; nav: Nav }) {
               alt=""
               loading="lazy"
               decoding="async"
-              className="absolute inset-0 h-full w-full object-cover transition-all duration-[1100ms]"
+              className="absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1100ms]"
               style={{
                 opacity: active === i ? 1 : 0,
                 transform: active === i ? "scale(1.02)" : "scale(1.12)",
@@ -459,7 +598,7 @@ function Mundo({ items, nav }: { items: Item[]; nav: Nav }) {
             {panels.map((p, i) => (
               <span
                 key={p.id}
-                className="h-1 transition-all duration-500"
+                className="h-1 transition-[width,background-color] duration-500"
                 style={{ width: active === i ? 56 : 22, background: active === i ? "var(--a2-gold)" : "rgba(242,238,227,.35)" }}
               />
             ))}
@@ -512,7 +651,7 @@ function Mundo({ items, nav }: { items: Item[]; nav: Nav }) {
       </div>
 
       {lightbox !== null ? (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/92 p-4 backdrop-blur" role="dialog" aria-modal="true" aria-label={`Arte ampliada: ${panels[lightbox]?.title}`}>
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/92 p-4" role="dialog" aria-modal="true" aria-label={`Arte ampliada: ${panels[lightbox]?.title}`}>
           <button type="button" aria-label="Fechar arte ampliada" className="absolute inset-0" onClick={() => setLightbox(null)} />
           <figure className="a2-modal relative max-h-full w-full max-w-6xl">
             <img src={panels[lightbox]?.img} alt={panels[lightbox]?.alt} className="max-h-[82dvh] w-full border border-[var(--a2-line)] object-contain" />
@@ -537,82 +676,94 @@ function Mundo({ items, nav }: { items: Item[]; nav: Nav }) {
   );
 }
 
-function DownloadConta({ items, nav }: { items: Item[]; nav: Nav }) {
+function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content }) {
   const downloads = itemsOf(items, "download");
-  const contaCards = [
-    { icon: UserPlus, title: "Criar conta", text: "Entre no reino com o seu nome de herói.", href: "/conta", art: ART.contaHero },
-    { icon: KeyRound, title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", href: "/conta#senha", art: ART.classesBg },
-    { icon: Settings2, title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", art: ART.gates },
-  ];
+  // Cards de conta SEM banner/arte: superfície sólida épica e o card
+  // inteiro é o link (Criar / Recuperar / Gerenciar).
+  const contaIcons = [UserPlus, KeyRound, Settings2];
+  // conta.aol2_cards do admin (título/texto/destino); a imagem do card
+  // NÃO vira banner (correção do Kaue: cards sem banner de arte).
+  const contaCards = content.conta.cards.map((c, i) => ({
+    icon: contaIcons[i % contaIcons.length]!,
+    title: c.title,
+    text: c.text,
+    href: c.href,
+  }));
   return (
-    <section id="download" className="texture-stone relative overflow-hidden bg-[var(--a2-ink2)] py-24 md:py-32">
+    <section
+      id="download"
+      className="texture-stone relative overflow-hidden bg-[var(--a2-ink2)] py-24 md:py-32"
+      style={content.download.wallpaper ? { backgroundImage: `linear-gradient(rgba(13,10,8,.88), rgba(13,10,8,.92)), url(${content.download.wallpaper})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+    >
       <div className="a2-wrap">
         <ChapterHead
-          eyebrow="Download"
-          title={
-            <>
-              Sua jornada
-              <br />
-              <span className="a2-gold-text">começa aqui</span>
-            </>
-          }
-          intro="Baixe direto, sem página intermediária: a Versão Alpha do AOL para computador e para Android."
+          eyebrow={content.download.eyebrow}
+          title={<>{content.download.heading}</>}
+          intro={content.download.intro}
         />
         <div className="mt-14 grid gap-5 md:grid-cols-2">
-          {downloads.map((d, i) => (
+          {downloads.map((d, i) => {
+            const card = content.download.cards[i];
+            const cardImg = card?.img || resolveImage(d.image);
+            const cardTitle = card?.title || d.subtitle;
+            const cardLink = card?.btnLink || d.link;
+            const cardLabel = card?.btnLabel || (i === 0 ? "Baixar para PC" : "Baixar para Android");
+            return (
             <Reveal key={d.id} delay={i * 120}>
               <article className="a2-card group relative overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]">
-                <div className="relative overflow-hidden">
+                <div className="relative overflow-hidden bg-[radial-gradient(110%_110%_at_50%_30%,#2a2013_0%,#120d0a_62%)]">
+                  {/* Arte inteira, sem corte: contain (sem zoom no hover). */}
                   <img
-                    src={resolveImage(d.image)}
-                    alt={d.subtitle}
+                    src={cardImg}
+                    alt={cardTitle}
                     loading="lazy"
                     decoding="async"
-                    className="zoomable aspect-[16/9] w-full object-cover"
+                    className="aspect-[16/9] w-full object-contain transition-[filter] duration-500 group-hover:brightness-110"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#120d0a] via-transparent to-transparent" />
-                  <span className="absolute left-5 top-5 flex h-12 w-12 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.7)] text-[var(--a2-gold2)] backdrop-blur">
+                  <span className="absolute left-5 top-5 flex h-12 w-12 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.82)] text-[var(--a2-gold2)]">
                     {i === 0 ? <Monitor size={22} /> : <Smartphone size={22} />}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-4 p-6 md:p-7">
                   <div>
-                    <p className="a2-eyebrow">Versão Alpha</p>
-                    <h3 className="a2-giant mt-1.5 text-2xl text-[var(--a2-parch)] md:text-3xl">{d.subtitle}</h3>
+                    <p className="a2-eyebrow">{content.download.chip}</p>
+                    <h3 className="a2-giant mt-1.5 text-2xl text-[var(--a2-parch)] md:text-3xl">{cardTitle}</h3>
                   </div>
-                  <a href={d.link} target="_blank" rel="noreferrer" className="a2-btn a2-btn-gold gold-sweep !px-6 !py-3.5">
-                    <Download size={16} /> {i === 0 ? "Baixar para PC" : "Baixar para Android"}
+                  <a href={cardLink} target="_blank" rel="noreferrer" className="a2-btn a2-btn-gold gold-sweep !px-6 !py-3.5">
+                    <Download size={16} /> {cardLabel}
                   </a>
+                  {card?.desc ? <p className="w-full leading-relaxed text-[var(--a2-dim)]">{card.desc}</p> : null}
                 </div>
               </article>
             </Reveal>
-          ))}
+            );
+          })}
         </div>
 
         <Reveal delay={80} className="mt-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h3 className="a2-giant text-3xl text-[var(--a2-parch)] md:text-4xl">
-              Crie sua <span className="a2-gold-text">conta</span>
-            </h3>
-            <p className="max-w-lg text-[var(--a2-dim)]">
-              A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail.
-            </p>
+            <h3 className="a2-giant text-3xl text-[var(--a2-parch)] md:text-4xl">{content.conta.heading}</h3>
+            <p className="max-w-lg text-[var(--a2-dim)]">{content.conta.intro}</p>
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-3">
             {contaCards.map((c) => (
-              <article key={c.title} className="a2-card group relative flex min-h-72 flex-col overflow-hidden border border-[var(--a2-line)]">
-                <img src={c.art} alt="" aria-hidden="true" loading="lazy" decoding="async"
-                  className="zoomable absolute inset-0 h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[rgba(13,10,8,.94)] via-[rgba(13,10,8,.45)] to-[rgba(13,10,8,.12)]" />
-                <div className="relative mt-auto flex flex-col items-start border-t border-[var(--a2-line)] bg-[rgba(13,10,8,.92)] p-6 backdrop-blur-sm">
-                  <c.icon size={26} className="text-[var(--a2-gold2)]" />
-                  <h4 className="a2-giant mt-3 text-xl text-[var(--a2-parch)]">{c.title}</h4>
-                  <p className="mt-1.5 leading-relaxed text-[#e8dcc0]">{c.text}</p>
-                  <a href={c.href} className="a2-btn a2-btn-gold gold-sweep mt-4 !px-5 !py-2.5">
-                    Abrir <ArrowRight size={14} />
-                  </a>
-                </div>
-              </article>
+              <a
+                key={c.title}
+                href={c.href}
+                aria-label={`${c.title} — ${c.text}`}
+                className="a2-card a2-conta-card group relative flex min-h-56 flex-col items-start overflow-hidden border border-[var(--a2-line)] bg-[linear-gradient(160deg,#211a14_0%,#120d0a_58%,#0d0a08_100%)] p-6"
+              >
+                <span aria-hidden="true" className="a2-conta-glow" />
+                <span className="relative flex h-14 w-14 items-center justify-center border border-[rgba(232,179,60,.5)] bg-[rgba(232,179,60,.08)] text-[var(--a2-gold2)] transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105">
+                  <c.icon size={27} />
+                </span>
+                <span className="a2-giant relative mt-5 block text-xl text-[var(--a2-parch)]">{c.title}</span>
+                <span className="relative mt-2 block leading-relaxed text-[#e8dcc0]">{c.text}</span>
+                <span className="relative mt-auto inline-flex items-center gap-2 pt-6 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.18em] text-[var(--a2-gold2)]">
+                  Abrir
+                  <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1.5" />
+                </span>
+              </a>
             ))}
           </div>
         </Reveal>
@@ -621,54 +772,128 @@ function DownloadConta({ items, nav }: { items: Item[]; nav: Nav }) {
   );
 }
 
-function Equipe({ settings, items }: { settings: Settings; items: Item[] }) {
+function Equipe({ settings, items, content }: { settings: Settings; items: Item[]; content: Aol2Content }) {
   const team = itemsOf(items, "god");
+  const [sel, setSel] = useState(0);
   if (team.length === 0) return null;
+  const idx = Math.min(sel, team.length - 1);
+  const member = team[idx] ?? team[0]!;
+  // Esquerda: função + descrição (+ setas/contador). Direita: TODOS os
+  // membros em cards só com imagem + nome; o selecionado abre maior.
   return (
     <section id="equipe" className="texture-parchment a2-sec-parch relative overflow-hidden py-24 md:py-32">
-      <div className="a2-wrap">
-        <ChapterHead
-          tone="light"
-          eyebrow="Quem faz o jogo"
-          title={
-            <>
-              <span className="text-[#1c1710]">A</span> <span className="a2-gold-text">Equipe</span>
-            </>
-          }
-          intro={settings.godsIntro}
-        />
-        {/* Todos os membros oficiais, card inteiro preenchido (sem metade preta). */}
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {team.map((m, i) => {
-            const img = resolveImage(m.image);
-            const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(img);
-            return (
-              <Reveal key={m.id} delay={(i % 4) * 90}>
-                <article className="a2-card group flex h-full flex-col overflow-hidden border border-[rgba(138,100,32,.45)] bg-[#f7f1de]">
-                  <div className="relative aspect-[4/5] overflow-hidden bg-[#e7dec6]">
-                    {isVideo ? (
-                      <video src={img} autoPlay muted loop playsInline preload="metadata"
-                        aria-label={fixText(m.title)} className="absolute inset-0 h-full w-full object-cover" />
-                    ) : img ? (
-                      <img src={img} alt={fixText(m.title)} loading="lazy" decoding="async"
-                        className="zoomable absolute inset-0 h-full w-full object-cover object-top" />
-                    ) : null}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[rgba(13,10,8,.55)] to-transparent" />
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <h3 className="a2-giant text-2xl text-[#1c1710]">{fixText(m.title)}</h3>
-                    <p className="mt-1 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.22em] text-[#8a6420]">
-                      {fixText(m.subtitle)}
-                    </p>
-                    <p className="mt-3 line-clamp-5 leading-relaxed text-[#5f5747]">
-                      {fixText(m.description).replace(/\s*\n+\s*/g, " ")}
-                    </p>
-                  </div>
-                </article>
-              </Reveal>
-            );
-          })}
+      <div className="a2-wrap grid items-center gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+        <div>
+          <ChapterHead
+            tone="light"
+            eyebrow={content.equipe.eyebrow}
+            title={
+              content.equipe.heading ? (
+                <>{content.equipe.heading}</>
+              ) : (
+                <>
+                  <span className="text-[#1c1710]">A</span> <span className="a2-gold-text">Equipe</span>
+                </>
+              )
+            }
+            intro={settings.godsIntro}
+          />
+          <Reveal delay={140} className="mt-10">
+            <div key={member.id} className="a2-fade-slide">
+              <p className="font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.3em] text-[#8a6420]">
+                {fixText(member.subtitle)}
+              </p>
+              <p className="mt-4 max-w-lg text-base leading-relaxed text-[#5f5747] md:text-lg">
+                {fixText(member.description).replace(/\s*\n+\s*/g, " ")}
+              </p>
+            </div>
+            <div className="mt-8 flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="Membro anterior da equipe"
+                onClick={() => setSel((idx + team.length - 1) % team.length)}
+                className="flex h-12 w-12 items-center justify-center border border-[rgba(138,100,32,.5)] text-[#8a6420] transition-[border-color,color,transform] duration-300 hover:-translate-x-0.5 hover:border-[var(--a2-gold)] hover:text-[#1c1710]"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                type="button"
+                aria-label="Próximo membro da equipe"
+                onClick={() => setSel((idx + 1) % team.length)}
+                className="flex h-12 w-12 items-center justify-center border border-[rgba(138,100,32,.5)] text-[#8a6420] transition-[border-color,color,transform] duration-300 hover:translate-x-0.5 hover:border-[var(--a2-gold)] hover:text-[#1c1710]"
+              >
+                <ChevronRight size={20} />
+              </button>
+              <span className="ml-2 font-[family-name:var(--font-rune)] text-sm tabular-nums tracking-[.24em] text-[#5f5747]" aria-live="polite">
+                {String(idx + 1).padStart(2, "0")} / {String(team.length).padStart(2, "0")}
+              </span>
+            </div>
+          </Reveal>
         </div>
+        <Reveal delay={100}>
+          <div className="flex items-stretch justify-center gap-2 md:gap-3" role="tablist" aria-label="Membros da equipe">
+            {team.map((m, i) => {
+              const isSel = i === idx;
+              const img = resolveImage(m.image);
+              const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(img);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSel}
+                  aria-label={`Ver ${fixText(m.title)} — ${fixText(m.subtitle)}`}
+                  onClick={() => setSel(i)}
+                  onMouseEnter={() => setSel(i)}
+                  onFocus={() => setSel(i)}
+                  className="a2-team-card group relative min-w-0 overflow-hidden border text-left"
+                  style={{
+                    flex: isSel ? "3.2 1 0%" : "1 1 0%",
+                    borderColor: isSel ? "rgba(185,130,30,.9)" : "rgba(138,100,32,.4)",
+                    background: isSel
+                      ? "radial-gradient(100% 80% at 50% 100%, rgba(232,179,60,.28), #171210 72%)"
+                      : "#171210",
+                    boxShadow: isSel ? "0 30px 60px -20px rgba(60,40,5,.55)" : "none",
+                  }}
+                >
+                  {isVideo ? (
+                    <video
+                      key={isSel ? "on" : "off"}
+                      src={img}
+                      autoPlay={isSel}
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-hidden="true"
+                      className="h-[380px] w-full object-cover object-top transition-[filter,transform] duration-700 md:h-[480px]"
+                      style={{ filter: isSel ? "none" : "saturate(.45) brightness(.62)", transform: isSel ? "scale(1.02)" : "scale(1)" }}
+                    />
+                  ) : img ? (
+                    <img
+                      src={img}
+                      alt=""
+                      aria-hidden="true"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-[380px] w-full object-cover object-top transition-[filter,transform] duration-700 md:h-[480px]"
+                      style={{ filter: isSel ? "none" : "saturate(.45) brightness(.62)", transform: isSel ? "scale(1.02)" : "scale(1)" }}
+                    />
+                  ) : (
+                    <span className="block h-[380px] w-full md:h-[480px]" aria-hidden="true" />
+                  )}
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(13,10,8,.94)] via-[rgba(13,10,8,.55)] to-transparent px-1.5 pb-3 pt-12 text-center">
+                    <span
+                      className={`a2-giant block text-[var(--a2-parch)] ${isSel ? "text-lg md:text-2xl" : "a2-team-name-sm text-[11px]"}`}
+                    >
+                      {fixText(m.title)}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -686,9 +911,17 @@ function newsSummary(text: string, max = 230): string {
   return `${(end > max * 0.45 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(" "))).trim()}…`;
 }
 
+/** Concurso AOL: ativo até 31/12/2026 (23h59, horário de Brasília);
+ *  depois disso o estado vira "encerrado" sozinho, sem editar código. */
+export const CONCURSO_FIM = new Date("2026-12-31T23:59:59-03:00");
+export function concursoAtivo(now = new Date()): boolean {
+  return now.getTime() <= CONCURSO_FIM.getTime();
+}
+
 function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
   const news = itemsOf(items, "news").slice().sort((a, b) => b.sort - a.sort);
   const latest = news[0];
+  const eventoAtivo = concursoAtivo();
   return (
     <section className="a2-sec-teal relative overflow-hidden py-24 md:py-32">
       <div className="a2-wrap">
@@ -702,24 +935,21 @@ function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
         />
         {latest ? (
           <Reveal delay={100} className="mt-12">
-            <article className="a2-card group grid overflow-hidden border border-[var(--a2-line)] bg-[#120d0a] lg:grid-cols-[1.25fr_1fr]">
-              <div className="relative min-h-72 overflow-hidden bg-[#0d0a08]">
-                {/* Arte inteira, sem zoom em fragmento: fundo desfocado da
-                    mesma arte + imagem completa em object-contain. */}
-                <img src={resolveImage(latest.image)} alt="" aria-hidden="true" loading="lazy" decoding="async"
-                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
+            <article className="a2-card group grid overflow-hidden border border-[var(--a2-line)] bg-[#120d0a] lg:grid-cols-[440px_1fr]">
+              <div className="relative aspect-square w-full overflow-hidden bg-[radial-gradient(120%_120%_at_50%_35%,#3a2d1a_0%,#171210_58%,#0d0a08_100%)]">
+                {/* Capa quadrada e inteira (contain), desktop e celular. */}
                 <img
                   src={resolveImage(latest.image)}
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="absolute inset-0 h-full w-full object-contain"
+                  className="absolute inset-0 h-full w-full object-contain transition-[filter] duration-500 group-hover:brightness-110"
                 />
                 <span className="absolute left-5 top-5 bg-[var(--a2-red)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-white">
                   {latest.subtitle}
                 </span>
               </div>
-              <div className="flex flex-col items-start justify-center gap-4 p-7 md:p-10">
+              <div className="flex flex-col items-start justify-center gap-5 p-8 md:p-12">
                 <h3 className="a2-giant text-3xl leading-tight text-[var(--a2-parch)] md:text-4xl">{fixText(latest.title)}</h3>
                 <p className="leading-relaxed text-[var(--a2-dim)]">{newsSummary(latest.description)}</p>
                 <button type="button" onClick={() => nav.go("novidades")} className="a2-btn a2-btn-gold gold-sweep mt-2 !px-6 !py-3.5">
@@ -733,8 +963,10 @@ function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
           <div className="flex items-center gap-3 border border-[var(--a2-line)] bg-[rgba(13,10,8,.45)] px-4 py-2.5">
             <Swords size={16} className="shrink-0 text-[var(--a2-gold2)]" />
             <p className="min-w-0 flex-1 truncate text-sm text-[#d9e4dc]">
-              <strong className="font-[family-name:var(--font-rune)] uppercase tracking-[.12em] text-[var(--a2-parch)]">Concurso AOL — encerrado</strong>
-              <span className="hidden sm:inline"> · O desenho vencedor vira um pet exclusivo e um spawn dentro do jogo.</span>
+              <strong className="font-[family-name:var(--font-rune)] uppercase tracking-[.12em] text-[var(--a2-parch)]">
+                Concurso AOL — {eventoAtivo ? "ativo até 31/12/2026" : "encerrado em 31/12/2026"}
+              </strong>
+              <span className="hidden sm:inline"> · O desenho vencedor vira um mascote exclusivo e um ponto de surgimento dentro do jogo.</span>
             </p>
             <button type="button" onClick={() => nav.go("eventos")} className="a2-btn a2-btn-ghost gold-sweep shrink-0 !px-4 !py-2 !text-xs">
               Ver eventos <ArrowRight size={13} />
@@ -806,7 +1038,7 @@ export function FaqBlock({ settings, items, nav }: { settings: Settings; items: 
                     className={`ml-auto shrink-0 text-[var(--a2-gold2)] transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
                   />
                 </button>
-                <div className="grid transition-all duration-500" style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}>
+                <div className="grid transition-[grid-template-rows,opacity] duration-500" style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}>
                   <div className="min-h-0 overflow-hidden">
                     <p className="px-5 pb-5 pl-[3.4rem] leading-relaxed text-[var(--a2-dim)]">{f.description}</p>
                   </div>
@@ -834,16 +1066,20 @@ export function FaqBlock({ settings, items, nav }: { settings: Settings; items: 
   );
 }
 
-function FaqSection({ settings, items, nav }: { settings: Settings; items: Item[]; nav: Nav }) {
+function FaqSection({ settings, items, nav, content }: { settings: Settings; items: Item[]; nav: Nav; content: Aol2Content }) {
   return (
     <section id="faq" className="relative bg-[var(--a2-ink)] py-24 md:py-32">
       <div className="a2-wrap">
         <ChapterHead
-          eyebrow="Dúvidas frequentes"
+          eyebrow={content.faq.eyebrow}
           title={
-            <>
-              Perguntas <span className="a2-gold-text">frequentes</span>
-            </>
+            content.faq.heading && !/^faq$/i.test(content.faq.heading) ? (
+              <>{content.faq.heading}</>
+            ) : (
+              <>
+                Perguntas <span className="a2-gold-text">frequentes</span>
+              </>
+            )
           }
           intro={settings.faqIntro}
         />
@@ -878,9 +1114,9 @@ function FinalCta({ nav }: { nav: Nav }) {
             Garanta seu lugar, monte seu grupo e lute pela liberdade em Adventure of Liberty.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
-            <button type="button" onClick={() => nav.go("conta")} className="a2-btn a2-btn-gold gold-sweep">
+            <a href="/conta" className="a2-btn a2-btn-gold gold-sweep">
               <Play size={17} /> Jogar agora
-            </button>
+            </a>
             <button type="button" onClick={() => nav.go("eventos")} className="a2-btn a2-btn-ghost gold-sweep">
               Ver eventos <ArrowRight size={16} />
             </button>
@@ -891,16 +1127,16 @@ function FinalCta({ nav }: { nav: Nav }) {
   );
 }
 
-export function Home({ settings, items, nav }: { settings: Settings; items: Item[]; nav: Nav }) {
+export function Home({ settings, items, nav, heroSlides, content }: { settings: Settings; items: Item[]; nav: Nav; heroSlides: HeroSlide[]; content: Aol2Content }) {
   return (
     <>
-      <Hero settings={settings} nav={nav} />
-      <Classes settings={settings} items={items} />
-      <Mundo items={items} nav={nav} />
-      <DownloadConta items={items} nav={nav} />
-      <Equipe settings={settings} items={items} />
+      <Hero settings={settings} nav={nav} slides={heroSlides} content={content} />
+      <DownloadConta items={items} content={content} />
+      <Classes settings={settings} items={items} content={content} />
+      <Mundo items={items} nav={nav} content={content} />
+      <Equipe settings={settings} items={items} content={content} />
       <NovidadeEvento items={items} nav={nav} />
-      <FaqSection settings={settings} items={items} nav={nav} />
+      <FaqSection settings={settings} items={items} nav={nav} content={content} />
       <FinalCta nav={nav} />
     </>
   );

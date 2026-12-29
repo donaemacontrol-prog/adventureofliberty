@@ -9,7 +9,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import type { Item, Settings } from "../api";
+import type { Aol2Content, Item, Settings } from "../api";
 import { ART, resolveImage } from "./assets";
 
 export type { Item, Settings };
@@ -86,7 +86,7 @@ export function Reveal({
           io.disconnect();
         }
       },
-      { threshold: 0.05, rootMargin: "0px 0px 220% 0px" },
+      { threshold: 0.08, rootMargin: "0px 0px -6% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -97,10 +97,9 @@ export function Reveal({
       ref={ref as never}
       className={className}
       style={{
-        opacity: inView ? 1 : 0.32,
-        transform: inView ? "translateY(0)" : "translateY(38px)",
-        transition: `opacity .9s cubic-bezier(.22,1,.36,1) ${delay}ms, transform .9s cubic-bezier(.22,1,.36,1) ${delay}ms`,
-        willChange: "opacity, transform",
+        opacity: inView ? 1 : 0,
+        transform: inView ? "translateY(0) scale(1)" : "translateY(42px) scale(.985)",
+        transition: `opacity .85s cubic-bezier(.22,1,.36,1) ${delay}ms, transform .85s cubic-bezier(.22,1,.36,1) ${delay}ms`,
       }}
     >
       {children}
@@ -205,7 +204,7 @@ export function PeopleShowcase({
                 onClick={() => setSel(i)}
                 aria-label={`Ver ${m.name} — ${m.role}`}
                 aria-pressed={isSel}
-                className="group relative overflow-hidden border text-left transition-all duration-700"
+                className="group relative overflow-hidden border text-left transition-[flex,border-color,box-shadow] duration-700"
                 style={{
                   flex: isSel ? "1.55 1 0%" : "1 1 0%",
                   borderColor: isSel ? "rgba(232,179,60,.8)" : "var(--a2-line)",
@@ -220,7 +219,7 @@ export function PeopleShowcase({
                   alt={m.name}
                   loading="lazy"
                   decoding="async"
-                  className={`h-[340px] w-full object-bottom transition-all duration-700 md:h-[440px] ${fit === "cover" ? "object-cover" : "object-contain p-3"}`}
+                  className={`h-[340px] w-full object-bottom transition-[filter,transform] duration-700 md:h-[440px] ${fit === "cover" ? "object-cover" : "object-contain p-3"}`}
                   style={{ filter: isSel ? "none" : "saturate(.5) brightness(.65)", transform: isSel ? "scale(1.03)" : "scale(.97)" }}
                 />
               </button>
@@ -285,12 +284,18 @@ export function Header({
   nav,
   lang,
   setLang,
+  content,
 }: {
   settings: Settings;
   nav: Nav;
   lang: Lang;
   setLang: (l: Lang) => void;
+  content?: Aol2Content;
 }) {
+  // Rótulos do menu editáveis no admin (site_content.menu.items[]):
+  // casa pelo destino (href); sem item correspondente, vale o atual.
+  const labelFor = (href: string, fallback: string) =>
+    content?.menu.items.find((m) => m.href === href)?.label || fallback;
   const [scrolled, setScrolled] = useState(false);
   // Dropdowns: hover abre (desktop), clique fixa aberto ("pinned") e só
   // o segundo clique / Escape / clique fora fecha. Sem isso, o hover
@@ -349,32 +354,32 @@ export function Header({
     {
       items: [
         { label: "Wiki", href: settings.wikiUrl },
-        { label: "Novidades", route: "novidades" },
-        { label: "Eventos", route: "eventos" },
-        { label: "DEV", route: "dev" },
+        { label: labelFor("/novidades", "Novidades"), route: "novidades" },
+        { label: labelFor("/eventos", "Eventos"), route: "eventos" },
+        { label: labelFor("/dev", "DEV"), route: "dev" },
       ],
     },
     {
       group: "O jogo",
       items: [
-        { label: "Classes", route: "home", anchor: "classes" },
-        { label: "Mapas", route: "home", anchor: "mundo" },
-        { label: "Dungeons", route: "home", anchor: "mundo" },
-        { label: "Equipe", route: "home", anchor: "equipe" },
-        { label: "FAQ", route: "home", anchor: "faq" },
+        { label: labelFor("/classes", "Classes"), route: "home", anchor: "classes" },
+        { label: labelFor("/mapas", "Mapas"), route: "home", anchor: "mundo" },
+        { label: labelFor("/dungeons", "Dungeons"), route: "home", anchor: "mundo" },
+        { label: labelFor("/equipe", "Equipe"), route: "home", anchor: "equipe" },
+        { label: labelFor("/faq", "FAQ"), route: "home", anchor: "faq" },
       ],
     },
     {
       group: "Comunidade",
       items: [
-        { label: "Youtubers", route: "youtubers" },
-        { label: "Apoiadores", route: "apoiadores" },
+        { label: labelFor("/youtubers", "Youtubers"), route: "youtubers" },
+        { label: labelFor("/apoiadores", "Apoiadores"), route: "apoiadores" },
       ],
     },
   ];
   const usuario: MenuEntry[] = [
-    { label: "Criar conta", route: "conta" },
-    { label: "Gerenciar Conta", route: "gerenciar" },
+    { label: labelFor("/conta", "Criar conta"), route: "conta" },
+    { label: labelFor("/gerenciar-conta", "Gerenciar Conta"), route: "gerenciar" },
   ];
 
   const pick = (e: MenuEntry) => {
@@ -392,11 +397,11 @@ export function Header({
       key={e.label}
       type="button"
       onClick={() => pick(e)}
-      className="group flex w-full items-center justify-between gap-6 px-5 py-2.5 text-left font-[family-name:var(--font-rune)] text-[13px] font-semibold uppercase tracking-[.14em] text-[var(--a2-parch)] transition-colors hover:bg-[rgba(232,179,60,.12)] hover:text-[var(--a2-gold2)]"
+      className="a2-drop-item group flex w-full items-center justify-between gap-6 px-5 py-2.5 text-left font-[family-name:var(--font-rune)] text-[13px] font-semibold uppercase tracking-[.14em] text-[var(--a2-parch)]"
     >
       {e.label}
       {e.href ? <ExternalLink size={13} className="opacity-60" /> : (
-        <i className="h-1.5 w-1.5 rotate-45 bg-[var(--a2-gold)] opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+        <i className="h-1.5 w-1.5 rotate-45 bg-[var(--a2-gold)] opacity-0 transition-[opacity,transform] duration-300 group-hover:rotate-[135deg] group-hover:opacity-100" aria-hidden="true" />
       )}
     </button>
   );
@@ -440,7 +445,7 @@ export function Header({
       </button>
       {openMenu === id ? (
         <div id={`a2-menu-${id}`} role="menu" aria-label={label} className="a2-drop absolute left-1/2 top-full z-50 w-64 -translate-x-1/2 pt-3">
-          <div className="a2-frame border border-[var(--a2-line)] bg-[rgba(18,13,10,.96)] py-3 shadow-[0_30px_60px_-15px_rgba(0,0,0,.9)] backdrop-blur-xl">
+          <div className="a2-frame border border-[var(--a2-line)] bg-[rgba(18,13,10,.98)] py-3 shadow-[0_30px_60px_-15px_rgba(0,0,0,.9)]">
             {groups.map((g, gi) => (
               <div key={g.group ?? gi}>
                 {g.group ? (
@@ -464,13 +469,11 @@ export function Header({
     <>
       <header
         ref={headerRef}
-        className={`fixed inset-x-0 top-0 z-[70] transition-all duration-500 ${
-          scrolled
-            ? "border-b border-[var(--a2-line)] bg-[rgba(13,10,8,.88)] shadow-[0_18px_40px_-18px_rgba(0,0,0,.9)] backdrop-blur-xl"
-            : "border-b border-[var(--a2-line)] bg-[rgba(13,10,8,.72)] shadow-[0_18px_40px_-18px_rgba(0,0,0,.9)] backdrop-blur-xl"
+        className={`fixed inset-x-3 top-3 z-[70] mx-auto max-w-[1440px] border border-[var(--a2-line)] shadow-[0_24px_50px_-18px_rgba(0,0,0,.92)] backdrop-blur-[10px] transition-[background-color,box-shadow] duration-500 sm:inset-x-5 sm:top-4 ${
+          scrolled ? "bg-[rgba(13,10,8,.92)]" : "bg-[rgba(13,10,8,.8)]"
         }`}
       >
-        <div className={`a2-wrap flex items-center gap-4 transition-all duration-500 ${scrolled ? "py-2.5" : "py-4"}`}>
+        <div className={`flex w-full items-center gap-4 px-4 transition-[padding] duration-500 sm:px-6 ${scrolled ? "py-2.5" : "py-3.5"}`}>
           <button
             type="button"
             onClick={() => {
@@ -481,9 +484,9 @@ export function Header({
             className="shrink-0 transition-transform duration-300 hover:scale-[1.03]"
           >
             <img
-              src={resolveImage(settings.logoImage) || ART.logo}
+              src={content?.menu.logo || resolveImage(settings.logoImage) || ART.logo}
               alt="AOL — Adventure of Liberty"
-              className={`w-auto object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,.8)] transition-all duration-500 ${scrolled ? "h-10" : "h-12 md:h-14"}`}
+              className={`w-auto object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,.8)] transition-[height] duration-500 ${scrolled ? "h-10" : "h-11 md:h-12"}`}
             />
           </button>
 
@@ -497,7 +500,7 @@ export function Header({
                 nav.go("home");
               }}
             >
-              Início
+              {labelFor("/", "Início")}
             </button>
             {dropdown("conteudos", "Conteúdos", conteudos, conteudosActive)}
             <button
@@ -508,7 +511,7 @@ export function Header({
                 nav.go("home", "download");
               }}
             >
-              Download
+              {labelFor("/download", "Download")}
             </button>
             {dropdown("usuario", "Usuário", [{ items: usuario }], usuarioActive)}
             <button
@@ -520,7 +523,7 @@ export function Header({
                 nav.go("suporte");
               }}
             >
-              Suporte
+              {labelFor("/suporte", "Suporte")}
             </button>
           </nav>
 
@@ -528,7 +531,7 @@ export function Header({
             <div className="relative hidden md:block">
               <button
                 type="button"
-                className="flex h-11 items-center gap-1.5 border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] px-3 font-[family-name:var(--font-rune)] text-xs font-bold tracking-[.18em] text-[var(--a2-parch)] backdrop-blur transition-colors hover:border-[var(--a2-gold)]"
+                className="flex h-11 items-center gap-1.5 border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] px-3 font-[family-name:var(--font-rune)] text-xs font-bold tracking-[.18em] text-[var(--a2-parch)] transition-colors hover:border-[var(--a2-gold)]"
                 aria-expanded={langOpen}
                 aria-haspopup="menu"
                 aria-controls="a2-menu-idioma"
@@ -547,7 +550,7 @@ export function Header({
               </button>
               {langOpen ? (
                 <div id="a2-menu-idioma" role="menu" aria-label="Idioma" className="a2-drop absolute right-0 top-full z-50 w-44 pt-2">
-                  <div className="border border-[var(--a2-line)] bg-[rgba(18,13,10,.97)] py-2 shadow-[0_30px_60px_-15px_rgba(0,0,0,.9)] backdrop-blur-xl">
+                  <div className="border border-[var(--a2-line)] bg-[rgba(18,13,10,.98)] py-2 shadow-[0_30px_60px_-15px_rgba(0,0,0,.9)]">
                     {LANGS.map((l) => (
                       <button
                         key={l.code}
@@ -556,14 +559,14 @@ export function Header({
                           setLang(l.code);
                           setLangOpen(false);
                         }}
-                        className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm transition-colors hover:bg-[rgba(232,179,60,.12)] ${lang === l.code ? "text-[var(--a2-gold2)]" : "text-[var(--a2-parch)]"}`}
+                        className={`a2-drop-item flex w-full items-center justify-between px-4 py-2 text-left text-sm ${lang === l.code ? "text-[var(--a2-gold2)]" : "text-[var(--a2-parch)]"}`}
                       >
                         {l.label}
                         <span className="font-[family-name:var(--font-rune)] text-[11px] tracking-[.2em]">{l.code}</span>
                       </button>
                     ))}
                     <p className="px-4 pb-1 pt-2 text-[11px] leading-snug text-[var(--a2-dim)]">
-                      O conteúdo é publicado em português; as traduções completas chegam a caminho do Alpha 1.0.0.
+                      O conteúdo é publicado em português; as traduções completas chegam até o Alpha 1.0.0.
                     </p>
                   </div>
                 </div>
@@ -580,7 +583,7 @@ export function Header({
             </a>
             <button
               type="button"
-              className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-parch)] backdrop-blur xl:hidden"
+              className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-parch)] xl:hidden"
               aria-label={drawer ? "Fechar menu" : "Abrir menu"}
               aria-expanded={drawer}
               onClick={() => setDrawer(!drawer)}
@@ -593,10 +596,10 @@ export function Header({
 
       {drawer ? (
         <div className="fixed inset-0 z-[80] xl:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Fechar menu" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
+          <button type="button" aria-label="Fechar menu" className="absolute inset-0 bg-black/75" onClick={() => setDrawer(false)} />
           <div className="a2-drawer texture-stone absolute right-0 top-0 flex h-full w-[min(360px,88vw)] flex-col overflow-y-auto border-l border-[var(--a2-line)] bg-[var(--a2-ink2)] pb-6">
             <div className="flex items-center justify-between px-6 py-5">
-              <img src={resolveImage(settings.logoImage) || ART.logo} alt="AOL — Adventure of Liberty" className="h-10 w-auto object-contain" />
+              <img src={content?.menu.logo || resolveImage(settings.logoImage) || ART.logo} alt="AOL — Adventure of Liberty" className="h-10 w-auto object-contain" />
               <button type="button" aria-label="Fechar menu" onClick={() => setDrawer(false)} className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] text-[var(--a2-parch)]">
                 <X size={20} />
               </button>
@@ -604,9 +607,9 @@ export function Header({
             <nav aria-label="Menu móvel" className="flex flex-col px-3 pb-8">
               {(
                 [
-                  { label: "Início", route: "home" as Route },
-                  { label: "Download", route: "home" as Route, anchor: "download" },
-                  { label: "Suporte", route: "suporte" as Route },
+                  { label: labelFor("/", "Início"), route: "home" as Route },
+                  { label: labelFor("/download", "Download"), route: "home" as Route, anchor: "download" },
+                  { label: labelFor("/suporte", "Suporte"), route: "suporte" as Route },
                 ] as MenuEntry[]
               ).map((e) => (
                 <button
@@ -704,11 +707,13 @@ export function Footer({
   nav,
   onLegal,
   onCookies,
+  content,
 }: {
   settings: Settings;
   nav: Nav;
   onLegal: (id: LegalId) => void;
   onCookies: () => void;
+  content?: Aol2Content;
 }) {
   return (
     <footer className="texture-stone relative overflow-hidden border-t border-[var(--a2-line)] bg-[#0a0806]">
@@ -716,7 +721,7 @@ export function Footer({
         <div className="grid gap-12 lg:grid-cols-[1.35fr_1fr_1fr]">
           <div className="flex flex-col items-start gap-5">
             <button type="button" onClick={() => nav.go("home")} aria-label="Voltar ao início" className="transition-transform duration-300 hover:scale-[1.03]">
-              <img src={resolveImage(settings.logoImage) || ART.logo} alt="AOL — Adventure of Liberty" className="h-16 w-auto object-contain md:h-20" loading="lazy" />
+              <img src={content?.footer.logo || resolveImage(settings.logoImage) || ART.logo} alt="AOL — Adventure of Liberty" className="h-16 w-auto object-contain md:h-20" loading="lazy" />
             </button>
             <p className="max-w-md leading-relaxed text-[var(--a2-dim)]">{settings.footerAbout}</p>
             <p className="text-sm text-[var(--a2-dim)]">
@@ -740,9 +745,12 @@ export function Footer({
           <div className="flex flex-col items-start gap-1">
             <h3 className="a2-eyebrow mb-4">O reino</h3>
             <p className="max-w-xs leading-relaxed text-[var(--a2-dim)]">
-              Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a
-              Red Forest e encare dungeons lendárias.
+              {content?.footer.tagline ||
+                "Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest e encare dungeons lendárias."}
             </p>
+            {content?.footer.contact ? (
+              <p className="max-w-xs text-sm leading-relaxed text-[var(--a2-dim)]">{content.footer.contact}</p>
+            ) : null}
             <a
               href={OFFICIAL}
               target="_blank"
@@ -767,7 +775,8 @@ export function Footer({
             Site desenvolvido por Ozy
           </p>
           <p className="text-sm text-[var(--a2-dim)]">
-            © 2026 AOL — Adventure of Liberty. Todos os direitos reservados. Responsável: Christiano Farias.
+            {content?.footer.copyright ||
+              "© 2026 AOL — Adventure of Liberty. Todos os direitos reservados. Responsável: Christiano Farias."}
           </p>
           <p className="max-w-xl text-xs leading-relaxed text-[#8d7f63]">{settings.footerNote}</p>
         </div>
@@ -807,7 +816,7 @@ export function CookieBanner({ settings, forceOpen, onClose }: { settings: Setti
     <div
       role="dialog"
       aria-label="Consentimento de cookies"
-      className="cookie-banner-enter fixed inset-x-3 bottom-3 z-[85] mx-auto max-w-md border border-[var(--a2-line)] bg-[rgba(18,13,10,.97)] p-4 shadow-[0_30px_70px_-20px_rgba(0,0,0,.95)] backdrop-blur-xl md:inset-x-auto md:right-6 md:bottom-6"
+      className="cookie-banner-enter fixed inset-x-3 bottom-3 z-[85] mx-auto max-w-md border border-[var(--a2-line)] bg-[rgba(18,13,10,.97)] p-4 shadow-[0_30px_70px_-20px_rgba(0,0,0,.95)] md:inset-x-auto md:right-6 md:bottom-6"
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="gold-line mb-3" />

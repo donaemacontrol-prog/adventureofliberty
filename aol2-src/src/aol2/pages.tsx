@@ -1,4 +1,4 @@
-// AOL2 transplantado — páginas internas: Novidades (design notes),
+// AOL2 transplantado — páginas internas: Novidades (notas de desenvolvimento),
 // Eventos, DEV, Youtubers, Apoiadores, Suporte e legais. Conta e
 // Gerenciar Conta são as páginas reais do oficial (links /conta e
 // /gerenciar-conta via App2); o Suporte monta o ticket e envia por
@@ -22,6 +22,8 @@ import {
   Clapperboard,
 } from "lucide-react";
 import { ART, resolveImage } from "./assets";
+import type { Aol2Content } from "../api";
+import { concursoAtivo } from "./home";
 import {
   ChapterHead,
   LEGAL_DOCS,
@@ -36,13 +38,14 @@ import {
   type Settings,
 } from "./core";
 
-/* Hero centrado local (DEV e Suporte): o PageHero do core alinha à
-   esquerda; aqui título/eyebrow/intro ficam centrados e legíveis sobre
-   a arte oficial, com véu escuro reforçado. */
-function CenteredHero({ eyebrow, title, intro, bg }: { eyebrow: string; title: ReactNode; intro?: string; bg: string }) {
+/* Hero centralizado local (DEV e Suporte): o PageHero do core alinha à
+   esquerda; aqui título/eyebrow/intro ficam centralizados e legíveis
+   sobre a arte oficial, com véu escuro reforçado. `still` desliga o
+   ken-burns (DEV: zero repaint contínuo, mira 60–120fps). */
+function CenteredHero({ eyebrow, title, intro, bg, still = false }: { eyebrow: string; title: ReactNode; intro?: string; bg: string; still?: boolean }) {
   return (
     <section className="relative overflow-hidden">
-      <img src={bg} alt="" aria-hidden="true" className="a2-ken absolute inset-0 h-full w-full object-cover" />
+      <img src={bg} alt="" aria-hidden="true" decoding="async" className={`${still ? "" : "a2-ken "}absolute inset-0 h-full w-full object-cover`} />
       <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.82)] via-[rgba(13,10,8,.62)] to-[var(--a2-ink)]" />
       <div className="a2-wrap a2-hero-in relative flex min-h-[62dvh] flex-col items-center justify-end gap-5 pb-16 pt-40 text-center md:pb-20">
         <span className="a2-eyebrow flex items-center justify-center gap-3" style={{ textShadow: "0 2px 14px rgba(0,0,0,.85)" }}>
@@ -92,7 +95,7 @@ function readingTime(text: string): string {
   return `${Math.max(1, Math.ceil(words / 180))} min de leitura`;
 }
 
-export function Novidades({ settings, items, nav }: { settings: Settings; items: Item[]; nav: Nav }) {
+export function Novidades({ settings, items, nav, content }: { settings: Settings; items: Item[]; nav: Nav; content: Aol2Content }) {
   const news = useMemo(
     () => itemsOf(items, "news").slice().sort((a, b) => b.sort - a.sort || b.id - a.id),
     [items],
@@ -114,10 +117,12 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
   if (open) {
     return (
       <div className="a2-page">
-        <section className="relative overflow-hidden">
-          <img src={resolveImage(open.image)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.78)] via-[rgba(13,10,8,.55)] to-[var(--a2-ink)]" />
-          <div className="a2-wrap a2-hero-in relative flex min-h-[68dvh] flex-col items-start justify-end gap-5 pb-16 pt-40">
+        <section className="relative overflow-hidden bg-[var(--a2-ink)]">
+          {/* Capa inteira (contain), sem corte, abaixo do menu flutuante. */}
+          <div className="relative mx-auto w-full max-w-[1200px] px-3 pt-28 sm:px-5 md:pt-32">
+            <img src={resolveImage(open.image)} alt="" decoding="async" className="block h-auto max-h-[62dvh] w-full border border-[var(--a2-line)] bg-[#0d0a08] object-contain" />
+          </div>
+          <div className="a2-wrap a2-hero-in relative flex flex-col items-start justify-end gap-5 pb-16 pt-10">
             <button
               type="button"
               onClick={() => setOpenId(null)}
@@ -167,7 +172,7 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
               </nav>
             </article>
             <aside className="h-fit border border-[var(--a2-line)] bg-[var(--a2-ink2)] p-6 lg:sticky lg:top-28">
-              <h2 className="a2-eyebrow">Design notes</h2>
+              <h2 className="a2-eyebrow">Notas de desenvolvimento</h2>
               <p className="mt-3 leading-relaxed text-[var(--a2-dim)]">
                 Atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que
                 vem a seguir no AOL.
@@ -185,12 +190,15 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
   return (
     <div className="a2-page">
       <PageHero
-        eyebrow="Novidades de Liberty"
-        title={<>Novidades</>}
-        intro={settings.newsIntro || "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL."}
-        bg={ART.capaRaid}
+        eyebrow={content.novidades.eyebrow}
+        title={<>{content.novidades.heading}</>}
+        intro={settings.newsIntro || "Notas de desenvolvimento, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL."}
+        bg={content.novidades.heroBg || ART.capaRaid}
       />
-      <section className="texture-parchment a2-sec-parch py-16 md:py-20">
+      <section
+        className="texture-parchment a2-sec-parch py-16 md:py-20"
+        style={content.novidades.wallpaper ? { backgroundImage: `linear-gradient(rgba(242,238,227,.93), rgba(242,238,227,.96)), url(${content.novidades.wallpaper})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+      >
         <div className="a2-wrap">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
             <div className="relative w-full max-w-md">
@@ -245,17 +253,15 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
               </button>
             </div>
           ) : (
-            <ol className="mt-10 flex flex-col">
+            <ol className="mt-12 flex flex-col gap-12 md:gap-16">
               {filtered.map((n, i) => (
                 <Reveal as="li" key={n.id} delay={Math.min(i, 5) * 70}>
-                  <article
-                    className={`group grid gap-0 border-[rgba(138,100,32,.4)] md:grid-cols-[300px_1fr] ${i === 0 ? "border-y" : "border-b"}`}
-                  >
+                  <article className="group grid items-center gap-7 border-b border-[rgba(138,100,32,.4)] pb-12 md:grid-cols-[360px_1fr] md:gap-12 md:pb-16">
                     <button
                       type="button"
                       onClick={() => setOpenId(n.id)}
                       aria-label={`Ler: ${n.title}`}
-                      className="relative mx-auto block aspect-square w-full max-w-md overflow-hidden text-left md:h-[300px] md:w-[300px] md:max-w-none"
+                      className="a2-card relative mx-auto block aspect-square w-full max-w-md overflow-hidden border border-[rgba(138,100,32,.45)] text-left md:h-[360px] md:w-[360px] md:max-w-none"
                       style={{ aspectRatio: "1 / 1", background: "radial-gradient(120% 120% at 50% 35%, #3a2d1a 0%, #171210 58%, #0d0a08 100%)" }}
                     >
                       <img
@@ -263,14 +269,14 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="absolute inset-0 h-full w-full object-cover object-center"
-                        style={{ objectFit: "cover" }}
+                        className="absolute inset-0 h-full w-full object-contain transition-[filter] duration-500 group-hover:brightness-110"
+                        style={{ objectFit: "contain" }}
                       />
-                      <span className="absolute left-4 top-4 bg-[rgba(13,10,8,.82)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-[var(--a2-gold2)] backdrop-blur">
+                      <span className="absolute left-4 top-4 bg-[rgba(13,10,8,.82)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-[var(--a2-gold2)]">
                         {newsType(n.title)}
                       </span>
                     </button>
-                    <div className="flex flex-col items-start justify-center gap-3 p-6 md:p-9">
+                    <div className="flex flex-col items-start justify-center gap-4 px-1 py-2 md:px-2">
                       <p className="flex flex-wrap items-center gap-4 font-[family-name:var(--font-rune)] text-[11px] uppercase tracking-[.24em] text-[#5f5747]">
                         <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="text-[#8a6420]" />{n.subtitle}</span>
                         <span className="inline-flex items-center gap-1.5"><Clock3 size={13} className="text-[#8a6420]" />{readingTime(n.description)}</span>
@@ -297,33 +303,49 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
 }
 
 /* -------------------------------- Eventos -------------------------------- */
-export function Eventos({ nav }: { nav: Nav }) {
+export function Eventos({ nav, content }: { nav: Nav; content: Aol2Content }) {
+  // Estado calculado pela data: ativo até 31/12/2026 (23h59 Brasília).
+  const ativo = concursoAtivo();
+  const ev = content.eventos;
+  const feat = ev.featured;
+  // Chip/eyebrow antigos do admin ("Encerrado em 23/12") não vencem a
+  // data real do Kaue: ativo até 31/12/2026. Valor novo editado vence.
+  const featChip = feat.chip && !/23\/12/.test(feat.chip) ? feat.chip : ativo ? "Ativo até 31/12/2026" : "Encerrado em 31/12/2026";
+  const featEyebrow = feat.eyebrow && !(ativo && /anterior/i.test(feat.eyebrow)) ? feat.eyebrow : ativo ? "Evento ativo" : "Evento anterior";
   return (
     <div className="a2-page">
       <PageHero
-        eyebrow="Eventos do AOL"
-        title={<>Eventos</>}
-        intro="Eventos especiais de Adventure of Liberty: participe, vote e acompanhe tudo o que está acontecendo no jogo."
-        bg={ART.bannerEventos}
+        eyebrow={ev.eyebrow}
+        title={<>{ev.heading}</>}
+        intro={ev.intro}
+        bg={ev.banner || ART.bannerEventos}
       />
       <section className="texture-parchment a2-sec-parch py-16 md:py-24">
         <div className="a2-wrap">
           <Reveal>
             <article className="a2-card grid overflow-hidden border border-[var(--a2-line)] bg-[#120d0a] lg:grid-cols-[1.2fr_1fr]">
               <div className="relative min-h-72 overflow-hidden">
-                <img src={ART.keyart} alt="Herói de cabelos brancos e o dragão vermelho sobre o reino" loading="lazy" decoding="async" className="zoomable absolute inset-0 h-full w-full object-cover" />
-                <span className="absolute left-5 top-5 bg-[#3a332a] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-[#e8dcc0]">
-                  Encerrado em 23/12
+                <img src={feat.image || ART.keyart} alt="Herói de cabelos brancos e o dragão vermelho sobre o reino" loading="lazy" decoding="async" className="zoomable absolute inset-0 h-full w-full object-cover" />
+                <span className={`absolute left-5 top-5 px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] ${ativo ? "bg-[var(--a2-red)] text-white" : "bg-[#3a332a] text-[#e8dcc0]"}`}>
+                  {featChip}
                 </span>
               </div>
               <div className="flex flex-col items-start justify-center gap-4 p-7 md:p-10">
-                <p className="a2-eyebrow flex items-center gap-2"><Trophy size={15} /> Evento anterior</p>
+                <p className="a2-eyebrow flex items-center gap-2"><Trophy size={15} /> {featEyebrow}</p>
                 <h2 className="a2-giant text-3xl leading-tight text-[var(--a2-parch)] md:text-4xl">
-                  Concurso AOL — seu desenho vira um pet exclusivo
+                  {feat.title || "Concurso AOL — seu desenho vira um mascote exclusivo"}
                 </h2>
                 <p className="leading-relaxed text-[var(--a2-dim)]">
-                  O desenho vencedor vira um pet exclusivo e um spawn dentro do jogo. O concurso foi encerrado em 23 de
-                  dezembro, às 22h59 — o regulamento e o resultado vivem na página oficial do evento.
+                  {feat.text ||
+                    `O desenho vencedor vira um mascote exclusivo e um ponto de surgimento dentro do jogo. ${
+                      ativo
+                        ? "Participe até 31 de dezembro de 2026 — o regulamento completo vive na página oficial do evento."
+                        : "O concurso foi encerrado em 31 de dezembro de 2026 — o regulamento e o resultado vivem na página oficial do evento."
+                    }`}
+                </p>
+                <p className="flex flex-wrap gap-2">
+                  <span className="a2-chip"><i aria-hidden="true" />{ativo ? "Estado: ativo" : "Estado: encerrado"}</span>
+                  <span className="a2-chip"><CalendarDays size={13} />Prazo: 31/12/2026</span>
                 </p>
                 <a
                   href={`${OFFICIAL}/eventos/concurso-aol`}
@@ -331,19 +353,55 @@ export function Eventos({ nav }: { nav: Nav }) {
                   rel="noreferrer"
                   className="a2-btn a2-btn-ghost gold-sweep mt-2 !px-6 !py-3.5"
                 >
-                  Ver o evento no oficial <ExternalLink size={15} />
+                  {ativo ? "Participar no oficial" : "Ver o evento no oficial"} <ExternalLink size={15} />
                 </a>
               </div>
             </article>
           </Reveal>
+          {ev.events.length ? (
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              {ev.events.map((e) => {
+                const ended = e.endsAt ? new Date(e.endsAt).getTime() < Date.now() : e.status === "ended";
+                const upcoming = e.startsAt ? new Date(e.startsAt).getTime() > Date.now() : e.status === "upcoming";
+                const state = ended ? "Encerrado" : upcoming ? "Em breve" : "Ativo";
+                const fmt = (iso: string) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "");
+                return (
+                  <Reveal key={`${e.slug}-${e.title}`}>
+                    <article className="a2-card group overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]">
+                      {e.banner ? (
+                        <img src={e.banner} alt={e.title} loading="lazy" decoding="async" className="aspect-[16/9] w-full object-contain bg-[#0d0a08] transition-[filter] duration-500 group-hover:brightness-110" />
+                      ) : null}
+                      <div className="flex flex-col items-start gap-3 p-6">
+                        <p className="flex flex-wrap gap-2">
+                          <span className="a2-chip"><i aria-hidden="true" />{state}</span>
+                          {e.endsAt ? <span className="a2-chip"><CalendarDays size={13} />Até {fmt(e.endsAt)}</span> : null}
+                        </p>
+                        <h3 className="a2-giant text-2xl text-[var(--a2-parch)]">{e.title}</h3>
+                        {e.subtitle ? <p className="font-[family-name:var(--font-rune)] text-xs uppercase tracking-[.2em] text-[var(--a2-gold2)]">{e.subtitle}</p> : null}
+                        {e.excerpt ? <p className="leading-relaxed text-[var(--a2-dim)]">{e.excerpt}</p> : null}
+                        {e.slug ? (
+                          <a href={`${OFFICIAL}/eventos/${encodeURIComponent(e.slug)}`} target="_blank" rel="noreferrer" className="a2-btn a2-btn-ghost gold-sweep !px-5 !py-2.5">
+                            Ver evento <ExternalLink size={14} />
+                          </a>
+                        ) : null}
+                      </div>
+                    </article>
+                  </Reveal>
+                );
+              })}
+            </div>
+          ) : null}
           <Reveal delay={120} className="mt-6">
             <div className="flex flex-col items-start justify-between gap-5 border border-dashed border-[rgba(138,100,32,.55)] p-7 md:flex-row md:items-center md:p-9">
               <div>
-                <p className="a2-eyebrow">Em breve</p>
-                <h3 className="a2-giant mt-2 text-2xl text-[#1c1710] md:text-3xl">Nenhum evento ativo agora</h3>
+                <p className="a2-eyebrow">{ativo ? "Não perca o prazo" : "Em breve"}</p>
+                <h3 className="a2-giant mt-2 text-2xl text-[#1c1710] md:text-3xl">
+                  {ativo ? "Envie seu desenho até 31/12/2026" : "Nenhum evento ativo agora"}
+                </h3>
                 <p className="mt-2 max-w-xl text-[#5f5747]">
-                  Quando o próximo evento abrir, ele aparece aqui com prazo e contagem — sem urgência inventada. Os
-                  anúncios saem primeiro nas Novidades e no Discord oficial.
+                  {ativo
+                    ? "Depois de 31 de dezembro de 2026 as participações fecham. Os anúncios do resultado saem primeiro nas Novidades e no Discord oficial."
+                    : ev.emptyText || "Quando o próximo evento abrir, ele aparece aqui com prazo e contagem — sem urgência inventada. Os anúncios saem primeiro nas Novidades e no Discord oficial."}
                 </p>
               </div>
               <button type="button" onClick={() => nav.go("novidades")} className="a2-btn a2-btn-gold gold-sweep shrink-0 !px-6 !py-3.5">
@@ -431,21 +489,23 @@ function DevBar({ percent, label, big = false }: { percent: number; label: strin
       aria-valuemax={100}
       className={`w-full overflow-hidden rounded-full border border-[rgba(138,100,32,.45)] bg-[rgba(20,18,14,.14)] ${big ? "h-5" : "h-3.5"}`}
     >
-      <div className="a2-dev-bar" data-on={on} style={{ "--a2-pct": `${percent}%` } as React.CSSProperties} />
+      <div className="a2-dev-bar" data-on={on} style={{ "--a2-pct": String(Math.min(100, Math.max(0, percent)) / 100) } as React.CSSProperties} />
     </div>
   );
 }
 
-export function Dev({ nav }: { nav: Nav }) {
-  const overall = devAvg(DEV_CATEGORIES.flatMap((c) => c.items));
+export function Dev({ nav, content }: { nav: Nav; content: Aol2Content }) {
+  const categories = content.progresso.categories.length ? content.progresso.categories : DEV_CATEGORIES;
+  const overall = devAvg(categories.flatMap((c) => c.items));
   const [openCat, setOpenCat] = useState<number | null>(0);
   return (
     <div className="a2-page">
       <CenteredHero
-        eyebrow="DEV"
-        title={<span className="text-[10.5vw] leading-[1.1] sm:text-6xl lg:text-7xl">Progresso do <span className="a2-gold-text">desenvolvimento</span></span>}
-        intro="Acompanhe a criação de Adventure of Liberty"
-        bg={ART.classesBg}
+        eyebrow={content.progresso.eyebrow}
+        title={<span className="text-[10.5vw] leading-[1.1] sm:text-6xl lg:text-7xl">{content.progresso.title || <>Progresso do <span className="a2-gold-text">desenvolvimento</span></>}</span>}
+        intro={content.progresso.subtitle}
+        bg={content.progresso.heroImage || ART.classesBg}
+        still
       />
       <section className="texture-parchment a2-sec-parch py-16 md:py-24">
         <div className="a2-wrap">
@@ -453,10 +513,11 @@ export function Dev({ nav }: { nav: Nav }) {
             <p className="max-w-3xl text-base leading-relaxed text-[#3d3627] md:text-lg">
               Abra categoria por categoria e acompanhe como o mundo de Adventure of Liberty está sendo construído:
               mapas, dungeons, história, classes e mobs. As barras sobem conforme cada parte do jogo avança — volte
-              sempre para conferir o que mudou.
+              sempre para acompanhar o que mudou.
             </p>
           </Reveal>
 
+          {content.progresso.showOverall ? (
           <Reveal delay={80} className="mt-12 border border-[rgba(138,100,32,.5)] bg-[rgba(255,252,240,.65)] p-6 md:p-9">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 className="a2-giant text-2xl text-[#1c1710] md:text-3xl">Progresso geral</h2>
@@ -469,14 +530,15 @@ export function Dev({ nav }: { nav: Nav }) {
               Média de todos os itens das categorias abaixo, como na página DEV do site oficial.
             </p>
           </Reveal>
+          ) : null}
 
           <div className="mt-8 flex flex-col gap-4">
-            {DEV_CATEGORIES.map((cat, ci) => {
+            {categories.map((cat, ci) => {
               const pct = devAvg(cat.items);
               const open = openCat === ci;
               return (
                 <Reveal key={cat.name} delay={ci * 70}>
-                  <article className="border border-[rgba(138,100,32,.5)] bg-[rgba(255,252,240,.65)]">
+                  <article className="a2-dev-cat border border-[rgba(138,100,32,.5)] bg-[rgba(255,252,240,.65)]">
                     <button
                       type="button"
                       aria-expanded={open}
@@ -492,8 +554,8 @@ export function Dev({ nav }: { nav: Nav }) {
                       </span>
                       <DevBar percent={pct} label={`Categoria ${cat.name}`} />
                     </button>
-                    <div className="grid transition-all duration-500" style={{ gridTemplateRows: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}>
-                      <div className="min-h-0 overflow-hidden">
+                    {open ? (
+                      <div className="a2-fade-slide">
                         <ul className="flex flex-col gap-5 border-t border-[rgba(138,100,32,.35)] px-6 py-6 md:px-7">
                           {cat.items.map((item) => (
                             <li key={item.title}>
@@ -511,11 +573,14 @@ export function Dev({ nav }: { nav: Nav }) {
                               {item.description ? (
                                 <p className="mt-2 text-sm leading-relaxed text-[#5f5747]">{item.description}</p>
                               ) : null}
+                              {"image" in item && typeof item.image === "string" && item.image ? (
+                                <img src={item.image} alt={item.title} loading="lazy" decoding="async" className="mt-3 aspect-[16/9] w-full max-w-md border border-[rgba(138,100,32,.4)] bg-[#171210] object-contain" />
+                              ) : null}
                             </li>
                           ))}
                         </ul>
                       </div>
-                    </div>
+                    ) : null}
                   </article>
                 </Reveal>
               );
@@ -526,7 +591,7 @@ export function Dev({ nav }: { nav: Nav }) {
             <div className="flex items-start gap-4">
               <Sparkles size={26} className="mt-1 shrink-0 text-[var(--a2-gold2)]" />
               <div>
-                <h3 className="a2-giant text-2xl text-[var(--a2-parch)]">Design notes</h3>
+                <h3 className="a2-giant text-2xl text-[var(--a2-parch)]">Notas de desenvolvimento</h3>
                 <p className="mt-1 max-w-xl text-[var(--a2-dim)]">
                   As atualizações do projeto são publicadas em Novidades e no Discord oficial. Percentuais lidos da
                   página DEV oficial em 28/12/2026.
@@ -571,18 +636,21 @@ export const YOUTUBERS = [
   },
 ];
 
-export function Youtubers({ nav }: { nav: Nav }) {
+export function Youtubers({ nav, content }: { nav: Nav; content: Aol2Content }) {
+  const channels = content.youtubers.channels.length
+    ? content.youtubers.channels.map((c) => ({ name: c.name, slug: c.slug, channelUrl: c.channelUrl, text: c.text, img: c.img, banner: c.banner }))
+    : YOUTUBERS;
   return (
     <div className="a2-page">
       <PageHero
-        eyebrow="Comunidade"
-        title={<>Youtubers</>}
-        intro="Os criadores que mostram o AOL para o mundo: conheça os canais, assista aos vídeos e acompanhe as novidades de cada um."
-        bg={ART.bannerYoutubers}
+        eyebrow={content.youtubers.eyebrow}
+        title={<>{content.youtubers.heading}</>}
+        intro={content.youtubers.intro || "Os criadores que mostram o AOL para o mundo: conheça os canais, assista aos vídeos e acompanhe as novidades de cada um."}
+        bg={content.youtubers.banner || ART.bannerYoutubers}
       />
       <section className="texture-parchment a2-sec-parch py-16 md:py-24">
         <div className="a2-wrap grid gap-6 md:grid-cols-2">
-          {YOUTUBERS.map((c, i) => (
+          {channels.map((c, i) => (
             <Reveal key={c.slug} delay={i * 120}>
               <article className="a2-card group relative overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]">
                 <div className="relative overflow-hidden">
@@ -612,8 +680,12 @@ export function Youtubers({ nav }: { nav: Nav }) {
   );
 }
 
-export function YoutuberPosts({ slug, nav }: { slug: string; nav: Nav }) {
-  const channel = YOUTUBERS.find((c) => c.slug === slug) ?? YOUTUBERS[0];
+export function YoutuberPosts({ slug, nav, content }: { slug: string; nav: Nav; content: Aol2Content }) {
+  const live = content.youtubers.channels;
+  const channel = live.length
+    ? (() => { const c = live.find((x) => x.slug === slug) ?? live[0]!; return { name: c.name, slug: c.slug, channelUrl: c.channelUrl, text: c.text, img: c.img, banner: c.banner, id: c.id }; })()
+    : { ...(YOUTUBERS.find((c) => c.slug === slug) ?? YOUTUBERS[0]!), id: undefined as number | string | undefined };
+  const posts = content.youtubers.posts.filter((p) => channel.id === undefined || String(p.youtuberId) === String(channel.id));
   if (!channel) return null;
   return (
     <div className="a2-page">
@@ -634,6 +706,29 @@ export function YoutuberPosts({ slug, nav }: { slug: string; nav: Nav }) {
             title={<>Vídeos e <span className="a2-gold-text">novidades</span></>}
             intro={`Os posts de ${channel.name} publicados no AOL aparecem aqui.`}
           />
+          {posts.length ? (
+            <div className="mt-12 grid gap-6 md:grid-cols-2">
+              {posts.map((post) => (
+                <Reveal key={`${post.slug}-${post.title}`}>
+                  <article className="a2-card group overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]">
+                    {post.cover ? (
+                      <img src={post.cover} alt={post.title} loading="lazy" decoding="async" className="aspect-square w-full bg-[#0d0a08] object-contain transition-[filter] duration-500 group-hover:brightness-110" />
+                    ) : null}
+                    <div className="flex flex-col items-start gap-3 p-6">
+                      {post.date ? <p className="a2-eyebrow">{post.date}</p> : null}
+                      <h3 className="a2-giant text-2xl text-[var(--a2-parch)]">{post.title}</h3>
+                      {post.excerpt ? <p className="leading-relaxed text-[var(--a2-dim)]">{post.excerpt}</p> : null}
+                      {post.slug ? (
+                        <a href={`${OFFICIAL}/youtubers/${encodeURIComponent(channel.slug)}/${encodeURIComponent(post.slug)}`} target="_blank" rel="noreferrer" className="a2-btn a2-btn-gold gold-sweep !px-5 !py-2.5">
+                          Ver post <ExternalLink size={14} />
+                        </a>
+                      ) : null}
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          ) : (
           <Reveal delay={100} className="mt-12">
             <div className="flex flex-col items-start gap-5 border border-dashed border-[rgba(232,179,60,.55)] bg-[rgba(13,10,8,.4)] p-7 md:p-10">
               <Clapperboard size={30} className="text-[var(--a2-gold2)]" />
@@ -641,7 +736,7 @@ export function YoutuberPosts({ slug, nav }: { slug: string; nav: Nav }) {
                 Nenhum post publicado ainda
               </h3>
               <p className="max-w-2xl leading-relaxed text-[#d9e4dc]">
-                Conferido no site oficial em 28/12/2026: {channel.name} ainda não publicou posts nesta seção. Os
+                Verificado no site oficial em 28/12/2026: {channel.name} ainda não publicou posts nesta seção. Os
                 vídeos e novidades do canal estão no YouTube oficial dele — e as novidades do jogo, em Novidades.
               </p>
               <span className="flex flex-wrap gap-3">
@@ -654,6 +749,7 @@ export function YoutuberPosts({ slug, nav }: { slug: string; nav: Nav }) {
               </span>
             </div>
           </Reveal>
+          )}
         </div>
       </section>
     </div>
@@ -716,7 +812,7 @@ function SupportersShowcase({ people }: { people: Supporter[] }) {
                 onClick={() => setSel(i)}
                 aria-label={`Ver ${m.name} — ${m.role}`}
                 aria-pressed={isSel}
-                className="group relative overflow-hidden border text-left transition-all duration-700"
+                className="group relative overflow-hidden border text-left transition-[flex,border-color,box-shadow] duration-700"
                 style={{
                   flex: isSel ? "1.55 1 0%" : "1 1 0%",
                   borderColor: isSel ? "rgba(232,179,60,.8)" : "var(--a2-line)",
@@ -731,7 +827,7 @@ function SupportersShowcase({ people }: { people: Supporter[] }) {
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="h-[340px] w-full object-cover object-[center_18%] transition-all duration-700 md:h-[440px]"
+                  className="h-[340px] w-full object-cover object-[center_18%] transition-[filter,transform] duration-700 md:h-[440px]"
                   style={{
                     filter: isSel ? "none" : "saturate(.5) brightness(.65)",
                     // Dao: nome embutido no topo da arte oficial — crop forte
@@ -752,33 +848,46 @@ function SupportersShowcase({ people }: { people: Supporter[] }) {
     </div>
   );
 }
-export function Apoiadores({ settings }: { settings: Settings }) {
-  const supporters = [
+export function Apoiadores({ settings, content }: { settings: Settings; content: Aol2Content }) {
+  const ap = content.apoiadores;
+  const supporters = ap.supporters.length
+    ? ap.supporters.map((x) => ({
+        name: x.name,
+        role: x.role,
+        text: x.text || "Guardião que mantém a chama de Liberty acesa durante os testes do Alpha.",
+        image: x.img,
+      }))
+    : [
     { name: "Black Doom", role: "O Primeiro", text: "O primeiro apoiador oficial de Adventure of Liberty, eternizado entre os que ergueram este mundo.", image: ART.apoiadorBlackDoom },
     { name: "Dao", role: "O Segundo", text: "Guardião que mantém a chama de Liberty acesa durante os testes do Alpha.", image: ART.apoiadorDao },
     { name: "Prado etercronal", role: "O Terceiro", text: "Guardião que mantém a chama de Liberty acesa durante os testes do Alpha.", image: ART.apoiadorPrado },
-  ];
+      ];
   return (
     <div className="a2-page">
       <PageHero
-        eyebrow="Comunidade"
-        title={<>Apoiadores <span className="a2-gold-text">oficiais</span></>}
-        intro="Quem acredita no AOL e ajuda o jogo a crescer: conheça os apoiadores oficiais de Adventure of Liberty."
-        bg={ART.bannerApoiadores}
+        eyebrow={ap.eyebrow}
+        title={ap.heading ? <>{ap.heading}</> : <>Apoiadores <span className="a2-gold-text">oficiais</span></>}
+        intro={ap.intro || "Quem acredita no AOL e ajuda o jogo a crescer: conheça os apoiadores oficiais de Adventure of Liberty."}
+        bg={ap.banner || ART.bannerApoiadores}
       />
       <section className="texture-parchment a2-sec-parch relative overflow-hidden py-16 md:py-24">
         <SupportersShowcase people={supporters} />
         <div className="a2-wrap">
+          {ap.supportEnabled ? (
           <Reveal delay={140} className="mt-16">
             <div className="grid items-center gap-8 border border-[rgba(138,100,32,.55)] bg-[#171210] p-7 md:grid-cols-[1fr_auto] md:p-10">
               <div>
                 <p className="a2-eyebrow">Seja um Apoiador</p>
-                <h3 className="a2-giant mt-2 text-3xl text-[var(--a2-parch)] md:text-4xl">Grave seu nome entre os que ergueram este mundo</h3>
+                {ap.supportLogo ? <img src={ap.supportLogo} alt="" aria-hidden="true" loading="lazy" decoding="async" className="mb-4 h-12 w-auto object-contain" /> : null}
+                <h3 className="a2-giant mt-2 text-3xl text-[var(--a2-parch)] md:text-4xl">{ap.supportTitle || "Grave seu nome entre os que ergueram este mundo"}</h3>
                 <p className="mt-3 max-w-2xl leading-relaxed text-[var(--a2-dim)]">
-                  Apoie o AOL durante os testes e seja eternizado. O apoio é feito por Pix (QR Code + copiar e colar)
-                  na página oficial de Apoiadores — QR Code válido apenas para o Brasil; fora do Brasil, PayPal via
-                  Discord, falando com o Ozy.
+                  {ap.supportText ||
+                    "Apoie o AOL durante os testes e seja eternizado. O apoio é feito por Pix (QR Code + copiar e colar) na página oficial de Apoiadores — QR Code válido apenas para o Brasil; fora do Brasil, PayPal via Discord, falando com o Ozy."}
                 </p>
+                {ap.supportNotice ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--a2-dim)]">{ap.supportNotice}</p> : null}
+                {ap.supportQrImage ? (
+                  <img src={ap.supportQrImage} alt="QR Code Pix para apoiar o AOL" loading="lazy" decoding="async" className="mt-5 aspect-square w-44 border border-[var(--a2-line)] bg-white object-contain p-2" />
+                ) : null}
               </div>
               <span className="flex flex-col gap-3">
                 <a href={`${OFFICIAL}/apoiadores`} target="_blank" rel="noreferrer" className="a2-btn a2-btn-gold gold-sweep">
@@ -790,6 +899,7 @@ export function Apoiadores({ settings }: { settings: Settings }) {
               </span>
             </div>
           </Reveal>
+          ) : null}
         </div>
       </section>
     </div>
@@ -817,10 +927,129 @@ function Field({
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 /* -------------------------------- Suporte -------------------------------- */
-export function Suporte({ settings, nav }: { settings: Settings; nav: Nav }) {
+/* FAQ antigo do Suporte (backup oficial 28/12/2026, js/suporte.js —
+   FALLBACK.faq_categories): 3 categorias, 12 perguntas de ajuda prática,
+   DISTINTAS do FAQ da home (que fala do jogo/Alpha). Não é só ticket:
+   a maioria se resolve aqui; o ticket fica para o que não resolver. */
+const SUPORTE_FAQ: { name: string; questions: { q: string; a: string }[] }[] = [
+  { name: "Ajuda com a conta", questions: [
+    { q: "Esqueci minha senha. Como recupero o acesso?", a: "Na tela de login do jogo, use a opção de recuperar a senha e siga as instruções enviadas para o e-mail da conta. Confira também a caixa de spam/lixo eletrônico.\n\nSe o e-mail não chegar ou você não tiver mais acesso a ele, abra um ticket em **Ajuda com a conta → Recuperar conta** informando o nome no jogo e o e-mail cadastrado. Nunca envie a sua senha no ticket." },
+    { q: "Como altero a senha ou o e-mail da conta?", a: "Com a conta logada, abra as configurações do jogo e altere a senha ou o e-mail confirmando pelo e-mail atual.\n\nSe você perdeu o acesso ao e-mail antigo, abra um ticket em **Ajuda com a conta → Alterar e-mail** explicando a situação. A equipe pode pedir informações para confirmar que a conta é sua." },
+    { q: "Acho que minha conta foi hackeada. O que faço?", a: "Troque a senha imediatamente, se ainda conseguir entrar, e não compartilhe códigos de verificação com ninguém.\n\nDepois abra um ticket em **Ajuda com a conta → Conta hackeada/roubada** contando quando percebeu o problema e o que mudou (itens, gold, personagem). Quanto antes você avisar, maior a chance de recuperar tudo." },
+    { q: "Não consigo entrar no jogo. O que pode ser?", a: "Confira se o servidor está online (a bolinha de status fica no menu do site), se a sua internet está estável e se o jogo está atualizado na versão mais recente.\n\nSe aparecer uma mensagem de erro, tire uma foto/print dela e abra um ticket em **Ajuda com a conta → Não consigo entrar**, anexando a imagem." },
+  ] },
+  { name: "Ajuda com jogo", questions: [
+    { q: "O jogo está com lag ou desconectando. Como resolvo?", a: "Feche outros aplicativos, prefira Wi-Fi estável ou rede móvel forte e reinicie o jogo. Evite baixar arquivos grandes enquanto joga.\n\nSe continuar, anote o horário, o mapa onde estava e abra um ticket em **Ajuda com jogo → Lag ou desconexão** — isso ajuda a equipe a encontrar o problema no servidor." },
+    { q: "Encontrei um bug ou o personagem travou. E agora?", a: "Tente sair e entrar de novo no personagem. Se ele continuar travado no mapa, não force fechamentos repetidos.\n\nAbra um ticket em **Ajuda com jogo → Bug ou erro no jogo** (ou **Personagem travado**) dizendo onde estava, o que estava fazendo e anexando foto ou vídeo do problema, se conseguir." },
+    { q: "Como baixo e instalo o jogo?", a: "O download oficial fica na página **Download** deste site. Baixe somente daqui ou dos links oficiais do Discord — arquivos de outros lugares podem ser falsos e roubar sua conta.\n\nSe a instalação falhar, libere espaço no aparelho, reinicie e tente de novo. Persistindo, abra um ticket em **Ajuda com jogo → Download e instalação** com o modelo do aparelho." },
+    { q: "Meu aparelho roda o AOL? Quais são os requisitos?", a: "O AOL está em desenvolvimento e os requisitos podem mudar a cada atualização. Se o jogo fechar sozinho ou ficar muito lento, reduza a qualidade gráfica nas configurações e feche aplicativos em segundo plano.\n\nInforme o modelo do aparelho e a versão do sistema em um ticket de **Ajuda com jogo → Requisitos do aparelho** para a equipe avaliar." },
+  ] },
+  { name: "Ajuda com itens/inventário", questions: [
+    { q: "Um item sumiu do meu inventário. Dá para recuperar?", a: "Primeiro confira se o item não está em outro personagem, no banco/cofre ou equipado. Veja também se ele não foi vendido ou descartado sem querer.\n\nSe realmente sumiu, abra um ticket em **Ajuda com itens/inventário → Item sumiu** com o nome do item, quando você o viu pela última vez e uma imagem, se tiver." },
+    { q: "Meu gold zerou ou diminuiu sozinho. O que aconteceu?", a: "Confira compras recentes, reparos, taxas e trocas com outros jogadores — muitas vezes o gold foi gasto sem perceber.\n\nSe não reconhecer a movimentação, abra um ticket em **Ajuda com itens/inventário → Gold zerou ou sumiu** informando o valor aproximado e quando percebeu. Se desconfiar de invasão, troque a senha antes." },
+    { q: "Fiz uma compra e o item não chegou. E agora?", a: "Aguarde alguns minutos e reinicie o jogo: entregas podem atrasar. Confira o inventário, o correio do jogo e se o inventário não estava cheio.\n\nSe não chegar, abra um ticket em **Ajuda com itens/inventário → Compra não chegou** com a data, o item comprado e o comprovante (sem dados do cartão)." },
+    { q: "Meu inventário está cheio e não consigo pegar itens.", a: "Venda itens comuns, guarde o que é importante no banco/cofre e descarte o que não usa. Itens de missão e equipamentos raros devem ser guardados.\n\nSe algum item importante foi perdido por falta de espaço, abra um ticket em **Ajuda com itens/inventário → Inventário cheio** explicando o que aconteceu." },
+  ] },
+];
+
+function SuporteFaq({ categories }: { categories: Aol2Content["suporte"]["faqCategories"] }) {
+  const cats = categories.length ? categories : SUPORTE_FAQ;
+  const [cat, setCat] = useState(0);
+  const [open, setOpen] = useState<number | null>(0);
+  const [query, setQuery] = useState("");
+  const searching = query.trim().length > 0;
+  const visible = searching
+    ? cats.flatMap((c) => c.questions.map((q) => ({ ...q, cat: c.name }))).filter((q) =>
+        norm(`${q.q} ${q.a}`).includes(norm(query.trim())),
+      )
+    : (cats[cat]?.questions ?? []).map((q) => ({ ...q, cat: cats[cat]?.name ?? "" }));
+  return (
+    <div>
+      <div className="relative max-w-xl">
+        <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--a2-gold2)]" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => { setQuery(e.target.value); setOpen(0); }}
+          placeholder="Buscar na ajuda… (senha, lag, item, download)"
+          aria-label="Buscar nas perguntas de suporte"
+          className="a2-input !pl-11"
+        />
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Categorias de ajuda">
+        {cats.map((c, i) => (
+          <button
+            key={c.name}
+            type="button"
+            aria-pressed={!searching && cat === i}
+            onClick={() => { setCat(i); setQuery(""); setOpen(0); }}
+            className={`border px-4 py-2.5 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.16em] transition-[background-color,border-color,color,transform] duration-300 hover:-translate-y-0.5 ${
+              !searching && cat === i
+                ? "border-[#8a6420] bg-[rgba(232,179,60,.22)] text-[#6e4f14]"
+                : "border-[rgba(138,100,32,.45)] text-[#5f5747] hover:border-[#8a6420] hover:text-[#1c1710]"
+            }`}
+          >
+            {c.name} <span className="opacity-70">({c.questions.length})</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-4 text-sm text-[#5f5747]" aria-live="polite">
+        {visible.length} {visible.length === 1 ? "pergunta encontrada" : "perguntas encontradas"}
+        {searching ? " em todas as categorias" : ` em ${cats[cat]?.name ?? ""}`}.
+      </p>
+      {visible.length === 0 ? (
+        <div className="mt-8 border border-dashed border-[rgba(138,100,32,.55)] p-8 text-center">
+          <p className="a2-giant text-xl text-[#1c1710]">Nenhuma pergunta encontrada</p>
+          <p className="mx-auto mt-2 max-w-md text-[#5f5747]">Tente outra palavra — ou abra um ticket abaixo, a equipe responde no seu e-mail.</p>
+          <button type="button" onClick={() => setQuery("")} className="a2-btn a2-btn-ghost mt-5 !px-6 !py-3">
+            Limpar busca
+          </button>
+        </div>
+      ) : (
+        <div className="mt-6 grid items-start gap-3 lg:grid-cols-2">
+          {visible.map((q, i) => {
+            const isOpen = open === i;
+            return (
+              <article
+                key={`${q.cat}-${q.q}`}
+                className={`border transition-[border-color,background-color] duration-300 ${isOpen ? "border-[rgba(185,130,30,.85)] bg-[rgba(255,252,240,.75)]" : "border-[rgba(138,100,32,.45)] bg-[rgba(255,252,240,.45)]"}`}
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpen(isOpen ? null : i)}
+                  className="flex min-h-14 w-full items-center gap-4 px-5 py-4 text-left"
+                >
+                  <span className="font-[family-name:var(--font-rune)] text-[15px] font-bold uppercase tracking-[.05em] text-[#1c1710]">
+                    {q.q}
+                  </span>
+                  <ChevronDown size={19} className={`ml-auto shrink-0 text-[#8a6420] transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} />
+                </button>
+                {isOpen ? (
+                  <div className="a2-fade-slide px-5 pb-5">
+                    {searching ? (
+                      <p className="mb-2 font-[family-name:var(--font-rune)] text-[10px] font-bold uppercase tracking-[.28em] text-[#8a6420]">{q.cat}</p>
+                    ) : null}
+                    {q.a.split(/\n+/).filter(Boolean).map((para, pi) => (
+                      <p key={pi} className={`leading-relaxed text-[#5f5747] ${pi > 0 ? "mt-3" : ""}`}>
+                        {para.replace(/\*\*/g, "")}
+                      </p>
+                    ))}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Suporte({ settings, nav, content }: { settings: Settings; nav: Nav; content: Aol2Content }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("Conta e acesso");
+  const [subject, setSubject] = useState("Ajuda com a conta");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
@@ -836,101 +1065,108 @@ export function Suporte({ settings, nav }: { settings: Settings; nav: Nav }) {
   return (
     <div className="a2-page">
       <CenteredHero
-        eyebrow="Suporte"
-        title={<>Central de <span className="a2-gold-text">Suporte</span></>}
-        intro="Encontre a solução ou abra um ticket com a equipe do AOL."
-        bg={ART.hero}
+        eyebrow={content.suporte.eyebrow}
+        title={content.suporte.title === "Central de Suporte" ? <>Central de <span className="a2-gold-text">Suporte</span></> : <>{content.suporte.title}</>}
+        intro={content.suporte.subtitle}
+        bg={content.suporte.heroImage || ART.hero}
       />
       <section className="texture-parchment a2-sec-parch py-16 md:py-24">
-        <div className="a2-wrap grid items-start gap-10 lg:grid-cols-[1fr_1.15fr]">
-          <Reveal className="flex flex-col gap-5">
-            <div className="a2-card border border-[var(--a2-line)] bg-[var(--a2-ink2)] p-7">
-              <h2 className="a2-giant text-2xl text-[var(--a2-parch)]">Esqueceu a senha?</h2>
-              <p className="mt-2 leading-relaxed text-[var(--a2-dim)]">
-                Receba um código no e-mail da sua conta e crie uma senha nova agora mesmo.
-              </p>
-              <button type="button" onClick={() => nav.go("conta")} className="a2-btn a2-btn-gold gold-sweep mt-5 !px-6 !py-3.5">
-                Recuperar senha
-              </button>
-            </div>
-            <div className="a2-card border border-[var(--a2-line)] bg-[var(--a2-ink2)] p-7">
-              <h2 className="a2-giant text-2xl text-[var(--a2-parch)]">Perguntas frequentes</h2>
-              <p className="mt-2 leading-relaxed text-[var(--a2-dim)]">
-                Alpha, plataformas, classes e grupo: as respostas mais procuradas estão no FAQ.
-              </p>
-              <button type="button" onClick={() => nav.go("home", "faq")} className="a2-btn a2-btn-ghost mt-5 !px-6 !py-3.5">
-                Abrir o FAQ <ArrowRight size={15} />
-              </button>
-            </div>
-            <div className="border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] p-7">
-              <p className="leading-relaxed text-[var(--a2-dim)]">
-                Contato oficial:{" "}
-                <a href={`mailto:${settings.contactEmail}`} className="font-semibold text-[var(--a2-gold2)] underline decoration-[rgba(232,179,60,.4)] underline-offset-4 hover:text-white">
-                  {settings.contactEmail}
+        <div className="a2-wrap">
+          <ChapterHead
+            tone="light"
+            eyebrow="Ajuda prática"
+            title={<>Perguntas <span className="a2-gold-text">frequentes</span></>}
+            intro="Antes de abrir um ticket, confira as respostas abaixo: a maioria dos problemas de conta, jogo e itens se resolve em poucos minutos. Importante: a equipe do AOL nunca pede a sua senha, nem por ticket, nem pelo Discord."
+          />
+          <Reveal delay={100} className="mt-12">
+            <SuporteFaq categories={content.suporte.faqCategories} />
+          </Reveal>
+
+          <div className="mt-16 grid items-start gap-10 lg:grid-cols-[1fr_1.15fr]">
+            <Reveal className="flex flex-col gap-5">
+              <div className="a2-card border border-[var(--a2-line)] bg-[var(--a2-ink2)] p-7">
+                <h2 className="a2-giant text-2xl text-[var(--a2-parch)]">Esqueceu a senha?</h2>
+                <p className="mt-2 leading-relaxed text-[var(--a2-dim)]">
+                  Receba um código no e-mail da sua conta e crie uma senha nova agora mesmo.
+                </p>
+                <a href="/conta#senha" className="a2-btn a2-btn-gold gold-sweep mt-5 !px-6 !py-3.5">
+                  Recuperar senha
                 </a>
-                . A equipe nunca pede a sua senha.
-              </p>
-            </div>
-          </Reveal>
-          <Reveal delay={120}>
-            <div className="a2-frame border border-[var(--a2-line)] bg-[#120d0a] p-6 md:p-9">
-              <h2 className="a2-giant flex items-center gap-3 text-3xl text-[var(--a2-parch)]">
-                <Ticket size={28} className="text-[var(--a2-gold2)]" /> Abra um ticket
-              </h2>
-              {done ? (
-                <div className="mt-8 flex flex-col items-start gap-4" role="status">
-                  <CheckCircle2 size={40} className="text-[var(--a2-gold2)]" />
-                  <h3 className="a2-giant text-2xl text-[var(--a2-parch)]">Ticket pronto para enviar!</h3>
-                  <p className="leading-relaxed text-[var(--a2-dim)]">
-                    Confira o resumo e envie para a equipe pelo seu e-mail — a resposta chega no endereço que você
-                    informou. A equipe nunca pede a sua senha.
-                  </p>
-                  <pre className="w-full whitespace-pre-wrap border border-[var(--a2-line)] bg-[rgba(13,10,8,.7)] p-4 text-sm leading-relaxed text-[#e8dcc0]">
-                    {`Assunto: ${subject}\nNome/nick: ${name}\nE-mail: ${email}\n\n${message}`}
-                  </pre>
-                  <span className="flex flex-wrap gap-3">
-                    <a
-                      href={`mailto:${settings.contactEmail}?subject=${encodeURIComponent(`[Suporte AOL] ${subject}`)}&body=${encodeURIComponent(`Nome/nick: ${name}\nE-mail: ${email}\n\n${message}`)}`}
-                      className="a2-btn a2-btn-gold gold-sweep !px-6 !py-3.5"
-                    >
-                      Enviar ticket por e-mail <ExternalLink size={15} />
-                    </a>
-                    <button type="button" onClick={() => setDone(false)} className="a2-btn a2-btn-ghost !px-6 !py-3.5">
-                      Editar ticket
-                    </button>
-                  </span>
-                </div>
-              ) : (
-                <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-5">
-                  <Field label="Nome ou nick" error={errors.name}>
-                    <input className="a2-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como a equipe te chama" maxLength={80} />
-                  </Field>
-                  <Field label="E-mail" error={errors.email}>
-                    <input className="a2-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" autoComplete="email" maxLength={160} />
-                  </Field>
-                  <Field label="Assunto">
-                    <select className="a2-input" value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Assunto do ticket">
-                      {["Conta e acesso", "Download e instalação", "Jogo e bugs", "Comunidade e conduta", "Apoiadores e Pix", "Outro"].map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Mensagem" error={errors.message}>
-                    <textarea
-                      className="a2-input min-h-36 resize-y"
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Conte o que aconteceu, com o máximo de detalhes…"
-                      maxLength={2000}
-                    />
-                  </Field>
-                  <button type="submit" className="a2-btn a2-btn-gold gold-sweep w-full">
-                    Preparar ticket
+              </div>
+              <div className="border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] p-7">
+                <p className="leading-relaxed text-[var(--a2-dim)]">
+                  Contato oficial:{" "}
+                  <a href={`mailto:${settings.contactEmail}`} className="font-semibold text-[var(--a2-gold2)] underline decoration-[rgba(232,179,60,.4)] underline-offset-4 hover:text-white">
+                    {settings.contactEmail}
+                  </a>
+                  . A equipe nunca pede a sua senha. Dúvidas sobre o jogo e o Alpha estão no{" "}
+                  <button type="button" onClick={() => nav.go("home", "faq")} className="font-semibold text-[var(--a2-gold2)] underline decoration-[rgba(232,179,60,.4)] underline-offset-4 hover:text-white">
+                    FAQ da página inicial
                   </button>
-                </form>
-              )}
-            </div>
-          </Reveal>
+                  .
+                </p>
+              </div>
+            </Reveal>
+            <Reveal delay={120}>
+              <div className="a2-frame border border-[var(--a2-line)] bg-[#120d0a] p-6 md:p-9">
+                <h2 className="a2-giant flex items-center gap-3 text-3xl text-[var(--a2-parch)]">
+                  <Ticket size={28} className="text-[var(--a2-gold2)]" /> Não resolveu? Abra um ticket
+                </h2>
+                {done ? (
+                  <div className="mt-8 flex flex-col items-start gap-4" role="status">
+                    <CheckCircle2 size={40} className="text-[var(--a2-gold2)]" />
+                    <h3 className="a2-giant text-2xl text-[var(--a2-parch)]">Ticket pronto para enviar!</h3>
+                    <p className="leading-relaxed text-[var(--a2-dim)]">
+                      Confira o resumo e envie para a equipe pelo seu e-mail — a resposta chega no endereço que você
+                      informou. A equipe nunca pede a sua senha.
+                    </p>
+                    <pre className="w-full whitespace-pre-wrap border border-[var(--a2-line)] bg-[rgba(13,10,8,.7)] p-4 text-sm leading-relaxed text-[#e8dcc0]">
+                      {`Assunto: ${subject}\nNome/nick: ${name}\nE-mail: ${email}\n\n${message}`}
+                    </pre>
+                    <span className="flex flex-wrap gap-3">
+                      <a
+                        href={`mailto:${settings.contactEmail}?subject=${encodeURIComponent(`[Suporte AOL] ${subject}`)}&body=${encodeURIComponent(`Nome/nick: ${name}\nE-mail: ${email}\n\n${message}`)}`}
+                        className="a2-btn a2-btn-gold gold-sweep !px-6 !py-3.5"
+                      >
+                        Enviar ticket por e-mail <ExternalLink size={15} />
+                      </a>
+                      <button type="button" onClick={() => setDone(false)} className="a2-btn a2-btn-ghost !px-6 !py-3.5">
+                        Editar ticket
+                      </button>
+                    </span>
+                  </div>
+                ) : (
+                  <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-5">
+                    <Field label="Nome ou nick" error={errors.name}>
+                      <input className="a2-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como a equipe te chama" maxLength={80} />
+                    </Field>
+                    <Field label="E-mail" error={errors.email}>
+                      <input className="a2-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" autoComplete="email" maxLength={160} />
+                    </Field>
+                    <Field label="Assunto">
+                      <select className="a2-input" value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Assunto do ticket">
+                        {["Ajuda com a conta", "Ajuda com jogo", "Ajuda com itens/inventário", "Outro"].map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Mensagem" error={errors.message}>
+                      <textarea
+                        className="a2-input min-h-36 resize-y"
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        placeholder="Conte o que aconteceu, com o máximo de detalhes…"
+                        maxLength={2000}
+                      />
+                    </Field>
+                    <button type="submit" className="a2-btn a2-btn-gold gold-sweep w-full">
+                      Preparar ticket
+                    </button>
+                  </form>
+                )}
+              </div>
+            </Reveal>
+          </div>
         </div>
       </section>
     </div>

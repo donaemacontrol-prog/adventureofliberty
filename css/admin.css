@@ -726,3 +726,86 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .dl-text-btn-block{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
 .dl-text-btn-block h4{margin:0 0 10px}
 .dlp-desc{color:#c9b896;font-size:14px;margin:0 0 6px}
+
+/* ---------- AOL 2 / Imagens do site + polimento premium ----------
+   Minimalista e moderno, sem mudar o layout das abas existentes:
+   cursor pointer em tudo que clica, hover suave, foco visível e
+   cartões com elevação leve. Animações respeitam reduced-motion. */
+.admin-body button, .admin-body .btn, .admin-body select,
+.admin-body label:has(> input[type="file"]), .admin-body a,
+.admin-body .icon-btn, .admin-body .menu-toggle,
+.admin-body .scope-checks label, .admin-body input[type="checkbox"],
+.admin-body input[type="range"], .admin-body .status-opt{cursor:pointer}
+.admin-field input[type="number"]{width:100%; padding:11px 12px; border-radius:10px;
+  border:1px solid rgba(138,100,32,.5); background:#fff; color:var(--ink); font-size:14px; outline:none}
+.admin-body button:disabled{cursor:not-allowed; opacity:.55}
+.admin-body .btn, .admin-body .icon-btn, .admin-body a,
+.admin-body input, .admin-body select, .admin-body textarea{
+  transition:border-color .18s ease, box-shadow .18s ease,
+    background-color .18s ease, color .18s ease, transform .18s ease}
+.admin-body .btn:hover:not(:disabled){transform:translateY(-1px)}
+.admin-body .btn:active:not(:disabled){transform:translateY(0)}
+.admin-body :focus-visible{outline:2px solid var(--gold, #e8b33c);
+  outline-offset:2px}
+.admin-card{transition:box-shadow .25s ease, border-color .25s ease}
+.admin-card:hover{border-color:rgba(232,179,60,.65);
+  box-shadow:0 14px 34px rgba(36,26,5,.13)}
+.list-item, .admin-plus{transition:border-color .2s ease, box-shadow .2s ease}
+.list-item:hover, .admin-plus:hover{border-color:rgba(232,179,60,.6)}
+.admin-img-preview{transition:transform .25s ease, box-shadow .25s ease}
+.admin-img-preview:hover{transform:scale(1.02);
+  box-shadow:0 10px 26px rgba(36,26,5,.22)}
+
+.aol2-hero-card{background:linear-gradient(160deg, rgba(38,30,19,.06), transparent 55%), var(--card)}
+.aol2-card{scroll-margin-top:110px; animation:aol2-in .45s ease both}
+@keyframes aol2-in{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+.aol2-card-head{display:flex; align-items:flex-start; justify-content:space-between;
+  gap:14px; flex-wrap:wrap}
+.aol2-card-head h2{margin:0}
+.aol2-badge{display:inline-flex; align-items:center; gap:6px; padding:5px 12px;
+  border-radius:999px; border:1px solid rgba(138,100,32,.55);
+  background:rgba(212,164,55,.12); color:var(--gold-dark);
+  font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  white-space:nowrap}
+.aol2-badge-live{border-color:rgba(23,63,58,.6); background:rgba(23,63,58,.1); color:var(--forest)}
+.aol2-badge-mixed{border-color:rgba(200,16,46,.45); background:rgba(200,16,46,.07); color:#9c0c24}
+.aol2-note{background:rgba(23,63,58,.07); border:1px solid rgba(23,63,58,.35);
+  border-radius:12px; padding:12px 14px; font-size:13.5px; line-height:1.6}
+.aol2-chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;
+  position:sticky; top:96px; z-index:5; padding:10px;
+  background:rgba(255,253,246,.88); backdrop-filter:blur(10px);
+  border:1px solid var(--line); border-radius:16px}
+.aol2-chip{display:inline-flex; padding:8px 14px; border-radius:999px;
+  border:1px solid rgba(138,100,32,.5); background:#fff; color:var(--ink-soft);
+  font-size:13px; font-weight:700; text-decoration:none; cursor:pointer}
+.aol2-chip:hover{background:var(--forest); border-color:var(--forest);
+  color:#fff; transform:translateY(-1px); box-shadow:0 8px 18px rgba(13,43,40,.25)}
+.aol2-chip-locked{opacity:.45}
+.aol2-tab-link{font-weight:700; white-space:nowrap}
+.aol2-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));
+  gap:16px}
+.aol2-item{border:1px solid var(--line); border-radius:16px; padding:16px;
+  background:#fff; transition:border-color .2s ease, box-shadow .2s ease, transform .2s ease}
+.aol2-item:hover{border-color:rgba(232,179,60,.75);
+  box-shadow:0 12px 28px rgba(36,26,5,.12); transform:translateY(-2px)}
+.aol2-item-head{margin-bottom:12px; padding-bottom:10px;
+  border-bottom:1px solid rgba(138,100,32,.25)}
+.aol2-item-head strong{font-family:var(--font-title); font-size:15px; color:var(--ink)}
+.aol2-item .admin-img-preview{width:100%; max-width:none; max-height:190px}
+.aol2-subhead{margin:18px 0 10px; font-family:var(--font-title); color:var(--ink)}
+.aol2-save-row{position:sticky; bottom:14px; z-index:4; justify-content:flex-end;
+  padding:10px; border-radius:16px; background:rgba(255,253,246,.9);
+  backdrop-filter:blur(10px); border:1px solid var(--line);
+  box-shadow:0 14px 34px rgba(36,26,5,.16)}
+.aol2-locked{opacity:.75}
+@media (max-width:900px){
+  .aol2-chips{top:78px}
+  .aol2-card{scroll-margin-top:150px}
+}
+@media (prefers-reduced-motion: reduce){
+  .aol2-card{animation:none}
+  .admin-body .btn, .admin-body .icon-btn, .admin-body a,
+  .aol2-item, .admin-img-preview{transition:none}
+  .admin-body .btn:hover, .aol2-chip:hover, .aol2-item:hover,
+  .admin-img-preview:hover{transform:none}
+}

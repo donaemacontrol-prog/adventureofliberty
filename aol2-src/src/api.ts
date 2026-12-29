@@ -35,7 +35,308 @@ export type Item = {
   sort: number;
 };
 
-export type SiteData = { settings: Settings; items: Item[] };
+/** Slide do hero da home — editável no admin (aba Hero), chave clara:
+ *  site_content.hero.slides[] com img, img_mobile, poster, kicker, title,
+ *  text, cta_label, cta_href, thumb (mesmos campos do site antigo). */
+export type HeroSlide = {
+  img: string;
+  imgMobile?: string;
+  poster?: string;
+  kicker: string;
+  title: string;
+  text: string;
+  ctaLabel: string;
+  ctaHref: string;
+  thumb: string;
+};
+
+export type SiteData = { settings: Settings; items: Item[]; heroSlides: HeroSlide[]; content: Aol2Content };
+
+/** Slides padrão oficiais (antes): 1 principal, 2 Seja um apoiador,
+ *  3 vídeo. O admin sobrescreve via site_content.hero.slides. */
+export const SEED_HERO_SLIDES: HeroSlide[] = [
+  {
+    img: "/assets/hero-mundo.webp",
+    kicker: "AOL — Adventure of Liberty",
+    title: "Lute pela Liberdade",
+    text: "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
+    ctaLabel: "Jogar agora",
+    ctaHref: "/conta",
+    thumb: "Mundo AOL",
+  },
+  {
+    img: "/assets/media/hero-apoiador.webp",
+    imgMobile: "/assets/media/hero-apoiador-mobile.webp",
+    kicker: "Apoiadores",
+    title: "Seja um Apoiador",
+    text: "Ajude Liberty a continuar de pé — e entre para a história do jogo.",
+    ctaLabel: "Seja um Apoiador",
+    ctaHref: "/apoiadores",
+    thumb: "Apoiador",
+  },
+  {
+    img: "/assets/hero-video.mp4",
+    poster: "/assets/hero-mundo.webp",
+    kicker: "AOL — Adventure of Liberty",
+    title: "Adventure of Liberty",
+    text: "Embarque em uma aventura lendária!",
+    ctaLabel: "Jogar agora",
+    ctaHref: "/conta",
+    thumb: "Vídeo",
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/* Conteúdo editável do AOL 2 — site_content ao vivo (admin AOL 2).    */
+/* Chaves: hero (+aol2/slides), download (+aol2/cards), conta          */
+/* (+aol2_cards), classes, mapas, dungeons, equipe, novidades (+aol2), */
+/* eventos (+aol2), progresso, youtubers, apoiadores, suporte, faq,    */
+/* menu (aol2_logo/items), links, footer (aol2_logo). Tabelas:         */
+/* youtubers, youtuber_posts, supporters, events. Campo vazio/ausente  */
+/* = fallback na arte/texto oficial atual (DEFAULT_CONTENT).           */
+/* ------------------------------------------------------------------ */
+export type Aol2Card = { title: string; text: string; href: string; img: string };
+export type Aol2DownloadCard = { title: string; desc: string; btnLabel: string; btnLink: string; img: string };
+export type Aol2Channel = { id?: number | string; name: string; slug: string; channelUrl: string; text: string; img: string; banner: string };
+export type Aol2Post = { title: string; excerpt: string; cover: string; slug: string; youtuberId?: number | string; date: string };
+export type Aol2Supporter = { name: string; role: string; text: string; img: string };
+export type Aol2Event = { title: string; subtitle: string; excerpt: string; banner: string; slug: string; startsAt: string; endsAt: string; status: string };
+export type Aol2DevCategory = { name: string; items: { title: string; percent: number; description: string; image: string }[] };
+export type Aol2FaqCategory = { name: string; questions: { q: string; a: string }[] };
+
+export type Aol2Content = {
+  hero: { bgImage: string; logo: string; eyebrow: string; heading: string; subtitle: string; primaryLabel: string; secondaryLabel: string };
+  download: { eyebrow: string; heading: string; intro: string; chip: string; wallpaper: string; cards: Aol2DownloadCard[] };
+  conta: { eyebrow: string; heading: string; intro: string; cards: Aol2Card[] };
+  classes: { eyebrow: string; heading: string; intro: string };
+  mapas: { eyebrow: string; heading: string };
+  dungeons: { eyebrow: string; heading: string; intro: string };
+  equipe: { eyebrow: string; heading: string; intro: string };
+  novidades: { eyebrow: string; heading: string; intro: string; heroBg: string; confiraImage: string; wallpaper: string };
+  eventos: {
+    eyebrow: string; heading: string; intro: string; banner: string; emptyText: string;
+    featured: { image: string; chip: string; eyebrow: string; title: string; text: string };
+    events: Aol2Event[];
+  };
+  progresso: { eyebrow: string; title: string; subtitle: string; heroImage: string; showOverall: boolean; categories: Aol2DevCategory[] };
+  youtubers: { eyebrow: string; heading: string; intro: string; banner: string; channels: Aol2Channel[]; posts: Aol2Post[] };
+  apoiadores: {
+    eyebrow: string; heading: string; intro: string; banner: string;
+    supportEnabled: boolean; supportTitle: string; supportText: string; supportNotice: string;
+    supportQrImage: string; supportLogo: string; supporters: Aol2Supporter[];
+  };
+  suporte: { eyebrow: string; title: string; subtitle: string; heroImage: string; faqCategories: Aol2FaqCategory[] };
+  faq: { eyebrow: string; heading: string; intro: string };
+  menu: { logo: string; items: { label: string; href: string }[] };
+  links: { discord: string; wiki: string };
+  footer: { logo: string; about: string; tagline: string; note: string; contact: string; copyright: string };
+};
+
+export const DEFAULT_CONTENT: Aol2Content = {
+  hero: { bgImage: "", logo: "", eyebrow: "", heading: "", subtitle: "", primaryLabel: "", secondaryLabel: "" },
+  download: {
+    eyebrow: "Download", heading: "Sua jornada começa aqui",
+    intro: "Baixe direto, sem página intermediária: a Versão Alpha do AOL para computador e para Android.",
+    chip: "Versão Alpha", wallpaper: "", cards: [],
+  },
+  conta: {
+    eyebrow: "", heading: "Crie sua conta",
+    intro: "A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail.",
+    cards: [
+      { title: "Criar conta", text: "Entre no reino com o seu nome de herói.", href: "/conta", img: "" },
+      { title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", href: "/conta#senha", img: "" },
+      { title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", img: "" },
+    ],
+  },
+  classes: { eyebrow: "Escolha o seu destino", heading: "", intro: "" },
+  mapas: { eyebrow: "Explore o mundo", heading: "Mapas" },
+  dungeons: { eyebrow: "Explore o mundo", heading: "Dungeons", intro: "Da floresta vermelha ao coração do ninho: o mundo de Liberty nasceu para ser explorado em grupo." },
+  equipe: { eyebrow: "Quem faz o jogo", heading: "", intro: "" },
+  novidades: { eyebrow: "Novidades de Liberty", heading: "Novidades", intro: "", heroBg: "", confiraImage: "", wallpaper: "" },
+  eventos: {
+    eyebrow: "Eventos do AOL", heading: "Eventos",
+    intro: "Eventos especiais de Adventure of Liberty: participe, vote e acompanhe tudo o que está acontecendo no jogo.",
+    banner: "", emptyText: "",
+    featured: { image: "", chip: "", eyebrow: "", title: "", text: "" },
+    events: [],
+  },
+  progresso: { eyebrow: "DEV", title: "", subtitle: "Acompanhe a criação de Adventure of Liberty", heroImage: "", showOverall: true, categories: [] },
+  youtubers: { eyebrow: "Comunidade", heading: "Youtubers", intro: "", banner: "", channels: [], posts: [] },
+  apoiadores: {
+    eyebrow: "Comunidade", heading: "", intro: "", banner: "",
+    supportEnabled: true, supportTitle: "", supportText: "", supportNotice: "",
+    supportQrImage: "", supportLogo: "", supporters: [],
+  },
+  suporte: { eyebrow: "Suporte", title: "Central de Suporte", subtitle: "Encontre a solução ou abra um ticket com a equipe do AOL.", heroImage: "", faqCategories: [] },
+  faq: { eyebrow: "Dúvidas frequentes", heading: "", intro: "" },
+  menu: { logo: "", items: [] },
+  links: { discord: "", wiki: "" },
+  footer: { logo: "", about: "", tagline: "", note: "", contact: "", copyright: "" },
+};
+
+type Raw = Record<string, unknown>;
+const rawObj = (v: unknown): Raw => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : {});
+const rawArr = (v: unknown): Raw[] => (Array.isArray(v) ? (v as Raw[]) : []);
+const str = (v: unknown): string => (typeof v === "string" ? fixText(v.trim()) : "");
+const absUrl = (v: unknown): string => {
+  const s = typeof v === "string" ? v.trim() : "";
+  return s.startsWith("assets/") ? `/${s}` : s;
+};
+const pick = (saved: string, fallback: string): string => saved || fallback;
+
+function buildContent(byKey: Map<string, Raw>): Aol2Content {
+  const d = DEFAULT_CONTENT;
+  const hero = rawObj(byKey.get("hero")); const heroA = rawObj(hero.aol2);
+  const download = rawObj(byKey.get("download")); const dlA = rawObj(download.aol2);
+  const conta = rawObj(byKey.get("conta"));
+  const classes = rawObj(byKey.get("classes"));
+  const mapas = rawObj(byKey.get("mapas"));
+  const dungeons = rawObj(byKey.get("dungeons"));
+  const equipe = rawObj(byKey.get("equipe"));
+  const novidades = rawObj(byKey.get("novidades")); const novA = rawObj(novidades.aol2);
+  const eventos = rawObj(byKey.get("eventos")); const evA = rawObj(eventos.aol2);
+  const progresso = rawObj(byKey.get("progresso"));
+  const youtubers = rawObj(byKey.get("youtubers"));
+  const apoiadores = rawObj(byKey.get("apoiadores"));
+  const suporte = rawObj(byKey.get("suporte"));
+  const faq = rawObj(byKey.get("faq"));
+  const menu = rawObj(byKey.get("menu"));
+  const links = rawObj(byKey.get("links"));
+  const footer = rawObj(byKey.get("footer"));
+  return {
+    hero: {
+      bgImage: absUrl(heroA.bg_image), logo: absUrl(hero.logo),
+      eyebrow: str(heroA.eyebrow), heading: str(heroA.heading), subtitle: str(heroA.subtitle),
+      primaryLabel: str(heroA.primary_label), secondaryLabel: str(heroA.secondary_label),
+    },
+    download: {
+      eyebrow: pick(str(download.eyebrow), d.download.eyebrow),
+      heading: pick(str(download.heading), d.download.heading),
+      intro: pick(str(dlA.intro), d.download.intro),
+      chip: pick(str(dlA.chip), d.download.chip),
+      wallpaper: absUrl(download.wallpaper),
+      cards: rawArr(download.cards).map((c) => ({
+        title: str(c.title), desc: str(c.desc), btnLabel: str(c.btn_label),
+        btnLink: absUrl(c.btn_link), img: absUrl(c.img),
+      })),
+    },
+    conta: {
+      eyebrow: str(conta.eyebrow),
+      heading: pick(str(conta.heading), d.conta.heading),
+      intro: pick(str(conta.intro), d.conta.intro),
+      cards: rawArr(conta.aol2_cards).length
+        ? rawArr(conta.aol2_cards).map((c, i) => ({
+            title: pick(str(c.title), d.conta.cards[i]?.title ?? ""),
+            text: pick(str(c.text), d.conta.cards[i]?.text ?? ""),
+            href: pick(absUrl(c.href), d.conta.cards[i]?.href ?? "/conta"),
+            img: absUrl(c.img),
+          }))
+        : d.conta.cards,
+    },
+    classes: {
+      eyebrow: pick(str(classes.eyebrow), d.classes.eyebrow),
+      heading: str(classes.heading), intro: str(classes.intro),
+    },
+    mapas: { eyebrow: pick(str(mapas.eyebrow), d.mapas.eyebrow), heading: pick(str(mapas.heading), d.mapas.heading) },
+    dungeons: {
+      eyebrow: pick(str(dungeons.eyebrow), d.dungeons.eyebrow),
+      heading: pick(str(dungeons.heading), d.dungeons.heading),
+      intro: pick(str(dungeons.intro), d.dungeons.intro),
+    },
+    equipe: {
+      eyebrow: pick(str(equipe.eyebrow), d.equipe.eyebrow),
+      heading: str(equipe.heading), intro: str(equipe.intro),
+    },
+    novidades: {
+      eyebrow: pick(str(novA.eyebrow), d.novidades.eyebrow),
+      heading: pick(str(novA.heading), d.novidades.heading),
+      intro: str(novA.intro),
+      heroBg: absUrl(novA.hero_bg), confiraImage: absUrl(novA.confira_image),
+      wallpaper: absUrl(rawObj(novidades.section_style).background_image),
+    },
+    eventos: {
+      eyebrow: pick(str(eventos.eyebrow), d.eventos.eyebrow),
+      heading: pick(str(eventos.heading), d.eventos.heading),
+      intro: pick(str(eventos.intro), d.eventos.intro),
+      banner: absUrl(eventos.banner_image_url),
+      emptyText: str(eventos.empty_text),
+      featured: {
+        image: absUrl(evA.featured_image), chip: str(evA.featured_chip),
+        eyebrow: str(evA.featured_eyebrow), title: str(evA.featured_title), text: str(evA.featured_text),
+      },
+      events: [],
+    },
+    progresso: {
+      eyebrow: pick(str(progresso.eyebrow), d.progresso.eyebrow),
+      title: str(progresso.title),
+      subtitle: pick(str(progresso.subtitle), d.progresso.subtitle),
+      heroImage: absUrl(progresso.hero_image),
+      showOverall: progresso.show_overall !== false,
+      categories: rawArr(progresso.categories).map((cat) => ({
+        name: str(cat.name),
+        items: rawArr(cat.items).map((it) => ({
+          title: str(it.title),
+          percent: Math.min(100, Math.max(0, Math.round(Number(it.percent)) || 0)),
+          description: str(it.description), image: absUrl(it.image),
+        })),
+      })).filter((c) => c.name && c.items.length),
+    },
+    youtubers: {
+      eyebrow: pick(str(youtubers.eyebrow), d.youtubers.eyebrow),
+      heading: pick(str(youtubers.heading), d.youtubers.heading),
+      intro: str(youtubers.intro), banner: absUrl(youtubers.banner_image_url),
+      channels: [], posts: [],
+    },
+    apoiadores: {
+      eyebrow: pick(str(apoiadores.eyebrow), d.apoiadores.eyebrow),
+      heading: str(apoiadores.heading), intro: str(apoiadores.intro),
+      banner: absUrl(apoiadores.banner_image_url),
+      supportEnabled: apoiadores.support_enabled !== false,
+      supportTitle: str(apoiadores.support_title), supportText: str(apoiadores.support_text),
+      supportNotice: str(apoiadores.support_notice),
+      supportQrImage: absUrl(apoiadores.support_qr_image), supportLogo: absUrl(apoiadores.support_logo),
+      supporters: [],
+    },
+    suporte: {
+      eyebrow: pick(str(suporte.eyebrow), d.suporte.eyebrow),
+      title: pick(str(suporte.title), d.suporte.title),
+      subtitle: pick(str(suporte.subtitle), d.suporte.subtitle),
+      heroImage: absUrl(suporte.hero_image),
+      faqCategories: rawArr(suporte.faq_categories).map((c) => ({
+        name: str(c.name),
+        questions: rawArr(c.questions).map((q) => ({ q: str(q.q), a: typeof q.a === "string" ? q.a.trim() : "" }))
+          .filter((q) => q.q && q.a),
+      })).filter((c) => c.name && c.questions.length),
+    },
+    faq: {
+      eyebrow: pick(str(faq.eyebrow), d.faq.eyebrow),
+      heading: str(faq.heading), intro: str(faq.intro),
+    },
+    menu: {
+      logo: absUrl(menu.aol2_logo),
+      items: rawArr(menu.items).map((m) => ({ label: str(m.label), href: absUrl(m.href) })).filter((m) => m.label && m.href),
+    },
+    links: { discord: absUrl(links.discord), wiki: absUrl(links.wiki) },
+    footer: {
+      logo: absUrl(footer.aol2_logo), about: str(footer.about), tagline: str(footer.tagline),
+      note: str(footer.note), contact: str(footer.contact), copyright: str(footer.copyright),
+    },
+  };
+}
+
+async function fetchTable(path: string): Promise<Raw[] | null> {
+  try {
+    const res = await fetch(`https://sporhpuwzllpdwtrashb.supabase.co/rest/v1/${path}`, {
+      headers: { apikey: NEWS_KEY, Authorization: `Bearer ${NEWS_KEY}` },
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as unknown;
+    return Array.isArray(rows) ? (rows as Raw[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 
 const SEED_SETTINGS: Settings = {
   heroSubtitle:
@@ -46,7 +347,7 @@ const SEED_SETTINGS: Settings = {
   godsIntro:
     "Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia.",
   newsIntro:
-    "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.",
+    "Notas de desenvolvimento, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.",
   newsCtaText: "Ver novidade",
   faqIntro:
     "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece.",
@@ -157,19 +458,19 @@ const SEED_ITEMS: Item[] = [
     "Ainda não: montarias e asas continuam inativas nesta fase do projeto. Elas estão nos planos da equipe e serão anunciadas nas Novidades e no Discord quando forem ativadas."),
   item(47, "faq", 7, "O jogo terá português?",
     "",
-    "Sim: a tradução completa EN/PT entra no jogo a caminho do Alpha 1.0.0, e o login com conta Google (nick, e-mail e data de nascimento) fica 100% funcional. Na fase final do Alpha, o servidor será apenas em inglês."),
+    "Sim: a tradução completa EN/PT entra no jogo até o Alpha 1.0.0, e o login com conta Google (nick, e-mail e data de nascimento) fica 100% funcional. Na fase final do Alpha, o servidor será apenas em inglês."),
   item(48, "faq", 8, "Onde acompanho as novidades e aprendo a jogar?",
     "",
-    "Em três lugares: a página Novidades deste site, com as design notes; a Wiki oficial do AOL, com guias do jogo; e o Discord, onde a equipe e a comunidade estão todos os dias."),
+    "Em três lugares: a página Novidades deste site, com as notas de desenvolvimento; a Wiki oficial do AOL, com guias do jogo; e o Discord, onde a equipe e a comunidade estão todos os dias."),
   // Novidades do seed (fallback; sort maior = mais recente).
   item(51, "news", 3, "RUMO AO ALPHA 1.0.0", "07/12/2026",
-    "O AOL está a caminho do Alpha 1.0.0, a maior atualização do jogo até agora.\nNesta fase, a tradução completa EN/PT entra no jogo e o login com conta Google — com nick, e-mail e data de nascimento — fica 100% funcional.\nOs personagens masculino e feminino já estão prontos. Montarias e asas continuam inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento.\nNa fase final do Alpha, o servidor será apenas em inglês. Obrigado a todos que estão acompanhando a jornada de Adventure of Liberty!",
+    "O AOL está rumo ao Alpha 1.0.0, a maior atualização do jogo até agora.\nNesta fase, a tradução completa EN/PT entra no jogo e o login com conta Google — com nick, e-mail e data de nascimento — fica 100% funcional.\nOs personagens masculino e feminino já estão prontos. Montarias e asas continuam inativas por enquanto, e uma nova dungeon para 8 jogadores está em desenvolvimento.\nNa fase final do Alpha, o servidor será apenas em inglês. Obrigado a todos que estão acompanhando a jornada de Adventure of Liberty!",
     "asset:oficial-hero-cta"),
   item(52, "news", 2, "NINHO DA ARANHA: A DUNGEON DE 8 JOGADORES", "07/12/2026",
-    "Design notes do Ninho da Aranha, a dungeon que já aparece no site e no jogo.\nA ideia central: descer às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde, em grupo de até 8 jogadores, até o coração do ninho.\nO cenário foi pensado para leitura rápida em combate: o verde venenoso marca o perigo, as plataformas de pedra marcam o caminho seguro e o chefe espera no centro da arena.\nEm breve, mais detalhes de mecânicas e recompensas.",
+    "Notas de desenvolvimento do Ninho da Aranha, a dungeon que já aparece no site e no jogo.\nA ideia central: descer às profundezas de uma caverna tomada por teias, ovos venenosos e névoa verde, em grupo de até 8 jogadores, até o coração do ninho.\nO cenário foi pensado para leitura rápida em combate: o verde venenoso marca o perigo, as plataformas de pedra marcam o caminho seguro e o chefe espera no centro da arena.\nEm breve, mais detalhes de mecânicas e recompensas.",
     "asset:oficial-capa-raid"),
   item(53, "news", 1, "RED FOREST: O PRIMEIRO MAPA", "07/12/2026",
-    "Design notes da Red Forest, o primeiro mapa de Adventure of Liberty.\nUma floresta encantada de árvores vermelhas gigantes e cogumelos colossais, banhada pela luz do sol: o contraste entre o vermelho das copas e o verde do chão virou a identidade visual do mapa.\nCada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas.",
+    "Notas de desenvolvimento da Red Forest, o primeiro mapa de Adventure of Liberty.\nUma floresta encantada de árvores vermelhas gigantes e cogumelos colossais, banhada pela luz do sol: o contraste entre o vermelho das copas e o verde do chão virou a identidade visual do mapa.\nCada trilha guarda criaturas, segredos e recompensas — explore sem pressa e preste atenção nas raízes das árvores mais antigas.",
     "asset:map-red-forest"),
 ];
 
@@ -284,15 +585,27 @@ async function fetchOfficialNews(): Promise<Item[] | null> {
 
 type ContentRow = { key: string; data: Record<string, unknown> | null };
 
-/** Classes (com o vídeo oficial de cada uma) e Equipe completa vêm do
- * site_content oficial — mesma fonte do js/main.js. Falhou: seed. */
-async function fetchOfficialContent(): Promise<{ classes: Item[] | null; team: Item[] | null }> {
+/** Classes (com o vídeo oficial de cada uma), Equipe completa e as
+ * imagens oficiais de Red Forest / Ninho da Aranha vêm do site_content
+ * oficial — mesma fonte do js/main.js, editável no admin:
+ *   Red Forest ....... site_content.mapas.items[id="red-forest"].img
+ *   Ninho da Aranha .. site_content.dungeons.items[id="ninho"].img
+ *   Hero slides ...... site_content.hero.slides[] (img/textos/botão)
+ * Falhou: seed (que já usa os uploads oficiais padrão). */
+async function fetchOfficialContent(): Promise<{
+  classes: Item[] | null;
+  team: Item[] | null;
+  world: Item[] | null;
+  heroSlides: HeroSlide[] | null;
+  content: Aol2Content;
+  faqItems: Item[] | null;
+}> {
   try {
     const res = await fetch(
-      "https://sporhpuwzllpdwtrashb.supabase.co/rest/v1/site_content?select=key,data&key=in.(classes,equipe)",
+      "https://sporhpuwzllpdwtrashb.supabase.co/rest/v1/site_content?select=key,data&key=in.(classes,equipe,mapas,dungeons,hero,download,conta,novidades,eventos,progresso,youtubers,apoiadores,suporte,faq,menu,links,footer)",
       { headers: { apikey: NEWS_KEY, Authorization: `Bearer ${NEWS_KEY}` } },
     );
-    if (!res.ok) return { classes: null, team: null };
+    if (!res.ok) return { classes: null, team: null, world: null, heroSlides: null, content: DEFAULT_CONTENT, faqItems: null };
     const rows = (await res.json()) as ContentRow[];
     const byKey = new Map(rows.map((r) => [r.key, r.data ?? {}]));
     const rawClasses = (byKey.get("classes")?.items ?? []) as Record<string, string>[];
@@ -324,22 +637,143 @@ async function fetchOfficialContent(): Promise<{ classes: Item[] | null; team: I
           (m.img ?? "").trim(),
         ),
       );
+    // Mundo: só os dois painéis da home, com a imagem do upload oficial
+    // editado no admin (nunca arte substituta). Sem img no banco, mantém
+    // o padrão oficial do seed.
+    const rawMaps = (byKey.get("mapas")?.items ?? []) as Record<string, string>[];
+    const rawDungeons = (byKey.get("dungeons")?.items ?? []) as Record<string, string>[];
+    const forest =
+      rawMaps.find((m) => m.id === "red-forest") ??
+      rawMaps.find((m) => /red forest/i.test(m.name ?? ""));
+    const spider =
+      rawDungeons.find((m) => m.id === "ninho") ??
+      rawDungeons.find((m) => /aranha/i.test(m.name ?? "")) ??
+      rawMaps.find((m) => m.id === "ninho");
+    const world: Item[] = [];
+    if (forest && (forest.name ?? "").trim()) {
+      world.push(item(11, "game_mode", 1, fixText(forest.name.trim()).toUpperCase(),
+        str(forest.tag) || "Mapa • O primeiro mapa", fixText((forest.desc ?? "").trim()),
+        (forest.img ?? "").trim() || "asset:map-red-forest-clean"));
+    }
+    if (spider && (spider.name ?? "").trim()) {
+      world.push(item(12, "realm", 1, fixText(spider.name.trim()).toUpperCase(),
+        str(spider.tag) || "Dungeon • 8 jogadores", fixText((spider.desc ?? "").trim()),
+        (spider.img ?? "").trim() || "asset:dungeon-spider-clean"));
+    }
+    // Hero slides editáveis: site_content.hero.slides[] (img, img_mobile,
+    // poster, kicker, title, text, cta_label, cta_href, thumb). Campo
+    // ausente cai no padrão oficial do mesmo índice; cta_label vazio
+    // explícito esconde o botão daquele slide (como no site antigo).
+    const rawSlides = (byKey.get("hero")?.slides ?? []) as Record<string, string>[];
+    const heroSlides = rawSlides
+      .filter((sl) => (sl.img ?? "").trim() || (sl.title ?? "").trim())
+      .map((sl, i) => {
+        const seed = SEED_HERO_SLIDES[Math.min(i, SEED_HERO_SLIDES.length - 1)]!;
+        const abs = (u?: string) => {
+          const v = (u ?? "").trim();
+          return v.startsWith("assets/") ? `/${v}` : v;
+        };
+        const label = sl.cta_label === undefined || sl.cta_label === null
+          ? seed.ctaLabel
+          : fixText(String(sl.cta_label).trim());
+        return {
+          img: abs(sl.img) || seed.img,
+          imgMobile: abs(sl.img_mobile) || seed.imgMobile,
+          poster: abs(sl.poster) || seed.poster,
+          kicker: fixText((sl.kicker ?? "").trim()) || seed.kicker,
+          title: fixText((sl.title ?? "").trim()) || seed.title,
+          text: fixText((sl.text ?? "").trim()) || seed.text,
+          // Correção do Kaue: "Jogar agora" (não "Jogue agora").
+          ctaLabel: /^jogue agora$/i.test(label) ? "Jogar agora" : label,
+          ctaHref: (sl.cta_href ?? "").trim() || seed.ctaHref,
+          thumb: fixText((sl.thumb ?? "").trim()) || seed.thumb,
+        } satisfies HeroSlide;
+      });
+    const faqRaw = rawArr(rawObj(byKey.get("faq")).items);
+    const faqItems = faqRaw
+      .filter((f) => str(f.q) && str(f.a))
+      .map((f, i) => item(41 + i, "faq", i + 1, str(f.q), "", typeof f.a === "string" ? f.a.trim() : ""));
     return {
       classes: classes.length ? classes : null,
       team: team.length ? team : null,
+      world: world.length ? world : null,
+      heroSlides: heroSlides.length ? heroSlides : null,
+      content: buildContent(byKey),
+      faqItems: faqItems.length ? faqItems : null,
     };
   } catch {
-    return { classes: null, team: null };
+    return { classes: null, team: null, world: null, heroSlides: null, content: DEFAULT_CONTENT, faqItems: null };
   }
 }
 
 export const api = {
   async getSite(): Promise<SiteData> {
-    const [news, content] = await Promise.all([fetchOfficialNews(), fetchOfficialContent()]);
+    const [news, content, ytRows, postRows, supporterRows, eventRows] = await Promise.all([
+      fetchOfficialNews(),
+      fetchOfficialContent(),
+      fetchTable("youtubers?select=*&order=sort.asc,created_at.asc"),
+      fetchTable("youtuber_posts?select=*&status=eq.published&order=published_at.desc"),
+      fetchTable("supporters?select=*&order=sort.asc,created_at.asc"),
+      fetchTable("events?select=*&order=starts_at.asc.nullsfirst"),
+    ]);
+    const c = content.content;
+    if (ytRows?.length) {
+      c.youtubers.channels = ytRows.filter((y) => str(y.name)).map((y) => ({
+        id: (y.id as number | string) ?? undefined,
+        name: str(y.name),
+        slug: str(y.slug) || str(y.name).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        channelUrl: absUrl(y.channel_url),
+        text: str(y.description),
+        img: absUrl(y.avatar_image_url) || absUrl(y.banner_image_url),
+        banner: absUrl(y.banner_image_url) || absUrl(y.avatar_image_url),
+      }));
+    }
+    if (postRows?.length) {
+      c.youtubers.posts = postRows.filter((p) => str(p.title)).map((p) => ({
+        title: str(p.title), excerpt: str(p.excerpt), cover: absUrl(p.cover_image_url),
+        slug: str(p.slug), youtuberId: (p.youtuber_id as number | string) ?? undefined,
+        date: formatDate(typeof p.published_at === "string" ? p.published_at : null),
+      }));
+    }
+    if (supporterRows?.length) {
+      c.apoiadores.supporters = supporterRows.filter((x) => str(x.name)).map((x) => ({
+        name: str(x.name), role: str(x.role),
+        text: str(x.desc) || str(x.description) || str(x.text),
+        img: absUrl(x.img),
+      }));
+    }
+    if (eventRows?.length) {
+      c.eventos.events = eventRows.filter((e) => str(e.title)).map((e) => ({
+        title: str(e.title), subtitle: str(e.subtitle), excerpt: str(e.excerpt),
+        banner: absUrl(e.banner_image_url), slug: str(e.slug),
+        startsAt: typeof e.starts_at === "string" ? e.starts_at : "",
+        endsAt: typeof e.ends_at === "string" ? e.ends_at : "",
+        status: str(e.status),
+      }));
+    }
     let items = SEED_ITEMS;
     if (content.classes) items = [...items.filter((i) => i.kind !== "class"), ...content.classes];
     if (content.team) items = [...items.filter((i) => i.kind !== "god"), ...content.team];
+    if (content.world) {
+      const kinds = new Set(content.world.map((i) => i.kind));
+      items = [...items.filter((i) => !kinds.has(i.kind)), ...content.world];
+    }
     if (news) items = [...items.filter((i) => i.kind !== "news"), ...news];
-    return { settings: SEED_SETTINGS, items };
+    if (content.faqItems) items = [...items.filter((i) => i.kind !== "faq"), ...content.faqItems];
+    // Textos/links/logos do admin vencem o seed; vazio mantém o oficial.
+    const settings: Settings = {
+      ...SEED_SETTINGS,
+      heroSubtitle: c.hero.subtitle || SEED_SETTINGS.heroSubtitle,
+      classesIntro: c.classes.intro || SEED_SETTINGS.classesIntro,
+      godsIntro: c.equipe.intro || SEED_SETTINGS.godsIntro,
+      newsIntro: c.novidades.intro || SEED_SETTINGS.newsIntro,
+      faqIntro: c.faq.intro || SEED_SETTINGS.faqIntro,
+      socialDiscord: c.links.discord || SEED_SETTINGS.socialDiscord,
+      wikiUrl: c.links.wiki || SEED_SETTINGS.wikiUrl,
+      logoImage: c.menu.logo || c.hero.logo || SEED_SETTINGS.logoImage,
+      footerAbout: c.footer.about || SEED_SETTINGS.footerAbout,
+      footerNote: c.footer.note || SEED_SETTINGS.footerNote,
+    };
+    return { settings, items, heroSlides: content.heroSlides ?? SEED_HERO_SLIDES, content: c };
   },
 };
