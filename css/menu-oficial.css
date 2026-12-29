@@ -87,6 +87,28 @@
      a linha "Alterar idioma" injetada pelo i18n.js sai do drawer. */
   .mobile-panel .aol-lang-row{display:none}
 
+  /* Setas dos dropdowns do drawer bem visíveis (Kaue 29/12):
+     Conteúdos/Usuário (e subgrupos) com seta grande dourada em
+     caixa destacada à direita — reconhecível que abre para
+     baixo e mostra as opções; aberta, gira e acende mais. */
+  .mobile-panel .mobile-drop-btn{display:flex;align-items:center;
+    justify-content:space-between;gap:10px}
+  .mobile-panel .mobile-drop-btn .caret{display:inline-flex;flex:none;
+    align-items:center;justify-content:center;width:36px;height:36px;
+    margin-left:auto;border:1px solid rgba(212,164,55,.65);
+    border-radius:999px;background:rgba(212,164,55,.16);
+    color:#f0c75e;font-size:22px;line-height:1;
+    box-shadow:0 0 14px rgba(212,164,55,.35);transition:transform .25s,background .25s}
+  .mobile-panel .mobile-drop.open .mobile-drop-btn .caret{
+    transform:rotate(180deg);background:rgba(212,164,55,.3)}
+  .mobile-panel .nav-sub-btn .caret{display:inline-flex;flex:none;
+    align-items:center;justify-content:center;width:30px;height:30px;
+    border:1px solid rgba(212,164,55,.55);border-radius:999px;
+    background:rgba(212,164,55,.14);color:#f0c75e;font-size:18px;line-height:1;
+    box-shadow:0 0 10px rgba(212,164,55,.3);transition:transform .25s,background .25s}
+  .mobile-panel .nav-subgroup.open > .nav-sub-btn .caret{
+    transform:rotate(90deg);background:rgba(212,164,55,.28)}
+
   /* Hero das páginas internas: imagem inteira no mobile.
      !important + especificidade maior porque css/aol2.css força
      object-fit/background-size:cover com !important; o CSS da

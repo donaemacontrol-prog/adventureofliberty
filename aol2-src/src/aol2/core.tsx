@@ -881,7 +881,9 @@ export function Header({
         className="flex min-h-12 w-full items-center justify-between px-[10px] py-[14px] text-left font-[family-name:var(--font-rune)] font-bold uppercase tracking-[.08em] text-[#f4ead2]"
       >
         {label}
-        <span aria-hidden="true" className={`text-[10px] transition-transform duration-300 ${drawerGroup === id ? "rotate-180" : ""}`}>▾</span>
+        <span aria-hidden="true" className={`flex h-9 w-9 flex-none items-center justify-center rounded-full border border-[rgba(212,164,55,.65)] bg-[rgba(212,164,55,.16)] text-[#f0c75e] shadow-[0_0_14px_rgba(212,164,55,.35)] transition-transform duration-300 ${drawerGroup === id ? "rotate-180 bg-[rgba(212,164,55,.3)]" : ""}`}>
+          <ChevronDown size={24} strokeWidth={2.75} />
+        </span>
       </button>
       {drawerGroup === id ? (
         <div className="pb-2 pl-4">
