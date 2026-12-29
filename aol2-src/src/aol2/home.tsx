@@ -242,10 +242,8 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
       <img src={resolveImage(c.image)} alt="" aria-hidden="true" loading="lazy" decoding="async"
         className="h-12 w-12 rounded-full border object-cover object-top"
         style={{ borderColor: accent }} />
-      <span className="a2-giant text-[15px] leading-tight text-[var(--a2-parch)]">{c.title}</span>
-      <span aria-hidden="true" className="font-[family-name:var(--font-rune)] text-[10px] tracking-[.3em]" style={{ color: accent }}>
-        {String(i + 1).padStart(2, "0")}
-      </span>
+      {/* Expandida: nome só embaixo (único). Fechada: ícone + nome no topo. Sem numerais. */}
+      {!isOpen ? <span className="a2-giant text-[15px] leading-tight text-[var(--a2-parch)]">{c.title}</span> : null}
     </span>
   );
   return (
@@ -606,7 +604,7 @@ function DownloadConta({ items, nav }: { items: Item[]; nav: Nav }) {
                 <img src={c.art} alt="" aria-hidden="true" loading="lazy" decoding="async"
                   className="zoomable absolute inset-0 h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[rgba(13,10,8,.94)] via-[rgba(13,10,8,.45)] to-[rgba(13,10,8,.12)]" />
-                <div className="relative flex flex-1 flex-col items-start justify-end p-6">
+                <div className="relative mt-auto flex flex-col items-start border-t border-[var(--a2-line)] bg-[rgba(13,10,8,.92)] p-6 backdrop-blur-sm">
                   <c.icon size={26} className="text-[var(--a2-gold2)]" />
                   <h4 className="a2-giant mt-3 text-xl text-[var(--a2-parch)]">{c.title}</h4>
                   <p className="mt-1.5 leading-relaxed text-[#e8dcc0]">{c.text}</p>
@@ -871,7 +869,7 @@ function FinalCta({ nav }: { nav: Nav }) {
       <div className="a2-wrap relative flex min-h-[78dvh] flex-col items-center justify-center gap-6 py-28 text-center">
         <Reveal className="flex flex-col items-center gap-6">
           <span className="a2-eyebrow">Alpha Fechado</span>
-          <h2 className="a2-giant max-w-4xl text-5xl text-[var(--a2-parch)] sm:text-6xl lg:text-7xl">
+          <h2 className="a2-giant max-w-4xl pb-2 text-5xl leading-[1.22] text-[var(--a2-parch)] sm:text-6xl lg:text-7xl">
             Sua lenda
             <br />
             <span className="a2-gold-text">começa agora</span>

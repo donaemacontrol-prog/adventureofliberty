@@ -131,3 +131,12 @@
 .foot-logo{display:inline-block;max-width:100%}
 .foot-logo img{display:block;height:72px;width:auto;max-width:min(320px,80vw);object-fit:contain}
 @media(max-width:640px){.ger-hero img{height:300px}.ger-hero-txt{padding:48px 18px 20px}}
+
+/* Resíduos finais 29/12 (visual só; js/gerenciar.js intocado) */
+.ger{background:linear-gradient(180deg,#171210,#0d0a08 320px);color:#efe6cf}
+.ger-hero{background:#0d0a08}
+.ger-hero img{width:100%;height:min(52vw,560px);object-fit:cover;object-position:center 30%}
+.foot-logo{overflow:visible;line-height:0}
+.foot-logo img{height:auto;width:min(300px,78vw);max-height:none;object-fit:contain}
+footer{overflow:visible}
+@media(max-width:640px){.ger-hero img{height:320px}}

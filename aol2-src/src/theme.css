@@ -864,7 +864,7 @@ button:active, a:active, [role="button"]:active {
    Como esta regra é unlayered, ela vence os leading-* (utilities em
    @layer) aplicados nos títulos; o span filho herda para não reintroduzir
    um leading apertado por dentro (ex.: título do DEV). */
-.a2-giant { font-family: var(--font-display); font-weight: 900; line-height: 1.14; letter-spacing: .01em; text-transform: uppercase; }
+.a2-giant { font-family: var(--font-display); font-weight: 900; line-height: 1.18; letter-spacing: .01em; word-spacing: .22em; text-transform: uppercase; }
 .a2-giant > span { line-height: inherit; }
 /* Títulos sem gradient (Kaue): dourado sólido. */
 .a2-gold-text { color: #d99a26; }

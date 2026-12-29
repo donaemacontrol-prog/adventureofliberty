@@ -263,7 +263,7 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="absolute inset-0 h-full w-full object-contain"
+                        className="absolute inset-0 h-full w-full object-cover"
                       />
                       <span className="absolute left-4 top-4 bg-[rgba(13,10,8,.82)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-[var(--a2-gold2)] backdrop-blur">
                         {newsType(n.title)}
@@ -730,7 +730,7 @@ function SupportersShowcase({ people }: { people: Supporter[] }) {
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="h-[340px] w-full object-cover object-bottom transition-all duration-700 md:h-[440px]"
+                  className="h-[340px] w-full scale-[1.18] object-cover object-[center_18%] transition-all duration-700 md:h-[440px]"
                   style={{ filter: isSel ? "none" : "saturate(.5) brightness(.65)", transform: isSel ? "scale(1.03)" : "scale(.97)" }}
                 />
                 {/* Só o título sobre a imagem — nunca o nome. */}

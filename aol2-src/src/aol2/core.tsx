@@ -250,7 +250,8 @@ export function PageHero({
       {bg ? (
         <>
           <img src={bg} alt="" aria-hidden="true" className="a2-ken absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.72)] via-[rgba(13,10,8,.45)] to-[var(--a2-ink)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.78)] via-[rgba(13,10,8,.55)] to-[var(--a2-ink)]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[rgba(13,10,8,.72)] via-[rgba(13,10,8,.25)] to-transparent" />
         </>
       ) : (
         <div className="texture-stone absolute inset-0 bg-[var(--a2-ink2)]" />
@@ -261,7 +262,7 @@ export function PageHero({
           {eyebrow}
         </span>
         <h1 className="a2-giant max-w-4xl text-5xl text-[var(--a2-parch)] sm:text-6xl lg:text-7xl">{title}</h1>
-        {intro ? <p className="max-w-2xl text-base leading-relaxed text-[#e8dcc0] md:text-lg">{intro}</p> : null}
+        {intro ? <p className="max-w-2xl text-base font-medium leading-relaxed text-[#f7efdb] [text-shadow:0_2px_14px_rgba(0,0,0,.95)] md:text-lg">{intro}</p> : null}
         {children}
       </div>
     </section>
@@ -307,8 +308,14 @@ export function Header({
     setLangOpen(false);
   };
 
+  // Navegar de rota fecha qualquer dropdown aberto.
+  useEffect(() => { closeMenus(); setDrawer(false); }, [nav.route]);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 40);
+      // Rolar fecha dropdown (inclusive o fixado por clique).
+      setOpenMenu(null); setPinnedMenu(null); setLangOpen(false);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
