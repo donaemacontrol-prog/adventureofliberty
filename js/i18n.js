@@ -229,6 +229,15 @@
     [/^← Voltar para (.+)$/, { en: "← Back to $1", es: "← Volver a $1", fil: "← Bumalik sa $1" }],
     [/^Banner do canal (.+)$/, { en: "$1 channel banner", es: "Banner del canal $1", fil: "Banner ng channel ni $1" }],
     [/^(.+) — masculino e feminino lado a lado$/, { en: "$1 — male and female side by side", es: "$1 — masculino y femenino uno al lado del otro", fil: "$1 — lalaki at babae na magkatabi" }],
+    [/^(.+) \| AOL — Adventure of Liberty$/, { en: "$1 | AOL — Adventure of Liberty", es: "$1 | AOL — Adventure of Liberty", fil: "$1 | AOL — Adventure of Liberty" }],
+    [/^(.+) adicionado ao carrinho\.$/, { en: "$1 added to the cart.", es: "$1 añadido al carrito.", fil: "Naidagdag sa cart ang $1." }],
+    [/^🔥 Restam só (\d+)!$/, { en: "🔥 Only $1 left!", es: "🔥 ¡Solo quedan $1!", fil: "🔥 $1 na lang ang natitira!" }],
+    [/^Restam (\d+) em estoque$/, { en: "$1 in stock", es: "Quedan $1 en stock", fil: "$1 ang natitira" }],
+    [/^Conquistado em (.+)$/, { en: "Earned on $1", es: "Conseguido el $1", fil: "Nakuha noong $1" }],
+    [/^Atualizado em (.+)$/, { en: "Updated on $1", es: "Actualizado el $1", fil: "Na-update noong $1" }],
+    [/^Conta de (.+) — opções da conta$/, { en: "$1's account — account options", es: "Cuenta de $1 — opciones de la cuenta", fil: "Account ni $1 — mga opsyon" }],
+    [/^"(.+)" ainda não está à venda\.$/, { en: "\"$1\" is not for sale yet.", es: "\"$1\" todavía no está a la venta.", fil: "Hindi pa ibinebenta ang \"$1\"." }],
+    [/^Estoque insuficiente para "(.+)"\.$/, { en: "Not enough stock for \"$1\".", es: "Stock insuficiente para \"$1\".", fil: "Kulang ang stock ng \"$1\"." }],
     [/^(.+) — seu voto$/, { en: "$1 — your vote", es: "$1 — tu voto", fil: "$1 — boto mo" }]
   ];
   function lookupDict(text) {
