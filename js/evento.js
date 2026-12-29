@@ -353,7 +353,7 @@
         <h2>${escapeHtml(ev.title)}</h2>
         ${ev.subtitle ? `<p class="news-excerpt">${linkifyHtml(ev.subtitle)}</p>` : ""}
         ${ev.banner_image_url ? `<div class="news-cover">${mediaHTMLLocal(ev.banner_image_url, "", ev.title, false)}</div>` : ""}
-        <p><span class="event-badge" style="position:static">${escapeHtml(badge)}</span></p>
+        <p class="event-badge-row"><span class="event-badge" style="position:static">${escapeHtml(badge)}</span></p>
         ${cdTarget && cdLabel ? `<p class="countdown-label">${escapeHtml(cdLabel)}</p>
           <div class="countdown" data-countdown="${escapeHtml(cdTarget)}">
             <div class="cd-box"><b data-cd="d">–</b><span>dias</span></div>

@@ -759,6 +759,39 @@ export const api = {
         endsAt: typeof e.ends_at === "string" ? e.ends_at : "",
         status: str(e.status),
       }));
+      /* Automação (Kaue 29/12): igual às Novidades, o destaque puxa
+         sozinho a capa do último evento ATIVO do banco/admin — criar
+         um evento novo ativo troca capa/título/prazo sem editar código
+         nem o campo manual featured_image. Sem ativo, mantém o manual. */
+      const now = Date.now();
+      const active = c.eventos.events
+        .filter((e) => {
+          const starts = e.startsAt ? new Date(e.startsAt).getTime() : NaN;
+          const ends = e.endsAt ? new Date(e.endsAt).getTime() : NaN;
+          if (Number.isFinite(ends) && ends < now) return false;
+          if (Number.isFinite(starts) && starts > now) return false;
+          return e.status === "active" || (Number.isFinite(starts) && Number.isFinite(ends));
+        })
+        .sort((a, b) => (new Date(b.startsAt || 0).getTime() || 0) - (new Date(a.startsAt || 0).getTime() || 0))[0];
+      if (active) {
+        const isConcurso = /concurso/i.test(`${active.slug} ${active.title}`);
+        c.eventos.featured = {
+          image:
+            active.banner ||
+            (isConcurso
+              ? "/assets/media/1797105796327-concurso-aol-dragao-e-monstros-esbocados.webp"
+              : c.eventos.featured.image),
+          chip: active.endsAt
+            ? `Ativo até ${new Date(active.endsAt).toLocaleDateString("pt-BR")}`
+            : c.eventos.featured.chip,
+          eyebrow: "Evento ativo",
+          title: isConcurso && c.eventos.featured.title ? c.eventos.featured.title : active.title,
+          text:
+            isConcurso && c.eventos.featured.text
+              ? c.eventos.featured.text
+              : active.excerpt || active.subtitle || c.eventos.featured.text,
+        };
+      }
     }
     let items = SEED_ITEMS;
     if (content.classes) items = [...items.filter((i) => i.kind !== "class"), ...content.classes];

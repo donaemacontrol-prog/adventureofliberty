@@ -704,7 +704,8 @@ body:not([data-page="novidades"]) #inicio.hero::after{
 .event-feature .event-banner video{width:100%;max-height:420px;object-fit:cover;display:block}
 .event-banner video{width:100%;display:block}
 .event-banner audio{width:100%;margin:12px 0}
-.event-badge{position:absolute;top:16px;left:16px;background:linear-gradient(180deg,#f4d67c,#c79a2e);color:#2c1f08;font-family:var(--font-title);font-weight:700;font-size:15px;letter-spacing:.06em;padding:8px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.event-badge{position:absolute;top:16px;left:16px;display:inline-block;line-height:1.25;background:linear-gradient(180deg,#f4d67c,#c79a2e);color:#2c1f08;font-family:var(--font-title);font-weight:700;font-size:15px;letter-spacing:.06em;padding:8px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.event-badge-row{margin:22px 0 0;line-height:1.25}
 .event-body{padding:24px 26px 28px}
 .event-body h3{font-family:var(--font-title);font-size:clamp(24px,3.5vw,34px);line-height:1.2;margin:6px 0}
 .event-body .event-sub{color:var(--muted);font-size:17px;line-height:1.5;margin-bottom:14px}
@@ -714,7 +715,7 @@ body:not([data-page="novidades"]) #inicio.hero::after{
 .countdown .cd-box{min-width:74px;background:#f6ecd2;border:1px solid rgba(138,100,32,.4);border-radius:12px;padding:10px 8px;text-align:center}
 .countdown .cd-box b{display:block;font-family:var(--font-title);font-size:28px;line-height:1;color:#7a5a12}
 .countdown .cd-box span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6f6a5e;font-weight:700}
-.countdown-label{font-family:var(--font-title);color:var(--gold-dark);font-size:15px;letter-spacing:.05em;margin-bottom:4px}
+.countdown-label{font-family:var(--font-title);color:var(--gold-dark);font-size:15px;letter-spacing:.05em;line-height:1.4;margin:18px 0 6px}
 /* evento futuro: conteúdo embaçado, só título e resumo visíveis */
 .event-upcoming{position:relative;border:1px solid rgba(138,100,32,.35);border-radius:18px;overflow:hidden;background:#fffdf6;margin-bottom:34px;min-height:500px}
 .event-upcoming .event-blur{filter:blur(7px);pointer-events:none;user-select:none}
