@@ -261,3 +261,11 @@ footer{overflow:visible}
   .ger-hero>img{height:320px!important;min-height:320px!important}
   .ger-hero-txt{left:0;right:0;bottom:0;padding:0 18px 24px!important}
 }
+
+/* Kaue 29/12: respiro interno Gerenciar — nada colado na borda */
+.ger-side,.ger-main{padding:22px!important;box-sizing:border-box}
+.ger-login{padding:18px!important;box-sizing:border-box;overflow:hidden}
+.ger-login h2,.ger-login p{margin-left:0!important;padding-left:0!important}
+.ger .ger-btn{margin-left:0!important}
+.ger-main .ger-card,.ger-main section,.ger-panel{box-sizing:border-box}
+@media(max-width:640px){.ger-side,.ger-main{padding:16px!important}.ger-login{padding:16px!important}}
