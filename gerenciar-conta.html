@@ -75,6 +75,8 @@
     <button class="ger-tab" type="button" data-tab="config">Configurações da conta</button>
     <button class="ger-tab" type="button" data-tab="personagem">Personagem</button>
     <button class="ger-tab" type="button" data-tab="conquistas" data-emblemas="sim">Conquistas</button>
+    <button class="ger-tab" type="button" data-tab="resgatar">Resgatar Códigos</button>
+    <button class="ger-tab" type="button" data-tab="historico">Histórico</button>
     <button class="ger-tab" type="button" data-tab="inventario">Inventário</button>
     <button class="ger-tab" type="button" data-tab="amigos">Amigos</button>
     <button class="ger-tab" type="button" data-tab="seguranca">Segurança</button>
@@ -121,7 +123,6 @@
      <div><dt>Tempo de conta</dt><dd data-v="tempo" data-no-i18n></dd></div><div><dt>Último acesso ao jogo</dt><dd data-v="acesso"></dd></div>
      <div><dt>Aniversário</dt><dd data-v="nascimento" data-no-i18n></dd></div><div><dt>Tipo de conta</dt><dd data-v="tipo"></dd></div>
     </dl>
-    <div class="ger-goto-row"><button class="ger-btn ghost" type="button" data-goto="compras">Histórico de Compra</button><button class="ger-btn ghost" type="button" data-goto="resgates">Histórico de Resgates</button><button class="ger-btn ghost" type="button" data-goto="resgatar">Resgatar Códigos</button></div>
    </section>
    <section class="ger-panel" data-panel="config"><h2>Configurações da conta</h2>
     <div class="ger-actions">
@@ -175,16 +176,17 @@
     <p class="ger-msg" id="gerFriendsMsg" role="status" aria-live="polite"></p>
     <h3>Convidar um amigo</h3><p>Chame seus amigos para Liberty: compartilhe a página de criação de conta. O link de indicação da sua conta chega em breve.</p>
     <button class="ger-btn" id="gerShareBtn" type="button">Convidar para criar conta</button><p class="ger-msg ger-share-msg" id="gerShareMsg" role="status" aria-live="polite"></p></section>
-   <section class="ger-panel" data-panel="compras"><h2>Histórico de Compra</h2>
+   <section class="ger-panel" data-panel="historico"><h2>Histórico</h2>
+    <h3>Histórico de Compras</h3>
     <p class="ger-note">Todas as compras da sua conta, feitas no site e dentro do jogo, aparecem aqui.</p>
     <table class="ger-table" id="gerComprasTable" hidden><thead><tr><th>Item</th><th>Onde</th><th>Data</th><th>Valor</th></tr></thead>
     <tbody id="gerComprasBody"></tbody></table>
-    <p class="ger-note" id="gerComprasEmpty">Nenhuma compra registrada ainda. Quando você comprar no site ou no jogo, o registro aparece nesta aba.</p></section>
-   <section class="ger-panel" data-panel="resgates"><h2>Histórico de Resgates</h2>
+    <p class="ger-note" id="gerComprasEmpty">Nenhuma compra registrada ainda. Quando você comprar no site ou no jogo, o registro aparece aqui.</p>
+    <h3>Histórico de Resgate de Códigos</h3>
     <p class="ger-note">Os códigos que você já resgatou aparecem aqui pelo nome do item ou da recompensa recebida. O código em si nunca é exibido.</p>
     <table class="ger-table" id="gerResgatesTable" hidden><thead><tr><th>Item ou recompensa</th><th>Data do resgate</th></tr></thead>
     <tbody id="gerResgatesBody"></tbody></table>
-    <p class="ger-note" id="gerResgatesEmpty">Nenhum resgate registrado ainda. Quando você resgatar um código, a recompensa aparece nesta aba.</p></section>
+    <p class="ger-note" id="gerResgatesEmpty">Nenhum resgate registrado ainda. Quando você resgatar um código, a recompensa aparece aqui.</p></section>
    <section class="ger-panel" data-panel="resgatar"><h2>Resgatar Códigos</h2>
     <p class="ger-note">Recebeu um código do AOL em evento, live ou promoção? Digite ele aqui para receber o item ou a recompensa na sua conta.</p>
     <form class="ger-email" id="gerResgatarForm" autocomplete="off" novalidate>
