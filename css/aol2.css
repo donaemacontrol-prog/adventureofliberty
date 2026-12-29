@@ -396,3 +396,66 @@ body[data-page="novidades"] #heroText{margin-inline:0;max-width:620px}
 body:not(.admin-body) #supHero .hero-content{text-align:center}
 #devHero .hero-cta,#supHero .hero-cta,#devHero .hero-slide-cta,#supHero .hero-slide-cta{justify-content:center}
 .map-caption{position:relative;z-index:2}
+
+/* ===== Iteração final navegador 00:18 — restantes ===== */
+html{scroll-padding-top:156px!important}
+section[id],.section,.hero{scroll-margin-top:156px!important}
+@media(max-width:760px){html{scroll-padding-top:120px!important}section[id],.section{scroll-margin-top:120px!important}}
+/* Hero full width cover, sem laterais recuadas */
+body .hero .hero-bg,body #inicio .hero-bg,body[data-page="novidades"] .hero-bg{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;transform:none!important}
+body .hero .hero-bg img,body .hero .hero-bg video,body #inicio .hero-bg img,body #inicio .hero-bg video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+.hero::after{background:linear-gradient(90deg,rgba(10,8,5,.78),rgba(10,8,5,.25) 55%,transparent),linear-gradient(180deg,rgba(0,0,0,.4),transparent 34%,transparent 52%,rgba(0,0,0,.82))!important}
+#heroTitle,.hero h1{position:relative;z-index:3}
+#heroText,.hero-content p{position:relative;z-index:3}
+/* Download: arte sempre presente (fallback oficial) */
+#downloadGrid .dl-card:nth-child(1){background-image:url(/assets/media/download-fundo-desktop.webp);background-size:cover;background-position:center}
+#downloadGrid .dl-card:nth-child(2){background-image:url(/assets/media/download-fundo-mobile.webp);background-size:cover;background-position:center top}
+#downloadGrid .dl-card>img,#downloadGrid .dl-card>video{opacity:1!important}
+/* Classes fechadas: ícone+nome; vídeo perceptível */
+.blade-closed{color:var(--aol2-gold-l);z-index:3;background:linear-gradient(180deg,rgba(13,10,8,.25),rgba(13,10,8,.92))}
+.blade-closed svg{width:58px;height:58px;color:var(--aol2-gold-l)}
+.blade-name{color:var(--aol2-cream)}
+.class-blade.open video{opacity:1!important}
+/* Mapas/Dungeons teal desde o início, sem fade branco, sem moldura */
+#mapas,#dungeons{--bg:var(--aol2-teal)!important;background:var(--aol2-teal)!important;color:#f3ead2!important}
+#mapas::after,#dungeons::after{display:none!important}
+#mapasHeading,#mapas .eyebrow,#mapas .sub{color:var(--aol2-cream)!important;position:relative;z-index:3}
+#mapas .sub{color:#d8e6e2!important}
+#dungeons .wrap{max-width:none!important;padding:0!important}
+#dungeons .dungeon-grid{margin:0!important}
+.dungeon-img{border:0!important;border-radius:0!important;margin:0!important}
+.dungeon-img img,.dungeon-img video{border:0!important;border-radius:0!important}
+/* Equipe: sem duplicação extra no verso */
+#teamStage .cf-back-name{display:none!important}
+/* Última novidade: arte inteira sem título cortado; barra fina */
+.aol2-latest-card img{object-fit:contain!important;background:#0d0906;min-height:0!important;aspect-ratio:16/10;height:100%}
+.aol2-event-card{padding:12px 20px!important}
+.aol2-event-card img{width:160px!important;height:72px!important;min-height:0!important}
+/* Novidades: quadrada preenchendo, hero full */
+#novidades .news-card .news-thumb img,#novidades .news-card .news-thumb video{object-fit:cover!important;background:#0d0906}
+body[data-page="novidades"] .hero-content{padding-top:170px!important}
+body[data-page="novidades"] #heroText{max-width:640px}
+/* Eventos hero com arte oficial */
+#evHero .hero-bg{background-image:url(/assets/hero-mundo.webp)!important}
+#evHero .hero-bg img{object-fit:cover!important}
+/* DEV ícone contido */
+.dev-cat-caret{width:34px!important;height:34px!important;overflow:hidden!important}
+.dev-cat-caret img,.dev-cat-caret svg{width:100%!important;height:100%!important;object-fit:contain!important}
+.dev-item-media img{object-fit:contain!important}
+/* Youtubers selecionado: arte no topo, nome visível */
+#ytStage .cf-media{height:68%!important}
+#ytStage .cf-card.cf-pos-0 .cf-name{bottom:auto!important;top:auto;position:absolute;left:18px;bottom:18px!important;z-index:4;background:rgba(10,8,5,.72);padding:8px 12px!important;border-radius:4px 14px 4px 14px}
+#ytStage .cf-back-name{display:none!important}
+/* Apoiadores vizinho sem nome sobre imagem */
+#supStage .cf-name,#supStage .cf-title,#supStage .cf-back-name{display:none!important;visibility:hidden!important}
+/* Conta contraste sólido */
+.conta-card,.ger-login{background:#0d0a08!important;color:#f3ead2!important;opacity:1!important;backdrop-filter:none!important}
+.conta-card label,.conta-card p,.ger-login label,.ger-login p{color:#f3ead2!important}
+.conta-card input,.ger-login input{background:#171208!important;color:#fff8e7!important;border:1px solid rgba(201,162,39,.7)!important}
+/* Gerenciar título único, hero full */
+.ger-hero{background-size:cover!important;background-position:center!important;width:100%!important}
+.ger-hero .hero-logo{display:none!important}
+/* Suporte hero centrado, sem botão deslocado */
+#supHero .hero-content{text-align:center!important;display:flex;flex-direction:column;align-items:center}
+#supHero .hero-kicker,#supHero h1,#supHero p{text-align:center!important;margin-inline:auto!important}
+#supHero .hero-cta,#supHero .hero-slide-cta{display:none!important}

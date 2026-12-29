@@ -363,3 +363,51 @@ if(dt&&!dt.querySelector(".eyebrow")){
 var fin=document.querySelector(".aol2-final h2");
 if(fin)fin.innerHTML="Sua lenda<br>começa agora";
 })();
+
+/* ===== Iteração final navegador 00:18 ===== */
+(function(){
+"use strict";
+/* Download Android/PC: arte eager + preload */
+document.querySelectorAll("#downloadGrid .dl-card > img, #downloadGrid .dl-card > video").forEach(function(m){
+  m.loading="eager"; if(m.tagName==="VIDEO")m.preload="auto";
+});
+["/assets/media/download-fundo-desktop.webp","/assets/media/download-fundo-mobile.webp","/assets/hero-mundo.webp"].forEach(function(u){
+  var l=document.createElement("link");l.rel="preload";l.as="image";l.href=u;document.head.appendChild(l);
+});
+/* Classes: vídeo tocando perceptível */
+document.querySelectorAll(".class-blade video").forEach(function(v){v.preload="auto";v.muted=true;v.playsInline=true});
+/* Equipe: texto colado */
+var fixTeam=function(){
+  document.querySelectorAll(".team-selected .team-sel-text,.cf-back-desc").forEach(function(el){
+    if(el.textContent.indexOf("LibertyRespons")>-1)el.textContent=el.textContent.replace(/LibertyRespons/g,"Liberty Respons");
+  });
+};
+fixTeam();setInterval(fixTeam,1500);
+/* Conta: máscara visual dd/mm/aaaa sem tocar js/conta.js do amigo.
+   Camada separada: campo texto espelho formata exibição e sincroniza
+   o input date original (valor ISO intacto para o formulário dele). */
+document.querySelectorAll('input[type="date"]').forEach(function(inp){
+  inp.lang="pt-BR";
+  if(inp.dataset.aol2Mask)return; inp.dataset.aol2Mask="1";
+  var mirror=document.createElement("input");
+  mirror.type="text";mirror.inputMode="numeric";mirror.placeholder="dd/mm/aaaa";
+  mirror.className=inp.className;mirror.setAttribute("aria-label","Data de nascimento (dia/mês/ano)");
+  var syncFrom=function(){var v=inp.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){var p=v.split("-");mirror.value=p[2]+"/"+p[1]+"/"+p[0]}};
+  mirror.addEventListener("input",function(){
+    var d=mirror.value.replace(/\D/g,"").slice(0,8);
+    mirror.value=d.length>4?d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4):d.length>2?d.slice(0,2)+"/"+d.slice(2):d;
+    if(d.length===8){inp.value=d.slice(4)+"-"+d.slice(2,4)+"-"+d.slice(0,2);inp.dispatchEvent(new Event("change",{bubbles:true}))}
+  });
+  inp.addEventListener("change",syncFrom);
+  inp.style.position="absolute";inp.style.opacity="0";inp.style.pointerEvents="none";inp.style.width="1px";inp.style.height="1px";
+  inp.parentNode.insertBefore(mirror,inp.nextSibling);syncFrom();
+});
+/* Gerenciar: título único (remove duplicado visual, sem tocar gerenciar.js) */
+var gt=document.getElementById("gerenciarTitle");
+if(gt&&/sua conta/i.test(gt.textContent))gt.textContent="Gerenciar Conta";
+document.querySelectorAll(".ger-hero h1,.ger-hero h2").forEach(function(h,i){if(i>0)h.style.display="none"});
+/* Suporte: remove botão Jogue Agora deslocado do hero */
+document.querySelectorAll("#supHero a,#supHero button").forEach(function(b){
+  if(/jogue agora|jogar agora/i.test(b.textContent))b.style.display="none";
+});
+})();
