@@ -647,8 +647,8 @@ section[id] {
    Tracking/leading por nível: display apertado e confiante, corpo com
    respiro, números tabulares onde há data/contagem. */
 .font-display { letter-spacing: 0.01em; }
-h1.font-display, h2.font-display { line-height: 1.04; letter-spacing: 0.005em; }
-h3.font-display { line-height: 1.15; }
+h1.font-display, h2.font-display { line-height: 1.14; letter-spacing: 0.005em; }
+h3.font-display { line-height: 1.18; }
 p { text-wrap: pretty; }
 .tabular { font-variant-numeric: tabular-nums; }
 
@@ -858,7 +858,14 @@ button:active, a:active, [role="button"]:active {
 .a2-wrap { width: min(1240px, 100% - 2.5rem); margin-inline: auto; }
 @media (min-width: 768px) { .a2-wrap { width: min(1240px, 100% - 5rem); } }
 .a2-eyebrow { font-family: var(--font-rune); font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: var(--a2-gold2); }
-.a2-giant { font-family: var(--font-display); font-weight: 900; line-height: .94; letter-spacing: .01em; text-transform: uppercase; }
+/* line-height 1.14 (não .94): a Cinzel Decorative tem ascendentes e
+   acentos altos (Ã, Õ, Ç em caixa-alta) que sobrepunham a linha de cima
+   em títulos multilinha. 1.14 continua apertado/impactante sem encostar.
+   Como esta regra é unlayered, ela vence os leading-* (utilities em
+   @layer) aplicados nos títulos; o span filho herda para não reintroduzir
+   um leading apertado por dentro (ex.: título do DEV). */
+.a2-giant { font-family: var(--font-display); font-weight: 900; line-height: 1.14; letter-spacing: .01em; text-transform: uppercase; }
+.a2-giant > span { line-height: inherit; }
 /* Títulos sem gradient (Kaue): dourado sólido. */
 .a2-gold-text { color: #d99a26; }
 .a2-rule { height: 1px; background: linear-gradient(90deg, transparent, var(--a2-line), transparent); }

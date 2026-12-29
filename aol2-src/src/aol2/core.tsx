@@ -291,10 +291,21 @@ export function Header({
   setLang: (l: Lang) => void;
 }) {
   const [scrolled, setScrolled] = useState(false);
+  // Dropdowns: hover abre (desktop), clique fixa aberto ("pinned") e só
+  // o segundo clique / Escape / clique fora fecha. Sem isso, o hover
+  // abria e o primeiro clique alternava fechando — parecia não abrir.
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [pinnedMenu, setPinnedMenu] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [drawerGroup, setDrawerGroup] = useState<string | null>(null);
   const [langOpen, setLangOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  const closeMenus = () => {
+    setOpenMenu(null);
+    setPinnedMenu(null);
+    setLangOpen(false);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -306,12 +317,25 @@ export function Header({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpenMenu(null);
+        setPinnedMenu(null);
         setDrawer(false);
         setLangOpen(false);
       }
     };
+    // Clique/toque fora do cabeçalho fecha qualquer dropdown aberto.
+    const onPointerDown = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+        setPinnedMenu(null);
+        setLangOpen(false);
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, []);
 
   const conteudos: { group?: string; items: MenuEntry[] }[] = [
@@ -347,7 +371,7 @@ export function Header({
   ];
 
   const pick = (e: MenuEntry) => {
-    setOpenMenu(null);
+    closeMenus();
     setDrawer(false);
     if (e.href) {
       window.open(e.href, "_blank", "noopener,noreferrer");
@@ -373,22 +397,42 @@ export function Header({
   const dropdown = (id: string, label: string, groups: { group?: string; items: MenuEntry[] }[], active: boolean) => (
     <div
       className="relative"
-      onMouseEnter={() => setOpenMenu(id)}
-      onMouseLeave={() => setOpenMenu((m) => (m === id ? null : m))}
+      // Hover só abre/fecha o que não foi fixado por clique; com um menu
+      // fixado, passar o mouse não troca nem fecha — clique manda.
+      onMouseEnter={() => {
+        if (!pinnedMenu) setOpenMenu(id);
+      }}
+      onMouseLeave={() => {
+        if (pinnedMenu !== id) setOpenMenu((m) => (m === id ? null : m));
+      }}
     >
       <button
         type="button"
         className="a2-navlink flex items-center gap-1.5"
         data-active={active}
         aria-expanded={openMenu === id}
-        aria-haspopup="true"
-        onClick={() => setOpenMenu(openMenu === id ? null : id)}
+        aria-haspopup="menu"
+        aria-controls={`a2-menu-${id}`}
+        onClick={() => {
+          if (pinnedMenu === id) {
+            // Segundo clique fecha (mesmo com o mouse ainda em cima: sem
+            // novo mouseenter, o hover não reabre sozinho).
+            setPinnedMenu(null);
+            setOpenMenu(null);
+          } else {
+            // Primeiro clique abre e fica — inclusive se o hover já
+            // tinha aberto: fixa em vez de alternar fechando.
+            setPinnedMenu(id);
+            setOpenMenu(id);
+            setLangOpen(false);
+          }
+        }}
       >
         {label}
         <ChevronDown size={14} className={`transition-transform duration-300 ${openMenu === id ? "rotate-180" : ""}`} />
       </button>
       {openMenu === id ? (
-        <div className="a2-drop absolute left-1/2 top-full z-50 w-64 -translate-x-1/2 pt-3">
+        <div id={`a2-menu-${id}`} role="menu" aria-label={label} className="a2-drop absolute left-1/2 top-full z-50 w-64 -translate-x-1/2 pt-3">
           <div className="a2-frame border border-[var(--a2-line)] bg-[rgba(18,13,10,.96)] py-3 shadow-[0_30px_60px_-15px_rgba(0,0,0,.9)] backdrop-blur-xl">
             {groups.map((g, gi) => (
               <div key={g.group ?? gi}>
@@ -412,6 +456,7 @@ export function Header({
   return (
     <>
       <header
+        ref={headerRef}
         className={`fixed inset-x-0 top-0 z-[70] transition-all duration-500 ${
           scrolled
             ? "border-b border-[var(--a2-line)] bg-[rgba(13,10,8,.88)] shadow-[0_18px_40px_-18px_rgba(0,0,0,.9)] backdrop-blur-xl"
@@ -421,7 +466,10 @@ export function Header({
         <div className={`a2-wrap flex items-center gap-4 transition-all duration-500 ${scrolled ? "py-2.5" : "py-4"}`}>
           <button
             type="button"
-            onClick={() => nav.go("home")}
+            onClick={() => {
+              closeMenus();
+              nav.go("home");
+            }}
             aria-label="AOL — Adventure of Liberty, voltar ao início"
             className="shrink-0 transition-transform duration-300 hover:scale-[1.03]"
           >
@@ -433,15 +481,38 @@ export function Header({
           </button>
 
           <nav aria-label="Menu principal" className="ml-auto hidden items-center gap-6 xl:flex">
-            <button type="button" className="a2-navlink" data-active={nav.route === "home"} onClick={() => nav.go("home")}>
+            <button
+              type="button"
+              className="a2-navlink"
+              data-active={nav.route === "home"}
+              onClick={() => {
+                closeMenus();
+                nav.go("home");
+              }}
+            >
               Início
             </button>
             {dropdown("conteudos", "Conteúdos", conteudos, conteudosActive)}
-            <button type="button" className="a2-navlink" onClick={() => nav.go("home", "download")}>
+            <button
+              type="button"
+              className="a2-navlink"
+              onClick={() => {
+                closeMenus();
+                nav.go("home", "download");
+              }}
+            >
               Download
             </button>
             {dropdown("usuario", "Usuário", [{ items: usuario }], usuarioActive)}
-            <button type="button" className="a2-navlink" data-active={nav.route === "suporte"} onClick={() => nav.go("suporte")}>
+            <button
+              type="button"
+              className="a2-navlink"
+              data-active={nav.route === "suporte"}
+              onClick={() => {
+                closeMenus();
+                nav.go("suporte");
+              }}
+            >
               Suporte
             </button>
           </nav>
@@ -452,16 +523,23 @@ export function Header({
                 type="button"
                 className="flex h-11 items-center gap-1.5 border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] px-3 font-[family-name:var(--font-rune)] text-xs font-bold tracking-[.18em] text-[var(--a2-parch)] backdrop-blur transition-colors hover:border-[var(--a2-gold)]"
                 aria-expanded={langOpen}
-                aria-haspopup="true"
+                aria-haspopup="menu"
+                aria-controls="a2-menu-idioma"
                 aria-label={`Idioma atual: ${lang}. Trocar idioma`}
-                onClick={() => setLangOpen(!langOpen)}
+                onClick={() => {
+                  // Sem hover aqui: primeiro clique abre e fica, segundo
+                  // clique / Escape / clique fora fecha (idem dropdowns).
+                  setOpenMenu(null);
+                  setPinnedMenu(null);
+                  setLangOpen(!langOpen);
+                }}
               >
                 <Globe size={15} className="text-[var(--a2-gold2)]" />
                 {lang}
                 <ChevronDown size={13} className={`transition-transform ${langOpen ? "rotate-180" : ""}`} />
               </button>
               {langOpen ? (
-                <div className="a2-drop absolute right-0 top-full z-50 w-44 pt-2">
+                <div id="a2-menu-idioma" role="menu" aria-label="Idioma" className="a2-drop absolute right-0 top-full z-50 w-44 pt-2">
                   <div className="border border-[var(--a2-line)] bg-[rgba(18,13,10,.97)] py-2 shadow-[0_30px_60px_-15px_rgba(0,0,0,.9)] backdrop-blur-xl">
                     {LANGS.map((l) => (
                       <button

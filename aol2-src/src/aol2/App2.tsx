@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { api } from "../api";
+import { api, type SiteData } from "../api";
 import { ART } from "./assets";
 import {
   CookieBanner,
@@ -69,6 +69,69 @@ function parsePath(pathname: string): ParsedRoute {
   return { route: "home" };
 }
 
+/* Sem splash "carregando" a cada página: a página renderiza na hora e a
+   busca (só as novidades no Supabase; o resto é seed) roda em segundo
+   plano. Ordem: 1) cache da última visita (localStorage) como
+   initialData — com staleTime de 5 min nem busca de novo; cache velho
+   renderiza igual e atualiza atrás. 2) Primeira visita: FALLBACK_SITE
+   como placeholderData (settings espelham o seed de api.ts, que não é
+   exportado; items vazio — as seções já se escondem sem itens) até a
+   busca voltar. Ideal futuro: api.ts exportar o seed e apagar o espelho. */
+const SITE_CACHE_KEY = "aol2-site-cache-v1";
+
+const FALLBACK_SITE: SiteData = {
+  settings: {
+    heroSubtitle:
+      "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
+    classesIntro:
+      "Em Adventure of Liberty, cinco classes lendárias aguardam por você — cada uma com versão masculina e feminina. Domine as artes arcanas como Mago, restaure seus aliados como Curandeiro, ataque das sombras como Assassino, esmague a linha de frente como Guerreiro ou desperte a magia angelical do Arcano, cercado por penas de luz.",
+    classesHint: "Novas Classes em Desenvolvimento",
+    godsIntro:
+      "Conheça as pessoas por trás de Adventure of Liberty: uma equipe pequena e apaixonada por MMORPG, construindo o AOL dia após dia.",
+    newsIntro:
+      "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.",
+    newsCtaText: "Ver novidade",
+    faqIntro:
+      "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece.",
+    discordCtaText: "Entre no Discord",
+    socialDiscord: "https://discord.gg/CAfmBDkgA",
+    wikiUrl: "https://aolwiki.vercel.app",
+    contactEmail: "contato@adventureofliberty.com",
+    logoImage: "asset:aol-logo-2026",
+    footerAbout:
+      "Adventure of Liberty é um MMORPG épico em desenvolvimento: explore mapas encantados, encare dungeons com o seu grupo e lute pela liberdade.",
+    footerNote:
+      "Feito pela equipe AOL. Adventure of Liberty e o logotipo AOL são marcas do projeto AOL. Responsável: Christiano Farias.",
+    cookieBannerTitle: "Sua privacidade, sua escolha",
+    cookieBannerText:
+      "Usamos armazenamento local essencial para o site funcionar e lembrar suas preferências (idioma e esta escolha). Não usamos cookies opcionais de análise ou publicidade, e contamos visitas de forma anônima e agregada, sem identificar você. Responsável: Christiano Farias — privacidade: contato@adventureofliberty.com. Você pode aceitar, manter somente o essencial ou negar os opcionais; sua escolha fica registrada e pode ser alterada em “Gerenciar cookies”, no rodapé.",
+  },
+  items: [],
+};
+
+type CachedSite = { at: number; data: SiteData };
+
+function readSiteCache(): CachedSite | null {
+  try {
+    const raw = localStorage.getItem(SITE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedSite>;
+    const settings = parsed.data?.settings;
+    if (
+      typeof parsed.at !== "number" ||
+      !settings ||
+      typeof settings.socialDiscord !== "string" ||
+      typeof settings.logoImage !== "string" ||
+      !Array.isArray(parsed.data?.items)
+    ) {
+      return null;
+    }
+    return { at: parsed.at, data: parsed.data as SiteData };
+  } catch {
+    return null;
+  }
+}
+
 const NEWS_POPUP_KEY = "aol2-news-float-closed";
 
 /** Popup "Confira as últimas novidades": fechar persiste (localStorage),
@@ -127,7 +190,34 @@ function NewsPopup({ nav, route }: { nav: Nav; route: Route }) {
 }
 
 export function App2() {
-  const site = useQuery({ queryKey: ["aol2-site"], queryFn: () => api.getSite() });
+  const [cached] = useState<CachedSite | null>(() => readSiteCache());
+  const site = useQuery({
+    queryKey: ["aol2-site"],
+    queryFn: () => api.getSite(),
+    // Render imediato: cache da última visita ou fallback; a busca
+    // atualiza em segundo plano sem splash (ver FALLBACK_SITE acima).
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.at,
+    placeholderData: FALLBACK_SITE,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  // Persiste o resultado real (nunca o placeholder) para a próxima
+  // página/visita abrir instantânea, sem buscar no Supabase de novo.
+  const { data: siteData, dataUpdatedAt, isPlaceholderData, isSuccess } = site;
+  useEffect(() => {
+    if (!isSuccess || isPlaceholderData || !siteData) return;
+    try {
+      localStorage.setItem(
+        SITE_CACHE_KEY,
+        JSON.stringify({ at: dataUpdatedAt || Date.now(), data: siteData }),
+      );
+    } catch {
+      /* armazenamento cheio/indisponível: segue sem cache */
+    }
+  }, [isSuccess, isPlaceholderData, siteData, dataUpdatedAt]);
   const initial = parsePath(window.location.pathname);
   const [route, setRoute] = useState<Route>(initial.route);
   const [legalDoc, setLegalDoc] = useState<LegalId>(initial.legalDoc ?? "termos");
@@ -203,17 +293,11 @@ export function App2() {
 
   const nav: Nav = { go, route };
 
-  if (site.isPending) {
-    return (
-      <div className="a2 flex min-h-[100dvh] flex-col items-center justify-center gap-6 px-6 text-center">
-        <img src={ART.logo} alt="AOL — Adventure of Liberty" className="w-[min(360px,80vw)] object-contain" />
-        <p className="font-[family-name:var(--font-rune)] text-xs uppercase tracking-[.4em] text-[var(--a2-gold2)]">
-          Abrindo os portões de Liberty…
-        </p>
-      </div>
-    );
-  }
-  if (site.isError || !site.data) {
+  // Sem tela de "carregando": com cache/fallback sempre há o que mostrar
+  // enquanto busca. Só cai aqui se a busca falhar E não houver dado
+  // nenhum (o placeholder sai em erro) — api.getSite nem lança hoje,
+  // pois a busca de novidades tem fallback próprio no seed.
+  if (!site.data) {
     return (
       <div className="a2 flex min-h-[100dvh] flex-col items-center justify-center gap-5 px-6 text-center">
         <img src={ART.logo} alt="AOL — Adventure of Liberty" className="w-[min(320px,80vw)] object-contain" />

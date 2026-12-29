@@ -18,10 +18,10 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { ART, resolveImage } from "./assets";
+import { ART, CLASS_VIDEOS, resolveImage } from "./assets";
+import { fixText } from "../api";
 import {
   ChapterHead,
-  PeopleShowcase,
   DiscordIcon,
   Reveal,
   itemsOf,
@@ -140,7 +140,7 @@ function Hero({ settings, nav }: { settings: Settings; nav: Nav }) {
         <img
           src={ART.hero}
           alt="Os cinco heróis de cabelos brancos diante do reino dourado de Liberty, com o dragão vermelho sobre o cristal azul"
-          className="a2-ken h-[112%] w-full object-cover object-[68%_center] md:object-center"
+          className="a2-ken h-[112%] w-full object-cover object-[68%_18%] md:object-[center_18%]"
           fetchPriority="high"
         />
       </div>
@@ -151,7 +151,9 @@ function Hero({ settings, nav }: { settings: Settings; nav: Nav }) {
         Adventure of Liberty — Alpha
       </span>
 
-      <div className="a2-wrap a2-hero-in relative flex flex-1 flex-col items-start justify-center gap-6 pb-36 pt-36 md:pb-40">
+      {/* Texto ancorado na base: a logo embutida na arte fica livre no topo,
+          sem subtítulo sobre ela. */}
+      <div className="a2-wrap a2-hero-in relative flex flex-1 flex-col items-start justify-end gap-5 pb-24 pt-44 md:pb-28">
         <span className="a2-eyebrow flex items-center gap-3 !text-[13px]">
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
           AOL — Adventure of Liberty
@@ -159,9 +161,11 @@ function Hero({ settings, nav }: { settings: Settings; nav: Nav }) {
         <h1 className="a2-giant max-w-3xl text-[13.5vw] leading-[.92] text-[var(--a2-parch)] sm:text-7xl lg:text-[6.2rem]">
           Lute pela
           <br />
-          <span className="a2-gold-text">Liberdade</span>
+          <span className="text-[var(--a2-gold2)]">Liberdade</span>
         </h1>
-        <p className="max-w-xl text-base leading-relaxed text-[#efe3c2] md:text-lg">{settings.heroSubtitle}</p>
+        <p className="max-w-xl border-l-2 border-[var(--a2-gold)] bg-[rgba(13,10,8,.62)] px-4 py-3 text-base leading-relaxed text-[#efe3c2] backdrop-blur-sm md:text-lg">
+          {settings.heroSubtitle}
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => nav.go("conta")} className="a2-btn a2-btn-gold gold-sweep">
             <Play size={17} /> Jogar agora
@@ -170,14 +174,6 @@ function Hero({ settings, nav }: { settings: Settings; nav: Nav }) {
             <Download size={17} /> Download — Versão Alpha
           </button>
         </div>
-        <ul className="flex flex-wrap gap-2" aria-label="Destaques do jogo">
-          {["Alpha Fechado", "PC + Android", "MMORPG épico", "5 classes", "Dungeon para 8"].map((c) => (
-            <li key={c} className="a2-chip">
-              <i aria-hidden="true" />
-              {c}
-            </li>
-          ))}
-        </ul>
       </div>
 
       <div className="absolute inset-x-0 bottom-0">
@@ -193,12 +189,65 @@ function Hero({ settings, nav }: { settings: Settings; nav: Nav }) {
   );
 }
 
+function classVideo(c: Item): string {
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(c.link)) return c.link;
+  return CLASS_VIDEOS[c.title] ?? "";
+}
+
 function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
   const classes = itemsOf(items, "class");
   const wide = useWide(1024);
   const [open, setOpen] = useState(0);
+  const [locked, setLocked] = useState<number | null>(null);
+  const [hovering, setHovering] = useState(false);
+  // Troca automática a cada 10s — para quando o visitante clica (trava
+  // aberta em loop), está com o mouse sobre as lâminas ou pede menos movimento.
+  useEffect(() => {
+    if (locked !== null || hovering || classes.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => setOpen((v) => (v + 1) % classes.length), 10000);
+    return () => window.clearInterval(t);
+  }, [locked, hovering, classes.length]);
   if (classes.length === 0) return null;
   const active = classes[Math.min(open, classes.length - 1)] ?? classes[0];
+  const pick = (i: number) => {
+    setOpen(i);
+    setLocked(i);
+  };
+  const hover = (i: number) => {
+    if (locked === null) setOpen(i);
+  };
+  const media = (c: Item, isOpen: boolean, mobile = false) => {
+    const video = classVideo(c);
+    const poster = resolveImage(c.image);
+    if (isOpen && video) {
+      return (
+        <>
+          <img src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async"
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-xl" />
+          <video key={video} src={video} poster={poster} autoPlay muted loop playsInline
+            preload="auto" aria-label={`Vídeo oficial da classe ${c.title}`}
+            className={`absolute inset-0 h-full w-full object-contain ${mobile ? "pb-2" : "pb-28 pt-20"}`} />
+        </>
+      );
+    }
+    return (
+      <img src={poster} alt={`${c.title} — versões masculina e feminina`} loading="lazy" decoding="async"
+        className={`absolute inset-0 h-full w-full object-contain object-bottom ${mobile ? "p-4" : "p-4 pb-24 pt-24"}`}
+        style={{ filter: isOpen ? "none" : "saturate(.55) brightness(.72)" }} />
+    );
+  };
+  const topBadge = (c: Item, i: number, accent: string, isOpen: boolean) => (
+    <span className={`pointer-events-none absolute inset-x-0 top-0 z-[6] flex flex-col items-center gap-1.5 bg-gradient-to-b from-[rgba(13,10,8,.92)] via-[rgba(13,10,8,.55)] to-transparent px-2 pb-8 pt-4 text-center ${isOpen ? "items-start pl-5 text-left" : ""}`}>
+      <img src={resolveImage(c.image)} alt="" aria-hidden="true" loading="lazy" decoding="async"
+        className="h-12 w-12 rounded-full border object-cover object-top"
+        style={{ borderColor: accent }} />
+      <span className="a2-giant text-[15px] leading-tight text-[var(--a2-parch)]">{c.title}</span>
+      <span aria-hidden="true" className="font-[family-name:var(--font-rune)] text-[10px] tracking-[.3em]" style={{ color: accent }}>
+        {String(i + 1).padStart(2, "0")}
+      </span>
+    </span>
+  );
   return (
     <section id="classes" className="texture-parchment a2-sec-parch relative overflow-hidden py-24 md:py-32">
       <div className="a2-wrap">
@@ -223,9 +272,9 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
         </div>
 
         <Reveal delay={100} className="mt-14">
-          {/* Desktop: lâminas expansíveis */}
           {wide ? (
-          <div className="flex h-[560px] gap-2" role="tablist" aria-label="Classes do AOL">
+          <div className="flex h-[560px] gap-2" role="tablist" aria-label="Classes do AOL"
+            onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
             {classes.map((c, i) => {
               const isOpen = i === open;
               const accent = CLASS_ACCENT[c.title] ?? "#e8b33c";
@@ -235,18 +284,11 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                   data-open={isOpen}
                   className="a2-blade group relative min-w-0 overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]"
                   style={{ flex: isOpen ? "3.4 1 0%" : "1 1 0%" }}
-                  onMouseEnter={() => setOpen(i)}
+                  onMouseEnter={() => hover(i)}
                 >
-                  <img
-                    src={resolveImage(c.image)}
-                    alt={`${c.title} — versões masculina e feminina`}
-                    loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 h-full w-full object-contain object-bottom p-4 pb-24"
-                    style={{ filter: isOpen ? "none" : "saturate(.55) brightness(.72)" }}
-                  />
+                  {media(c, isOpen)}
                   <div
-                    className="absolute inset-0"
+                    className="pointer-events-none absolute inset-0"
                     style={{ background: `linear-gradient(to top, rgba(13,10,8,.96) 8%, transparent 55%), radial-gradient(90% 60% at 50% 100%, ${accent}33, transparent 70%)` }}
                   />
                   <button
@@ -254,22 +296,11 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                     role="tab"
                     aria-selected={isOpen}
                     aria-label={`Ver a classe ${c.title}`}
-                    onClick={() => setOpen(i)}
-                    onFocus={() => setOpen(i)}
+                    onClick={() => pick(i)}
+                    onFocus={() => hover(i)}
                     className="absolute inset-0 z-10 h-full w-full cursor-pointer"
                   />
-                  <span
-                    aria-hidden="true"
-                    className="a2-giant absolute left-4 top-4 text-lg"
-                    style={{ color: accent }}
-                  >
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  {!isOpen ? (
-                    <span className="a2-vert pointer-events-none absolute bottom-24 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm font-bold text-[var(--a2-parch)]">
-                      {c.title}
-                    </span>
-                  ) : null}
+                  {topBadge(c, i, accent, isOpen)}
                   <div
                     className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] p-6 transition-all duration-700"
                     style={{ opacity: isOpen ? 1 : 0, transform: isOpen ? "translateY(0)" : "translateY(16px)" }}
@@ -278,15 +309,13 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                       {CLASS_ROLE[c.title] ?? c.subtitle}
                     </p>
                     <h3 className="a2-giant mt-1 text-4xl text-[var(--a2-parch)]">{c.title}</h3>
-                    <p className="mt-2 max-w-md leading-relaxed text-[#e8dcc0]">{c.description}</p>
+                    <p className="mt-2 max-w-md leading-relaxed text-[#e8dcc0]">{fixText(c.description)}</p>
                   </div>
                 </article>
               );
             })}
           </div>
-
           ) : (
-          /* Mobile/tablet: acordeão cinematográfico */
           <div className="flex flex-col gap-2">
             {classes.map((c, i) => {
               const isOpen = i === open;
@@ -296,12 +325,11 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                   <button
                     type="button"
                     aria-expanded={isOpen}
-                    onClick={() => setOpen(i)}
+                    onClick={() => pick(i)}
                     className="relative flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left"
                   >
-                    <span className="a2-giant text-base" style={{ color: accent }}>
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
+                    <img src={resolveImage(c.image)} alt="" aria-hidden="true" loading="lazy" decoding="async"
+                      className="h-11 w-11 shrink-0 rounded-full border object-cover object-top" style={{ borderColor: accent }} />
                     <span className="a2-giant text-2xl text-[var(--a2-parch)]">{c.title}</span>
                     <ChevronDown
                       size={20}
@@ -313,14 +341,8 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                     style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}
                   >
                     <div className="min-h-0 overflow-hidden">
-                      <div className="relative">
-                        <img
-                          src={resolveImage(c.image)}
-                          alt={`${c.title} — versões masculina e feminina`}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-72 w-full object-contain object-bottom p-4"
-                        />
+                      <div className="relative h-80">
+                        {isOpen ? media(c, true, true) : null}
                         <div
                           className="pointer-events-none absolute inset-0"
                           style={{ background: `radial-gradient(90% 70% at 50% 100%, ${accent}30, transparent 70%)` }}
@@ -330,7 +352,7 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                         <p className="font-[family-name:var(--font-rune)] text-[11px] uppercase tracking-[.3em]" style={{ color: accent }}>
                           {CLASS_ROLE[c.title] ?? c.subtitle}
                         </p>
-                        <p className="mt-2 leading-relaxed text-[#e8dcc0]">{c.description}</p>
+                        <p className="mt-2 leading-relaxed text-[#e8dcc0]">{fixText(c.description)}</p>
                       </div>
                     </div>
                   </div>
@@ -520,9 +542,9 @@ function Mundo({ items, nav }: { items: Item[]; nav: Nav }) {
 function DownloadConta({ items, nav }: { items: Item[]; nav: Nav }) {
   const downloads = itemsOf(items, "download");
   const contaCards = [
-    { icon: UserPlus, title: "Criar conta", text: "Entre no reino com o seu nome de herói.", action: () => nav.go("conta") },
-    { icon: KeyRound, title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", action: () => nav.go("conta") },
-    { icon: Settings2, title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", action: () => nav.go("gerenciar") },
+    { icon: UserPlus, title: "Criar conta", text: "Entre no reino com o seu nome de herói.", href: "/conta", art: ART.contaHero },
+    { icon: KeyRound, title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", href: "/conta#senha", art: ART.classesBg },
+    { icon: Settings2, title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", art: ART.gates },
   ];
   return (
     <section id="download" className="texture-stone relative overflow-hidden bg-[var(--a2-ink2)] py-24 md:py-32">
@@ -580,19 +602,19 @@ function DownloadConta({ items, nav }: { items: Item[]; nav: Nav }) {
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-3">
             {contaCards.map((c) => (
-              <button
-                key={c.title}
-                type="button"
-                onClick={c.action}
-                className="a2-card group border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] p-6 text-left"
-              >
-                <c.icon size={26} className="text-[var(--a2-gold2)] transition-transform duration-300 group-hover:-translate-y-1" />
-                <span className="a2-giant mt-4 block text-xl text-[var(--a2-parch)]">{c.title}</span>
-                <span className="mt-2 block leading-relaxed text-[var(--a2-dim)]">{c.text}</span>
-                <span className="mt-4 inline-flex items-center gap-2 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.18em] text-[var(--a2-gold2)]">
-                  Abrir <ArrowRight size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
-                </span>
-              </button>
+              <article key={c.title} className="a2-card group relative flex min-h-72 flex-col overflow-hidden border border-[var(--a2-line)]">
+                <img src={c.art} alt="" aria-hidden="true" loading="lazy" decoding="async"
+                  className="zoomable absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[rgba(13,10,8,.94)] via-[rgba(13,10,8,.45)] to-[rgba(13,10,8,.12)]" />
+                <div className="relative flex flex-1 flex-col items-start justify-end p-6">
+                  <c.icon size={26} className="text-[var(--a2-gold2)]" />
+                  <h4 className="a2-giant mt-3 text-xl text-[var(--a2-parch)]">{c.title}</h4>
+                  <p className="mt-1.5 leading-relaxed text-[#e8dcc0]">{c.text}</p>
+                  <a href={c.href} className="a2-btn a2-btn-gold gold-sweep mt-4 !px-5 !py-2.5">
+                    Abrir <ArrowRight size={14} />
+                  </a>
+                </div>
+              </article>
             ))}
           </div>
         </Reveal>
@@ -606,24 +628,64 @@ function Equipe({ settings, items }: { settings: Settings; items: Item[] }) {
   if (team.length === 0) return null;
   return (
     <section id="equipe" className="texture-parchment a2-sec-parch relative overflow-hidden py-24 md:py-32">
-      <PeopleShowcase
-        tone="light"
-        eyebrow="Quem faz o jogo"
-        title={
-          <>
-            A <span className="a2-gold-text">Equipe</span>
-          </>
-        }
-        intro={settings.godsIntro}
-        people={team.map((m) => ({
-          name: m.title,
-          role: m.subtitle,
-          text: m.description,
-          image: resolveImage(m.image),
-        }))}
-      />
+      <div className="a2-wrap">
+        <ChapterHead
+          tone="light"
+          eyebrow="Quem faz o jogo"
+          title={
+            <>
+              A <span className="a2-gold-text">Equipe</span>
+            </>
+          }
+          intro={settings.godsIntro}
+        />
+        {/* Todos os membros oficiais, card inteiro preenchido (sem metade preta). */}
+        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {team.map((m, i) => {
+            const img = resolveImage(m.image);
+            const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(img);
+            return (
+              <Reveal key={m.id} delay={(i % 4) * 90}>
+                <article className="a2-card group flex h-full flex-col overflow-hidden border border-[rgba(138,100,32,.45)] bg-[#f7f1de]">
+                  <div className="relative aspect-[4/5] overflow-hidden bg-[#e7dec6]">
+                    {isVideo ? (
+                      <video src={img} autoPlay muted loop playsInline preload="metadata"
+                        aria-label={fixText(m.title)} className="absolute inset-0 h-full w-full object-cover" />
+                    ) : img ? (
+                      <img src={img} alt={fixText(m.title)} loading="lazy" decoding="async"
+                        className="zoomable absolute inset-0 h-full w-full object-cover object-top" />
+                    ) : null}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[rgba(13,10,8,.55)] to-transparent" />
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="a2-giant text-2xl text-[#1c1710]">{fixText(m.title)}</h3>
+                    <p className="mt-1 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.22em] text-[#8a6420]">
+                      {fixText(m.subtitle)}
+                    </p>
+                    <p className="mt-3 line-clamp-5 leading-relaxed text-[#5f5747]">
+                      {fixText(m.description).replace(/\s*\n+\s*/g, " ")}
+                    </p>
+                  </div>
+                </article>
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
+}
+
+/** Resumo curto da novidade (sem URL crua, sem o texto inteiro). */
+function newsSummary(text: string, max = 230): string {
+  const clean = fixText(text)
+    .replace(/https?:\/\/[^\s<>"')\]]+/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return `${(end > max * 0.45 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(" "))).trim()}…`;
 }
 
 function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
@@ -643,21 +705,25 @@ function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
         {latest ? (
           <Reveal delay={100} className="mt-12">
             <article className="a2-card group grid overflow-hidden border border-[var(--a2-line)] bg-[#120d0a] lg:grid-cols-[1.25fr_1fr]">
-              <div className="relative min-h-64 overflow-hidden">
+              <div className="relative min-h-72 overflow-hidden bg-[#0d0a08]">
+                {/* Arte inteira, sem zoom em fragmento: fundo desfocado da
+                    mesma arte + imagem completa em object-contain. */}
+                <img src={resolveImage(latest.image)} alt="" aria-hidden="true" loading="lazy" decoding="async"
+                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
                 <img
                   src={resolveImage(latest.image)}
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="zoomable absolute inset-0 h-full w-full object-cover"
+                  className="absolute inset-0 h-full w-full object-contain"
                 />
                 <span className="absolute left-5 top-5 bg-[var(--a2-red)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-white">
                   {latest.subtitle}
                 </span>
               </div>
               <div className="flex flex-col items-start justify-center gap-4 p-7 md:p-10">
-                <h3 className="a2-giant text-3xl leading-tight text-[var(--a2-parch)] md:text-4xl">{latest.title}</h3>
-                <p className="leading-relaxed text-[var(--a2-dim)]">{latest.description}</p>
+                <h3 className="a2-giant text-3xl leading-tight text-[var(--a2-parch)] md:text-4xl">{fixText(latest.title)}</h3>
+                <p className="leading-relaxed text-[var(--a2-dim)]">{newsSummary(latest.description)}</p>
                 <button type="button" onClick={() => nav.go("novidades")} className="a2-btn a2-btn-gold gold-sweep mt-2 !px-6 !py-3.5">
                   Ler as novidades <ArrowRight size={16} />
                 </button>
@@ -665,23 +731,15 @@ function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
             </article>
           </Reveal>
         ) : null}
-        <Reveal delay={160} className="mt-6">
-          <div className="flex flex-col items-start justify-between gap-5 border border-[var(--a2-line)] bg-[rgba(13,10,8,.45)] p-6 md:flex-row md:items-center md:p-8">
-            <div className="flex items-start gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--a2-line)] text-[var(--a2-gold2)]">
-                <Swords size={22} />
-              </span>
-              <div>
-                <p className="a2-eyebrow">Eventos do AOL</p>
-                <h3 className="a2-giant mt-1 text-2xl text-[var(--a2-parch)]">Concurso AOL — encerrado</h3>
-                <p className="mt-1 max-w-xl text-[#d9e4dc]">
-                  O desenho vencedor vira um pet exclusivo e um spawn dentro do jogo. O concurso foi encerrado em
-                  23/12 — acompanhe os próximos eventos.
-                </p>
-              </div>
-            </div>
-            <button type="button" onClick={() => nav.go("eventos")} className="a2-btn a2-btn-ghost gold-sweep shrink-0 !px-6 !py-3.5">
-              Ver eventos <ArrowRight size={16} />
+        <Reveal delay={160} className="mt-4">
+          <div className="flex items-center gap-3 border border-[var(--a2-line)] bg-[rgba(13,10,8,.45)] px-4 py-2.5">
+            <Swords size={16} className="shrink-0 text-[var(--a2-gold2)]" />
+            <p className="min-w-0 flex-1 truncate text-sm text-[#d9e4dc]">
+              <strong className="font-[family-name:var(--font-rune)] uppercase tracking-[.12em] text-[var(--a2-parch)]">Concurso AOL — encerrado</strong>
+              <span className="hidden sm:inline"> · O desenho vencedor vira um pet exclusivo e um spawn dentro do jogo.</span>
+            </p>
+            <button type="button" onClick={() => nav.go("eventos")} className="a2-btn a2-btn-ghost gold-sweep shrink-0 !px-4 !py-2 !text-xs">
+              Ver eventos <ArrowRight size={13} />
             </button>
           </div>
         </Reveal>

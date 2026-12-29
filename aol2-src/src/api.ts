@@ -79,19 +79,24 @@ const SEED_ITEMS: Item[] = [
   // Classes (ordem e textos oficiais).
   item(1, "class", 1, "Mago", "Dano mágico • Longo alcance",
     "Domine as artes arcanas com o Mago: cajado de cristal azul, chamas espectrais e feitiços capazes de rasgar o labirinto em luz e fogo.",
-    "asset:class-mago-duo"),
+    "asset:class-mago-duo",
+    "/assets/media/1796995940258-video-do-mago-com-cajado-e-giro-360-2.mp4"),
   item(2, "class", 2, "Curandeiro", "Cura • Suporte",
     "Restaure o grupo como Curandeiro: vestes brancas e verdes, cajado de cristal esmeralda e magia de cura que mantém os aliados de pé na batalha.",
-    "asset:class-curandeiro-duo"),
+    "asset:class-curandeiro-duo",
+    "/assets/media/1796964851387-trailer-curandeiro-360-2.mp4"),
   item(3, "class", 3, "Assassino", "Dano físico • Agilidade",
     "Ataque das sombras como Assassino: couro leve, lâminas rápidas e precisão mortal antes que o inimigo perceba o golpe.",
-    "asset:class-assassino-duo"),
+    "asset:class-assassino-duo",
+    "/assets/media/1796963746338-trailer-assassino-360-nome-na-frente.mp4"),
   item(4, "class", 4, "Guerreiro", "Tanque • Linha de frente",
     "Seja a muralha do grupo como Guerreiro: armadura prateada e capa vermelha, força bruta para esmagar a linha de frente inimiga.",
-    "asset:class-guerreiro-duo"),
+    "asset:class-guerreiro-duo",
+    "/assets/media/1796964398646-trailer-guerreiro-360-corpo-inteiro-2.mp4"),
   item(5, "class", 5, "Arcano", "Magia angelical • Penas de luz",
     "Desperte o Arcano: magia angelical em branco, azul e ouro, penas de luz ao redor do cajado alado e runas sagradas que protegem e devastam.",
-    "asset:class-arcano-duo"),
+    "asset:class-arcano-duo",
+    "/assets/media/1796995952989-video-do-arcano-masculino-com-giro-360.mp4"),
   // Mundo: game_mode[0] = Red Forest, realm[0] = Ninho da Aranha.
   item(11, "game_mode", 1, "RED FOREST", "Mapa • O primeiro mapa",
     "Uma floresta encantada de árvores vermelhas gigantes e cogumelos colossais banhados pela luz do sol: explore as trilhas da Red Forest, enfrente suas criaturas e descubra os segredos escondidos entre as raízes.",
@@ -106,13 +111,31 @@ const SEED_ITEMS: Item[] = [
   item(22, "download", 2, "Download", "Versão Para Android", "",
     "asset:download-mobile",
     "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty.apk"),
-  // Equipe (kind "god" no fonte do espaço).
+  // Equipe oficial completa (site_content "equipe"; ao vivo sobrescreve).
   item(31, "god", 1, "CRIS", "CEO • MODELADOR • DESIGNER",
-    "O Cris é o CEO do AOL — e muito mais: modelador, designer e a cabeça por trás de tudo. É ele quem cria o mundo de Adventure of Liberty, dos personagens aos mapas e chefes.",
+    "CEO, Diretor Criativo e Desenvolvedor de Adventure of Liberty. À frente da visão e da direção do projeto, lidera o desenvolvimento e transforma ideias em experiências dentro do jogo.",
     "asset:team-cris"),
-  item(32, "god", 2, "KAUE - OZY", "WEBDESIGNER • DESIGNER DA WIKI",
-    "O Kaue é o WebDesigner e o Designer da Wiki do AOL: cuida dos sites, da wiki e de toda a parte online do jogo, mantendo a comunidade conectada com o mundo de Adventure of Liberty.",
+  item(32, "god", 2, "OZY", "WEB-DESIGNER • WIKI-DESIGNER",
+    "Líder de Web Design e Design da Wiki. Responsável pela identidade visual e pela estrutura digital de Adventure of Liberty, coordena o Web Design dos sites oficiais e o design da Wiki do jogo.",
     "asset:team-kaue"),
+  item(33, "god", 3, "LAPLACE - BARDO", "SOUND MAKER • COMPOSITOR",
+    "Compositor e Designer de Áudio. Responsável pela identidade sonora de Adventure of Liberty, incluindo trilhas musicais e efeitos sonoros que dão vida ao universo do jogo.",
+    "asset:team-laplace-bardo"),
+  item(34, "god", 4, "HINA", "WIKI",
+    "Responsável pela Wiki Oficial de Adventure of Liberty: organização, atualização e desenvolvimento da Wiki, reunindo as informações essenciais sobre o universo do jogo.",
+    "asset:team-hina"),
+  item(35, "god", 5, "DEMON KURT", "YOUTUBER • ROTEIRISTA",
+    "Influenciador, YouTuber, Moderador e Roteirista. Responsável pela criação de conteúdos, roteiros e produções audiovisuais de Adventure of Liberty.",
+    "asset:team-demon-kurt"),
+  item(36, "god", 6, "EVERTON", "MODERADOR • EDITOR SITE",
+    "Responsável pela gestão e moderação da comunidade de Adventure of Liberty, atuando na criação e divulgação de novidades para o site oficial e na organização de eventos.",
+    "asset:team-everton"),
+  item(37, "god", 7, "RYNZUK", "YOUTUBER • MODERADOR",
+    "YouTuber, Criador de Conteúdo e Moderador. Responsável pela criação e divulgação de conteúdos sobre Adventure of Liberty para a comunidade.",
+    "asset:team-rynzuk"),
+  item(38, "god", 8, "BOUDICCEA", "MODERADORA",
+    "Moderadora do AOL. Com carinho e dedicação, faz parte da equipe responsável por cuidar da comunidade de Adventure of Liberty, acolhendo os jogadores.",
+    "asset:team-boudiccea"),
   // FAQ oficial.
   item(41, "faq", 1, "O que é Adventure of Liberty?",
     "",
@@ -164,7 +187,30 @@ const NEWS_URL =
 // Chave publishable pública do Supabase oficial (já exposta no site).
 const NEWS_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 
-/** content pode vir como JSON de blocos, HTML ou texto puro. */
+/** Corrige encoding/espaçamento vindo do banco: quebra de parágrafo
+ * perdida cola palavras ("LibertyÀ", "aventura.É") — reinsere o espaço. */
+export function fixText(raw: string): string {
+  return raw
+    .replace(/([a-zà-öø-ÿ0-9])([À-Þ])/g, "$1 $2")
+    .replace(/([.!?…])([A-ZÀ-Þ])/g, "$1 $2")
+    .replace(/[ \t]{2,}/g, " ");
+}
+
+/** Remove URL crua do texto exibido (link markdown vira só o rótulo). */
+function stripUrls(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]+\)/gi, "$1")
+    .replace(/https?:\/\/[^\s<>"')\]]+/gi, "")
+    .replace(/\bwww\.[^\s<>"')\]]+/gi, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+/** content pode vir como JSON de blocos, HTML ou texto puro.
+ * Blocos de mídia (image/video/…) NÃO entram: o content deles é a URL
+ * crua do arquivo, que vazava no resumo da novidade. */
 function plainText(raw: string): string {
   const text = raw.trim();
   if (text.startsWith("{")) {
@@ -173,22 +219,29 @@ function plainText(raw: string): string {
         blocks?: { type?: string; content?: string }[];
       };
       if (Array.isArray(parsed.blocks)) {
-        return parsed.blocks
-          .map((b) => (b.content ?? "").trim())
-          .filter(Boolean)
-          .join("\n\n");
+        return stripUrls(
+          fixText(
+            parsed.blocks
+              .filter((b) => !/^(image|video|audio|file|embed|gallery)$/i.test(b.type ?? ""))
+              .map((b) => (b.content ?? "").trim())
+              .filter(Boolean)
+              .join("\n\n"),
+          ),
+        );
       }
     } catch {
       /* não era JSON: segue como texto */
     }
   }
-  return text
-    .replace(/<\/(p|div|h[1-6]|li|br)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return stripUrls(
+    fixText(
+      text
+        .replace(/<\/(p|div|h[1-6]|li|br)>/gi, "\n")
+        .replace(/<[^>]+>/g, "")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&"),
+    ),
+  );
 }
 
 function formatDate(iso: string | null): string {
@@ -217,9 +270,9 @@ async function fetchOfficialNews(): Promise<Item[] | null> {
           1000 + i,
           "news",
           rows.length - i, // mais recente primeiro (sort desc nas telas)
-          (r.title ?? "").trim(),
+          fixText((r.title ?? "").trim()),
           formatDate(r.published_at),
-          plainText(r.content ?? "") || (r.excerpt ?? "").trim(),
+          plainText(r.content ?? "") || stripUrls(fixText((r.excerpt ?? "").trim())),
           (r.cover_image_url ?? "").trim() || "asset:oficial-capa-raid",
         ),
       );
@@ -228,12 +281,64 @@ async function fetchOfficialNews(): Promise<Item[] | null> {
   }
 }
 
+type ContentRow = { key: string; data: Record<string, unknown> | null };
+
+/** Classes (com o vídeo oficial de cada uma) e Equipe completa vêm do
+ * site_content oficial — mesma fonte do js/main.js. Falhou: seed. */
+async function fetchOfficialContent(): Promise<{ classes: Item[] | null; team: Item[] | null }> {
+  try {
+    const res = await fetch(
+      "https://sporhpuwzllpdwtrashb.supabase.co/rest/v1/site_content?select=key,data&key=in.(classes,equipe)",
+      { headers: { apikey: NEWS_KEY, Authorization: `Bearer ${NEWS_KEY}` } },
+    );
+    if (!res.ok) return { classes: null, team: null };
+    const rows = (await res.json()) as ContentRow[];
+    const byKey = new Map(rows.map((r) => [r.key, r.data ?? {}]));
+    const rawClasses = (byKey.get("classes")?.items ?? []) as Record<string, string>[];
+    const rawTeam = (byKey.get("equipe")?.members ?? []) as Record<string, string>[];
+    const isVideo = (u: string) => /\.(mp4|webm|mov)(\?|$)/i.test(u);
+    const classes = rawClasses
+      .filter((c) => (c.name ?? "").trim())
+      .map((c, i) => {
+        const img = (c.img ?? "").trim();
+        const poster = (c.icon_image ?? "").trim();
+        return item(
+          1 + i, "class", i + 1,
+          fixText(c.name.trim()),
+          fixText((c.tag ?? "").trim()),
+          fixText((c.desc ?? "").trim()),
+          // image = arte/poster; link = vídeo oficial (se img for vídeo)
+          isVideo(img) ? poster : img || poster,
+          isVideo(img) ? img : "",
+        );
+      });
+    const team = rawTeam
+      .filter((m) => (m.name ?? "").trim())
+      .map((m, i) =>
+        item(
+          31 + i, "god", i + 1,
+          fixText(m.name.trim()),
+          fixText((m.role ?? "").trim()),
+          fixText((m.desc ?? "").trim()),
+          (m.img ?? "").trim(),
+        ),
+      );
+    return {
+      classes: classes.length ? classes : null,
+      team: team.length ? team : null,
+    };
+  } catch {
+    return { classes: null, team: null };
+  }
+}
+
 export const api = {
   async getSite(): Promise<SiteData> {
-    const news = await fetchOfficialNews();
-    const items = news
-      ? [...SEED_ITEMS.filter((i) => i.kind !== "news"), ...news]
-      : SEED_ITEMS;
+    const [news, content] = await Promise.all([fetchOfficialNews(), fetchOfficialContent()]);
+    let items = SEED_ITEMS;
+    if (content.classes) items = [...items.filter((i) => i.kind !== "class"), ...content.classes];
+    if (content.team) items = [...items.filter((i) => i.kind !== "god"), ...content.team];
+    if (news) items = [...items.filter((i) => i.kind !== "news"), ...news];
     return { settings: SEED_SETTINGS, items };
   },
 };

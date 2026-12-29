@@ -64,9 +64,19 @@ export const ASSETS: Record<string, string> = {
   "map-red-forest-clean": heroRedForest,
   "dungeon-spider": capaRaidAranha,
   "dungeon-spider-clean": capaRaidAranha,
-  // Equipe sem foto oficial equivalente -> hero do mundo.
+  // Equipe oficial (site_content "equipe" do oficial; OZY é vídeo).
   "team-cris": "/assets/media/1797005482595-file-000000008408820e84edbe9386374bb3.webp",
-  "team-kaue": "/assets/hero-mundo.webp",
+  "team-kaue": "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/1797898309492-from-klickpin-com-green-sunrise-moments-.mp4",
+  "team-laplace-bardo": "/assets/media/1797005616710-file-00000000aa80820e9dfb5a44872e1879.webp",
+  "team-hina": "/assets/media/1797084442781-gemini-generated-image-2.webp",
+  "team-demon-kurt": "/assets/media/1797003929050-retrato-infernal-com-chifres-rubros.webp",
+  "team-everton": "/assets/media/1797110295173-34d3d24b-ae2e-4c11-9f87-9739e2f8018d.webp",
+  "team-rynzuk": "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/1797898072063-espadachim-animeyty-sobsfdf-ceu-azul-som.webp",
+  "team-boudiccea": "/assets/media/1797112774607-a10d263e-6b09-4270-9bdd-633adf653955.webp",
+  // Conta (home): artes oficiais de fundo dos 3 cards.
+  "conta-criar": contaHeroPagina,
+  "conta-recuperar": heroClasses,
+  "conta-gerenciar": heroCta,
   // Download PC/Android oficiais.
   "download-pc": downloadDesktop,
   "download-mobile": downloadMobile,
@@ -143,6 +153,17 @@ export function resolveImage(value: string): string {
   if (value.startsWith("assets/")) return `/${value}`;
   return value;
 }
+
+/** Vídeos oficiais das classes (site_content "classes" -> items[].img do
+ * oficial; icon_image é a arte duo usada de poster/ícone). Mago tem vídeo
+ * oficial sim — nenhum caminho inventado. */
+export const CLASS_VIDEOS: Record<string, string> = {
+  Mago: "/assets/media/1796995940258-video-do-mago-com-cajado-e-giro-360-2.mp4",
+  Curandeiro: "/assets/media/1796964851387-trailer-curandeiro-360-2.mp4",
+  Assassino: "/assets/media/1796963746338-trailer-assassino-360-nome-na-frente.mp4",
+  Guerreiro: "/assets/media/1796964398646-trailer-guerreiro-360-corpo-inteiro-2.mp4",
+  Arcano: "/assets/media/1796995952989-video-do-arcano-masculino-com-giro-360.mp4",
+};
 
 export const ART = {
   hero: heroMundo,

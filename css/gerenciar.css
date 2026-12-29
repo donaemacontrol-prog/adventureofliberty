@@ -122,3 +122,12 @@
   .ger-card strong{font-size:15px}
   .ger-btn,.ger-action{letter-spacing:.07em}
 }
+
+/* Resíduos 29/12: hero full, título único, logo rodapé inteira (visual só) */
+.ger-hero{padding-top:0}
+.ger-hero img{width:100%;height:min(46vw,520px);object-fit:cover;object-position:center 28%}
+.ger-hero-txt{position:absolute;left:0;right:0;bottom:0;max-width:none;margin:0;padding:64px max(24px,calc((100vw - 1280px)/2)) 28px;background:linear-gradient(to top,rgba(10,7,4,.92),rgba(10,7,4,.55) 55%,transparent)}
+.ger-hero-txt h1{line-height:1.12}
+.foot-logo{display:inline-block;max-width:100%}
+.foot-logo img{display:block;height:72px;width:auto;max-width:min(320px,80vw);object-fit:contain}
+@media(max-width:640px){.ger-hero img{height:300px}.ger-hero-txt{padding:48px 18px 20px}}

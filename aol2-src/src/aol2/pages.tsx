@@ -10,6 +10,8 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   ExternalLink,
   Play,
@@ -22,7 +24,6 @@ import {
 import { ART, resolveImage } from "./assets";
 import {
   ChapterHead,
-  PeopleShowcase,
   LEGAL_DOCS,
   OFFICIAL,
   PageHero,
@@ -35,6 +36,36 @@ import {
   type Settings,
 } from "./core";
 
+/* Hero centrado local (DEV e Suporte): o PageHero do core alinha à
+   esquerda; aqui título/eyebrow/intro ficam centrados e legíveis sobre
+   a arte oficial, com véu escuro reforçado. */
+function CenteredHero({ eyebrow, title, intro, bg }: { eyebrow: string; title: ReactNode; intro?: string; bg: string }) {
+  return (
+    <section className="relative overflow-hidden">
+      <img src={bg} alt="" aria-hidden="true" className="a2-ken absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.82)] via-[rgba(13,10,8,.62)] to-[var(--a2-ink)]" />
+      <div className="a2-wrap a2-hero-in relative flex min-h-[62dvh] flex-col items-center justify-end gap-5 pb-16 pt-40 text-center md:pb-20">
+        <span className="a2-eyebrow flex items-center justify-center gap-3" style={{ textShadow: "0 2px 14px rgba(0,0,0,.85)" }}>
+          <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
+          {eyebrow}
+          <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
+        </span>
+        <h1
+          className="a2-giant mx-auto max-w-4xl text-5xl leading-[1.08] text-[var(--a2-parch)] sm:text-6xl lg:text-7xl"
+          style={{ textShadow: "0 4px 28px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.85)" }}
+        >
+          {title}
+        </h1>
+        {intro ? (
+          <p className="mx-auto max-w-2xl text-base leading-relaxed text-[#f3e9cf] md:text-lg" style={{ textShadow: "0 2px 14px rgba(0,0,0,.9)" }}>
+            {intro}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 /* ------------------------------- Novidades ------------------------------- */
 function newsType(title: string): string {
   const t = norm(title);
@@ -44,6 +75,17 @@ function newsType(title: string): string {
   if (t.includes("conjunto") || t.includes("arcano")) return "Conjunto";
   if (t.includes("alpha")) return "Alpha";
   return "Atualização";
+}
+/* Resumo da lista sem URL crua: remove links http(s)/www e markdown
+   [texto](url) -> texto, só na renderização do resumo. */
+function cleanSummary(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\(https?:\/\/[^)\s]+\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\bwww\.\S+/g, "")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 function readingTime(text: string): string {
   const words = text.split(/\s+/).filter(Boolean).length;
@@ -88,7 +130,7 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
               <span className="a2-chip"><CalendarDays size={13} />{open.subtitle}</span>
               <span className="a2-chip"><Clock3 size={13} />{readingTime(open.description)}</span>
             </span>
-            <h1 className="a2-giant max-w-4xl text-4xl leading-[1.02] text-[var(--a2-parch)] sm:text-5xl lg:text-6xl">{open.title}</h1>
+            <h1 className="a2-giant max-w-4xl break-words text-4xl leading-[1.14] text-[var(--a2-parch)] sm:text-5xl lg:text-6xl">{open.title}</h1>
           </div>
         </section>
         <section className="texture-parchment a2-sec-parch py-16 md:py-20">
@@ -213,14 +255,15 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
                       type="button"
                       onClick={() => setOpenId(n.id)}
                       aria-label={`Ler: ${n.title}`}
-                      className="relative block min-h-52 overflow-hidden text-left"
+                      className="relative mx-auto block aspect-square w-full max-w-md overflow-hidden text-left md:max-w-none"
+                      style={{ background: "radial-gradient(120% 120% at 50% 35%, #3a2d1a 0%, #171210 58%, #0d0a08 100%)" }}
                     >
                       <img
                         src={resolveImage(n.image)}
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="absolute inset-0 h-full w-full object-contain"
                       />
                       <span className="absolute left-4 top-4 bg-[rgba(13,10,8,.82)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-[var(--a2-gold2)] backdrop-blur">
                         {newsType(n.title)}
@@ -231,8 +274,8 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
                         <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="text-[#8a6420]" />{n.subtitle}</span>
                         <span className="inline-flex items-center gap-1.5"><Clock3 size={13} className="text-[#8a6420]" />{readingTime(n.description)}</span>
                       </p>
-                      <h2 className="a2-giant text-2xl leading-tight text-[#1c1710] md:text-[2rem]">{n.title}</h2>
-                      <p className="line-clamp-2 max-w-2xl leading-relaxed text-[#5f5747]">{n.description}</p>
+                      <h2 className="a2-giant break-words pb-1 text-2xl leading-[1.16] text-[#1c1710] md:text-[2rem] md:leading-[1.12]">{n.title}</h2>
+                      <p className="line-clamp-2 max-w-2xl break-words leading-relaxed text-[#5f5747]">{cleanSummary(n.description)}</p>
                       <button
                         type="button"
                         onClick={() => setOpenId(n.id)}
@@ -397,9 +440,9 @@ export function Dev({ nav }: { nav: Nav }) {
   const [openCat, setOpenCat] = useState<number | null>(0);
   return (
     <div className="a2-page">
-      <PageHero
+      <CenteredHero
         eyebrow="DEV"
-        title={<span className="text-[10.5vw] leading-[1.02] sm:text-6xl lg:text-7xl">Progresso do <span className="a2-gold-text">desenvolvimento</span></span>}
+        title={<span className="text-[10.5vw] leading-[1.1] sm:text-6xl lg:text-7xl">Progresso do <span className="a2-gold-text">desenvolvimento</span></span>}
         intro="Acompanhe a criação de Adventure of Liberty"
         bg={ART.classesBg}
       />
@@ -542,8 +585,7 @@ export function Youtubers({ nav }: { nav: Nav }) {
             <Reveal key={c.slug} delay={i * 120}>
               <article className="a2-card group relative overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]">
                 <div className="relative overflow-hidden">
-                  <img src={c.img} alt={`${c.name} — arte oficial do canal`} loading="lazy" decoding="async" className="zoomable aspect-[16/10] w-full object-cover object-top" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#120d0a] via-transparent to-transparent" />
+                  <img src={c.img} alt={`${c.name} — arte oficial do canal`} loading="lazy" decoding="async" className="aspect-[16/10] w-full bg-[#120d0a] object-contain" />
                   <span className="absolute left-5 top-5 flex h-12 w-12 items-center justify-center bg-[#c8102e] text-white shadow-[0_12px_28px_-8px_rgba(200,16,46,.8)]">
                     <Clapperboard size={24} />
                   </span>
@@ -618,13 +660,96 @@ export function YoutuberPosts({ slug, nav }: { slug: string; nav: Nav }) {
 }
 
 /* ------------------------------- Apoiadores ------------------------------- */
-/* Apoiadores reais do oficial (tabela supporters, 28/12/2026), exibidos
-   como a Equipe da página inicial — mesmo componente, sem flip. */
+/* Apoiadores reais do oficial (tabela supporters, 28/12/2026).
+   Vitrine local (não o PeopleShowcase do core): o NOME aparece só fora
+   do card, à esquerda, em qualquer estado (selecionado ou vizinho);
+   sobre a imagem vai apenas o TÍTULO ("O Primeiro" etc.). */
+type Supporter = { name: string; role: string; text: string; image: string };
+function SupportersShowcase({ people }: { people: Supporter[] }) {
+  const [sel, setSel] = useState(0);
+  const member = people[Math.min(sel, people.length - 1)] ?? people[0];
+  if (!member) return null;
+  return (
+    <div className="a2-wrap grid items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
+      <div>
+        <ChapterHead
+          eyebrow="Quem ergueu este mundo"
+          title={<>Os <span className="a2-gold-text">guardiões</span></>}
+          intro="Toque em cada guardião para conhecer quem mantém a chama de Liberty acesa durante os testes do Alpha."
+          tone="light"
+        />
+        <Reveal delay={140} className="mt-10">
+          <h3 className="a2-giant break-words text-4xl leading-[1.12] text-[#1c1710] md:text-5xl">{member.name}</h3>
+          <p className="mt-4 max-w-lg leading-relaxed text-[#5f5747]">{member.text}</p>
+          <div className="mt-8 flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Apoiador anterior"
+              onClick={() => setSel((sel + people.length - 1) % people.length)}
+              className="flex h-12 w-12 items-center justify-center border border-[rgba(138,100,32,.5)] text-[#8a6420] transition-colors hover:border-[var(--a2-gold)] hover:text-[#1c1710]"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              aria-label="Próximo apoiador"
+              onClick={() => setSel((sel + 1) % people.length)}
+              className="flex h-12 w-12 items-center justify-center border border-[rgba(138,100,32,.5)] text-[#8a6420] transition-colors hover:border-[var(--a2-gold)] hover:text-[#1c1710]"
+            >
+              <ChevronRight size={20} />
+            </button>
+            <span className="ml-2 font-[family-name:var(--font-rune)] text-sm tracking-[.24em] text-[#5f5747]">
+              {String(sel + 1).padStart(2, "0")} / {String(people.length).padStart(2, "0")}
+            </span>
+          </div>
+        </Reveal>
+      </div>
+      <Reveal delay={100}>
+        <div className="relative mx-auto flex max-w-xl items-end justify-center gap-3 md:gap-5">
+          {people.map((m, i) => {
+            const isSel = i === sel;
+            return (
+              <button
+                key={m.name}
+                type="button"
+                onClick={() => setSel(i)}
+                aria-label={`Ver ${m.name} — ${m.role}`}
+                aria-pressed={isSel}
+                className="group relative overflow-hidden border text-left transition-all duration-700"
+                style={{
+                  flex: isSel ? "1.55 1 0%" : "1 1 0%",
+                  borderColor: isSel ? "rgba(232,179,60,.8)" : "var(--a2-line)",
+                  background: isSel
+                    ? "radial-gradient(100% 80% at 50% 100%, rgba(232,179,60,.22), #171210 70%)"
+                    : "#120d0a",
+                  boxShadow: isSel ? "0 30px 60px -20px rgba(0,0,0,.9)" : "none",
+                }}
+              >
+                <img
+                  src={m.image}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-[340px] w-full object-cover object-bottom transition-all duration-700 md:h-[440px]"
+                  style={{ filter: isSel ? "none" : "saturate(.5) brightness(.65)", transform: isSel ? "scale(1.03)" : "scale(.97)" }}
+                />
+                {/* Só o título sobre a imagem — nunca o nome. */}
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(13,10,8,.92)] via-[rgba(13,10,8,.55)] to-transparent px-2 pb-3 pt-10 text-center font-[family-name:var(--font-rune)] text-[10px] font-bold uppercase leading-tight tracking-[.18em] text-[var(--a2-gold2)] sm:text-[11px]">
+                  {m.role}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Reveal>
+    </div>
+  );
+}
 export function Apoiadores({ settings }: { settings: Settings }) {
   const supporters = [
-    { name: "Black Doom", role: "O primeiro", text: "O primeiro apoiador oficial de Adventure of Liberty, eternizado entre os que ergueram este mundo.", image: ART.apoiadorBlackDoom },
-    { name: "Dao", role: "O segundo", text: "Guardião que mantém a chama de Liberty acesa durante os testes do Alpha.", image: ART.apoiadorDao },
-    { name: "Prado etercronal", role: "O terceiro", text: "Guardião que mantém a chama de Liberty acesa durante os testes do Alpha.", image: ART.apoiadorPrado },
+    { name: "Black Doom", role: "O Primeiro", text: "O primeiro apoiador oficial de Adventure of Liberty, eternizado entre os que ergueram este mundo.", image: ART.apoiadorBlackDoom },
+    { name: "Dao", role: "O Segundo", text: "Guardião que mantém a chama de Liberty acesa durante os testes do Alpha.", image: ART.apoiadorDao },
+    { name: "Prado etercronal", role: "O Terceiro", text: "Guardião que mantém a chama de Liberty acesa durante os testes do Alpha.", image: ART.apoiadorPrado },
   ];
   return (
     <div className="a2-page">
@@ -635,14 +760,7 @@ export function Apoiadores({ settings }: { settings: Settings }) {
         bg={ART.bannerApoiadores}
       />
       <section className="texture-parchment a2-sec-parch relative overflow-hidden py-16 md:py-24">
-        <PeopleShowcase
-          tone="light"
-          fit="cover"
-          eyebrow="Quem ergueu este mundo"
-          title={<>Os <span className="a2-gold-text">guardiões</span></>}
-          intro="Toque em cada guardião para conhecer quem mantém a chama de Liberty acesa durante os testes do Alpha."
-          people={supporters}
-        />
+        <SupportersShowcase people={supporters} />
         <div className="a2-wrap">
           <Reveal delay={140} className="mt-16">
             <div className="grid items-center gap-8 border border-[rgba(138,100,32,.55)] bg-[#171210] p-7 md:grid-cols-[1fr_auto] md:p-10">
@@ -650,9 +768,9 @@ export function Apoiadores({ settings }: { settings: Settings }) {
                 <p className="a2-eyebrow">Seja um Apoiador</p>
                 <h3 className="a2-giant mt-2 text-3xl text-[var(--a2-parch)] md:text-4xl">Grave seu nome entre os que ergueram este mundo</h3>
                 <p className="mt-3 max-w-2xl leading-relaxed text-[var(--a2-dim)]">
-                  Apoie o AOL durante os testes e seja eternizado. O apoio é feito por Pix na página oficial de
-                  Apoiadores — QR Code válido apenas para o Brasil; para transferência internacional, fale com o Ozy no
-                  Discord.
+                  Apoie o AOL durante os testes e seja eternizado. O apoio é feito por Pix (QR Code + copiar e colar)
+                  na página oficial de Apoiadores — QR Code válido apenas para o Brasil; fora do Brasil, PayPal via
+                  Discord, falando com o Ozy.
                 </p>
               </div>
               <span className="flex flex-col gap-3">
@@ -710,10 +828,11 @@ export function Suporte({ settings, nav }: { settings: Settings; nav: Nav }) {
   };
   return (
     <div className="a2-page">
-      <PageHero
+      <CenteredHero
         eyebrow="Suporte"
         title={<>Central de <span className="a2-gold-text">Suporte</span></>}
         intro="Encontre a solução ou abra um ticket com a equipe do AOL."
+        bg={ART.hero}
       />
       <section className="texture-parchment a2-sec-parch py-16 md:py-24">
         <div className="a2-wrap grid items-start gap-10 lg:grid-cols-[1fr_1.15fr]">
