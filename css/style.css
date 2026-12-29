@@ -1314,3 +1314,16 @@ body:not([data-page="novidades"]) #inicio .hero-bg video{position:absolute;inset
   .hero-slide-cta{margin-top:14px}
   .hero-slide-cta .btn-hero{padding:13px 26px;font-size:13px;max-width:calc(100vw - 64px)}
 }
+
+/* Notícia: hierarquia de títulos, listas, figuras e compartilhar (29/12) */
+.news-block-title.news-h1{font-size:clamp(28px,4vw,40px);margin:34px 0 12px}
+.news-block-title.news-h2{font-size:clamp(23px,3.2vw,32px);margin:38px 0 14px;padding-bottom:10px;border-bottom:1px solid rgba(138,100,32,.45)}
+.news-block-title.news-h3{font-size:clamp(19px,2.6vw,25px);margin:28px 0 10px}
+.news-detail-body .news-list{margin:6px 0 18px;padding-left:22px;line-height:1.75;color:#3d3222}
+.news-detail-body .news-list li{margin-bottom:8px}
+.news-detail-body .news-list li::marker{color:var(--gold-dark)}
+.news-detail-body .news-rule{border:0;border-top:1px solid rgba(138,100,32,.45);margin:30px 0}
+.news-detail-body .news-tag{display:inline-block;border:1px solid rgba(138,100,32,.55);background:rgba(232,179,60,.18);padding:6px 14px;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#6e4f14}
+.news-detail-body .news-figure{margin:26px 0;border:1px solid rgba(138,100,32,.45);background:#0d0a08}
+.news-detail-body .news-figure img{width:100%;height:auto;display:block;object-fit:contain}
+.news-detail .news-share{margin-top:34px}

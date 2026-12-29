@@ -965,6 +965,8 @@ function Equipe({ settings, items, content }: { settings: Settings; items: Item[
 /** Resumo curto da novidade (sem URL crua, sem o texto inteiro). */
 function newsSummary(text: string, max = 230): string {
   const clean = fixText(text)
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/^#{1,3}\s+/gm, "")
     .replace(/https?:\/\/[^\s<>"')\]]+/gi, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -1012,9 +1014,9 @@ function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
               <div className="flex flex-col items-start justify-center gap-5 p-8 md:p-12">
                 <h3 className="a2-giant text-3xl leading-tight text-[var(--a2-parch)] md:text-4xl">{fixText(latest.title)}</h3>
                 <p className="leading-relaxed text-[var(--a2-dim)]">{newsSummary(latest.description)}</p>
-                <button type="button" onClick={() => nav.go("novidades")} className="a2-btn a2-btn-gold gold-sweep mt-2 !px-6 !py-3.5">
-                  Ler as novidades <ArrowRight size={16} />
-                </button>
+                <a href={latest.slug ? `/novidades/${encodeURIComponent(latest.slug)}` : "/novidades"} className="a2-btn a2-btn-gold gold-sweep mt-2 !px-6 !py-3.5">
+                  Ler a novidade <ArrowRight size={16} />
+                </a>
               </div>
             </article>
           </Reveal>

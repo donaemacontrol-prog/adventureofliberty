@@ -62,14 +62,30 @@
   function gifSrc(url) {
     return window.aolGifURL ? window.aolGifURL(url) : url;
   }
+  function mdHTML(text) {
+    const out = []; let list = [];
+    const flush = () => { if (list.length) { out.push(`<ul class="news-list">${list.map(li => `<li>${linkifyHtml(li)}</li>`).join("")}</ul>`); list = []; } };
+    String(text || "").split(/\n/).forEach(raw => {
+      const line = raw.trim();
+      if (!line) { flush(); return; }
+      if (/^(-{3,}|\*{3,})$/.test(line)) { flush(); out.push('<hr class="news-rule">'); return; }
+      const h = line.match(/^(#{1,3})\s+(.+)$/);
+      if (h) { flush(); const tag = h[1].length === 1 ? "h2" : h[1].length === 2 ? "h3" : "h4"; out.push(`<${tag} class="news-block-title news-h${h[1].length}">${linkifyHtml(h[2])}</${tag}>`); return; }
+      const li = line.match(/^[-*\u2022]\s+(.+)$/);
+      if (li) { list.push(li[1]); return; }
+      flush();
+      const tagOnly = line.match(/^\*\*([^*]+)\*\*$/);
+      if (tagOnly && tagOnly[1].length <= 60) { out.push(`<p class="news-tag">${escapeHtml(tagOnly[1])}</p>`); return; }
+      out.push(`<p>${linkifyHtml(line)}</p>`);
+    });
+    flush(); return out.join("");
+  }
   function blockHTML(b) {
     const content = String(b.content || "");
-    if (b.type === "title") return `<h4 class="news-block-title">${linkifyHtml(content)}</h4>`;
-    if (b.type === "image" || b.type === "gif") return mediaHTMLLocal(b.type === "gif" ? gifSrc(content) : content, "news-block-img", "", false);
-    if (b.type === "video") {
-      return videoHTML(content);
-    }
-    return `<p>${linkifyHtml(content)}</p>`;
+    if (b.type === "title") return `<h3 class="news-block-title news-h2">${linkifyHtml(content.replace(/^#{1,3}\s+/, ""))}</h3>`;
+    if (b.type === "image" || b.type === "gif") return `<figure class="news-figure">${mediaHTMLLocal(b.type === "gif" ? gifSrc(content) : content, "news-block-img", "", false)}</figure>`;
+    if (b.type === "video") return videoHTML(content);
+    return mdHTML(content);
   }
   function blocks(full) {
     const text = String(full || "");
@@ -82,13 +98,26 @@
   function render(n) {
     const el = $("#newsDetail");
     if (!el) return;
-    document.title = "AOL";
+    document.title = n.title + " | AOL — Adventure of Liberty";
     el.innerHTML = `
       <time>${escapeHtml(n.date || "")}</time>
       <h2>${escapeHtml(n.title)}</h2>
       ${n.excerpt ? `<p class="news-excerpt">${linkifyHtml(n.excerpt)}</p>` : ""}
       ${n.img ? `<div class="news-cover">${mediaHTMLLocal(n.img, "", n.title, false)}</div>` : ""}
-      <div class="news-detail-body">${blocks(n.content).map(blockHTML).join("")}</div>`;
+      <div class="news-detail-body">${blocks(n.content).map(blockHTML).join("")}</div>
+      <p class="news-share"><button type="button" class="btn btn-gold" id="newsShareBtn">Compartilhar esta notícia</button></p>`;
+    const shareBtn = $("#newsShareBtn", el);
+    if (shareBtn) shareBtn.addEventListener("click", async () => {
+      const url = location.origin + "/novidades/" + encodeURIComponent(slug);
+      try {
+        if (navigator.share) { await navigator.share({ title: n.title, url }); return; }
+        throw new Error("sem share");
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+        try { await navigator.clipboard.writeText(url); shareBtn.textContent = "Link copiado!"; setTimeout(() => { shareBtn.textContent = "Compartilhar esta notícia"; }, 2500); }
+        catch (_) { window.prompt("Copie o link da notícia:", url); }
+      }
+    });
     applySectionStyle($("#novidade"), n);
     const nav = $("#newsDetailNav");
     if (nav) nav.innerHTML = `<a class="btn btn-gold" href="/novidades">Ver todas as novidades</a>`;

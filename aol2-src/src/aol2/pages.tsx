@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Play,
   Search,
+  Share2,
   Sparkles,
   Ticket,
   Trophy,
@@ -84,6 +85,8 @@ function newsType(title: string): string {
    [texto](url) -> texto, só na renderização do resumo. */
 function cleanSummary(text: string): string {
   return text
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/^#{1,3}\s+/gm, "")
     .replace(/\[([^\]]+)\]\(https?:\/\/[^)\s]+\)/g, "$1")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/\bwww\.\S+/g, "")
@@ -94,6 +97,124 @@ function cleanSummary(text: string): string {
 function readingTime(text: string): string {
   const words = text.split(/\s+/).filter(Boolean).length;
   return `${Math.max(1, Math.ceil(words / 180))} min de leitura`;
+}
+
+/* Render da notícia: blocos do painel (imagem/vídeo/título/texto) +
+   markdown (negrito, itálico, links, listas, títulos #/##/###, ---).
+   Antes o SPA achatava tudo em texto puro: imagens sumiam e ** vazava. */
+function inlineMd(text: string, keyBase: string): ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g);
+  return parts.map((part, i) => {
+    const k = `${keyBase}-${i}`;
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={k} className="font-bold text-[#1c1710]">{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) return <em key={k}>{part.slice(1, -1)}</em>;
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+    if (link) return <a key={k} href={link[2]} target="_blank" rel="noreferrer" className="font-semibold text-[#8a6420] underline decoration-[rgba(138,100,32,.5)] underline-offset-4 hover:text-[#1c1710]">{link[1]}</a>;
+    return <span key={k}>{part}</span>;
+  });
+}
+function mdLines(text: string, keyBase: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const lines = text.split(/\n/);
+  let list: string[] = [];
+  const flush = () => {
+    if (!list.length) return;
+    const items = list; list = [];
+    out.push(
+      <ul key={`${keyBase}-ul-${out.length}`} className="mt-4 space-y-2.5">
+        {items.map((li, i) => (
+          <li key={i} className="flex gap-3 text-base leading-[1.75] text-[#2c2618] md:text-lg">
+            <i aria-hidden="true" className="mt-[.65em] h-2 w-2 shrink-0 rotate-45 bg-[var(--a2-gold)]" />
+            <span>{inlineMd(li, `${keyBase}-li-${i}`)}</span>
+          </li>
+        ))}
+      </ul>,
+    );
+  };
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) { flush(); return; }
+    if (/^(-{3,}|\*{3,})$/.test(line)) { flush(); out.push(<div key={`${keyBase}-hr-${i}`} className="a2-rule my-10" />); return; }
+    const h = line.match(/^(#{1,3})\s+(.+)$/);
+    if (h) {
+      flush();
+      const level = h[1].length;
+      out.push(level === 1
+        ? <h2 key={`${keyBase}-h-${i}`} className="a2-giant mt-12 text-3xl leading-[1.15] text-[#1c1710] md:text-4xl">{inlineMd(h[2], `${keyBase}-h-${i}`)}</h2>
+        : level === 2
+          ? <h3 key={`${keyBase}-h-${i}`} className="a2-giant mt-10 border-b border-[rgba(138,100,32,.45)] pb-3 text-2xl leading-[1.2] text-[#6e4f14] md:text-[1.9rem]">{inlineMd(h[2], `${keyBase}-h-${i}`)}</h3>
+          : <h4 key={`${keyBase}-h-${i}`} className="a2-giant mt-8 text-xl leading-snug text-[#1c1710] md:text-2xl">{inlineMd(h[2], `${keyBase}-h-${i}`)}</h4>);
+      return;
+    }
+    const li = line.match(/^[-*•]\s+(.+)$/);
+    if (li) { list.push(li[1]); return; }
+    flush();
+    const onlyBold = line.match(/^\*\*([^*]+)\*\*$/);
+    if (onlyBold && onlyBold[1].length <= 60) {
+      out.push(<p key={`${keyBase}-tag-${i}`} className="mt-5 inline-block border border-[rgba(138,100,32,.55)] bg-[rgba(232,179,60,.18)] px-3.5 py-1.5 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.2em] text-[#6e4f14]">{onlyBold[1]}</p>);
+      return;
+    }
+    out.push(<p key={`${keyBase}-p-${i}`} className="mt-6 text-base leading-[1.85] text-[#2c2618] md:text-lg">{inlineMd(line, `${keyBase}-p-${i}`)}</p>);
+  });
+  flush();
+  return out;
+}
+function NewsBody({ item }: { item: Item }) {
+  const raw = (item.content ?? "").trim();
+  let blocks: { type?: string; content?: string }[] | null = null;
+  if (raw.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(raw) as { blocks?: { type?: string; content?: string }[] };
+      if (Array.isArray(parsed.blocks) && parsed.blocks.length) blocks = parsed.blocks;
+    } catch { /* texto puro */ }
+  }
+  if (!blocks) return <>{mdLines(raw || item.description, "news")}</>;
+  return (
+    <>
+      {blocks.map((b, i) => {
+        const content = String(b.content ?? "").trim();
+        if (!content) return null;
+        const type = (b.type ?? "text").toLowerCase();
+        if (type === "image" || type === "gif") {
+          const src = content.startsWith("assets/") ? `/${content}` : content;
+          return (
+            <figure key={i} className="mt-10 overflow-hidden border border-[rgba(138,100,32,.45)] bg-[#0d0a08]">
+              <img src={src} alt="" loading="lazy" decoding="async" className="block h-auto w-full object-contain" />
+            </figure>
+          );
+        }
+        if (type === "video") {
+          const src = content.startsWith("assets/") ? `/${content}` : content;
+          return <video key={i} src={src} controls preload="metadata" className="mt-10 block w-full border border-[rgba(138,100,32,.45)] bg-black" />;
+        }
+        if (type === "title") {
+          return <h3 key={i} className="a2-giant mt-12 border-b border-[rgba(138,100,32,.45)] pb-3 text-2xl leading-[1.2] text-[#6e4f14] md:text-[1.9rem]">{inlineMd(content.replace(/^#{1,3}\s+/, ""), `title-${i}`)}</h3>;
+        }
+        return <div key={i}>{mdLines(content, `block-${i}`)}</div>;
+      })}
+    </>
+  );
+}
+function newsHref(n: Item): string {
+  return n.slug ? `/novidades/${encodeURIComponent(n.slug)}` : "/novidades";
+}
+function ShareNews({ item, dark = false }: { item: Item; dark?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = `${window.location.origin}${newsHref(item)}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: item.title, url }); return; }
+      throw new Error("sem share nativo");
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return;
+      try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { window.prompt("Copie o link da notícia:", url); }
+    }
+  };
+  return (
+    <button type="button" onClick={share} className={`inline-flex items-center gap-2 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.18em] transition-colors ${dark ? "text-[var(--a2-gold2)] hover:text-white" : "text-[#8a6420] hover:text-[#1c1710]"}`}>
+      <Share2 size={15} /> {copied ? "Link copiado!" : "Compartilhar"}
+    </button>
+  );
 }
 
 export function Novidades({ settings, items, nav, content }: { settings: Settings; items: Item[]; nav: Nav; content: Aol2Content }) {
@@ -142,11 +263,8 @@ export function Novidades({ settings, items, nav, content }: { settings: Setting
         <section className="texture-parchment a2-sec-parch py-16 md:py-20">
           <div className="a2-wrap grid gap-12 lg:grid-cols-[1fr_320px]">
             <article className="max-w-3xl">
-              {open.description.split(/\n+/).filter(Boolean).map((p, i) => (
-                <p key={i} className={`leading-[1.85] text-[#2c2618] ${i === 0 ? "text-lg md:text-xl" : "mt-6 text-base md:text-lg"}`}>
-                  {p}
-                </p>
-              ))}
+              <NewsBody item={open} />
+              <div className="mt-10"><ShareNews item={open} /></div>
               {open.link ? (
                 <a href={open.link} target="_blank" rel="noreferrer" className="a2-btn a2-btn-gold gold-sweep mt-10">
                   {settings.newsCtaText} <ExternalLink size={16} />
@@ -155,20 +273,20 @@ export function Novidades({ settings, items, nav, content }: { settings: Setting
               <div className="a2-rule my-12" />
               <nav aria-label="Novidade anterior e próxima" className="grid gap-4 sm:grid-cols-2">
                 {prev ? (
-                  <button type="button" onClick={() => setOpenId(prev.id)} className="a2-card border border-[rgba(138,100,32,.45)] bg-[rgba(255,252,240,.6)] p-5 text-left">
+                  <a href={newsHref(prev)} className="a2-card block border border-[rgba(138,100,32,.45)] bg-[rgba(255,252,240,.6)] p-5 text-left">
                     <span className="inline-flex items-center gap-2 font-[family-name:var(--font-rune)] text-[11px] uppercase tracking-[.24em] text-[var(--a2-gold2)]">
                       <ArrowLeft size={13} /> Mais recente
                     </span>
                     <span className="a2-giant mt-2 block text-lg leading-snug text-[#1c1710]">{prev.title}</span>
-                  </button>
+                  </a>
                 ) : <span />}
                 {next ? (
-                  <button type="button" onClick={() => setOpenId(next.id)} className="a2-card border border-[rgba(138,100,32,.45)] bg-[rgba(255,252,240,.6)] p-5 text-right">
+                  <a href={newsHref(next)} className="a2-card block border border-[rgba(138,100,32,.45)] bg-[rgba(255,252,240,.6)] p-5 text-right">
                     <span className="inline-flex items-center gap-2 font-[family-name:var(--font-rune)] text-[11px] uppercase tracking-[.24em] text-[var(--a2-gold2)]">
                       Anterior <ArrowRight size={13} />
                     </span>
                     <span className="a2-giant mt-2 block text-lg leading-snug text-[#1c1710]">{next.title}</span>
-                  </button>
+                  </a>
                 ) : null}
               </nav>
             </article>
@@ -265,9 +383,8 @@ export function Novidades({ settings, items, nav, content }: { settings: Setting
                 <li key={n.id}>
                   <article className={`group grid items-center gap-7 border-b border-[rgba(138,100,32,.4)] pb-12 md:gap-12 md:pb-16 ${mirrored ? "md:grid-cols-[1fr_360px]" : "md:grid-cols-[360px_1fr]"}`}>
                     <Reveal from={mirrored ? "right" : "left"} delay={Math.min(i, 5) * 40} className={mirrored ? "md:order-2" : ""}>
-                    <button
-                      type="button"
-                      onClick={() => setOpenId(n.id)}
+                    <a
+                      href={newsHref(n)}
                       aria-label={`Ler: ${n.title}`}
                       className="a2-card a2-lift relative mx-auto block aspect-square w-full max-w-md overflow-hidden border border-[rgba(138,100,32,.45)] text-left md:h-[360px] md:w-[360px] md:max-w-none"
                       style={{ aspectRatio: "1 / 1", background: "radial-gradient(120% 120% at 50% 35%, #3a2d1a 0%, #171210 58%, #0d0a08 100%)" }}
@@ -279,7 +396,7 @@ export function Novidades({ settings, items, nav, content }: { settings: Setting
                       <span className="absolute left-4 top-4 bg-[rgba(13,10,8,.82)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-[var(--a2-gold2)]">
                         {newsType(n.title)}
                       </span>
-                    </button>
+                    </a>
                     </Reveal>
                     <Reveal from={mirrored ? "left" : "right"} delay={Math.min(i, 5) * 40 + 110} className={mirrored ? "md:order-1" : ""}>
                     <div className={`flex flex-col justify-center gap-4 px-1 py-2 md:px-2 ${mirrored ? "items-start md:items-end md:text-right" : "items-start"}`}>
@@ -287,15 +404,14 @@ export function Novidades({ settings, items, nav, content }: { settings: Setting
                         <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="text-[#8a6420]" />{n.subtitle}</span>
                         <span className="inline-flex items-center gap-1.5"><Clock3 size={13} className="text-[#8a6420]" />{readingTime(n.description)}</span>
                       </p>
-                      <h2 className="a2-giant break-words pb-1 text-2xl leading-[1.16] text-[#1c1710] md:text-[2rem] md:leading-[1.12]">{n.title}</h2>
+                      <h2 className="a2-giant break-words pb-1 text-2xl leading-[1.16] text-[#1c1710] md:text-[2rem] md:leading-[1.12]"><a href={newsHref(n)} className="hover:text-[#6e4f14]">{n.title}</a></h2>
                       <p className="line-clamp-2 max-w-2xl break-words leading-relaxed text-[#5f5747]">{cleanSummary(n.description)}</p>
-                      <button
-                        type="button"
-                        onClick={() => setOpenId(n.id)}
-                        className="mt-1 inline-flex items-center gap-2 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.18em] text-[#8a6420] transition-colors hover:text-[#1c1710]"
-                      >
-                        Ler a novidade <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
-                      </button>
+                      <span className="mt-1 inline-flex flex-wrap items-center gap-x-6 gap-y-2">
+                        <a href={newsHref(n)} className="inline-flex items-center gap-2 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.18em] text-[#8a6420] transition-colors hover:text-[#1c1710]">
+                          Ler a novidade <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
+                        </a>
+                        <ShareNews item={n} />
+                      </span>
                     </div>
                     </Reveal>
                   </article>

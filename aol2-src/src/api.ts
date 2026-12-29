@@ -42,6 +42,8 @@ export type Item = {
   image: string;
   link: string;
   sort: number;
+  slug?: string;
+  content?: string;
 };
 
 /** Slide do hero da home — editável no admin (aba Hero), chave clara:
@@ -593,17 +595,19 @@ async function fetchOfficialNews(): Promise<Item[] | null> {
     if (!Array.isArray(rows) || rows.length === 0) return null;
     return rows
       .filter((r) => (r.title ?? "").trim())
-      .map((r, i) =>
-        item(
+      .map((r, i) => ({
+        ...item(
           1000 + i,
           "news",
-          rows.length - i, // mais recente primeiro (sort desc nas telas)
+          rows.length - i,
           fixText((r.title ?? "").trim()),
           formatDate(r.published_at),
           plainText(r.content ?? "") || stripUrls(fixText((r.excerpt ?? "").trim())),
           (r.cover_image_url ?? "").trim() || "asset:oficial-capa-raid",
         ),
-      );
+        slug: (r.slug ?? "").trim(),
+        content: r.content ?? "",
+      }));
   } catch {
     return null;
   }
