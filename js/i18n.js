@@ -28,6 +28,25 @@
   window.aolLocale = function () { return current.locale; };
   document.documentElement.lang = current.htmlLang;
 
+
+  /* Anti-flash: estilo critico embutido, aplicado antes de qualquer
+     botao existir. Sem isto, numa pagina sem o CSS do seletor (AOL 2)
+     as bandeiras SVG nasciam gigantes por 1 frame ao trocar idioma. */
+  var crit = document.createElement("style");
+  crit.textContent =
+    ".aol-lang-flag{width:20px;height:14px;flex:none;display:inline-block;vertical-align:middle;border-radius:2px}" +
+    ".aol-lang{position:relative;display:inline-flex}" +
+    ".aol-lang-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:999}" +
+    ".aol-lang.open .aol-lang-menu{display:block}" +
+    ".aol-lang-fixed{position:fixed;top:14px;right:14px;z-index:999}";
+  (document.head || document.documentElement).appendChild(crit);
+
+  /* Pagina AOL 2 (bundle proprio) tem seletor proprio: nunca injetar
+     o reserva, nem antes do React montar o menu. */
+  function isAol2Page() {
+    return !!document.querySelector('script[src*="aol2-assets/"],link[href*="aol2-assets/"],.a2-lang-btn');
+  }
+
   /* ---------- bandeiras em SVG inline (sem emoji, sem imagem externa) ---------- */
   function flagSVG(flag) {
     var inner = "";
@@ -123,7 +142,10 @@
   function ensureButtons() {
     if (!document.body) return;
     /* AOL 2 tem seletor próprio ligado ao aol-lang: não injetar outro. */
-    if (document.querySelector(".a2-lang-btn")) return;
+    if (isAol2Page()) {
+      document.querySelectorAll(".aol-lang-fixed").forEach(function (w) { w.remove(); });
+      return;
+    }
     var discord = document.querySelector(".nav-inner .discord-ico");
     if (discord) {
       if (!document.querySelector(".nav-inner .aol-lang")) {
