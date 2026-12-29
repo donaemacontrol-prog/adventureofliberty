@@ -217,3 +217,106 @@ input,select,textarea{max-width:100%}
 .team-selected{text-align:center;max-width:760px;margin:0 auto 18px}
 .team-selected h3{font-family:Cinzel,serif;font-size:clamp(1.4rem,3vw,2rem);margin:4px 0}
 .team-selected .sup-sel-title{font-family:Cinzel,serif;letter-spacing:.22em;text-transform:uppercase;color:#8a6420;font-size:.78rem}
+
+/* ===== Fidelidade aos prints do espaço AOL 2 (28/12 23:49, ordem do Kaue) =====
+   Design do espaço, imagens/dados oficiais. Ajustes dele vencem os prints:
+   sem Loja, botões branco oficial, Android, sem stats/marquee/gradient/
+   numerais decorativos, sem "Crônicas", apoiador sem nome no card. */
+.wrap{max-width:1280px}
+.section{padding:clamp(64px,8vw,110px) 20px}
+.section h2,.section .wrap>h2{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(2.4rem,6vw,4.6rem);
+  line-height:1.02;text-transform:uppercase;text-align:left;margin:8px 0 14px}
+.section .sub{font-size:1.08rem;max-width:720px;text-align:left;margin-inline:0}
+.eyebrow{text-align:left;text-transform:uppercase;color:#c9a227;font-family:Cinzel,serif;font-size:.8rem}
+.eyebrow::before{content:"◆ ";color:#e8b33c}
+.gold-line{margin:14px 0 26px;width:120px;background:#c9a227}
+/* Hero como print: título gigante à esquerda, arte completa */
+.hero-content{text-align:left;align-items:flex-start;max-width:1280px;margin-inline:auto;padding-inline:24px}
+.hero-logo{max-width:220px;margin:0}
+#heroTitle{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(2.8rem,8vw,6.5rem);line-height:.98;
+  text-transform:uppercase;text-align:left;max-width:900px}
+#heroText{max-width:620px;font-size:1.12rem;text-align:left}
+.hero-kicker{text-align:left;letter-spacing:.34em;text-transform:uppercase;color:#e8b33c}
+/* Download + Conta escuros, cards grandes como print */
+.download-section,.conta-section{background:#0d0a08;color:#f3ead2}
+.download-section h2,.conta-section h2{color:#fff8e7}
+.dl-card{background:linear-gradient(180deg,rgba(28,20,9,.92),rgba(13,10,8,.96));min-height:230px}
+.dl-text h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.3rem,2.6vw,2rem);text-transform:uppercase;color:#fff8e7}
+/* Classes pergaminho / lâminas mantidas */
+#classes{background:var(--parchment,#f2eee3)}
+/* MAPAS + DUNGEONS: teal do espaço + ANIMAÇÃO DE SCROLL (arte fixa sticky,
+   transição mapa->dungeon rolando, texto entrando) desktop e mobile */
+#mapas,.mapas-section{background:#173f3a!important;color:#f3ead2;overflow:clip}
+#dungeons{background:#173f3a!important;color:#f3ead2;overflow:clip}
+#dungeons h2,#mapas h2{color:#fff8e7}
+#dungeons .sub,#mapas .sub{color:#d8e6e2}
+#mapas .map-bg{position:sticky;top:0;height:100svh;margin-bottom:-100svh;z-index:0}
+#mapas .map-bg img,#mapas .map-bg video{object-fit:cover;height:100%;
+  transform:scale(calc(1.28 - var(--scroll-p,0)*.28)) translateY(calc((.5 - var(--scroll-p,0))*60px));
+  opacity:calc(.45 + var(--scroll-p,0)*.55);will-change:transform,opacity}
+#mapas .map-content{position:relative;z-index:2;min-height:130svh;display:flex;flex-direction:column;justify-content:center}
+.map-caption{text-align:left;margin-inline:0;transform:translateY(calc((1 - var(--scroll-p,0))*70px));
+  opacity:calc(.25 + var(--scroll-p,0)*.75)}
+.map-caption h3,.dungeon-text h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(2rem,5vw,3.8rem);
+  text-transform:uppercase;color:#fff8e7;line-height:1.02}
+#dungeons .dungeon-grid{align-items:center}
+#dungeons .dungeon-img{clip-path:inset(calc((1 - var(--scroll-p,1))*18%) calc((1 - var(--scroll-p,1))*12%) round 6px 30px);
+  transform:translateY(calc((1 - var(--scroll-p,1))*80px)) scale(calc(1.12 - var(--scroll-p,1)*.12));
+  opacity:calc(.3 + var(--scroll-p,1)*.7);will-change:transform,opacity,clip-path}
+#dungeons .dungeon-text{transform:translateX(calc((1 - var(--scroll-p,1))*60px));
+  opacity:calc(.25 + var(--scroll-p,1)*.75);color:#eef4f2}
+#dungeons .dungeon-text p{color:#d8e6e2}
+@media(max-width:760px){#mapas .map-content{min-height:110svh}
+  #dungeons .dungeon-text{transform:translateY(calc((1 - var(--scroll-p,1))*50px))}}
+@media(prefers-reduced-motion:reduce){#mapas .map-bg img,#dungeons .dungeon-img,#dungeons .dungeon-text,.map-caption{transform:none;opacity:1;clip-path:none}}
+/* Equipe pergaminho, selecionado à esquerda */
+#equipe{background:var(--parchment,#f2eee3)}
+.team-selected{text-align:left;margin-inline:0}
+.team-selected h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.8rem,4vw,3rem);text-transform:uppercase}
+/* Última novidade teal: card largo + evento em barra abaixo (print) */
+.aol2-latest{background:#173f3a;color:#f3ead2}
+.aol2-latest h2{color:#fff8e7}
+.aol2-latest-grid{grid-template-columns:1fr}
+.aol2-latest-card img{min-height:380px}
+.aol2-event-card{flex-direction:row;align-items:center;flex-wrap:wrap;background:#0d2b28}
+.aol2-event-card img{width:280px;min-height:150px;height:150px;border-radius:6px 20px 6px 20px;order:-1}
+.aol2-event-card h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.3rem,3vw,2rem);text-transform:uppercase}
+/* FAQ escuro, 2 colunas numeradas (print) */
+#faq{background:#0d0a08;color:#f3ead2}
+#faq h2{color:#fff8e7}
+#faqGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;counter-reset:faq}
+.faq-card{background:#14100b;border:1px solid rgba(201,162,39,.45);color:#f3ead2;text-align:left}
+.faq-card summary,.faq-card button{color:#fff8e7;font-family:Cinzel,serif;text-transform:uppercase;text-align:left}
+.faq-card::before{counter-increment:faq;content:counter(faq,decimal-leading-zero);color:#e8b33c;
+  font-family:Cinzel,serif;font-weight:700;margin-right:10px}
+@media(max-width:760px){#faqGrid{grid-template-columns:1fr}}
+/* Seção final gigante */
+.aol2-final h2{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(2.6rem,7vw,5.5rem);text-transform:uppercase;line-height:1}
+/* Novidades: lista editorial pergaminho, linhas largas */
+.news-list{display:flex;flex-direction:column;gap:0}
+.news-card{display:grid;grid-template-columns:340px 1fr;background:transparent;border:0;border-top:1px solid #d8d2c2;
+  border-radius:0;box-shadow:none}
+.news-card:hover{transform:none}
+.news-card .news-thumb img,.news-card img{height:100%;min-height:220px;object-fit:cover}
+.news-body{padding:26px}
+.news-body h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.4rem,3vw,2.2rem);text-transform:uppercase;overflow-wrap:break-word}
+@media(max-width:760px){.news-card{grid-template-columns:1fr}}
+/* Eventos: card largo anterior + bloco em breve (print 23:47) */
+.event-feature,.event-upcoming{display:grid;grid-template-columns:1.1fr 1fr;background:#0d0a08;color:#f3ead2;
+  border:1px solid rgba(201,162,39,.55);overflow:hidden}
+.event-banner img{height:100%;min-height:300px;object-fit:cover}
+.event-body{padding:30px}
+.event-body h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.5rem,3.4vw,2.4rem);text-transform:uppercase;color:#fff8e7}
+.event-empty,.aol2-soon{background:#173f3a;color:#f3ead2;border:1px solid rgba(201,162,39,.55);
+  border-radius:6px 28px 6px 28px;padding:34px;text-align:left}
+.aol2-soon h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.4rem,3vw,2.2rem);text-transform:uppercase;color:#fff8e7}
+@media(max-width:760px){.event-feature,.event-upcoming{grid-template-columns:1fr}}
+/* Youtubers/Apoiadores pergaminho, cards escuros; apoiador sem nome no card */
+#youtubers,#apoiadores,.yt-section,.sup-section{background:var(--parchment,#f2eee3)}
+.yt-card{background:#0d0a08;color:#f3ead2}
+#supStage .cf-name{display:none!important}
+.sup-selected{text-align:left}
+/* Conta pergaminho / Gerenciar teal (só visual) */
+body:has(.conta-card){background:var(--parchment,#f2eee3)}
+body:has(.ger-card),body:has(.ger-panel){background:#173f3a}
+.conta-card,.ger-login{background:#0d0a08;color:#f3ead2}

@@ -254,3 +254,69 @@ if(team&&!document.querySelector(".team-selected")){
   setInterval(upd,1200);upd();
 }
 })();
+
+/* ===== Fidelidade prints 23:49 + animação de scroll Mapas/Dungeons ===== */
+(function(){
+"use strict";
+/* Ajustes do Kaue vencem os prints: sem Loja, Android, sem Crônicas */
+document.querySelectorAll('a[href="/loja"],a[href^="/loja/"]').forEach(function(a){
+  var li=a.closest("li"); (li||a).remove();
+});
+var fix=function(root){
+  (root||document).querySelectorAll("h1,h2,h3,p,span,a,button,small,strong,li").forEach(function(el){
+    if(el.children.length) return;
+    var t=el.textContent;
+    var n=t.replace(/Versão para celular/gi,"Versão para Android")
+           .replace(/Baixar para celular/gi,"Baixar para Android")
+           .replace(/para celular/gi,"para Android")
+           .replace(/Crônicas de Liberty/gi,"Novidades")
+           .replace(/Ler as crônicas/gi,"Ler a notícia")
+           .replace(/Ler a crônica/gi,"Ler a notícia")
+           .replace(/Buscar nas crônicas/gi,"Buscar nas novidades")
+           .replace(/crônicas encontradas/gi,"novidades encontradas")
+           .replace(/Crônica oficial publicada/gi,"Notícia oficial publicada")
+           .replace(/Conhecer a loja/gi,"Criar conta");
+    if(n!==t) el.textContent=n;
+    if(/conhecer a loja/i.test(t)) el.setAttribute("href","/conta");
+  });
+};
+fix(document);
+new MutationObserver(function(){fix(document)}).observe(document.body,{childList:true,subtree:true});
+/* Seção final: título do print, sem Loja */
+var fin=document.querySelector(".aol2-final h2");
+if(fin) fin.textContent="Sua lenda começa agora";
+/* Última novidade: título gigante como print */
+var latest=document.getElementById("ultima-novidade");
+if(latest&&!latest.querySelector("h2")){
+  var h=document.createElement("h2");h.textContent="Última Novidade";
+  var grid=document.getElementById("aol2LatestGrid");
+  if(grid) grid.parentNode.insertBefore(h,grid);
+}
+/* Eventos: bloco Em breve quando nenhum ativo (print 23:47), sem duplicar */
+var evEmpty=document.getElementById("eventsEmpty");
+if(evEmpty&&!document.querySelector(".aol2-soon")){
+  var soon=document.createElement("div");soon.className="aol2-soon";
+  soon.innerHTML='<p class="eyebrow">Em breve</p><h3>Nenhum evento ativo agora</h3><p>Acompanhe as novidades para não perder o próximo evento de Adventure of Liberty.</p><a class="btn" href="/novidades">Acompanhar Novidades</a>';
+  evEmpty.parentNode.insertBefore(soon,evEmpty.nextSibling);
+}
+/* ANIMAÇÃO DE SCROLL Mapas->Dungeon: progresso contínuo por seção,
+   arte sticky + escala/opacidade/translação perceptíveis, rAF, sem travar */
+var secs=[document.getElementById("mapas"),document.getElementById("dungeons")].filter(Boolean);
+if(secs.length){
+  var ticking=false;
+  var update=function(){
+    ticking=false;var vh=innerHeight||800;
+    secs.forEach(function(sec){
+      var r=sec.getBoundingClientRect();
+      var total=r.height+vh;
+      var p=Math.min(1,Math.max(0,(vh-r.top)/total));
+      sec.style.setProperty("--scroll-p",p.toFixed(3));
+      sec.dataset.scrollP=p.toFixed(3);
+    });
+  };
+  var onScroll=function(){if(!ticking){ticking=true;requestAnimationFrame(update)}};
+  addEventListener("scroll",onScroll,{passive:true});
+  addEventListener("resize",onScroll,{passive:true});
+  update();
+}
+})();
