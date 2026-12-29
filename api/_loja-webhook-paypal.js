@@ -53,7 +53,7 @@ async function handler(req, res) {
           console.error("[loja-webhook-paypal] valor divergente " + order.order_key);
           return L.json(res, 200, { ok: true, ignorado: "valor_divergente" });
         }
-        await L.markPaidAndDeliver(f, order, { capture_id: resource.id || order.capture_id });
+        await L.markPaidAndDeliver(f, order, { capture_id: resource.id || order.capture_id, payment_method: "paypal" });
         break;
       }
       case "PAYMENT.CAPTURE.REFUNDED":

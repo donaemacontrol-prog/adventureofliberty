@@ -116,3 +116,9 @@ create table if not exists public.loja_events (
 );
 alter table public.loja_events enable row level security;
 -- Sem políticas públicas: só a service role (funções /api/loja-*) acessa.
+
+-- Receita no Dashboard Admin (2026-12-29): método real do pagamento
+-- (pix/card/paypal, gravado pelos webhooks/capture) e valor reembolsado.
+alter table public.loja_orders
+  add column if not exists payment_method text,
+  add column if not exists refunded_cents integer;

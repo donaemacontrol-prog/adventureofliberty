@@ -59,7 +59,7 @@ async function handler(req, res) {
       return L.json(res, 502, { ok: false, error: "capture_divergente",
         message: "O PayPal não confirmou este pagamento. Se algum valor foi cobrado, fale com a equipe pelo Suporte com o comprovante." });
     }
-    const done = await L.markPaidAndDeliver(f, order, { capture_id: cap.id });
+    const done = await L.markPaidAndDeliver(f, order, { capture_id: cap.id, payment_method: "paypal" });
     return L.json(res, 200, { ok: true, order_key: order.order_key, status: done.status,
       delivery_status: done.delivery_status });
   } catch (e) {

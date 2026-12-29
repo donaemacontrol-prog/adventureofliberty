@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/loja-receita",
+      "destination": "/api/loja?acao=receita"
+    },
+    {
       "source": "/api/loja-pedido",
       "destination": "/api/loja?acao=pedido"
     },

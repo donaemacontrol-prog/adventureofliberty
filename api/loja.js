@@ -7,6 +7,7 @@
      POST /api/loja-webhook-paypal  -> ?acao=webhook-paypal
      POST /api/loja-admin-sync      -> ?acao=admin-sync
      GET  /api/loja-pedido?pedido=  -> ?acao=pedido
+     GET  /api/loja-receita         -> ?acao=receita (Dashboard Admin)
    Implementações em api/_loja-*.js (arquivos com "_" não viram função).
    bodyParser desligado: webhook Stripe precisa do corpo cru p/ HMAC;
    os demais handlers leem o JSON do stream (readJsonBody). */
@@ -18,7 +19,8 @@ const handlers = {
   "webhook-stripe": require("./_loja-webhook-stripe"),
   "webhook-paypal": require("./_loja-webhook-paypal"),
   "admin-sync": require("./_loja-admin-sync"),
-  "pedido": require("./_loja-pedido")
+  "pedido": require("./_loja-pedido"),
+  "receita": require("./_loja-receita")
 };
 
 async function handler(req, res) {

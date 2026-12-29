@@ -3894,9 +3894,10 @@ const DASH_CLICKS = [
   ["pix", "Copiar código Pix"], ["jogar", "Jogar agora"],
 ];
 const DASH_TABS = [
-  ["geral", "Visão geral"], ["visitas", "Visitas"], ["paginas", "Páginas"],
+  ["geral", "Visão geral"], ["receita", "💰 Receita"], ["visitas", "Visitas"], ["paginas", "Páginas"],
   ["cliques", "Cliques"], ["tickets", "Tickets"], ["paises", "Países"],
 ];
+let dashReceita = null; /* /api/loja-receita (pedidos reais) ou {erro} */
 const DASH_MODES = [
   ["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"],
   ["ano", "Ano"], ["tudo", "Todo o tempo"],
@@ -4070,7 +4071,7 @@ function paintDashControls(range) {
 async function initDashboard() {
   const body = $("#dashBody");
   if (!body) return;
-  $("[data-dash-refresh]")?.addEventListener("click", () => { dashData = null; initDashboard(); });
+  $("[data-dash-refresh]")?.addEventListener("click", () => { dashData = null; dashReceita = null; initDashboard(); });
   if (dashData) { paintDashboard(); return; }
   try {
     const token = await getValidToken();
@@ -4084,6 +4085,13 @@ async function initDashboard() {
     }
     if (!res.ok) throw new Error("falha");
     dashData = await res.json();
+    try {
+      const rres = await fetch("/api/loja-receita", {
+        headers: { Authorization: "Bearer " + token }, cache: "no-store",
+      });
+      dashReceita = rres.ok ? await rres.json()
+        : { erro: (await rres.json().catch(() => ({}))).message || "Receita indisponível agora." };
+    } catch (e) { dashReceita = { erro: "Receita indisponível agora." }; }
     if (!dashAnchor) dashAnchor = dashData.today || null;
     paintDashboard();
   } catch (e) {
@@ -4263,6 +4271,47 @@ function paintDashboard() {
     ${dashTableCard("Tickets dia a dia", ["Dia", "Tickets"],
       agg.daily.map(r => `<tr>${dashDayCell(r.key)}<td>${dashFmt(r.tickets)}</td></tr>`).join(""))}`;
     chart = { series: agg.daily.map(r => ({ key: r.key, value: r.tickets })), unit: "tickets" };
+
+  } else if (dashTab === "receita") {
+    const R = dashReceita;
+    const money = c => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    if (!R || R.erro) {
+      html += `<div class="dash-empty">💰 ${esc((R && R.erro) || "Carregando a receita da loja…")}</div>`;
+    } else {
+      const metodos = [["pix", "Pix (Stripe)"], ["cartao", "Cartão (Stripe)"],
+        ["paypal", "PayPal"], ["stripe_outro", "Stripe (método não registrado)"]]
+        .filter(([k]) => R.metodos[k] && R.metodos[k].pedidos > 0);
+      const maxMet = Math.max(1, ...metodos.map(([k]) => R.metodos[k].receita_cents));
+      html += `
+      ${R.total.pedidos === 0 ? `<div class="dash-empty">✦ Nenhuma venda paga ainda — a receita aparece aqui em tempo real quando o primeiro pedido for confirmado pelo Pix, cartão ou PayPal. Nenhum número aqui é inventado.</div>` : ""}
+      <div class="dash-kpis dash-kpis-receita">
+        ${dashKpi("apoiadores", "Receita hoje", money(R.hoje.receita_cents), `<small>${dashFmt(R.hoje.pedidos)} pedido(s)</small>`)}
+        ${dashKpi("progresso", "Últimos 7 dias", money(R.d7.receita_cents), `<small>${dashFmt(R.d7.pedidos)} pedido(s)</small>`)}
+        ${dashKpi("hero", "Últimos 30 dias", money(R.d30.receita_cents), `<small>${dashFmt(R.d30.pedidos)} pedido(s)</small>`)}
+        ${dashKpi("loja", "Ticket médio (30d)", money(R.ticket_medio_cents), `<small>total geral: ${money(R.total.receita_cents)}</small>`)}
+      </div>
+      <div class="dash-grid-main">
+        ${dashChartCard("Receita por dia (30 dias)", "de receita")}
+        <section class="dash-card"><header><h3>Por método de pagamento</h3><span class="dash-live">últimos 30 dias</span></header>
+          ${metodos.length ? metodos.map(([k, label]) => `
+            <div class="dash-row"><span class="dash-row-label">${label} · ${dashFmt(R.metodos[k].pedidos)} pedido(s)</span>
+            <span class="dash-row-value">${money(R.metodos[k].receita_cents)}</span>
+            <span class="dash-row-bar"><i style="width:${Math.max(2, Math.round((R.metodos[k].receita_cents / maxMet) * 100))}%"></i></span></div>`).join("")
+            : `<p class="dash-none">Sem vendas pagas nos últimos 30 dias.</p>`}
+          <p class="dash-none">Reembolsos/chargebacks: ${dashFmt(R.reembolsos.pedidos)} pedido(s) · ${money(R.reembolsos.valor_cents)}${R.reembolsos.chargebacks ? ` (${dashFmt(R.reembolsos.chargebacks)} chargeback)` : ""} — fora da receita acima.</p>
+          <p class="dash-none">Aguardando pagamento: ${dashFmt(R.aguardando)} pedido(s).</p>
+        </section>
+      </div>
+      <section class="dash-card"><header><h3>Produtos mais vendidos</h3><span class="dash-live">últimos 30 dias</span></header>
+        ${R.produtos.length ? R.produtos.map(p => `
+          <div class="dash-row"><span class="dash-row-label">${esc(p.nome)} · ${dashFmt(p.qtd)} un.</span>
+          <span class="dash-row-value">${money(p.receita_cents)}</span>
+          <span class="dash-row-bar"><i style="width:${Math.max(2, Math.round((p.receita_cents / Math.max(1, R.produtos[0].receita_cents)) * 100))}%"></i></span></div>`).join("")
+          : `<p class="dash-none">Nenhum produto vendido ainda.</p>`}
+      </section>`;
+      chart = { series: R.diario.map(r => ({ key: r.dia, value: r.receita_cents })),
+        unit: "de receita", fmt: money };
+    }
   } else { /* paises */
     const top = dashTopEntry(agg.countries);
     html += `<div class="dash-kpis">
@@ -4287,10 +4336,11 @@ function paintDashboard() {
     };
   }
   body.innerHTML = html;
-  if (chart) paintDashChart(chart.series, chart.unit);
+  if (chart) paintDashChart(chart.series, chart.unit, chart.fmt);
   if (week) paintDashWeek(agg);
 }
-function paintDashChart(series, unit) {
+function paintDashChart(series, unit, fmt) {
+  const fmtV = fmt || dashFmt;
   const canvas = $("#dashChart");
   if (!canvas || !series.length) return;
   const foot = $("#dashChartFoot");
@@ -4298,7 +4348,7 @@ function paintDashChart(series, unit) {
   const peak = series.reduce((a, p) => (p.value > a.value ? p : a), series[0]);
   if (foot) {
     foot.textContent = total
-      ? `Total: ${dashFmt(total)} ${unit} · Média: ${dashFmt(Math.round(total / series.length))}/dia · Pico: ${dashFmt(peak.value)} em ${dashDateLabel(peak.key, { day: "2-digit", month: "2-digit", year: "numeric" })}`
+      ? `Total: ${fmtV(total)} ${unit} · Média: ${fmtV(Math.round(total / series.length))}/dia · Pico: ${fmtV(peak.value)} em ${dashDateLabel(peak.key, { day: "2-digit", month: "2-digit", year: "numeric" })}`
       : `Ainda sem ${unit} contados neste período.`;
   }
   const wrap = canvas.parentElement;
@@ -4336,7 +4386,7 @@ function paintDashChart(series, unit) {
     for (let g = 0; g <= 4; g++) {
       const v = (max / 4) * g, y = Y(v);
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.fillText(dashFmt(Math.round(v)), padL - 8, y + 4);
+      ctx.fillText(fmtV(Math.round(v)), padL - 8, y + 4);
     }
     ctx.textAlign = "center";
     const step = Math.ceil(series.length / 6);
@@ -4399,7 +4449,7 @@ function paintDashChart(series, unit) {
     for (const p of points) { const d = Math.abs(p.x - mx); if (d < bd) { bd = d; best = p; } }
     if (!best || !tip) return;
     const when = dashDateLabel(best.key, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
-    tip.innerHTML = `<strong>${dashFmt(best.value)}</strong> ${esc(unit)}<br><small>${when}</small>`;
+    tip.innerHTML = `<strong>${fmtV(best.value)}</strong> ${esc(unit)}<br><small>${when}</small>`;
     tip.hidden = false;
     tip.style.left = Math.min(W - 110, Math.max(4, best.x - 50)) + "px";
     tip.style.top = Math.max(2, best.y - 58) + "px";

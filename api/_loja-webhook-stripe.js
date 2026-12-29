@@ -62,6 +62,18 @@ async function handler(req, res) {
       case "checkout.session.async_payment_succeeded": {
         const patch = {};
         if (obj.payment_intent) patch.payment_intent_id = String(obj.payment_intent);
+        /* Método real usado (pix/card) p/ receita por método no Dashboard:
+           vem do charge do PaymentIntent; falha aqui não bloqueia o pago. */
+        if (obj.payment_intent && L.env("STRIPE_SECRET_KEY")) {
+          try {
+            const pi = await L.stripeApi(f, "GET",
+              "/v1/payment_intents/" + encodeURIComponent(obj.payment_intent) +
+              "?expand[]=latest_charge");
+            const type = pi && pi.latest_charge && pi.latest_charge.payment_method_details
+              && pi.latest_charge.payment_method_details.type;
+            if (type) patch.payment_method = String(type);
+          } catch (e) { /* método fica p/ pedidos futuros */ }
+        }
         if (obj.id) patch.provider_ref = String(obj.id);
         if (obj.payment_status === "paid" || event.type.endsWith("async_payment_succeeded")) {
           if (obj.amount_total != null && Number(obj.amount_total) !== order.total_cents) {
@@ -90,7 +102,9 @@ async function handler(req, res) {
       case "charge.refunded": {
         const full = Number(obj.amount_refunded || 0) >= Number(obj.amount || 0) && Number(obj.amount || 0) > 0;
         await L.markRefundedAndRevoke(f, order, full ? "reembolsado" : "reembolso_parcial",
-          { charge_id: obj.id || order.charge_id || null });
+          { charge_id: obj.id || order.charge_id || null,
+            refunded_cents: Math.round(Number(obj.amount_refunded) || 0) || null,
+            payment_method: (obj.payment_method_details && obj.payment_method_details.type) || order.payment_method || null });
         break;
       }
       case "charge.dispute.created":

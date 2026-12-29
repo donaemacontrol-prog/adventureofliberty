@@ -194,11 +194,20 @@ const orderByKey = (f, k) => sbSelectOrder(f, "order_key=eq." + encodeURICompone
 const orderByRef = (f, provider, ref) =>
   sbSelectOrder(f, "provider=eq." + provider + "&provider_ref=eq." + encodeURIComponent(ref));
 async function sbPatchOrder(f, orderKey, patch) {
-  const res = await f(sbBase() + "/rest/v1/loja_orders?order_key=eq." + encodeURIComponent(orderKey), {
+  const send = (body) => f(sbBase() + "/rest/v1/loja_orders?order_key=eq." + encodeURIComponent(orderKey), {
     method: "PATCH",
     headers: sbServiceHeaders({ Prefer: "return=representation" }),
-    body: JSON.stringify(Object.assign({}, patch, { updated_at: new Date().toISOString() }))
+    body: JSON.stringify(Object.assign({}, body, { updated_at: new Date().toISOString() }))
   });
+  let res = await send(patch);
+  /* Colunas de receita (payment_method/refunded_cents) podem ainda não
+     existir se o SQL novo não rodou: repete sem elas em vez de travar
+     o webhook em retry infinito. */
+  if (!res.ok && (patch.payment_method !== undefined || patch.refunded_cents !== undefined)) {
+    const clean = Object.assign({}, patch);
+    delete clean.payment_method; delete clean.refunded_cents;
+    res = await send(clean);
+  }
   if (!res.ok) throw new Error("pedido_patch_http_" + res.status);
   const rows = await res.json().catch(() => []);
   return rows && rows[0] ? rows[0] : null;

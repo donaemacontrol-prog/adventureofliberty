@@ -126,3 +126,16 @@ o Price sincronizado se o valor gravado bate com o preço atual.
 - Ponta a ponta: chaves **test** do Stripe + Pix/cartão de teste,
   PayPal **sandbox**, `LOJA_ENTREGA_URL` apontando para um endpoint de
   teste do amigo. Só depois trocar para live.
+
+
+## Receita no Dashboard Admin
+
+Aba **💰 Receita** em `/admin` (escopo dashboard/admin total): hoje, 7 e
+30 dias, pedidos, ticket médio, gráfico diário de 30 dias, por método
+(Pix/cartão Stripe, PayPal — método real gravado pelo webhook/capture em
+`loja_orders.payment_method`), produtos mais vendidos e
+reembolsos/chargebacks fora da receita. Fonte: `GET /api/loja-receita`
+(pedidos reais de `loja_orders`, dias em America/Sao_Paulo). Sem vendas:
+vazio honesto, nenhum número inventado. Colunas novas no
+`supabase-setup-loja.sql` (rodar de novo é idempotente); sem elas o código
+continua funcionando e o método cai em "Stripe (não registrado)".

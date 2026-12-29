@@ -813,3 +813,8 @@ audio.admin-img-preview{width:100%; max-width:320px; margin-top:8px}
 .icon-btn.member-eye{display:inline-flex;align-items:center;justify-content:center}
 .icon-btn.member-eye.is-off{opacity:.45;border-style:dashed}
 .icon-btn.member-eye.is-off:hover{opacity:.85}
+
+/* Receita da Loja no Dashboard */
+.dash-kpis-receita .dash-kpi strong{font-size:clamp(24px,3.2vw,38px); white-space:nowrap}
+@media (max-width:900px){.dash-kpis{grid-template-columns:repeat(2,1fr)} .dash-grid-main,.dash-grid-bottom{grid-template-columns:1fr}}
+@media (max-width:480px){.dash-kpis{grid-template-columns:1fr 1fr; gap:10px} .dash-kpi{padding:16px 8px 14px} .dash-kpi strong{font-size:30px} .dash-kpis-receita .dash-kpi strong{font-size:20px}}
