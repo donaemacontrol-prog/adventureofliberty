@@ -880,6 +880,27 @@ function SupportersShowcase({ people }: { people: Supporter[] }) {
 }
 export function Apoiadores({ settings, content }: { settings: Settings; content: Aol2Content }) {
   const ap = content.apoiadores;
+  const [pixCopied, setPixCopied] = useState(false);
+  const copyPix = async () => {
+    const code = (ap.supportPixCode || "").trim();
+    if (!code) return;
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(code); ok = true; }
+    } catch { ok = false; }
+    if (!ok) {
+      const ta = document.createElement("textarea");
+      ta.value = code; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      ta.setSelectionRange(0, code.length);
+      try { ok = document.execCommand("copy"); } catch { ok = false; }
+      ta.remove();
+    }
+    if (!ok) return;
+    setPixCopied(true);
+    window.setTimeout(() => setPixCopied(false), 2600);
+  };
   const supporters = ap.supporters.length
     ? ap.supporters.map((x) => ({
         name: x.name,
@@ -912,20 +933,28 @@ export function Apoiadores({ settings, content }: { settings: Settings; content:
                 <h3 className="a2-giant mt-2 text-3xl text-[var(--a2-parch)] md:text-4xl">{ap.supportTitle || "Grave seu nome entre os que ergueram este mundo"}</h3>
                 <p className="mt-3 max-w-2xl leading-relaxed text-[var(--a2-dim)]">
                   {ap.supportText ||
-                    "Apoie o AOL durante os testes e seja eternizado. O apoio é feito por Pix (QR Code + copiar e colar) na página oficial de Apoiadores — QR Code válido apenas para o Brasil; fora do Brasil, PayPal via Discord, falando com o Ozy."}
+                    "Apoie o AOL durante os testes e seja eternizado. Aponte a câmera para o QR Code ou copie o código Pix e grave seu nome entre os que ergueram este mundo."}
                 </p>
-                {ap.supportNotice ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--a2-dim)]">{ap.supportNotice}</p> : null}
                 {ap.supportQrImage ? (
-                  <img src={ap.supportQrImage} alt="QR Code Pix para apoiar o AOL" loading="lazy" decoding="async" className="mt-5 aspect-square w-44 border border-[var(--a2-line)] bg-white object-contain p-2" />
+                  <figure className="mt-5 w-fit">
+                    <img src={ap.supportQrImage} alt="QR Code Pix para apoiar o AOL" loading="lazy" decoding="async" className="aspect-square w-44 border border-[var(--a2-line)] bg-white object-contain p-2" />
+                    <figcaption className="mt-3 border border-[rgba(212,164,55,.65)] bg-[rgba(212,164,55,.14)] px-3 py-2 text-center text-sm font-bold uppercase tracking-[.08em] text-[#ffe9a8]">
+                      QR Code válido apenas para o Brasil
+                    </figcaption>
+                  </figure>
                 ) : null}
+                {ap.supportNotice ? <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--a2-dim)]">{ap.supportNotice}</p> : null}
               </div>
               <span className="flex flex-col gap-3">
-                <a href={`${OFFICIAL}/apoiadores`} target="_blank" rel="noreferrer" className="a2-btn a2-btn-gold gold-sweep">
-                  Apoiar no site oficial <ExternalLink size={16} />
-                </a>
+                <button type="button" onClick={copyPix} disabled={!ap.supportPixCode} className="a2-btn a2-btn-gold gold-sweep">
+                  {pixCopied ? "Código copiado!" : "Copiar código Pix"}
+                </button>
                 <a href={settings.socialDiscord} target="_blank" rel="noreferrer" className="a2-btn a2-btn-ghost">
                   Falar com o Ozy no Discord
                 </a>
+                <small className="max-w-[260px] text-center text-xs leading-relaxed text-[var(--a2-dim)]">
+                  Pagamentos de fora do Brasil: fale com o Ozy no Discord.
+                </small>
               </span>
             </div>
           </Reveal>

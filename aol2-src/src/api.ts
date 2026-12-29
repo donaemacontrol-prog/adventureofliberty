@@ -132,7 +132,7 @@ export type Aol2Content = {
   apoiadores: {
     eyebrow: string; heading: string; intro: string; banner: string;
     supportEnabled: boolean; supportTitle: string; supportText: string; supportNotice: string;
-    supportQrImage: string; supportLogo: string; supporters: Aol2Supporter[];
+    supportQrImage: string; supportLogo: string; supportPixCode: string; supporters: Aol2Supporter[];
   };
   suporte: { eyebrow: string; title: string; subtitle: string; heroImage: string; faqCategories: Aol2FaqCategory[] };
   faq: { eyebrow: string; heading: string; intro: string };
@@ -174,7 +174,7 @@ export const DEFAULT_CONTENT: Aol2Content = {
   apoiadores: {
     eyebrow: "Comunidade", heading: "", intro: "", banner: "",
     supportEnabled: true, supportTitle: "", supportText: "", supportNotice: "",
-    supportQrImage: "", supportLogo: "", supporters: [],
+    supportQrImage: "", supportLogo: "", supportPixCode: "", supporters: [],
   },
   suporte: { eyebrow: "Suporte", title: "Central de Suporte", subtitle: "Encontre a solução ou abra um ticket com a equipe do AOL.", heroImage: "", faqCategories: [] },
   faq: { eyebrow: "Dúvidas frequentes", heading: "", intro: "" },
@@ -304,6 +304,9 @@ function buildContent(byKey: Map<string, Raw>): Aol2Content {
       supportTitle: str(apoiadores.support_title), supportText: str(apoiadores.support_text),
       supportNotice: str(apoiadores.support_notice),
       supportQrImage: absUrl(apoiadores.support_qr_image), supportLogo: absUrl(apoiadores.support_logo),
+      /* Código Pix copia-e-cola (admin): só vai para a área de transferência
+         pelo botão Copiar — nunca é exibido como texto na página. */
+      supportPixCode: str(apoiadores.support_pix_code),
       supporters: [],
     },
     suporte: {

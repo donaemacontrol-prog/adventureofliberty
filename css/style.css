@@ -529,6 +529,10 @@ body:not([data-page="novidades"]) #inicio.hero::after{
   box-shadow:0 16px 32px -12px rgba(0,0,0,.85),0 0 30px rgba(232,179,60,.45)}
 .sup-support-copy:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .sup-support-copy.copied{background:linear-gradient(180deg,#f7e7b8,#e8c96a)}
+.sup-support-discord{flex:none;margin-top:10px;padding:8px 18px;border-radius:999px;text-decoration:none;
+  font-family:var(--font-title);font-size:12.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;
+  color:#ffe9a8;background:rgba(13,10,8,.72);border:1px solid rgba(212,164,55,.75)}
+.sup-support-abroad{flex:none;margin:6px 0 0;color:#f3ead2;font-size:12px;line-height:1.4;text-align:center}
 /* Aviso Brasil/internacional em destaque: caixa dourada contrastante,
    texto maior e negrito — pedido do dono, não texto discreto. */
 .sup-support-notice{flex:none;width:100%;color:#ffe9a8;font-size:13px;font-weight:700;line-height:1.45;

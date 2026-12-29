@@ -214,8 +214,8 @@ if(supStage&&supSupport){
   sel.innerHTML='<p class="eyebrow">Apoiador selecionado</p><h3>—</h3><p class="sup-sel-title"></p><p class="sup-sel-text"></p>';
   layout.insertBefore(left,layout.firstChild);left.appendChild(sel);left.appendChild(supSupport);
   var notice=document.getElementById("supSupportNotice");
-  if(notice&&!/PayPal/i.test(notice.textContent))
-    notice.textContent="QR Code Pix válido apenas para o Brasil. Fora do Brasil, o apoio é via PayPal com o Ozy — entre em contato pelo Discord oficial.";
+  if(notice)
+    notice.textContent="QR Code válido apenas para o Brasil.";
   var update=function(){
     var card=supStage.querySelector(".cf-pos-0");if(!card)return;
     var name=card.dataset.aol2Name||(card.querySelector(".cf-name")||{}).textContent||"";
