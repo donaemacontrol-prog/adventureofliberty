@@ -529,3 +529,20 @@ body.aol2-scrolled .geco-nav .nav-inner{padding-top:0!important;padding-bottom:0
   .geco-logo{width:146px}
   .geco-account .aol2-login-nick,.geco-account .a2-login-nick{max-width:52px}
 }
+
+/* Hero home (Kaue 29/12): arte mais abaixo do menu para ver melhor
+   (logo da arte cortado pelo trapézio) e texto da esquerda um pouco
+   mais pra baixo. Desktop: mídia deslocada 76px (fundo ink atrás do
+   menu, sem vão) + enquadramento mostrando mais o topo da arte;
+   conteúdo desce 18px sem encostar nos controles. Mobile: respiro
+   maior acima da arte (trapézio não cobre) e texto com mais respiro. */
+@media (min-width:761px){
+  .a2-hero .a2-hero-media{top:76px!important}
+  .a2-hero .a2-hero-media picture img,
+  .a2-hero .a2-hero-media video{object-position:center 18%!important}
+  .a2-hero .a2-hero-content{transform:translateY(18px)}
+}
+@media (max-width:760px){
+  .a2-hero{padding-top:7.25rem!important}
+  .a2-hero .a2-hero-content{padding-top:1.9rem!important}
+}
