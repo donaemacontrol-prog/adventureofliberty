@@ -125,7 +125,16 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
           <option value="esgotado">Esgotado</option>
         </select></label>
       </div>
-      <label>Descrição<textarea id="pDesc" rows="4"></textarea></label>
+      <label>Resumo breve (aparece no card)<textarea id="pSummary" rows="2" placeholder="Uma ou duas frases curtas"></textarea></label>
+      <label>Descrição completa (aparece ao abrir o produto)<textarea id="pDesc" rows="6"></textarea></label>
+      <div class="row">
+        <label>Botão leva para (link opcional — substitui Comprar/Em breve)<input id="pButtonLink" type="text" placeholder="/apoiadores ou https://…"></label>
+        <label>Texto do botão com link<input id="pButtonLabel" type="text" placeholder="Ver Apoiadores"></label>
+      </div>
+      <label>Entrega<select id="pDelivery">
+        <option value="direto">Direta na conta/personagem após o pagamento</option>
+        <option value="codigo">Por código único (e-mail + resgate em Gerenciar Conta)</option>
+      </select></label>
       <label>Mídia — URL de imagem ou vídeo (ou assets/…)<input id="pMedia" type="text" placeholder="https://…/imagem.webp ou assets/hero-mundo.webp"></label>
       <div id="pMediaPreview"></div>
       <div class="row3">
@@ -311,7 +320,7 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
   function openEditor(i) {
     editingIndex = i;
     var p = config.products[i] || { name: "", slug: "", category: "", rarity: "", status: "rascunho",
-      description: "", media_url: "", price_cents: null, old_price_cents: null, stock: null,
+      summary: "", description: "", delivery_type: "direto", button_link: "", button_label: "", media_url: "", price_cents: null, old_price_cents: null, stock: null,
       order: config.products.length + 1, destaque: false };
     $("#editorTitle").textContent = i >= 0 ? "Editar produto" : "Novo produto";
     $("#pName").value = p.name || ""; $("#pSlug").value = p.slug || "";
@@ -319,7 +328,7 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
       return '<option value="' + esc(c.slug) + '"' + (c.slug === p.category ? " selected" : "") + ">" + esc(c.name) + "</option>";
     }).join("");
     $("#pRarity").value = p.rarity || ""; $("#pStatus").value = p.status || "rascunho";
-    $("#pDesc").value = p.description || ""; $("#pMedia").value = p.media_url || "";
+    $("#pSummary").value = p.summary || ""; $("#pDesc").value = p.description || ""; $("#pDelivery").value = p.delivery_type === "codigo" ? "codigo" : "direto"; $("#pButtonLink").value = p.button_link || ""; $("#pButtonLabel").value = p.button_label || ""; $("#pMedia").value = p.media_url || "";
     $("#pPrice").value = priceInput(p.price_cents);
     $("#pOldPrice").value = priceInput(p.old_price_cents);
     $("#pStock").value = p.stock == null ? "" : p.stock;
@@ -349,7 +358,7 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
     return Object.assign({}, anterior, {
       name: name, slug: slug, category: $("#pCategory").value,
       rarity: $("#pRarity").value, status: $("#pStatus").value,
-      description: $("#pDesc").value.trim(), media_url: $("#pMedia").value.trim(),
+      summary: $("#pSummary").value.trim(), description: $("#pDesc").value.trim(), delivery_type: $("#pDelivery").value, button_link: $("#pButtonLink").value.trim(), button_label: $("#pButtonLabel").value.trim(), media_url: $("#pMedia").value.trim(),
       price_cents: parsePrice($("#pPrice").value),
       old_price_cents: parsePrice($("#pOldPrice").value),
       stock: stockRaw === "" ? null : Math.max(0, Math.floor(Number(stockRaw) || 0)),

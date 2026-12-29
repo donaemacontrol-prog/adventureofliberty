@@ -136,6 +136,7 @@
     friends();
     devices();
     redeemed(d.resgates || []);
+    purchases(d.compras || []);
   }
 
   /* os 17 aparecem sempre: coloridos os ganhos, apagados os que faltam. Quem decide é o servidor */
@@ -209,6 +210,19 @@
     $("gerResgatesBody").replaceChildren(...list.map(r => row([{ privado: r.nome }, { privado: moment(r.quando) }])));
     $("gerResgatesTable").hidden = !list.length;
     $("gerResgatesEmpty").hidden = !!list.length;
+  }
+
+  /* compras do site e do jogo: o servidor manda item, onde, data e valor */
+  function purchases(list) {
+    const money = c => c == null ? "—" : (Number(c) / 100).toLocaleString(LOCALE, { style: "currency", currency: "BRL" });
+    $("gerComprasBody").replaceChildren(...list.map(c => row([
+      { privado: c.nome || c.item || "Item" },
+      c.onde === "jogo" ? "No jogo" : "Site",
+      { privado: c.quando ? moment(c.quando) : "—" },
+      { privado: money(c.valor_cents != null ? c.valor_cents : c.valor) }
+    ])));
+    $("gerComprasTable").hidden = !list.length;
+    $("gerComprasEmpty").hidden = !!list.length;
   }
 
   function devices() {

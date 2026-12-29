@@ -354,3 +354,15 @@
 @media(prefers-reduced-motion:reduce){
   .loja-carrinho,.loja-checkout,.loja-wiz-in,.loja-empty-gem{animation:none}
 }
+
+/* Estoque em destaque (2026-12-29) */
+.loja-stock{display:inline-flex;align-items:center;gap:.35em;margin:.45em 0 .1em;padding:.32em .8em;border-radius:999px;
+  font-weight:800;font-size:.92rem;letter-spacing:.02em;color:#ffe9a8;background:rgba(212,164,55,.16);
+  border:1.5px solid rgba(212,164,55,.75);box-shadow:0 0 14px rgba(212,164,55,.35)}
+.loja-stock-low{color:#fff;background:linear-gradient(135deg,#b91c1c,#ea580c);border-color:#ffb37a;
+  box-shadow:0 0 18px rgba(234,88,12,.65);animation:loja-stock-pulse 1.4s ease-in-out infinite}
+.loja-stock-out{color:#fecaca;background:rgba(185,28,28,.22);border-color:rgba(248,113,113,.8);box-shadow:none}
+.loja-stock-big{font-size:1.15rem;padding:.5em 1.1em;margin:.6em 0}
+@keyframes loja-stock-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.loja-stock-low{animation:none}}
+.loja-modal-desc{white-space:pre-line}

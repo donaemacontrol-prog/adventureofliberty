@@ -117,6 +117,23 @@
       return (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || (a.order || 0) - (b.order || 0);
     });
   }
+  /* Card mostra só o resumo breve; a descrição completa abre no detalhe.
+     Produto antigo sem resumo: usa o começo da descrição (nada se perde). */
+  function summaryOf(p) {
+    if (p.summary) return p.summary;
+    var d = String(p.description || "");
+    return d.length > 110 ? d.slice(0, 107).trim() + "…" : d;
+  }
+  /* Estoque em destaque: selo chamativo, pulsante quando está acabando. */
+  function stockHTML(p, big) {
+    if (p.status === "esgotado" || (p.stock != null && Number(p.stock) <= 0 && p.status === "publicado"))
+      return '<span class="loja-stock loja-stock-out' + (big ? " loja-stock-big" : "") + '">⦸ Esgotado</span>';
+    if (p.stock == null || p.status !== "publicado") return "";
+    var n = Number(p.stock);
+    var low = n <= 10;
+    return '<span class="loja-stock' + (low ? " loja-stock-low" : "") + (big ? " loja-stock-big" : "") + '">' +
+      (low ? "🔥 Restam só " + n + "!" : "Restam " + n + " em estoque") + "</span>";
+  }
   function renderGrid() {
     var grid = $("#lojaGrid");
     var items = visibleProducts();
@@ -127,12 +144,13 @@
         : p.status === "esgotado"
           ? '<span class="loja-badge loja-badge-off">Esgotado</span>'
           : (p.destaque ? '<span class="loja-badge">Destaque</span>' : "");
-      var action = buyable(p)
+      var action = p.button_link
+        ? '<a class="loja-btn loja-btn-gold" href="' + esc(p.button_link) + '">' + esc(p.button_label || "Saiba mais") + "</a>"
+        : buyable(p)
         ? '<button class="loja-btn loja-btn-gold" type="button" data-add="' + esc(p.slug) + '">Comprar</button>'
         : '<button class="loja-btn loja-btn-ghost" type="button" disabled>' +
           (p.status === "esgotado" ? "Esgotado" : "Em breve") + "</button>";
-      var stock = (p.stock != null && p.status === "publicado")
-        ? '<span class="loja-stock">' + (Number(p.stock) > 0 ? "Restam " + Number(p.stock) : "Sem estoque") + "</span>" : "";
+      var stock = stockHTML(p);
       return '<article class="loja-card">' +
         '<div class="loja-card-media" data-open="' + esc(p.slug) + '" role="button" tabindex="0" aria-label="' + esc(p.name) + '">' +
           mediaHTML(p, "") + badge + offBadge(p) + "</div>" +
@@ -140,7 +158,7 @@
           '<p class="loja-card-cat">' + esc(catName(p.category)) + "</p>" +
           '<h3 data-open="' + esc(p.slug) + '">' + esc(p.name) + "</h3>" +
           (p.rarity ? '<p class="loja-rarity rar-' + esc(p.rarity) + '">' + esc(RARITY[p.rarity] || p.rarity) + "</p>" : "") +
-          '<p class="loja-card-desc">' + esc(p.description || "") + "</p>" + stock +
+          '<p class="loja-card-desc">' + esc(summaryOf(p)) + "</p>" + stock +
           '<div class="loja-card-foot"><div class="loja-price">' + priceHTML(p) + "</div>" + action + "</div>" +
         "</div></article>";
     }).join("");
@@ -166,17 +184,22 @@
     var rar = $("#lojaModalRarity");
     rar.className = "loja-modal-rarity loja-rarity" + (p.rarity ? " rar-" + p.rarity : "");
     rar.textContent = p.rarity ? (RARITY[p.rarity] || p.rarity) : "";
-    $("#lojaModalDesc").textContent = p.description || "";
-    $("#lojaModalStock").textContent =
-      p.status === "esgotado" ? "Produto esgotado no momento." :
-      (p.stock != null && p.status === "publicado" ? "Estoque disponível: " + Number(p.stock) : "");
+    $("#lojaModalDesc").textContent = p.description || p.summary || "";
+    $("#lojaModalStock").innerHTML = stockHTML(p, true);
     $("#lojaModalPrice").innerHTML = priceHTML(p);
     $("#lojaModalQty").value = 1;
     var can = buyable(p);
     $("#lojaModalQtyWrap").style.display = can ? "" : "none";
     var add = $("#lojaModalAdd");
-    add.disabled = !can;
-    add.textContent = can ? "Adicionar ao carrinho" : (p.status === "esgotado" ? "Esgotado" : "Em breve");
+    if (p.button_link) {
+      add.disabled = false;
+      add.textContent = p.button_label || "Saiba mais";
+      add.onclick = function () { location.href = p.button_link; };
+    } else {
+      add.onclick = null;
+      add.disabled = !can;
+      add.textContent = can ? "Adicionar ao carrinho" : (p.status === "esgotado" ? "Esgotado" : "Em breve");
+    }
     $("#lojaModal").hidden = false;
     document.body.style.overflow = "hidden";
     if (push) {

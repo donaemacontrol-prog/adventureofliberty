@@ -137,6 +137,7 @@ function validateOrder(products, items) {
     const unit = Math.round(Number(p.price_cents));
     lines.push({
       slug, name: String(p.name), qty, unit_cents: unit,
+      delivery_type: p.delivery_type === "codigo" ? "codigo" : "direto",
       stripe_price_id: p.stripe_price_id || null,
       stripe_price_cents: p.stripe_price_cents == null ? null : Math.round(Number(p.stripe_price_cents))
     });
@@ -204,9 +205,10 @@ async function sbPatchOrder(f, orderKey, patch) {
   /* Colunas de receita (payment_method/refunded_cents) podem ainda não
      existir se o SQL novo não rodou: repete sem elas em vez de travar
      o webhook em retry infinito. */
-  if (!res.ok && (patch.payment_method !== undefined || patch.refunded_cents !== undefined)) {
+  if (!res.ok && ["payment_method","refunded_cents","email_sent_at","email_error"].some((k) => patch[k] !== undefined)) {
     const clean = Object.assign({}, patch);
     delete clean.payment_method; delete clean.refunded_cents;
+    delete clean.email_sent_at; delete clean.email_error;
     res = await send(clean);
   }
   if (!res.ok) throw new Error("pedido_patch_http_" + res.status);
@@ -255,7 +257,7 @@ async function recordEvent(f, provider, eventId, type, orderKey) {
      provedor, provider_ref }
    Resposta esperada: 2xx { ok:true }. Repetir com a mesma
    idempotency_key NÃO pode entregar duas vezes do lado do amigo. */
-async function callDelivery(f, order, acao) {
+async function callDelivery(f, order, acao, codes) {
   const url = env("LOJA_ENTREGA_URL");
   const key = env("LOJA_ENTREGA_KEY");
   if (!url || !key) return { configured: false, ok: false, error: "entrega_nao_configurada" };
@@ -276,7 +278,18 @@ async function callDelivery(f, order, acao) {
         total_cents: order.total_cents,
         moeda: order.currency || CURRENCY,
         provedor: order.provider,
-        provider_ref: order.provider_ref || ""
+        provider_ref: order.provider_ref || "",
+        /* histórico de compras do Gerenciar Conta: o servidor do amigo
+           registra estas linhas na conta do personagem (tempo real) */
+        historico: (order.items || []).map((l) => ({
+          nome: l.name, slug: l.slug, qtd: l.qty, onde: "site",
+          valor_cents: l.unit_cents * l.qty, moeda: order.currency || CURRENCY,
+          quando: order.paid_at || new Date().toISOString(),
+          status: acao === "revogar" ? "reembolsado" : "pago"
+        })),
+        /* códigos únicos a registrar (entregar) ou invalidar (revogar)
+           para o Resgatar Códigos do Gerenciar Conta reconhecer */
+        codigos: (codes || []).map((c) => ({ slug: c.slug, nome: c.name, codigo: c.code }))
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -286,6 +299,196 @@ async function callDelivery(f, order, acao) {
     return { configured: true, ok: false, error: "entrega_rede" };
   }
 }
+
+/* ---------------- códigos únicos + e-mail de confirmação ----------------
+   Produto com delivery_type="codigo": ao confirmar o pagamento gera
+   código único de 20 caracteres (formato do Resgatar Códigos do
+   Gerenciar Conta), grava em loja_codes só o HASH + cópia
+   criptografada (AES-256-GCM; chave de LOJA_CODIGO_KEY ou derivada da
+   service role — nunca em código/log/público), registra no servidor
+   do amigo pelo contrato de entrega (campo codigos) para o resgate
+   funcionar lá, e envia o código no e-mail de confirmação.
+   Idempotente: repetir webhook não gera código novo nem reenvia
+   e-mail já enviado. Reembolso revoga os códigos. */
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function newRedeemCode() {
+  const bytes = crypto.randomBytes(20);
+  let raw = "";
+  for (let i = 0; i < 20; i++) raw += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  return raw.replace(/(.{4})(?=.)/g, "$1-");
+}
+const normalizeCode = (c) => String(c || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+const codeHash = (c) => crypto.createHash("sha256").update(normalizeCode(c)).digest("hex");
+function codeKey() {
+  return crypto.createHash("sha256")
+    .update(env("LOJA_CODIGO_KEY") || env("SUPABASE_SERVICE_ROLE_KEY") || "aol-loja").digest();
+}
+function encryptCode(code) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", codeKey(), iv);
+  const enc = Buffer.concat([cipher.update(code, "utf8"), cipher.final()]);
+  return [iv.toString("base64"), cipher.getAuthTag().toString("base64"), enc.toString("base64")].join(".");
+}
+function decryptCode(blob) {
+  try {
+    const [iv, tag, enc] = String(blob || "").split(".").map((x) => Buffer.from(x, "base64"));
+    const decipher = crypto.createDecipheriv("aes-256-gcm", codeKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(enc), decipher.final()]).toString("utf8");
+  } catch (e) { return ""; }
+}
+async function listOrderCodes(f, orderKey) {
+  const res = await f(sbBase() + "/rest/v1/loja_codes?select=*&order_key=eq." + encodeURIComponent(orderKey),
+    { headers: sbServiceHeaders() });
+  if (!res.ok) throw new Error("codigos_http_" + res.status);
+  return await res.json();
+}
+/* Garante 1 código por unidade de item "codigo" do pedido. */
+async function ensureOrderCodes(f, order) {
+  const wanted = [];
+  (order.items || []).forEach((l) => {
+    if (l.delivery_type === "codigo") for (let i = 0; i < l.qty; i++) wanted.push(l);
+  });
+  if (!wanted.length) return [];
+  let existing;
+  try { existing = await listOrderCodes(f, order.order_key); }
+  catch (e) { console.error("[loja] loja_codes indisponível: " + e.message); return null; }
+  const bySlug = {};
+  existing.forEach((c) => { (bySlug[c.slug] = bySlug[c.slug] || []).push(c); });
+  for (const line of wanted) {
+    const have = (bySlug[line.slug] || []).length;
+    const needTotal = wanted.filter((w) => w.slug === line.slug).length;
+    if (have >= needTotal) continue;
+    for (let i = have; i < needTotal; i++) {
+      const code = newRedeemCode();
+      const res = await f(sbBase() + "/rest/v1/loja_codes", {
+        method: "POST",
+        headers: sbServiceHeaders({ Prefer: "return=representation" }),
+        body: JSON.stringify({
+          order_key: order.order_key, slug: line.slug, name: line.name,
+          code_hash: codeHash(code), code_enc: encryptCode(code),
+          status: "disponivel",
+          email: (order.customer || {}).email || "",
+          personagem: (order.customer || {}).personagem || ""
+        })
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        (bySlug[line.slug] = bySlug[line.slug] || []).push(rows[0]);
+      } else if (res.status !== 409) {
+        console.error("[loja] criar código HTTP " + res.status);
+        return null;
+      }
+    }
+    break; /* slugs repetidos já tratados pelo needTotal */
+  }
+  /* slugs distintos restantes */
+  const slugs = [...new Set(wanted.map((w) => w.slug))];
+  for (const slug of slugs) {
+    const line = wanted.find((w) => w.slug === slug);
+    const needTotal = wanted.filter((w) => w.slug === slug).length;
+    let have = (bySlug[slug] || []).length;
+    while (have < needTotal) {
+      const code = newRedeemCode();
+      const res = await f(sbBase() + "/rest/v1/loja_codes", {
+        method: "POST",
+        headers: sbServiceHeaders({ Prefer: "return=representation" }),
+        body: JSON.stringify({
+          order_key: order.order_key, slug, name: line.name,
+          code_hash: codeHash(code), code_enc: encryptCode(code),
+          status: "disponivel",
+          email: (order.customer || {}).email || "",
+          personagem: (order.customer || {}).personagem || ""
+        })
+      });
+      if (!res.ok) { console.error("[loja] criar código HTTP " + res.status); return null; }
+      const rows = await res.json();
+      (bySlug[slug] = bySlug[slug] || []).push(rows[0]);
+      have++;
+    }
+  }
+  return Object.values(bySlug).flat()
+    .map((c) => ({ slug: c.slug, name: c.name, status: c.status, code: decryptCode(c.code_enc) }))
+    .filter((c) => c.code);
+}
+async function revokeOrderCodes(f, orderKey) {
+  try {
+    await f(sbBase() + "/rest/v1/loja_codes?order_key=eq." + encodeURIComponent(orderKey) + "&status=eq.disponivel", {
+      method: "PATCH",
+      headers: sbServiceHeaders({ Prefer: "return=minimal" }),
+      body: JSON.stringify({ status: "revogado", revoked_at: new Date().toISOString() })
+    });
+  } catch (e) { console.error("[loja] revogar códigos: " + e.message); }
+}
+const brl = (cents) => "R$ " + (Number(cents || 0) / 100).toFixed(2).replace(".", ",");
+const escHtml = (v) => String(v == null ? "" : v)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const METHOD_LABEL = { pix: "Pix", card: "Cartão", paypal: "PayPal", stripe: "Cartão/Pix" };
+/* E-mail de confirmação (Resend, mesmo remetente do suporte).
+   Envia uma vez (email_sent_at); falha fica em email_error e o próximo
+   webhook duplicado / consulta do pedido tenta de novo. */
+async function sendConfirmationEmail(f, order, codes) {
+  if (order.email_sent_at) return order;
+  const to = (order.customer || {}).email || "";
+  if (!to || !env("RESEND_API_KEY")) {
+    return await sbPatchOrder(f, order.order_key,
+      { email_error: !to ? "sem_email" : "resend_nao_configurado" }).catch(() => order) || order;
+  }
+  const itemsHtml = (order.items || []).map((l) =>
+    "<tr><td style='padding:8px 12px;border-bottom:1px solid #2a2118'>" + escHtml(l.name) +
+    " × " + l.qty + "</td><td style='padding:8px 12px;border-bottom:1px solid #2a2118;text-align:right'>" +
+    brl(l.unit_cents * l.qty) + "</td></tr>").join("");
+  const codesHtml = (codes && codes.length)
+    ? "<h3 style='color:#d4a437;margin:24px 0 8px'>Seu código de resgate</h3>" +
+      codes.map((c) =>
+        "<p style='margin:6px 0'>" + escHtml(c.name) + "<br>" +
+        "<span style='display:inline-block;margin-top:4px;padding:10px 16px;background:#171208;border:1.5px dashed #d4a437;" +
+        "border-radius:10px;font-family:monospace;font-size:18px;letter-spacing:2px;color:#ffe9a8'>" +
+        escHtml(c.code) + "</span></p>").join("") +
+      "<p>Resgate em <b>Gerenciar Conta → Resgatar Códigos</b>: " +
+      "<a href='https://www.adventureofliberty.com/gerenciar-conta' style='color:#d4a437'>" +
+      "adventureofliberty.com/gerenciar-conta</a>. Guarde o código em segredo — quem tiver o código pode usá-lo, e ele vale uma única vez.</p>"
+    : "";
+  const deliveryNote = order.delivery_status === "entregue"
+    ? "Entrega concluída na sua conta/personagem."
+    : "Entrega em andamento: assim que concluir, o item aparece na sua conta. A compra já está registrada no Histórico de Compras do Gerenciar Conta.";
+  const html =
+    "<div style='background:#0b0906;color:#f3e9d2;font-family:Georgia,serif;padding:32px 20px'>" +
+    "<div style='max-width:560px;margin:0 auto;background:#14100a;border:1px solid #d4a437;border-radius:16px;padding:28px'>" +
+    "<p style='letter-spacing:3px;color:#d4a437;margin:0'>ADVENTURE OF LIBERTY</p>" +
+    "<h2 style='margin:8px 0 4px;color:#ffe9a8'>Compra confirmada ⚔️</h2>" +
+    "<p>Obrigado, " + escHtml((order.customer || {}).nome || "aventureiro") + "! Seu pagamento foi aprovado.</p>" +
+    "<table style='width:100%;border-collapse:collapse;margin:16px 0'>" + itemsHtml +
+    "<tr><td style='padding:10px 12px'><b>Total</b></td><td style='padding:10px 12px;text-align:right'><b>" +
+    brl(order.total_cents) + "</b></td></tr></table>" +
+    "<p>Pedido: <b>" + escHtml(order.order_key) + "</b><br>Pagamento: <b>" +
+    escHtml(METHOD_LABEL[order.payment_method] || order.provider || "") + "</b> · Status: <b>pago</b><br>" +
+    "Personagem/conta: <b>" + escHtml((order.customer || {}).personagem || "") + "</b></p>" +
+    "<p>" + deliveryNote + "</p>" + codesHtml +
+    "<p style='margin-top:24px;color:#cbbd97'>Precisa de ajuda? Fale com a equipe em " +
+    "<a href='https://www.adventureofliberty.com/suporte' style='color:#d4a437'>adventureofliberty.com/suporte</a> " +
+    "ou pelo Discord oficial. A equipe do AOL nunca pede sua senha nem seu código.</p>" +
+    "</div></div>";
+  try {
+    const res = await f("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + env("RESEND_API_KEY"), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: env("LOJA_EMAIL_FROM") || env("TICKET_FROM") || "AOL Loja <onboarding@resend.dev>",
+        to: [to],
+        subject: "AOL — Compra confirmada " + order.order_key,
+        html
+      })
+    });
+    if (!res.ok) throw new Error("resend_http_" + res.status);
+    return await sbPatchOrder(f, order.order_key,
+      { email_sent_at: new Date().toISOString(), email_error: null }).catch(() => order) || order;
+  } catch (e) {
+    console.error("[loja] e-mail confirmação: " + e.message);
+    return await sbPatchOrder(f, order.order_key, { email_error: e.message }).catch(() => order) || order;
+  }
+}
+
 const PAID_STATUSES = ["pago", "entregue"];
 /* Marca pago (uma vez) e tenta entregar. Seguro para repetir:
    já entregue = no-op; entrega pendente = tenta de novo com a mesma
@@ -302,15 +505,19 @@ async function markPaidAndDeliver(f, order, patch) {
   } else if (patch && Object.keys(patch).length) {
     current = await sbPatchOrder(f, current.order_key, patch) || current;
   }
-  if (current.delivery_status === "entregue") return current;
-  const result = await callDelivery(f, current, "entregar");
+  const codes = await ensureOrderCodes(f, current);
+  if (current.delivery_status === "entregue") {
+    return await sendConfirmationEmail(f, current, codes || []);
+  }
+  const result = await callDelivery(f, current, "entregar", codes || []);
   const attempts = Number(current.delivery_attempts || 0) + (result.configured ? 1 : 0);
   const deliveryPatch = result.ok
     ? { delivery_status: "entregue", delivered_at: new Date().toISOString(),
         delivery_attempts: attempts, delivery_error: null, status: "entregue" }
     : { delivery_status: result.configured ? "pendente" : "pendente_configuracao",
         delivery_attempts: attempts, delivery_error: result.error };
-  return await sbPatchOrder(f, current.order_key, deliveryPatch) || current;
+  current = await sbPatchOrder(f, current.order_key, deliveryPatch) || current;
+  return await sendConfirmationEmail(f, current, codes || []);
 }
 /* Reembolso/chargeback: marca o pedido e revoga a entrega (mesmo
    contrato, idempotente). Se nunca entregou, ainda assim revoga por
@@ -319,8 +526,10 @@ async function markRefundedAndRevoke(f, order, status, patch) {
   let current = await sbPatchOrder(f, order.order_key, Object.assign({
     status, refunded_at: new Date().toISOString()
   }, patch || {})) || order;
+  const codes = await ensureOrderCodes(f, current).catch(() => []);
+  await revokeOrderCodes(f, current.order_key);
   if (current.delivery_status === "revogada") return current;
-  const result = await callDelivery(f, current, "revogar");
+  const result = await callDelivery(f, current, "revogar", codes || []);
   const deliveryPatch = result.ok
     ? { delivery_status: "revogada", revoked_at: new Date().toISOString(), delivery_error: null }
     : { delivery_status: result.configured ? "revogacao_pendente" : "pendente_configuracao",
@@ -426,6 +635,6 @@ module.exports = {
   cleanOrderKey, newOrderKey,
   sbBase, sbServiceHeaders, orderByKey, orderByRef, sbPatchOrder,
   createOrder, recordEvent, callDelivery, markPaidAndDeliver,
-  markRefundedAndRevoke, stripeApi, verifyStripeSignature,
+  markRefundedAndRevoke, ensureOrderCodes, sendConfirmationEmail, newRedeemCode, codeHash, stripeApi, verifyStripeSignature,
   paypalApiBase, paypalToken, paypalApi, verifyPaypalWebhook
 };

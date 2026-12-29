@@ -139,3 +139,40 @@ reembolsos/chargebacks fora da receita. Fonte: `GET /api/loja-receita`
 vazio honesto, nenhum número inventado. Colunas novas no
 `supabase-setup-loja.sql` (rodar de novo é idempotente); sem elas o código
 continua funcionando e o método cai em "Stripe (não registrado)".
+
+
+## Confirmação por e-mail, códigos e histórico (2026-12-29)
+
+Ao confirmar o pagamento (webhook/capture), na mesma hora:
+
+1. **E-mail de confirmação** via Resend (`RESEND_API_KEY`, remetente
+   `LOJA_EMAIL_FROM` ou `TICKET_FROM`, padrão onboarding@resend.dev):
+   pedido, itens, total, método, status, entrega e suporte. Envia uma
+   vez (`email_sent_at`); falha fica em `email_error` e o próximo
+   webhook duplicado/consulta do pedido tenta de novo.
+2. **Histórico de Compras** (Gerenciar Conta): o contrato de entrega
+   passa a levar `historico: [{nome, slug, qtd, onde:"site",
+   valor_cents, moeda, quando, status}]` — o servidor do amigo grava
+   na conta do personagem e devolve em `dados.compras`
+   (`{nome, onde, quando (epoch), valor_cents}`), que a página já
+   renderiza. Reembolso manda `status:"reembolsado"`.
+3. **Produto por código** (admin → Entrega = "Por código único"):
+   gera código único de 20 caracteres por unidade, grava em
+   `loja_codes` só hash + cópia criptografada, manda no e-mail e no
+   contrato de entrega (`codigos: [{slug, nome, codigo}]`) para o
+   servidor do amigo registrar e o **Resgatar Códigos** reconhecer
+   (uso único do lado dele). Reembolso revoga aqui e manda os mesmos
+   códigos com `acao:"revogar"` para invalidar lá. Sem
+   `LOJA_ENTREGA_URL/KEY`, códigos ficam gerados/enviados e o registro
+   no servidor do jogo fica na fila de entrega pendente (retry no
+   próximo webhook/consulta) — declarar ao comprador pelo suporte se
+   o resgate ainda não reconhecer.
+4. **Card x detalhe**: card mostra `summary` (resumo breve); abrir o
+   produto mostra `description` completa. Estoque ganha selo em
+   destaque ("Restam N", pulsante ≤10, "Esgotado").
+
+Rodar `supabase-setup-loja.sql` de novo (cria `loja_codes` +
+`email_sent_at/email_error`). Env opcional `LOJA_CODIGO_KEY` (chave da
+criptografia dos códigos; sem ela deriva da service role — se trocar
+a service role, defina `LOJA_CODIGO_KEY` antes para não perder a
+leitura dos códigos já gerados).

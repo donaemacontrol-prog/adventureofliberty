@@ -122,3 +122,34 @@ alter table public.loja_events enable row level security;
 alter table public.loja_orders
   add column if not exists payment_method text,
   add column if not exists refunded_cents integer;
+
+
+-- =====================================================================
+-- Confirmação por e-mail + códigos únicos + histórico (2026-12-29)
+-- Idempotente. Produto delivery_type="codigo" no catálogo gera código
+-- único ao pagar: aqui fica só HASH + cópia criptografada (AES-GCM),
+-- nunca o código em texto puro, nunca público (sem políticas: só a
+-- service role das funções /api/loja-* acessa).
+-- =====================================================================
+alter table public.loja_orders
+  add column if not exists email_sent_at timestamptz,
+  add column if not exists email_error text;
+
+create table if not exists public.loja_codes (
+  id uuid primary key default gen_random_uuid(),
+  order_key text not null,
+  slug text not null,
+  name text not null,
+  code_hash text not null unique,
+  code_enc text not null,
+  status text not null default 'disponivel'
+    check (status in ('disponivel','resgatado','revogado')),
+  email text,
+  personagem text,
+  created_at timestamptz not null default now(),
+  redeemed_at timestamptz,
+  revoked_at timestamptz
+);
+create index if not exists loja_codes_order_idx on public.loja_codes (order_key);
+alter table public.loja_codes enable row level security;
+-- Sem políticas públicas: código nunca é lido pelo navegador.
