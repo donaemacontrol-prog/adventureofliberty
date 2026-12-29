@@ -11,6 +11,7 @@
   const LOCALE = window.aolLocale ? window.aolLocale() : "pt-BR";
   const TIPOS = { 1: "Arma", 2: "Capacete", 3: "Armadura", 4: "Cinto", 5: "Botas", 6: "Luvas", 7: "Montaria", 8: "Pet", 9: "Item", 10: "Moeda de troca", 11: "Ombreiras", 12: "Consumível" };
   const PAGE = 50;
+  const LIVE = 30000; /* de quanto em quanto tempo a página aberta busca novidades */
   /* conquistas: os mesmos ids do jogo (Emblems.cs); imagem em /assets/emblemas/<id>.webp */
   const EQUIPE = true;
   const EMBLEMAS = {
@@ -126,11 +127,10 @@
       gold: has ? number(d.gold) : "", lc: has ? number(d.lc) : "",
       titulos: number(ganhos), titulosNota: ganhos ? (emUso ? emUso[1] : "Nenhum título em uso") : "Você ainda não tem títulos",
       titulo: ganhos ? (emUso ? emUso[1] : "Nenhum título em uso") : "Você ainda não tem títulos.",
-      conquistas: `(${ganhos}/${lista.length})`
+      conquistas: `(${ganhos}/${Object.values(EMBLEMAS).flat().length})`
     });
     $("gerMailCheck").hidden = $("gerCfgMailCheck").hidden = d.emailConfirmado;
     all("[data-personagem]").forEach(el => { el.hidden = (el.dataset.personagem === "sim") !== has; });
-    all("[data-emblemas]").forEach(el => { el.hidden = !lista.length; });
     emblems(lista, d.titulo);
     bag();
     friends();
@@ -138,13 +138,14 @@
     redeemed(d.resgates || []);
   }
 
+  /* os 17 aparecem sempre: coloridos os ganhos, apagados os que faltam. Quem decide é o servidor */
   function emblems(list, title) {
     const when = new Map(list.map(e => [e.id, e.quando]));
     const make = (tag, cls, text) => { const el = document.createElement(tag); el.className = cls; if (text) el.textContent = text; return el; };
     const blocks = [];
     Object.entries(EMBLEMAS).forEach(([section, items]) => {
       const grid = make("ul", "ger-emblems");
-      items.filter(e => when.has(e[0])).forEach(([id, name, how, staff]) => {
+      items.forEach(([id, name, how, staff]) => {
         const won = when.get(id);
         const card = make("li", "ger-emblem" + (won ? "" : " locked") + (id === title ? " using" : ""));
         const img = make("img", "");
@@ -158,7 +159,7 @@
         card.append(date);
         grid.append(card);
       });
-      if (grid.children.length) blocks.push(make("h3", "", section), grid);
+      blocks.push(make("h3", "", section), grid);
     });
     $("gerEmblems").replaceChildren(...blocks);
   }
@@ -235,6 +236,18 @@
     else if (r.fora) signedOut(data ? r.erro : "");
     return r;
   }
+  /* título, item ou resgate novo aparece sozinho, sem recarregar a página. Só com a aba na tela,
+     e só redesenha se algo mudou (a lista de aparelhos muda a cada pedido, não conta) */
+  const same = (a, b) => JSON.stringify({ ...a, sessoes: 0 }) === JSON.stringify({ ...b, sessoes: 0 });
+  async function refresh() {
+    if (!data || busy || document.hidden) return;
+    const before = data, r = await send("dados");
+    if (data !== before || busy) return;
+    if (r.fora) signedOut(r.erro);
+    else if (r.ok && !same(r, data)) { data = r; render(); }
+  }
+  setInterval(refresh, LIVE);
+  document.addEventListener("visibilitychange", refresh);
   /* erro do servidor aparece; sessão vencida volta para o login */
   function done(r, say) {
     if (r.ok) return true;
