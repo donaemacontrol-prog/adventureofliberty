@@ -74,6 +74,7 @@
     <button class="ger-tab active" type="button" data-tab="geral">Visão geral</button>
     <button class="ger-tab" type="button" data-tab="config">Configurações da conta</button>
     <button class="ger-tab" type="button" data-tab="personagem">Personagem</button>
+    <button class="ger-tab" type="button" data-tab="conquistas" data-emblemas="sim">Conquistas</button>
     <button class="ger-tab" type="button" data-tab="inventario">Inventário</button>
     <button class="ger-tab" type="button" data-tab="amigos">Amigos</button>
     <button class="ger-tab" type="button" data-tab="compras">Histórico de Compra</button>
@@ -115,7 +116,7 @@
      <div class="ger-card"><span>Personagem</span><strong data-v="personagem" data-no-i18n></strong><small data-v="resumo" data-no-i18n data-personagem="sim"></small><small data-personagem="nao" hidden>Crie o seu entrando no jogo</small></div>
      <div class="ger-card"><span>Gold</span><strong data-v="gold" data-no-i18n></strong><small>moeda do jogo</small></div>
      <div class="ger-card"><span>Liberty Coins</span><strong data-v="lc" data-no-i18n></strong><small>moeda premium</small></div>
-     <div class="ger-card"><span>Títulos</span><strong data-no-i18n>0</strong><small>Você ainda não tem títulos</small></div>
+     <div class="ger-card"><span>Títulos</span><strong data-v="titulos" data-no-i18n></strong><small data-v="titulosNota"></small></div>
     </div>
     <dl class="ger-dl">
      <div><dt>Nome de usuário</dt><dd data-v="login" data-no-i18n></dd></div><div><dt>E-mail</dt><dd data-v="email" data-no-i18n></dd></div>
@@ -159,7 +160,10 @@
     <div class="ger-card"><span>Level</span><strong data-v="level" data-no-i18n></strong></div><div class="ger-card"><span>XP</span><strong data-v="xp"></strong></div>
     <div class="ger-card"><span>Gold</span><strong data-v="gold" data-no-i18n></strong></div><div class="ger-card"><span>Liberty Coins</span><strong data-v="lc" data-no-i18n></strong></div></div>
     <dl class="ger-dl" data-personagem="sim"><div><dt>Último acesso ao jogo</dt><dd data-v="acesso"></dd></div></dl>
-    <h3>Títulos</h3><p class="ger-note">Você ainda não tem títulos.</p></section>
+    <h3>Título em uso</h3><p class="ger-note" data-v="titulo"></p></section>
+   <section class="ger-panel" data-panel="conquistas"><h2><span>Conquistas</span> <span data-v="conquistas" data-no-i18n></span></h2>
+    <p class="ger-note">Complete as atividades do jogo para ganhar emblemas e títulos.</p>
+    <div id="gerEmblems"></div></section>
    <section class="ger-panel" data-panel="inventario"><h2>Inventário</h2>
     <input class="ger-search" id="gerInvSearch" type="search" placeholder="Buscar item…" aria-label="Buscar item">
     <table class="ger-table" id="gerInvTable"><thead><tr><th><button type="button" data-order="nome">Item</button></th><th><button type="button" data-order="qtd">Qtd.</button></th><th>Tipo</th><th>Local</th></tr></thead>
@@ -186,7 +190,7 @@
    <section class="ger-panel" data-panel="resgatar"><h2>Resgatar Códigos</h2>
     <p class="ger-note">Recebeu um código do AOL em evento, live ou promoção? Digite ele aqui para receber o item ou a recompensa na sua conta.</p>
     <form class="ger-email" id="gerResgatarForm" autocomplete="off" novalidate>
-     <label>Código<input name="codigo" type="text" maxlength="64" placeholder="Digite o código recebido" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <label>Código<input name="codigo" type="text" maxlength="64" placeholder="0000-AOLXXXX-XXXXX-0000" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
      <button class="ger-btn" type="submit">Resgatar</button>
      <p class="ger-msg" id="gerResgatarMsg" role="status" aria-live="polite"></p>
     </form>
@@ -328,7 +332,6 @@
 <script src="/js/main.js"></script>
 <script src="/js/cookies.js"></script>
 <script src="/js/gerenciar.js"></script>
-<script src="/js/gerenciar-resgates.js"></script>
 <script src="/js/aol2.js?v=20261229g" defer></script>
 <script src="/js/analytics.js" defer></script>
 </body>

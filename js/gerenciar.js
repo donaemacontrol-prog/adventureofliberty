@@ -11,6 +11,31 @@
   const LOCALE = window.aolLocale ? window.aolLocale() : "pt-BR";
   const TIPOS = { 1: "Arma", 2: "Capacete", 3: "Armadura", 4: "Cinto", 5: "Botas", 6: "Luvas", 7: "Montaria", 8: "Pet", 9: "Item", 10: "Moeda de troca", 11: "Ombreiras", 12: "Consumível" };
   const PAGE = 50;
+  /* conquistas: os mesmos ids do jogo (Emblems.cs); imagem em /assets/emblemas/<id>.webp */
+  const EQUIPE = true;
+  const EMBLEMAS = {
+    "Lendários e Testers": [
+      ["alpha", "ALPHA Tester", "Jogue durante a fase Alpha do AOL."],
+      ["tester", "Tester", "Ajude a equipe a testar o jogo.", EQUIPE],
+      ["tiger", "Tiger", "Um emblema lendário e raro.", EQUIPE],
+      ["apoiador", "Apoiador", "Apoie o desenvolvimento do jogo."]],
+    "Monstros e Caçadas": [
+      ["redfungos", "Matador de Redfungos", "Derrote 100 Red Fungos."],
+      ["mogrown", "Amigo do Mogrown", "Termine a história do Mogrown."],
+      ["raid_aranha", "Raid Aranha", "Vença a Raid do Ninho da Aranha."],
+      ["hard_drop", "Hard Drop", "Consiga um drop raro de chefe."]],
+    "PTR / Servidor de Testes": [
+      ["ptr_friend", "PTR Friend", "Participe do servidor de testes (PTR).", EQUIPE],
+      ["ptr_classes", "PTR Classes", "Teste as classes no PTR.", EQUIPE],
+      ["ptr_habilidades", "PTR Habilidades", "Teste as habilidades no PTR.", EQUIPE],
+      ["ptr_lag", "PTR Lag", "Ajude a encontrar travamentos no PTR.", EQUIPE],
+      ["ptr_mount", "PTR Mount", "Teste as montarias no PTR.", EQUIPE]],
+    "Comunidade e PvP": [
+      ["curtidas_100", "100 Curtidas", "Receba 100 curtidas no seu perfil."],
+      ["curtidas_1000", "1000 Curtidas", "Receba 1000 curtidas no seu perfil."],
+      ["arte_1", "Concurso Arte 1º", "Fique em 1º lugar no concurso de arte.", EQUIPE],
+      ["pvp", "Aprendiz de PVP", "Vença um duelo contra outro jogador."]]
+  };
 
   const root = document.querySelector(".ger");
   const $ = id => document.getElementById(id);
@@ -88,6 +113,8 @@
 
   function render() {
     const d = data, has = !!d.personagem;
+    const lista = d.emblemas || [], ganhos = lista.filter(e => e.quando).length;
+    const emUso = Object.values(EMBLEMAS).flat().find(e => e[0] === d.titulo);
     put({
       login: d.login, email: d.email,
       emailStatus: d.emailConfirmado ? "Confirmado" : "Pendente",
@@ -96,13 +123,44 @@
       personagem: d.personagem, resumo: has ? `Level ${d.level}${d.classe ? " · " + d.classe : ""}` : "",
       classe: d.classe, rank: has ? d.rank : "", level: has ? d.level : "",
       xp: !has ? "" : d.xpProximo ? `${number(d.xp)} / ${number(d.xpProximo)}` : "Level máximo",
-      gold: has ? number(d.gold) : "", lc: has ? number(d.lc) : ""
+      gold: has ? number(d.gold) : "", lc: has ? number(d.lc) : "",
+      titulos: number(ganhos), titulosNota: ganhos ? (emUso ? emUso[1] : "Nenhum título em uso") : "Você ainda não tem títulos",
+      titulo: ganhos ? (emUso ? emUso[1] : "Nenhum título em uso") : "Você ainda não tem títulos.",
+      conquistas: `(${ganhos}/${lista.length})`
     });
     $("gerMailCheck").hidden = $("gerCfgMailCheck").hidden = d.emailConfirmado;
     all("[data-personagem]").forEach(el => { el.hidden = (el.dataset.personagem === "sim") !== has; });
+    all("[data-emblemas]").forEach(el => { el.hidden = !lista.length; });
+    emblems(lista, d.titulo);
     bag();
     friends();
     devices();
+    redeemed(d.resgates || []);
+  }
+
+  function emblems(list, title) {
+    const when = new Map(list.map(e => [e.id, e.quando]));
+    const make = (tag, cls, text) => { const el = document.createElement(tag); el.className = cls; if (text) el.textContent = text; return el; };
+    const blocks = [];
+    Object.entries(EMBLEMAS).forEach(([section, items]) => {
+      const grid = make("ul", "ger-emblems");
+      items.filter(e => when.has(e[0])).forEach(([id, name, how, staff]) => {
+        const won = when.get(id);
+        const card = make("li", "ger-emblem" + (won ? "" : " locked") + (id === title ? " using" : ""));
+        const img = make("img", "");
+        img.src = `/assets/emblemas/${id}.webp`; img.alt = ""; img.width = 286; img.height = 258; img.loading = "lazy";
+        card.append(img, make("strong", "", name));
+        if (id === title) card.append(make("em", "", "Título em uso"));
+        card.append(make("small", "", how));
+        if (staff) card.append(make("small", "", "Entregue pela equipe do AOL."));
+        const date = make("small", "ger-emblem-date", won ? day(won) : "Ainda não conquistado");
+        if (won) date.dataset.noI18n = "";
+        card.append(date);
+        grid.append(card);
+      });
+      if (grid.children.length) blocks.push(make("h3", "", section), grid);
+    });
+    $("gerEmblems").replaceChildren(...blocks);
   }
 
   function bag() {
@@ -145,6 +203,13 @@
     }));
   }
 
+  /* códigos já resgatados, no site ou no jogo: o servidor manda só o prêmio e a data */
+  function redeemed(list) {
+    $("gerResgatesBody").replaceChildren(...list.map(r => row([{ privado: r.nome }, { privado: moment(r.quando) }])));
+    $("gerResgatesTable").hidden = !list.length;
+    $("gerResgatesEmpty").hidden = !!list.length;
+  }
+
   function devices() {
     const list = data.sessoes.slice().sort((a, b) => b.esta - a.esta || b.ultimo - a.ultimo);
     $("gerSessBody").replaceChildren(...list.map(s => row([{ privado: device(s.aparelho) }, { privado: moment(s.desde) }, s.esta ? "Este aparelho" : { privado: moment(s.ultimo) }])));
@@ -159,6 +224,7 @@
     all(".ger-form").forEach(f => { f.hidden = true; });
     all("[data-v]").forEach(el => { el.textContent = ""; });
     all("tbody").forEach(b => b.replaceChildren());
+    $("gerEmblems").replaceChildren();
     state("fora");
     if (message) $("gerLoginMsg").textContent = message;
   }
@@ -296,6 +362,33 @@
     const r = await send("excluir", { atual: f.atual.value, login: f.login.value.trim() });
     f.atual.value = "";
     if (done(r, say)) signedOut("Sua conta foi excluída.");
+  });
+
+  /* ---------- resgatar código ---------- */
+  const codeField = $("gerResgatarForm").elements.codigo;
+  /* os tracinhos entram sozinhos (4-7-5-4), como no jogo */
+  codeField.addEventListener("input", e => {
+    if (e.inputType && e.inputType.startsWith("delete")) return;
+    const c = codeField.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+    codeField.value = [c.slice(0, 4), c.slice(4, 11), c.slice(11, 16), c.slice(16)].filter(Boolean).join("-");
+  });
+  onSubmit("gerResgatarForm", async (f, say, form) => {
+    const code = f.codigo.value.replace(/[^A-Za-z0-9]/g, "");
+    if (!code) { say("Digite o código que você recebeu."); return; }
+    if (code.length !== 20) { say("O código está incompleto. Confira e tente de novo."); return; }
+    if (!data.resgates) { /* servidor ainda na versão antiga: nada é enviado */
+      say("O resgate pelo site ainda não foi ativado no servidor do jogo. Guarde o seu código: ele continua valendo.");
+      return;
+    }
+    const r = await send("resgatar-codigo", { codigo: code });
+    if (!done(r, say)) return;
+    form.reset();
+    await load(); /* histórico e inventário já com o prêmio */
+    const box = form.querySelector(".ger-msg"), prize = document.createElement("strong");
+    prize.dataset.noI18n = ""; prize.textContent = r.premio;
+    const text = document.createElement("span");
+    text.textContent = "Código resgatado! O prêmio já está no seu inventário:";
+    box.replaceChildren(text, " ", prize);
   });
 
   $("gerSessEnd").addEventListener("click", () => run($("gerSessEnd"), $("gerSessMsg"), async say => {

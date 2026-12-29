@@ -150,3 +150,20 @@ footer{overflow:visible}
 .ger-hero-txt{position:absolute;left:0;right:0;bottom:0;z-index:2;max-width:1280px;margin:0 auto;padding:0 24px 34px;text-shadow:0 3px 18px rgba(0,0,0,.9)}
 @media(max-width:900px){.ger-hero{padding-top:0}}
 @media(max-width:640px){.ger-hero{padding-top:0}.ger-hero img{height:300px;min-height:300px}.ger-hero-txt{left:0;right:0;bottom:0;padding:0 18px 24px}}
+/* Conquistas: emblemas e títulos ganhos no jogo */
+.ger-emblems{list-style:none;margin:10px 0 6px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ger-emblem{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:12px 8px;background:rgba(255,255,255,.03)}
+.ger-emblem img{width:100%;max-width:120px;height:auto}
+.ger-emblem strong{font-family:var(--font-rune);font-size:14px;color:#e8c96a;margin-top:4px;overflow-wrap:anywhere}
+.ger-emblem small{font-size:12px;line-height:1.35;color:#d8cdb2}
+.ger-emblem em{font-style:normal;font-size:11px;border-radius:20px;padding:2px 9px;background:#e8c96a;color:#241a0d}
+.ger-emblem .ger-emblem-date{margin-top:auto;padding-top:4px;color:#e8c96a}
+.ger-emblem.using{border-color:#e8c96a;box-shadow:0 0 16px rgba(232,201,106,.35)}
+.ger-emblem.locked img{filter:grayscale(1) brightness(.5)}
+.ger-emblem.locked strong,.ger-emblem.locked .ger-emblem-date{color:#a99f88}
+@media(max-width:900px){.ger-emblems{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media(max-width:640px){
+  #gerResgatesTable tbody tr{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  #gerResgatesTable td:nth-child(1){font-weight:700;color:#fff}
+  #gerResgatesTable td:nth-child(2){color:#d8cdb2;font-size:13px}
+}
