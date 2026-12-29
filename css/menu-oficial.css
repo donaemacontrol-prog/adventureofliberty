@@ -491,3 +491,18 @@ html,body{margin:0!important;padding:0!important}
   width:100%!important;max-width:none!important;margin:0!important}
 .geco-nav .geco-main,.geco-nav .nav-inner{padding-top:0!important;padding-bottom:0!important}
 body.aol2-scrolled .geco-nav .nav-inner{padding-top:0!important;padding-bottom:0!important}
+
+/* Respiro botões conta (Kaue 29/12): Registrar/Página do Personagem
+   grudados no painel de login e Criar conta · OU · Entrar apertado
+   no topo. Espaçamento consistente desktop/mobile. */
+.geco-account{gap:18px}
+.geco-account-or{padding-inline:2px}
+.aol2-login-panel .aol2-login-cta + .aol2-login-cta{margin-top:14px}
+.aol2-login-panel .aol2-login-rule{margin:18px 0}
+.aol2-login-panel .aol2-login-link{margin-top:16px}
+.a2-login-drop .a2-btn + .a2-btn{margin-top:14px}
+@media(max-width:640px){
+  .geco-account{gap:14px}
+  .aol2-login-panel .aol2-login-cta + .aol2-login-cta{margin-top:12px}
+  .a2-login-drop .a2-btn + .a2-btn{margin-top:12px}
+}
