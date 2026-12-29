@@ -265,8 +265,11 @@ if(team&&!document.querySelector(".team-selected")){
 /* ===== Fidelidade prints 23:49 + animação de scroll Mapas/Dungeons ===== */
 (function(){
 "use strict";
-/* Ajustes do Kaue vencem os prints: sem Loja, Android, sem Crônicas */
+/* Ajustes do Kaue vencem os prints: Android, sem Crônicas.
+   Loja: fora das seções continua fora, mas o MENU GECO tem Loja
+   (Kaue 29/12) — links do menu/drawer nunca são removidos. */
 document.querySelectorAll('a[href="/loja"],a[href^="/loja/"]').forEach(function(a){
+  if(a.closest(".geco-nav,#mobilePanel")) return;
   var li=a.closest("li"); (li||a).remove();
 });
 var fix=function(root){
@@ -531,16 +534,17 @@ var pinMirror=function(){
 pinMirror();setInterval(pinMirror,1000);
 })();
 
-/* ===== Login épico no menu das páginas estáticas (conta/gerenciar) =====
-   Mesmo ícone/painel do SPA (aol2-src core AccountMenu), injetado ao
-   lado do Discord sem editar o HTML das páginas. Reusa EXATAMENTE a
+/* ===== Login épico no menu GECO das páginas estáticas =====
+   Mesmo ícone/painel do SPA (aol2-src core AccountMenu), injetado
+   em .geco-account (depois de Criar conta · ou). Reusa EXATAMENTE a
    sessão do sistema do amigo (js/gerenciar.js): cookie HttpOnly em
    contas.* e POST /conta/{dados,entrar,sair} com credentials include.
    Só o nick fica em cache local (conferido no servidor). */
 (function () {
   "use strict";
-  var inner = document.querySelector(".nav .nav-inner");
-  if (!inner || inner.querySelector(".aol2-login")) return;
+  var inner = document.querySelector(".geco-account") ||
+    document.querySelector(".nav .nav-inner");
+  if (!inner || document.querySelector(".aol2-login")) return;
   var API = location.hostname === "localhost"
     ? "http://localhost:7781"
     : "https://contas.adventureofliberty.com";
@@ -568,10 +572,8 @@ pinMirror();setInterval(pinMirror,1000);
     '<button type="button" class="aol2-login-btn" aria-haspopup="menu" aria-expanded="false">' +
     ICON + '<span class="aol2-login-nick">Entrar</span></button>' +
     '<div class="aol2-login-panel" role="menu" aria-label="Conta" hidden></div>';
-  var discord = inner.querySelector(".discord-ico");
-  if (discord && discord.nextSibling) inner.insertBefore(wrap, discord.nextSibling);
-  else if (discord) inner.appendChild(wrap);
-  else inner.appendChild(wrap);
+  /* GECO: Entrar/nick depois de "Criar conta · ou" no topo. */
+  inner.appendChild(wrap);
   var btn = wrap.querySelector(".aol2-login-btn");
   var nickEl = wrap.querySelector(".aol2-login-nick");
   var panel = wrap.querySelector(".aol2-login-panel");
@@ -715,7 +717,7 @@ pinMirror();setInterval(pinMirror,1000);
 (function () {
   var path = location.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
   function mark() {
-    document.querySelectorAll(".nav-drop-menu a, .nav-sub-menu a, .mobile-panel a").forEach(function (a) {
+    document.querySelectorAll(".nav-links > a, .nav-drop-menu a, .nav-sub-menu a, .mobile-panel > a, .mobile-drop-menu a").forEach(function (a) {
       try {
         var p = new URL(a.href, location.origin).pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
         if (p === path && path !== "/") a.classList.add("active");

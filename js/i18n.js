@@ -146,12 +146,17 @@
       document.querySelectorAll(".aol-lang-fixed").forEach(function (w) { w.remove(); });
       return;
     }
-    var discord = document.querySelector(".nav-inner .discord-ico");
-    if (discord) {
+    var tools = document.querySelector(".geco-tools");
+    var discord = document.querySelector(".geco-nav .discord-ico, .nav-inner .discord-ico");
+    if (tools) {
+      /* GECO: idioma na ponta direita, antes do hamburger. */
+      if (!tools.querySelector(".aol-lang")) {
+        var burger = tools.querySelector(".hamburger");
+        if (burger) burger.before(makeSwitcher(""));
+        else tools.appendChild(makeSwitcher(""));
+      }
+    } else if (discord) {
       if (!document.querySelector(".nav-inner .aol-lang")) {
-        /* Ordem oficial: Discord -> OZY/login -> círculo -> PT.
-           Entra depois do último deles que já existir; quem injetar
-           depois (login/bolinha) se encaixa antes do PT. */
         var anchor = document.querySelector(".nav-inner .server-ball") ||
           document.querySelector(".nav-inner .aol2-login") || discord;
         anchor.after(makeSwitcher(""));
@@ -485,6 +490,11 @@
     ensureButtons();
     translateMeta();
     translateTree(document.body);
+    /* Sem flash: o menu nasce oculto (script inline no <head>) quando
+       o idioma salvo não é PT e só aparece já traduzido. */
+    var pending = document.getElementById("aol-lang-pending-style");
+    if (pending) pending.remove();
+    delete document.documentElement.dataset.aolLangPending;
     /* Fila de mutações pendentes: o main.js reconstrói menu/seções quando
        o conteúdo do Supabase chega (loadRemote) e logo em seguida a lista
        de notícias (loadNews), em lotes separados do MutationObserver.

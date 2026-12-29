@@ -1168,3 +1168,72 @@ input[type="text"], input[type="email"], input[type="search"], textarea { cursor
 .a2-drop-item:hover { transform: translateX(4px); }
 .a2-sub-menu { opacity: 0; visibility: hidden; transform: translateX(-6px); transition: opacity .22s, transform .22s, visibility .22s; }
 .a2-subgroup:hover > .a2-sub-menu, .a2-subgroup:focus-within > .a2-sub-menu { opacity: 1; visibility: visible; transform: translateX(0); }
+
+/* ===== 29/12 noite: Novidades Godlike + Hero Valkivid + surgimento
+   Xports/Playhost (fade+subida stagger, hover eleva/borda dourada).
+   Sem bolinha seguindo o mouse. Só transform/opacity/clip-path. ===== */
+
+/* Hero Valkivid: slide novo desce de cima pra baixo empurrando o
+   anterior pra fora por baixo (camadas só de mídia; texto/botões são
+   só do slide ativo). Conteúdo também desce, em stagger. */
+@keyframes a2-hero-enter { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@keyframes a2-hero-exit { from { transform: translateY(0); } to { transform: translateY(100%); } }
+.a2-hero-enter { animation: a2-hero-enter .95s cubic-bezier(.76,0,.24,1) both; will-change: transform; }
+.a2-hero-exit { animation: a2-hero-exit .95s cubic-bezier(.76,0,.24,1) both; will-change: transform; }
+@keyframes a2-hero-drop-in { from { opacity: 0; transform: translateY(-42px); filter: blur(8px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+.a2-hero-content.a2-hero-in > * { animation-name: a2-hero-drop-in; }
+
+/* Surgimento em stagger dos filhos (classes, equipe, conta, FAQ, CTA):
+   escondidos até o Reveal pai entrar na tela, depois fade+subida um a
+   um. O Reveal em si já faz fade+subida (ou entrada cruzada nas
+   Novidades via data-rise). */
+.a2-stagger-children > * { opacity: 0; }
+.a2-rise[data-inview="true"] .a2-stagger-children > *,
+.a2-rise[data-inview="true"].a2-stagger-children > * {
+  animation: a2-fade-slide .8s var(--ease-aol) both;
+}
+.a2-rise[data-inview="true"] .a2-stagger-children > *:nth-child(2),
+.a2-rise[data-inview="true"].a2-stagger-children > *:nth-child(2) { animation-delay: .09s; }
+.a2-rise[data-inview="true"] .a2-stagger-children > *:nth-child(3),
+.a2-rise[data-inview="true"].a2-stagger-children > *:nth-child(3) { animation-delay: .18s; }
+.a2-rise[data-inview="true"] .a2-stagger-children > *:nth-child(4),
+.a2-rise[data-inview="true"].a2-stagger-children > *:nth-child(4) { animation-delay: .27s; }
+.a2-rise[data-inview="true"] .a2-stagger-children > *:nth-child(5),
+.a2-rise[data-inview="true"].a2-stagger-children > *:nth-child(5) { animation-delay: .36s; }
+.a2-rise[data-inview="true"] .a2-stagger-children > *:nth-child(6),
+.a2-rise[data-inview="true"].a2-stagger-children > *:nth-child(6) { animation-delay: .45s; }
+.a2-rise[data-inview="true"] .a2-stagger-children > *:nth-child(n+7),
+.a2-rise[data-inview="true"].a2-stagger-children > *:nth-child(n+7) { animation-delay: .54s; }
+
+/* Hover que eleva + borda dourada (cards/lâminas/FAQ/capas), só com
+   mouse de verdade; foco de teclado ganha a mesma borda. */
+.a2-lift { transition: transform var(--dur-hover) var(--ease-aol), border-color var(--dur-hover) var(--ease-aol), box-shadow var(--dur-hover) var(--ease-aol); }
+@media (hover: hover) and (pointer: fine) {
+  .a2-lift:hover {
+    transform: translateY(-6px);
+    border-color: rgba(232,179,60,.8) !important;
+    box-shadow: 0 26px 50px -18px rgba(0,0,0,.7), 0 0 0 1px rgba(232,179,60,.25);
+  }
+  .a2-team-card:hover { border-color: rgba(232,179,60,.85) !important; }
+}
+.a2-lift:focus-visible { border-color: rgba(232,179,60,.9) !important; }
+
+/* Mobile: mídia do hero é em fluxo (arte inteira); a camada anterior
+   some e a nova desce curta com recorte, sem empurrar o layout. */
+@media (max-width: 900px) {
+  .a2-hero-exit { display: none !important; }
+  @keyframes a2-hero-enter-mobile {
+    from { opacity: .35; transform: translateY(-14%); clip-path: inset(0 0 86% 0); }
+    to { opacity: 1; transform: translateY(0); clip-path: inset(0 0 0 0); }
+  }
+  .a2-hero-enter { animation-name: a2-hero-enter-mobile; animation-duration: .8s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a2-hero-enter, .a2-hero-exit, .a2-hero-content.a2-hero-in > *,
+  .a2-rise[data-inview="true"] .a2-stagger-children > *,
+  .a2-rise[data-inview="true"].a2-stagger-children > * { animation: none !important; }
+  .a2-stagger-children > * { opacity: 1 !important; }
+  .a2-lift { transition: none !important; }
+  .a2-lift:hover { transform: none !important; }
+}

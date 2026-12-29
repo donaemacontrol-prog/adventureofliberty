@@ -15,6 +15,10 @@ export type Settings = {
   faqIntro: string;
   discordCtaText: string;
   socialDiscord: string;
+  // Sociais do topo GECO (links.youtube/instagram do painel);
+  // vazios = YouTube cai em /youtubers e Instagram some.
+  socialYoutube?: string;
+  socialInstagram?: string;
   wikiUrl: string;
   contactEmail: string;
   logoImage: string;
@@ -133,7 +137,7 @@ export type Aol2Content = {
   suporte: { eyebrow: string; title: string; subtitle: string; heroImage: string; faqCategories: Aol2FaqCategory[] };
   faq: { eyebrow: string; heading: string; intro: string };
   menu: { logo: string; items: { label: string; href: string }[] };
-  links: { discord: string; wiki: string };
+  links: { discord: string; wiki: string; youtube: string; instagram: string };
   footer: { logo: string; about: string; tagline: string; note: string; contact: string; copyright: string };
 };
 
@@ -175,7 +179,7 @@ export const DEFAULT_CONTENT: Aol2Content = {
   suporte: { eyebrow: "Suporte", title: "Central de Suporte", subtitle: "Encontre a solução ou abra um ticket com a equipe do AOL.", heroImage: "", faqCategories: [] },
   faq: { eyebrow: "Dúvidas frequentes", heading: "", intro: "" },
   menu: { logo: "", items: [] },
-  links: { discord: "", wiki: "" },
+  links: { discord: "", wiki: "", youtube: "", instagram: "" },
   footer: { logo: "", about: "", tagline: "", note: "", contact: "", copyright: "" },
 };
 
@@ -321,7 +325,7 @@ function buildContent(byKey: Map<string, Raw>): Aol2Content {
       logo: absUrl(menu.aol2_logo),
       items: rawArr(menu.items).map((m) => ({ label: str(m.label), href: absUrl(m.href) })).filter((m) => m.label && m.href),
     },
-    links: { discord: absUrl(links.discord), wiki: absUrl(links.wiki) },
+    links: { discord: absUrl(links.discord), wiki: absUrl(links.wiki), youtube: absUrl(links.youtube), instagram: absUrl(links.instagram) },
     footer: {
       logo: absUrl(footer.aol2_logo), about: str(footer.about), tagline: str(footer.tagline),
       note: str(footer.note), contact: str(footer.contact), copyright: str(footer.copyright),
@@ -358,6 +362,8 @@ const SEED_SETTINGS: Settings = {
     "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece.",
   discordCtaText: "Entre no Discord",
   socialDiscord: "https://discord.gg/CAfmBDkgA",
+  socialYoutube: "",
+  socialInstagram: "",
   wikiUrl: "https://aolwiki.vercel.app",
   contactEmail: "contato@adventureofliberty.com",
   logoImage: "asset:aol-logo-2026",
@@ -811,6 +817,8 @@ export const api = {
       newsIntro: c.novidades.intro || SEED_SETTINGS.newsIntro,
       faqIntro: c.faq.intro || SEED_SETTINGS.faqIntro,
       socialDiscord: c.links.discord || SEED_SETTINGS.socialDiscord,
+      socialYoutube: c.links.youtube || "",
+      socialInstagram: c.links.instagram || "",
       wikiUrl: c.links.wiki || SEED_SETTINGS.wikiUrl,
       logoImage: c.menu.logo || c.hero.logo || SEED_SETTINGS.logoImage,
       footerAbout: c.footer.about || SEED_SETTINGS.footerAbout,

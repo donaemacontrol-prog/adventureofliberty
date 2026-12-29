@@ -1,119 +1,372 @@
 /* AOL — Adventure of Liberty | css/menu-oficial.css
-   Menu oficial de todas as páginas estáticas (Kaue, 29/12 — imagem 1
-   do Gerenciar Conta): barra flutuante arredondada escura/dourada,
-   logo à esquerda, INÍCIO · CONTEÚDOS▾ · DOWNLOAD · SUPORTE ·
-   USUÁRIO▾ (Criar conta · Gerenciar Conta · Página do Personagem),
-   Discord branco "AOL OFICIAL" (nunca quadrado azul), caixa
-   OZY/login expansível, círculo de status do servidor e PT com
-   bandeira do Brasil▾. A barra/dropdowns/hamburger vêm de
-   css/style.css + css/aol2.css; login/bolinha/PT são injetados por
-   js/aol2.js, js/main.js e js/i18n.js. Carregar DEPOIS de
-   style.css/aol2.css e ANTES do CSS da página. */
+   MENU GECO (Kaue, 29/12 — prints GECO expandido/recolhido):
+   barra full-width escura em dois andares. Topo: "Siga" + sociais
+   (Discord/YouTube/Instagram) à esquerda; Criar conta · ou ·
+   Entrar (ou o nick logado) à direita, mais centralizados.
+   Andar principal: Início · Conteúdos▾ · Download à esquerda,
+   logotipo AOL no centro dentro de bloco trapezoidal com acentos
+   DOURADOS nas laterais inclinadas, Loja · Suporte · Usuário▾ à
+   direita, idioma (4 línguas) + status do servidor na ponta.
+   Scroll: o topo social/conta recolhe, o logo encolhe e fica só o
+   essencial (print 2). Hover com sublinhado dourado + brilho,
+   dropdowns animados com itens em cascata. Mobile: logo central,
+   login + idioma + hamburger; drawer com setas grandes.
+   Vale para TODAS as páginas estáticas; o SPA React espelha este
+   visual em aol2-src/src/theme.css (classes .geco-* iguais).
+   Carregar DEPOIS de style.css/aol2.css e ANTES do CSS da página. */
 
-/* Ordem visual do lado direito garantida por flex order, não importa
-   a ordem em que os scripts injetam login/bolinha/idioma:
-   logo · links · Discord · OZY/login · círculo · PT · hamburger. */
-.nav-inner > .nav-logo{order:0}
-.nav-inner > .nav-links{order:1}
-.nav-inner > .discord-ico{order:2}
-.nav-inner > .aol2-login{order:3}
-.nav-inner > .server-ball{order:4}
-.nav-inner > .aol-lang{order:5}
-.nav-inner > .hamburger{order:6}
+:root{
+  --geco-bg:#100e14; --geco-bg2:#17141d; --geco-panel:#1b1722;
+  --geco-line:rgba(212,164,55,.28); --geco-gold:#e8b33c;
+  --geco-gold-l:#f0c75e; --geco-gold-d:#8a6420; --geco-text:#f4ead2;
+  --geco-ease:cubic-bezier(.22,1,.36,1);
+}
 
-/* "Página do Personagem" no painel do ícone de login, abaixo do
-   botão "Gerenciar Conta"/"Registrar" (mesmo CTA fantasma). */
-.aol2-login-personagem{margin-top:12px}
+/* ---------- barra ---------- */
+.nav.geco-nav{
+  top:0;left:0;right:0;width:100%;max-width:none;margin:0;
+  border:0;border-radius:0;isolation:isolate;
+  background:linear-gradient(180deg,rgba(23,20,29,.97),rgba(13,11,17,.97));
+  backdrop-filter:blur(18px) saturate(150%);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 -1px 0 var(--geco-line);
+  transition:box-shadow .45s var(--geco-ease),background .45s var(--geco-ease);
+  animation:geco-bar-in .7s var(--geco-ease) both;
+}
+@keyframes geco-bar-in{from{transform:translateY(-100%)}to{transform:none}}
+.nav.geco-nav.geco-scrolled,body.aol2-scrolled .nav.geco-nav{
+  background:linear-gradient(180deg,rgba(20,17,26,.985),rgba(11,9,15,.985));
+  box-shadow:0 14px 38px rgba(0,0,0,.7),inset 0 -1px 0 rgba(232,179,60,.45);
+}
+.geco-shell{position:relative;max-width:1460px;margin-inline:auto;
+  padding-inline:clamp(16px,4.5vw,72px)}
 
-/* Painel mobile (hamburger): mesmo painel de sempre, rolável quando
-   Conteúdos/Usuário abrem em telas baixas — nada fica cortado. */
+/* ---------- andar de cima: siga/social + conta ---------- */
+.geco-top{display:flex;align-items:center;justify-content:space-between;gap:20px;
+  height:54px;overflow:visible;
+  border-bottom:1px solid rgba(244,234,210,.09);
+  transition:height .5s var(--geco-ease),opacity .35s ease,border-color .35s ease,visibility 0s}
+.geco-scrolled .geco-top,body.aol2-scrolled .geco-top{
+  height:0;opacity:0;visibility:hidden;pointer-events:none;border-color:transparent;
+  transition:height .5s var(--geco-ease),opacity .3s ease,border-color .35s ease,visibility 0s .45s}
+.geco-follow{display:flex;align-items:center;gap:10px;min-width:0;
+  animation:geco-fade-in .8s .15s var(--geco-ease) both}
+.geco-follow-label{font-family:var(--font-rune);font-size:12px;font-weight:900;
+  letter-spacing:.34em;text-transform:uppercase;color:#fff;margin-right:8px;
+  text-shadow:0 0 16px rgba(240,199,94,.35)}
+.geco-social{display:inline-flex;align-items:center;justify-content:center;
+  width:38px;height:38px;flex:none;color:#e9e2d2;text-decoration:none;
+  background:linear-gradient(180deg,#262130,#1a1622);
+  border:1px solid rgba(244,234,210,.1);border-radius:4px;
+  box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);
+  transition:transform .3s var(--geco-ease),color .25s,border-color .25s,box-shadow .3s}
+.geco-social svg{width:18px;height:18px;fill:currentColor}
+.geco-social span{display:none}
+.geco-social:hover{transform:translateY(-3px) rotate(-2deg);color:var(--geco-gold-l);
+  border-color:rgba(232,179,60,.75);
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(232,179,60,.4)}
+.geco-social[hidden]{display:none!important}
+
+/* Conta: Criar conta · ou · Entrar — inset da direita (centralizado) */
+.geco-account{display:flex;align-items:center;gap:12px;flex:none;
+  margin-right:clamp(0px,9vw,150px);
+  animation:geco-fade-in .8s .25s var(--geco-ease) both}
+.geco-account-or{font-family:var(--font-rune);font-size:11px;font-weight:900;
+  letter-spacing:.22em;text-transform:uppercase;color:rgba(244,234,210,.75)}
+.geco-account-btn,.geco-account .aol2-login-btn,.geco-account .a2-login-btn{
+  display:inline-flex;align-items:center;gap:9px;height:38px;padding:0 18px;
+  font-family:var(--font-rune);font-size:12px;font-weight:900;
+  letter-spacing:.16em;text-transform:uppercase;color:#fff;text-decoration:none;
+  background:linear-gradient(180deg,#262130,#1a1622);
+  border:1px solid rgba(244,234,210,.12);border-radius:4px;cursor:pointer;
+  box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);
+  transition:transform .3s var(--geco-ease),color .25s,border-color .25s,box-shadow .3s,background .3s}
+.geco-account-btn svg{width:15px;height:15px;flex:none;stroke:currentColor}
+.geco-account-btn:hover,.geco-account .aol2-login-btn:hover,.geco-account .a2-login-btn:hover{
+  transform:translateY(-2px);color:var(--geco-gold-l);
+  border-color:rgba(232,179,60,.8);
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 20px rgba(232,179,60,.45)}
+.geco-account .aol2-login{position:relative}
+.geco-account .aol2-login-btn svg{width:22px;height:22px}
+.geco-account .aol2-login-btn.on,.geco-account .a2-login-btn[data-on="true"]{color:var(--geco-gold-l);
+  border-color:rgba(232,179,60,.85);
+  background:linear-gradient(180deg,rgba(232,179,60,.22),rgba(138,100,32,.18));
+  box-shadow:0 0 20px rgba(232,179,60,.35)}
+.geco-account:has(.aol2-login-btn.on) .geco-account-btn,
+.geco-account:has(.aol2-login-btn.on) .geco-account-or,
+.geco-account:has(.a2-login-btn[data-on="true"]) .geco-account-btn,
+.geco-account:has(.a2-login-btn[data-on="true"]) .geco-account-or{display:none}
+.geco-account .aol2-login-panel{top:calc(100% + 14px);right:0;z-index:120}
+
+/* ---------- andar principal ---------- */
+.geco-main{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:68px;
+  align-items:center;height:68px;padding:0;gap:8px;
+  transition:height .5s var(--geco-ease),grid-template-rows .5s var(--geco-ease)}
+.geco-scrolled .geco-main,body.aol2-scrolled .geco-main{height:58px;grid-template-rows:58px}
+.geco-links-left{grid-column:1}.geco-logo{grid-column:2}.geco-links-right{grid-column:3}
+.geco-links{display:flex;align-items:center;justify-content:space-between;
+  gap:6px;min-width:0}
+.geco-links-left{padding-right:clamp(6px,1.6vw,26px)}
+.geco-links-right{padding-left:clamp(6px,1.6vw,26px);padding-right:118px}
+.geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{
+  position:relative;display:inline-flex;align-items:center;gap:5px;
+  padding:10px clamp(6px,.7vw,12px);border-radius:0;background:transparent;
+  font-family:var(--font-rune);font-size:clamp(12px,.95vw,14.5px);font-weight:900;
+  letter-spacing:.13em;text-transform:uppercase;white-space:nowrap;
+  color:var(--item-color,#fff);cursor:pointer;border:0;
+  text-shadow:0 2px 10px rgba(0,0,0,.85);
+  transition:color .25s,transform .3s var(--geco-ease),text-shadow .3s;
+  animation:geco-link-in .7s var(--geco-ease) both}
+.geco-links-left > :nth-child(1){animation-delay:.18s}
+.geco-links-left > :nth-child(2){animation-delay:.26s}
+.geco-links-left > :nth-child(3){animation-delay:.34s}
+.geco-links-right > :nth-child(1){animation-delay:.34s}
+.geco-links-right > :nth-child(2){animation-delay:.42s}
+.geco-links-right > :nth-child(3){animation-delay:.5s}
+@keyframes geco-link-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes geco-fade-in{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.geco-nav .nav-links > a::after,.geco-nav .nav-drop-btn::after,.geco-nav .a2-navlink::after{
+  content:"";position:absolute;left:8px;right:8px;bottom:2px;height:3px;
+  background:linear-gradient(90deg,var(--geco-gold-d),var(--geco-gold-l),var(--geco-gold));
+  box-shadow:0 0 12px rgba(232,179,60,.75);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .38s var(--geco-ease)}
+.geco-nav .nav-links > a:hover,.geco-nav .nav-drop-btn:hover,.geco-nav .a2-navlink:hover,
+.geco-nav .nav-drop.open .nav-drop-btn,.geco-nav .nav-drop.pinned .nav-drop-btn,
+.geco-nav .nav-links > a.active,.geco-nav .a2-navlink[data-active="true"]{
+  color:var(--item-hover,var(--geco-gold-l));transform:translateY(-2px);
+  text-shadow:0 0 18px rgba(240,199,94,.85),0 2px 10px rgba(0,0,0,.85)}
+.geco-nav .nav-links > a:hover::after,.geco-nav .nav-drop:hover .nav-drop-btn::after,
+.geco-nav .nav-drop.open .nav-drop-btn::after,.geco-nav .nav-drop.pinned .nav-drop-btn::after,
+.geco-nav .nav-links > a.active::after,.geco-nav .a2-navlink:hover::after,
+.geco-nav .a2-navlink[data-active="true"]::after{transform:scaleX(1)}
+.geco-nav .nav-drop-btn .caret{font-size:11px;color:var(--geco-gold-l);
+  transition:transform .35s var(--geco-ease)}
+.geco-nav .nav-drop:hover .nav-drop-btn .caret,
+.geco-nav .nav-drop.open .nav-drop-btn .caret,
+.geco-nav .nav-drop.pinned .nav-drop-btn .caret{transform:rotate(180deg)}
+
+/* ---------- logo central trapezoidal ---------- */
+.geco-logo{position:relative;z-index:3;align-self:start;justify-self:center;
+  display:flex;align-items:center;justify-content:center;
+  width:clamp(230px,21vw,292px);height:168px;margin-top:-54px;
+  text-decoration:none;background:transparent;border:0;cursor:pointer;padding:0;
+  transition:height .5s var(--geco-ease),margin-top .5s var(--geco-ease),width .5s var(--geco-ease);
+  animation:geco-logo-in .85s .1s var(--geco-ease) both}
+@keyframes geco-logo-in{from{opacity:0;transform:translateY(-46px)}to{opacity:1;transform:none}}
+.geco-logo::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(180deg,#241f2e 0%,#17131f 55%,#120f18 100%);
+  clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);
+  filter:drop-shadow(0 22px 30px rgba(0,0,0,.65));
+  transition:filter .4s}
+.geco-logo::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,#ffe9a8,var(--geco-gold) 55%,var(--geco-gold-d)) left top/9px 78% no-repeat,
+    linear-gradient(180deg,#ffe9a8,var(--geco-gold) 55%,var(--geco-gold-d)) right top/9px 78% no-repeat;
+  clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);
+  -webkit-mask:linear-gradient(102deg,transparent 0 2.5%,#000 3.5% 8%,transparent 9% 91%,#000 92% 96.5%,transparent 97.5%);
+          mask:linear-gradient(102deg,transparent 0 2.5%,#000 3.5% 8%,transparent 9% 91%,#000 92% 96.5%,transparent 97.5%);
+  filter:drop-shadow(0 0 10px rgba(232,179,60,.8));
+  animation:geco-gold-pulse 3.6s ease-in-out infinite}
+@keyframes geco-gold-pulse{0%,100%{opacity:.82}50%{opacity:1}}
+.geco-logo img{position:relative;z-index:1;width:76%;height:auto;max-height:104px;
+  object-fit:contain;margin-top:26px;
+  filter:drop-shadow(0 6px 18px rgba(0,0,0,.85)) drop-shadow(0 0 22px rgba(232,179,60,.28));
+  transition:transform .45s var(--geco-ease),margin-top .5s var(--geco-ease)}
+.geco-logo:hover img{transform:scale(1.05) translateY(-2px)}
+.geco-logo:hover::before{filter:drop-shadow(0 24px 34px rgba(0,0,0,.7)) brightness(1.14)}
+.geco-scrolled .geco-logo,body.aol2-scrolled .geco-logo{
+  height:96px;margin-top:0;width:clamp(196px,17vw,238px)}
+.geco-scrolled .geco-logo img,body.aol2-scrolled .geco-logo img{
+  width:70%;margin-top:6px;max-height:64px}
+
+/* Idioma + status: ponta direita do andar principal */
+.geco-tools{position:absolute;right:clamp(10px,1.6vw,22px);bottom:0;height:68px;
+  display:flex;align-items:center;gap:8px;z-index:4;
+  transition:height .5s var(--geco-ease)}
+.geco-scrolled .geco-tools,body.aol2-scrolled .geco-tools{height:58px}
+.geco-tools .server-ball,.geco-tools .a2-server-ball{padding:7px 8px}
+.geco-tools .aol-lang{position:relative}
+.geco-tools .aol-lang-menu{top:calc(100% + 12px);right:0;z-index:130}
+
+/* ---------- dropdowns animados ---------- */
+.geco-nav .nav-drop{position:relative}
+.geco-nav .nav-drop-menu{
+  top:calc(100% + 16px);left:50%;min-width:232px;padding:10px;
+  background:linear-gradient(180deg,rgba(27,23,34,.985),rgba(16,13,21,.985));
+  border:1px solid rgba(212,164,55,.5);border-top:3px solid var(--geco-gold);
+  border-radius:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.7),0 0 34px rgba(232,179,60,.14);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateX(-50%) translateY(16px) scale(.96);
+  transform-origin:top center;
+  transition:opacity .32s var(--geco-ease),transform .38s var(--geco-ease),visibility .32s}
+.geco-nav .geco-links-right .nav-drop-menu{left:auto;right:-34px;
+  transform:translateY(16px) scale(.96);transform-origin:top right}
+.geco-nav .nav-drop:hover .nav-drop-menu,.geco-nav .nav-drop.open .nav-drop-menu,
+.geco-nav .nav-drop.pinned .nav-drop-menu,.geco-nav .nav-drop:focus-within .nav-drop-menu{
+  opacity:1;visibility:visible;pointer-events:auto;
+  transform:translateX(-50%) translateY(0) scale(1)}
+.geco-nav .geco-links-right .nav-drop:hover .nav-drop-menu,
+.geco-nav .geco-links-right .nav-drop.open .nav-drop-menu,
+.geco-nav .geco-links-right .nav-drop.pinned .nav-drop-menu,
+.geco-nav .geco-links-right .nav-drop:focus-within .nav-drop-menu{
+  transform:translateY(0) scale(1)}
+.geco-nav .nav-drop.closed:hover .nav-drop-menu,
+.geco-nav .nav-drop.closed:focus-within .nav-drop-menu{
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateX(-50%) translateY(16px) scale(.96)}
+.geco-nav .geco-links-right .nav-drop.closed:hover .nav-drop-menu,
+.geco-nav .geco-links-right .nav-drop.closed:focus-within .nav-drop-menu{
+  transform:translateY(16px) scale(.96)}
+.geco-nav .nav-drop-menu > a,.geco-nav .nav-drop-menu > .nav-subgroup{
+  opacity:0;transform:translateX(-14px);
+  transition:opacity .3s ease,transform .38s var(--geco-ease),background .25s,color .25s}
+.geco-nav .nav-drop:hover .nav-drop-menu > a,.geco-nav .nav-drop.open .nav-drop-menu > a,
+.geco-nav .nav-drop.pinned .nav-drop-menu > a,.geco-nav .nav-drop:focus-within .nav-drop-menu > a,
+.geco-nav .nav-drop:hover .nav-drop-menu > .nav-subgroup,
+.geco-nav .nav-drop.open .nav-drop-menu > .nav-subgroup,
+.geco-nav .nav-drop.pinned .nav-drop-menu > .nav-subgroup,
+.geco-nav .nav-drop:focus-within .nav-drop-menu > .nav-subgroup{
+  opacity:1;transform:none}
+.geco-nav .nav-drop-menu > :nth-child(2){transition-delay:.04s}
+.geco-nav .nav-drop-menu > :nth-child(3){transition-delay:.08s}
+.geco-nav .nav-drop-menu > :nth-child(4){transition-delay:.12s}
+.geco-nav .nav-drop-menu > :nth-child(5){transition-delay:.16s}
+.geco-nav .nav-drop-menu > :nth-child(6){transition-delay:.2s}
+.geco-nav .nav-drop-menu a,.geco-nav .nav-sub-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;
+  padding:11px 14px;border:0;border-radius:0;background:transparent;cursor:pointer;
+  font-family:var(--font-rune);font-size:13px;font-weight:900;letter-spacing:.1em;
+  text-transform:uppercase;text-align:left;color:var(--item-color,var(--geco-text));
+  transition:background .25s,color .25s,transform .3s var(--geco-ease),box-shadow .3s}
+.geco-nav .nav-drop-menu a::after{display:none}
+.geco-nav .nav-drop-menu a:hover,.geco-nav .nav-drop-menu a.active,
+.geco-nav .nav-sub-btn:hover,.geco-nav .nav-subgroup.open > .nav-sub-btn,
+.geco-nav .nav-subgroup.pinned > .nav-sub-btn{
+  color:var(--item-hover,var(--geco-gold-l));transform:translateX(6px);
+  background:linear-gradient(90deg,rgba(232,179,60,.22),rgba(232,179,60,.04) 75%,transparent);
+  box-shadow:inset 3px 0 0 var(--geco-gold),0 0 18px rgba(232,179,60,.18);
+  text-shadow:0 0 14px rgba(240,199,94,.7)}
+.geco-nav .nav-subgroup{border-top:1px solid rgba(212,164,55,.25);margin-top:6px;padding-top:6px}
+.geco-nav .nav-sub-btn{color:var(--item-color,var(--geco-gold-l))}
+.geco-nav .nav-sub-btn .caret{font-size:14px;transition:transform .3s var(--geco-ease)}
+.geco-nav .nav-subgroup:hover .nav-sub-btn .caret,
+.geco-nav .nav-subgroup.open .nav-sub-btn .caret{transform:rotate(90deg)}
+.geco-nav .nav-drop-menu .nav-sub-menu{
+  background:linear-gradient(180deg,rgba(27,23,34,.99),rgba(16,13,21,.99));
+  border:1px solid rgba(212,164,55,.5);border-left:3px solid var(--geco-gold);
+  border-radius:0;padding:8px;min-width:204px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+  box-shadow:0 26px 52px rgba(0,0,0,.65);
+  transform:translateX(-12px) scale(.97);transform-origin:left center;
+  transition:opacity .3s var(--geco-ease),transform .36s var(--geco-ease),visibility .3s}
+.geco-nav .nav-subgroup:hover > .nav-sub-menu,
+.geco-nav .nav-subgroup.open > .nav-sub-menu,
+.geco-nav .nav-subgroup.pinned > .nav-sub-menu,
+.geco-nav .nav-subgroup:focus-within > .nav-sub-menu{
+  opacity:1;visibility:visible;transform:none}
+
+/* Painel de login/idioma no mesmo idioma visual */
+.geco-nav .aol2-login-panel,.geco-nav .aol-lang-menu{
+  border-radius:0;border:1px solid rgba(212,164,55,.55);
+  border-top:3px solid var(--geco-gold);
+  background:linear-gradient(180deg,rgba(27,23,34,.99),rgba(15,12,20,.99));
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.72),0 0 34px rgba(232,179,60,.15);
+  animation:geco-drop-in .38s var(--geco-ease) both}
+@keyframes geco-drop-in{from{opacity:0;transform:translateY(14px) scale(.97)}
+  to{opacity:1;transform:none}}
+
+/* ---------- drawer mobile ---------- */
 .mobile-panel{max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain}
+body:has(.geco-nav) .mobile-panel{
+  top:0;left:0;right:0;max-width:none;z-index:99;
+  padding:104px clamp(16px,5vw,28px) 26px;border-radius:0;border:0;
+  border-bottom:2px solid rgba(212,164,55,.55);
+  background:linear-gradient(180deg,rgba(23,20,29,.99),rgba(13,11,17,.99));
+  box-shadow:0 34px 64px rgba(0,0,0,.7)}
+body:has(.geco-nav) .mobile-panel.open{animation:geco-drawer-in .45s var(--geco-ease) both}
+@keyframes geco-drawer-in{from{opacity:0;transform:translateY(-26px)}to{opacity:1;transform:none}}
+.mobile-panel .geco-drawer-social{display:flex;align-items:center;gap:10px;
+  padding:16px 10px 4px}
+.mobile-panel .geco-drawer-social .geco-follow-label{margin-right:2px}
 
 /* ============================================================
-   MOBILE (<=900px, mesmo corte do style.css) — Kaue 29/12:
-   header = logo + usuário (login) + PT + hamburger, cabendo em
-   360/390/412 sem overflow-x; drawer igual em TODAS as páginas
-   (Início · Conteúdos▾ · Download · Suporte · Usuário▾ ·
-   Discord, sempre fechado ao abrir — o reset é do js/main.js);
-   painel de login e menu PT fixos DENTRO da viewport (antes o
-   login abria ancorado no ícone e saía pela esquerda: -118px
-   em 360, -93px em 390, -71px em 412); hero das páginas
-   internas com a imagem INTEIRA (contain, sem corte lateral).
-   Desktop (>900px) intocado: tudo abaixo vive neste bloco. */
+   MOBILE (<=900px): logo trapezoidal central menor, login à
+   esquerda, idioma + hamburger à direita; topo social some
+   (vive no drawer). Drawer com setas grandes douradas.
+   ============================================================ */
 @media (max-width:900px){
-  /* Sem rolagem lateral: clip não cria contêiner de rolagem,
-     então sticky (ex.: coluna Equipe do Personagem) segue ok. */
   html,body{overflow-x:clip}
-  .nav{max-width:calc(100vw - 28px)}
-  .mobile-panel{max-width:calc(100vw - 28px);overflow-x:hidden}
-
-  /* Header compacto: logo encolhe, login encosta à direita
-     (margin-left:auto) e PT + hamburger fecham a barra. */
-  .nav-inner{gap:8px;padding:8px}
-  .nav-inner > .nav-links,.nav-inner > .discord-ico,
-  .nav-inner > .server-ball{display:none}
-  .nav-logo{min-width:0;flex:0 1 auto}
-  .nav-logo img{height:36px;width:auto;max-width:min(34vw,132px);object-fit:contain}
-  .nav-inner > .aol2-login{margin-left:auto;flex:none}
-  .aol2-login-btn{height:42px;padding:0 8px;gap:0}
-  .aol2-login-btn svg{width:25px;height:25px}
-  .aol2-login-nick{display:none}
-  .nav-inner > .aol-lang{flex:none}
-  .aol-lang-btn{padding:6px 8px;gap:5px}
-  .aol-lang-flag{width:18px;height:13px}
-  .hamburger{flex:none;padding:8px 10px}
-
-  /* Login/PT: painel fixo abaixo da barra, dentro da viewport
-     em qualquer largura — nunca ancorado no ícone (que fica no
-     meio da barra e empurrava o painel para fora à esquerda). */
-  .aol2-login-panel{position:fixed;top:84px;left:14px;right:14px;
+  .geco-shell{padding-inline:12px}
+  .geco-top{display:contents}
+  .geco-follow{display:none}
+  .geco-main{grid-template-columns:1fr auto 1fr;grid-template-rows:64px;height:64px}
+  .geco-scrolled .geco-main,body.aol2-scrolled .geco-main{height:56px;grid-template-rows:56px}
+  .geco-links{display:none}
+  .geco-logo{width:196px;height:104px;margin-top:0}
+  .geco-logo img{width:72%;margin-top:8px;max-height:62px}
+  .geco-scrolled .geco-logo,body.aol2-scrolled .geco-logo{width:172px;height:88px}
+  .geco-scrolled .geco-logo img,body.aol2-scrolled .geco-logo img{margin-top:4px;max-height:52px}
+  .geco-account{position:absolute;left:12px;bottom:0;height:64px;margin:0;
+    transition:height .5s var(--geco-ease)}
+  .geco-scrolled .geco-account,body.aol2-scrolled .geco-account{height:56px}
+  .geco-account .geco-account-btn,.geco-account .geco-account-or{display:none}
+  .geco-account .aol2-login-btn,.geco-account .a2-login-btn{height:42px;padding:0 9px;gap:6px}
+  .geco-account .aol2-login-nick,.geco-account .a2-login-nick{display:none}
+  .geco-account .aol2-login-btn.on .aol2-login-nick,
+  .geco-account .a2-login-btn[data-on="true"] .a2-login-nick{display:block;max-width:74px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  .geco-account .aol2-login-panel{position:fixed;top:118px;left:14px;right:14px;
     width:auto;max-width:420px;margin-inline:auto;
-    max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain}
-  .nav-inner .aol-lang-menu{position:fixed;top:84px;right:14px;left:auto;
+    max-height:calc(100dvh - 134px);overflow-y:auto;overscroll-behavior:contain}
+  .geco-tools{right:12px;height:64px;gap:6px}
+  .geco-scrolled .geco-tools,body.aol2-scrolled .geco-tools{height:56px}
+  .geco-tools .server-ball,.geco-tools .a2-server-ball{display:none}
+  .geco-tools .aol-lang-btn{padding:6px 8px;gap:5px}
+  .geco-tools .aol-lang-menu{position:fixed;top:118px;right:14px;left:auto;
     width:min(260px,calc(100vw - 28px));min-width:0;
-    max-height:calc(100dvh - 100px);overflow-y:auto}
-
-  /* Drawer igual em todas as páginas: submenus/subgrupos só
-     aparecem abertos pelo toque (nada de Conteúdos/O jogo/
-     Comunidade já expandidos, ex.: Personagem), sempre em
-     fluxo vertical — nunca flyout lateral do desktop. */
+    max-height:calc(100dvh - 134px);overflow-y:auto}
+  .geco-nav .hamburger,.geco-nav .a2-hamburger{display:inline-flex;align-items:center;justify-content:center;
+    width:44px;height:44px;padding:0;font-size:23px;border-radius:4px;
+    background:linear-gradient(180deg,#262130,#1a1622);
+    border:1px solid rgba(212,164,55,.6);color:var(--geco-gold-l);
+    transition:transform .3s var(--geco-ease),box-shadow .3s}
+  .geco-nav .hamburger:hover,.geco-nav .hamburger[aria-expanded="true"]{
+    transform:translateY(-2px);box-shadow:0 0 18px rgba(232,179,60,.45)}
+  body:has(.geco-nav) .mobile-panel{padding-top:122px;
+    max-height:100dvh;overflow-x:hidden}
   .mobile-panel .mobile-drop:not(.open) > .mobile-drop-menu{display:none!important}
-  .mobile-panel .mobile-drop.open > .mobile-drop-menu{display:block}
+  .mobile-panel .mobile-drop.open > .mobile-drop-menu{display:block;
+    animation:geco-drop-in .38s var(--geco-ease) both}
   .mobile-panel .nav-subgroup > .nav-sub-menu{position:static;min-width:0;
     opacity:1;visibility:visible;transform:none;box-shadow:none}
   .mobile-panel .nav-subgroup:not(.open) > .nav-sub-menu{display:none!important}
-  .mobile-panel .nav-subgroup.open > .nav-sub-menu{display:block}
-  /* Drawer termina no Discord: idioma já está no PT do header,
-     a linha "Alterar idioma" injetada pelo i18n.js sai do drawer. */
+  .mobile-panel .nav-subgroup.open > .nav-sub-menu{display:block;
+    animation:geco-drop-in .34s var(--geco-ease) both}
   .mobile-panel .aol-lang-row{display:none}
-
-  /* Setas dos dropdowns do drawer bem visíveis (Kaue 29/12):
-     Conteúdos/Usuário (e subgrupos) com seta grande dourada em
-     caixa destacada à direita — reconhecível que abre para
-     baixo e mostra as opções; aberta, gira e acende mais. */
   .mobile-panel .mobile-drop-btn{display:flex;align-items:center;
-    justify-content:space-between;gap:10px}
+    justify-content:space-between;gap:10px;width:100%}
   .mobile-panel .mobile-drop-btn .caret{display:inline-flex;flex:none;
-    align-items:center;justify-content:center;width:36px;height:36px;
-    margin-left:auto;border:1px solid rgba(212,164,55,.65);
+    align-items:center;justify-content:center;width:38px;height:38px;
+    margin-left:auto;border:1px solid rgba(212,164,55,.7);
     border-radius:999px;background:rgba(212,164,55,.16);
-    color:#f0c75e;font-size:22px;line-height:1;
-    box-shadow:0 0 14px rgba(212,164,55,.35);transition:transform .25s,background .25s}
+    color:#f0c75e;font-size:23px;line-height:1;
+    box-shadow:0 0 14px rgba(212,164,55,.35);
+    transition:transform .3s var(--geco-ease),background .25s}
   .mobile-panel .mobile-drop.open .mobile-drop-btn .caret{
-    transform:rotate(180deg);background:rgba(212,164,55,.3)}
+    transform:rotate(180deg);background:rgba(212,164,55,.32)}
+  .mobile-panel .nav-sub-btn{display:flex;align-items:center;
+    justify-content:space-between;gap:10px;width:100%}
   .mobile-panel .nav-sub-btn .caret{display:inline-flex;flex:none;
-    align-items:center;justify-content:center;width:30px;height:30px;
-    border:1px solid rgba(212,164,55,.55);border-radius:999px;
-    background:rgba(212,164,55,.14);color:#f0c75e;font-size:18px;line-height:1;
-    box-shadow:0 0 10px rgba(212,164,55,.3);transition:transform .25s,background .25s}
+    align-items:center;justify-content:center;width:32px;height:32px;
+    border:1px solid rgba(212,164,55,.6);border-radius:999px;
+    background:rgba(212,164,55,.14);color:#f0c75e;font-size:19px;line-height:1;
+    box-shadow:0 0 10px rgba(212,164,55,.3);
+    transition:transform .3s var(--geco-ease),background .25s}
   .mobile-panel .nav-subgroup.open > .nav-sub-btn .caret{
-    transform:rotate(90deg);background:rgba(212,164,55,.28)}
-
-  /* Hero das páginas internas: imagem inteira no mobile.
-     !important + especificidade maior porque css/aol2.css força
-     object-fit/background-size:cover com !important; o CSS da
-     página (conta/gerenciar, carregado depois) mantém altura e
-     título próprios — aqui só o enquadramento muda. */
+    transform:rotate(90deg);background:rgba(212,164,55,.3)}
   body:not(.admin-body) .hero .hero-bg{background-size:contain!important;
     background-repeat:no-repeat!important;background-position:center 40%!important;
     background-color:#0d0a08}
@@ -124,4 +377,52 @@
     background-repeat:no-repeat;background-position:center 40%}
   body .ger-hero{background:#0d0a08}
   body .ger-hero > img{object-fit:contain!important;background:#0d0a08}
+}
+@media (max-width:400px){
+  .geco-logo{width:168px}
+  .geco-tools .aol-lang-code{display:none}
+  .geco-account .aol2-login-btn.on .aol2-login-nick{max-width:52px}
+}
+@media (min-width:901px) and (max-width:1180px){
+  .geco-shell{padding-inline:14px}
+  .geco-logo{width:224px}
+  .geco-links-right{padding-right:104px}
+  .geco-account{margin-right:0}
+  .geco-follow-label{display:none}
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{font-size:11.5px;letter-spacing:.08em}
+}
+@media (prefers-reduced-motion:reduce){
+  .nav.geco-nav,.geco-logo,.geco-follow,.geco-account,
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink,
+  body:has(.geco-nav) .mobile-panel.open{animation:none!important}
+  .geco-logo::after{animation:none}
+  .geco-top,.geco-main,.geco-logo,.geco-logo img,.geco-tools,
+  .geco-nav .nav-drop-menu,.geco-nav .nav-drop-menu > a,
+  .geco-nav .nav-drop-menu > .nav-subgroup{transition-duration:.01s}
+}
+
+/* ---------- SPA React: mesmos dropdowns/painéis GECO ---------- */
+.geco-nav .a2-drop{animation:geco-drop-in .38s var(--geco-ease) both;transform-origin:top center}
+.geco-nav .geco-drop-panel{
+  border-top:3px solid var(--geco-gold)!important;border-radius:0!important;
+  background:linear-gradient(180deg,rgba(27,23,34,.985),rgba(16,13,21,.985))!important;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.7),0 0 34px rgba(232,179,60,.14)}
+.geco-nav .a2-drop-item{border-radius:0!important;animation:geco-link-in .45s var(--geco-ease) both}
+.geco-nav .a2-drop-item:nth-child(2){animation-delay:.04s}
+.geco-nav .a2-drop-item:nth-child(3){animation-delay:.08s}
+.geco-nav .a2-drop-item:nth-child(4){animation-delay:.12s}
+.geco-nav .a2-login-drop > div{
+  border-top:3px solid var(--geco-gold)!important;
+  background:linear-gradient(180deg,rgba(27,23,34,.99),rgba(15,12,20,.99))!important;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)}
+.geco-nav .a2-sub-menu{border-radius:0!important;border-left:3px solid var(--geco-gold);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.a2-drawer .geco-social{width:40px;height:40px}
+@media (max-width:900px){
+  .geco-nav .a2-login-drop{position:fixed;left:14px;right:14px;top:118px;width:auto;
+    max-width:420px;margin-inline:auto;max-height:calc(100dvh - 134px);
+    overflow-y:auto;overscroll-behavior:contain}
+  .geco-nav .a2-lang-drop{position:fixed;right:14px;left:auto;top:118px;
+    width:min(260px,calc(100vw - 28px));max-height:calc(100dvh - 134px);overflow-y:auto}
 }

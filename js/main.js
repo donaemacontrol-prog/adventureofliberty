@@ -70,7 +70,7 @@ fetchMaintenance().then(maint => {
 });
 
 /* ---------- conteúdo local (fallback) ---------- */
-let LINKS = { discord: DISCORD_URL_DEFAULT, wiki: WIKI_URL_DEFAULT };
+let LINKS = { discord: DISCORD_URL_DEFAULT, wiki: WIKI_URL_DEFAULT, youtube: "", instagram: "" };
 /* Hero da home em 3 slides: 1) arte atual + Jogue agora (/conta);
    2) Apoiador (arte das classes com presentes) + Seja um Apoiador
    (/apoiadores); 3) vídeo hero. Textos/botão de cada slide são
@@ -530,8 +530,23 @@ document.addEventListener("click", e => {
 /* ---------- menu (estático no HTML; refeito quando o Supabase traz o menu) ---------- */
 function bindMenu() {
   const burger = $("#hamburger"), panel = $("#mobilePanel");
+  /* GECO recolhido no scroll: topo social/conta some, logo encolhe. */
+  const gecoNav = $(".geco-nav");
+  if (gecoNav && !gecoNav.dataset.scrollBound) {
+    gecoNav.dataset.scrollBound = "1";
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        gecoNav.classList.toggle("geco-scrolled", (window.scrollY || 0) > 40);
+      });
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
   /* Drawer igual em todas as páginas (Kaue 29/12): ao abrir, sempre
-     Início · Conteúdos▾ · Download · Suporte · Usuário▾ · Discord,
+     Início · Conteúdos▾ · Download · Loja · Suporte · Usuário▾ · Discord,
      com Conteúdos/Usuário e os subgrupos (O jogo/Comunidade)
      fechados — sem herdar o estado expandido da abertura anterior
      (era o que deixava o drawer do Personagem diferente). */
@@ -627,43 +642,57 @@ function menuItemStyle(it) {
   return parts.length ? ` style="${escapeHtml(parts.join(";"))}"` : "";
 }
 let lastMenuHtml = "";
-/* Menu oficial (Kaue 29/12): mesmo com o menu salvo no painel na
-   ordem antiga, o topo é sempre Início · Conteúdos · Download ·
-   Suporte · Usuário▾, e o Usuário sempre tem Criar conta ·
-   Gerenciar Conta · Página do Personagem (nessa ordem). Rótulos e
-   estilos editados no painel são preservados; só a posição do
-   Usuário e o item Personagem são garantidos. */
+/* Menu GECO (Kaue 29/12): mesmo com o menu salvo no painel na
+   ordem antiga, o topo é sempre Início · Conteúdos · Download
+   (esquerda do logo) e Loja · Suporte · Usuário▾ (direita), com
+   o Usuário só Criar conta · Gerenciar Conta. A Loja entra aqui
+   (fonte/fallback) se o menu do banco ainda não a tiver — quando
+   o dono salvar a Loja no painel, o rótulo/estilo dele valem.
+   Rótulos e estilos editados no painel são preservados. */
+function menuSideKey(it) {
+  const href = String((it && it.href) || "").replace(/\.html$/, "");
+  const kids = (it && Array.isArray(it.children)) ? it.children : [];
+  if (href === "/" || href === "/inicio") return 0;
+  if (kids.some(c => /aolwiki|\/novidades/.test(String(c.href || "")))) return 1;
+  if (href === "/download") return 2;
+  if (href === "/loja") return 3;
+  if (href === "/suporte") return 4;
+  if (kids.some(c => String(c.href || "").replace(/\.html$/, "") === "/gerenciar-conta")) return 5;
+  return 6;
+}
 function normalizeMenuItems(items) {
   const list = (Array.isArray(items) ? items : []).slice();
   const hrefOf = it => String((it && it.href) || "").replace(/\.html$/, "");
   const usuario = list.find(it => it && Array.isArray(it.children) &&
     it.children.some(c => hrefOf(c) === "/gerenciar-conta"));
-  if (!usuario) return list;
-  const ordem = ["/conta", "/gerenciar-conta", "/personagem"];
-  const filhos = usuario.children.slice();
-  if (!filhos.some(c => hrefOf(c) === "/personagem")) {
-    filhos.push({ label: "Página do Personagem", href: "/personagem" });
+  if (usuario) {
+    const ordem = ["/conta", "/gerenciar-conta"];
+    usuario.children = usuario.children
+      .filter(c => hrefOf(c) !== "/personagem")
+      .slice().sort((a, b) => {
+        const ia = ordem.indexOf(hrefOf(a)), ib = ordem.indexOf(hrefOf(b));
+        return (ia < 0 ? ordem.length : ia) - (ib < 0 ? ordem.length : ib);
+      });
+    if (!usuario.children.some(c => hrefOf(c) === "/conta")) {
+      usuario.children.unshift({ label: "Criar conta", href: "/conta" });
+    }
   }
-  usuario.children = filhos.slice().sort((a, b) => {
-    const ia = ordem.indexOf(hrefOf(a)), ib = ordem.indexOf(hrefOf(b));
-    return (ia < 0 ? ordem.length : ia) - (ib < 0 ? ordem.length : ib);
-  });
-  const suporteIdx = list.findIndex(it => hrefOf(it) === "/suporte");
-  const usuarioIdx = list.indexOf(usuario);
-  if (suporteIdx >= 0 && usuarioIdx >= 0 && usuarioIdx < suporteIdx) {
-    list.splice(usuarioIdx, 1);
-    list.splice(list.findIndex(it => hrefOf(it) === "/suporte") + 1, 0, usuario);
+  if (!list.some(it => hrefOf(it) === "/loja")) {
+    list.push({ label: "Loja", href: "/loja", children: [] });
   }
-  return list;
+  return list
+    .map((it, i) => [menuSideKey(it), i, it])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .map(x => x[2]);
 }
 function renderMenu() {
   if (!MENU || !Array.isArray(MENU.items) || !MENU.items.length) return;
-  const nav = $("#navLinks"), panel = $("#mobilePanel");
+  const navLeft = $("#navLinksLeft"), navRight = $("#navLinksRight"), panel = $("#mobilePanel");
   /* Sem mudança no menu, não reconstrói o HTML: reconstruir a cada
      atualização fazia o blur do menu repintar/piscar (listra preta). */
   const menuItems = normalizeMenuItems(MENU.items);
   const menuSig = JSON.stringify([menuItems, LINKS.discord]);
-  if (menuSig === lastMenuHtml && nav && nav.children.length) return;
+  if (menuSig === lastMenuHtml && navLeft && navLeft.children.length) return;
   lastMenuHtml = menuSig;
   const linkHtml = it => {
     const target = it.target ? ` target="${it.target}" rel="noopener"` : "";
@@ -685,11 +714,14 @@ function renderMenu() {
       : `<button type="button" class="${cls}-btn" aria-haspopup="true" aria-expanded="false"${menuItemStyle(it)}>${escapeHtml(it.label)} <span class="caret">▾</span></button>`;
     return `<div class="${cls}">${head}<div class="${cls}-menu">${it.children.map(childHtml).join("")}</div></div>`;
   };
-  if (nav) {
-    nav.innerHTML = menuItems.map(it => (it.children && it.children.length) ? dropHtml(it, "nav-drop") : linkHtml(it)).join("");
-  }
+  const itemHtml = (it, cls) => (it.children && it.children.length) ? dropHtml(it, cls) : linkHtml(it);
+  if (navLeft) navLeft.innerHTML = menuItems.filter(it => menuSideKey(it) <= 2).map(it => itemHtml(it, "nav-drop")).join("");
+  if (navRight) navRight.innerHTML = menuItems.filter(it => menuSideKey(it) > 2).map(it => itemHtml(it, "nav-drop")).join("");
   if (panel) {
-    panel.innerHTML = menuItems.map(it => (it.children && it.children.length) ? dropHtml(it, "mobile-drop") : linkHtml(it)).join("") + `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>`;
+    const social = $(".geco-follow");
+    panel.innerHTML = menuItems.map(it => itemHtml(it, "mobile-drop")).join("") +
+      `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>` +
+      (social ? `<div class="geco-drawer-social">${social.innerHTML}</div>` : "");
   }
   bindMenu();
 }
@@ -708,11 +740,10 @@ function renderServerBall() {
     ball = document.createElement("button");
     ball.type = "button"; ball.id = "serverBall"; ball.className = "server-ball";
     ball.innerHTML = `<span class="server-dot" aria-hidden="true"></span><span class="server-label"></span>`;
-    /* Ordem oficial: Discord -> caixa OZY/login -> círculo -> PT.
-       Sem login ainda (aol2.js é defer), entra depois do Discord e
-       o login depois se encaixa entre os dois. */
-    const anchor = $(".aol2-login", navInner) || $(".discord-ico", navInner);
-    if (anchor) anchor.after(ball); else navInner.appendChild(ball);
+    /* GECO: bolinha na ponta direita, antes do idioma/hamburger. */
+    const tools = $(".geco-tools");
+    if (tools) tools.insertBefore(ball, tools.firstChild);
+    else navInner.appendChild(ball);
     ball.addEventListener("click", () => ball.classList.toggle("show-label"));
   }
   const meta = STATUS_META[SERVER_STATUS.status] || STATUS_META.online;
@@ -1688,6 +1719,17 @@ function applySectionTexts() {
   setText("footNote", FOOTER.note); setText("footCopyright", FOOTER.copyright); setText("footContact", FOOTER.contact);
   setText("cookieTitle", COOKIE_TEXT.title); setText("cookieText", COOKIE_TEXT.text);
   $$(".discord-ico").forEach(a => { a.href = LINKS.discord; });
+  /* Sociais do topo GECO: YouTube/Instagram só aparecem com link
+     real salvo no painel (Links principais); sem link, o YouTube
+     leva à página de Youtubers e o Instagram fica oculto. */
+  $$('[data-social="youtube"]').forEach(a => {
+    if (LINKS.youtube) { a.href = LINKS.youtube; a.target = "_blank"; a.rel = "noopener"; }
+    else { a.href = "/youtubers"; a.removeAttribute("target"); }
+  });
+  $$('[data-social="instagram"]').forEach(a => {
+    if (LINKS.instagram) { a.href = LINKS.instagram; a.hidden = false; }
+    else a.hidden = true;
+  });
   $$('a[href="https://aolwiki.vercel.app"]').forEach(a => { a.href = LINKS.wiki; });
   const footQuick = $("#footQuickLinks");
   if (footQuick && MENU) {
@@ -2115,7 +2157,7 @@ function applySiteContent(rows) {
   });
   SERVER_STYLE_DATA = d.servidor || {};
   if (d.ticker) applyTickerConfig(d.ticker);
-  if (d.links) LINKS = { discord: d.links.discord || LINKS.discord, wiki: d.links.wiki || LINKS.wiki };
+  if (d.links) LINKS = { discord: d.links.discord || LINKS.discord, wiki: d.links.wiki || LINKS.wiki, youtube: d.links.youtube || "", instagram: d.links.instagram || "" };
   if (d.menu) MENU = d.menu;
   if (d.legal) LEGAL = d.legal;
   if (d.cookies) COOKIE_TEXT = { ...COOKIE_TEXT, ...d.cookies };

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loja — Painel Administrativo AOL</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" type="image/png" href="/assets/favicon-2026.png">
+<style>
+body{background:#0d0a08;color:#f2eee3;font-family:var(--font-body);margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 18px 80px}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.top img{height:46px}
+h1{font-family:var(--font-title);color:#f0c75e;font-size:clamp(26px,4vw,38px);margin:0;flex:1}
+h2{font-family:var(--font-rune);color:#fff3d6;font-size:19px;margin:0 0 14px}
+.sub{color:#b7ae99;line-height:1.6;max-width:760px}
+.card{background:#171210;border:1px solid rgba(232,179,60,.35);border-radius:16px;padding:22px;margin-top:20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#d8d2c2;margin-bottom:12px}
+input,select,textarea{background:#0d0a08;border:1px solid rgba(232,179,60,.4);border-radius:9px;
+  color:#f2eee3;padding:11px 13px;font-size:14.5px;outline:0;width:100%}
+input:focus,select:focus,textarea:focus{border-color:#f0c75e}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-rune);font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;font-size:12.5px;padding:12px 22px;border-radius:10px;
+  border:1px solid rgba(232,179,60,.55);background:transparent;color:#f0c75e;cursor:pointer;text-decoration:none}
+.btn-gold{background:linear-gradient(180deg,#f0c75e,#c9962e);color:#1a1206;border-color:#f0c75e}
+.btn-danger{color:#ff8f9d;border-color:rgba(200,16,46,.6)}
+.btn-small{padding:8px 14px;font-size:11.5px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.03);
+  border:1px solid rgba(232,179,60,.22);border-radius:13px;padding:10px 14px;flex-wrap:wrap}
+.item img,.item video{width:56px;height:56px;object-fit:cover;border-radius:9px;background:#0d0a08}
+.item .grow{flex:1;min-width:180px}
+.item strong{font-family:var(--font-rune);color:#fff3d6;display:block}
+.item small{color:#b7ae99}
+.pill{font-size:10.5px;font-family:var(--font-rune);letter-spacing:.1em;text-transform:uppercase;
+  padding:4px 10px;border-radius:999px;border:1px solid rgba(240,199,94,.55);color:#f0c75e}
+.pill.rascunho{color:#ffe9a8;border-style:dashed}.pill.esgotado{color:#ff8f9d;border-color:rgba(200,16,46,.6)}
+.msg{border-radius:11px;padding:13px 16px;margin-top:16px;line-height:1.55;font-size:14px}
+.msg.ok{background:rgba(46,160,90,.14);border:1px solid rgba(46,160,90,.55);color:#d6f5e2}
+.msg.err{background:rgba(200,16,46,.13);border:1px solid rgba(200,16,46,.55);color:#ffd9de}
+.hint{color:#8d8574;font-size:12.5px;line-height:1.55}
+.preview{max-width:280px;border-radius:12px;border:1px solid rgba(232,179,60,.35)}
+.check{flex-direction:row;align-items:center;gap:9px}
+.check input{width:18px;height:18px;accent-color:#e8b33c}
+@media(max-width:760px){.row,.row3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="/assets/logo-aol-2026.webp" alt="AOL">
+    <h1>Loja</h1>
+    <a class="btn btn-small" href="/admin">← Painel</a>
+    <a class="btn btn-small" href="/loja" target="_blank" rel="noopener">Ver loja</a>
+    <button class="btn btn-small" type="button" id="logoutBtn" hidden>Sair</button>
+  </div>
+  <p class="sub">Categorias e produtos da loja pública (<strong>/loja</strong>), guardados em
+  <code>site_content</code>, chave <code>loja</code>. Produto em <strong>rascunho</strong> ou sem preço
+  nunca é vendido: enquanto não houver produto publicado, a loja mostra a vitrine ilustrativa.</p>
+
+  <div class="card" id="loginCard" hidden>
+    <h2>Área do administrador</h2>
+    <p class="hint">Use o mesmo login do painel. Se você já entrou no painel neste navegador, a sessão é reaproveitada automaticamente.</p>
+    <form id="loginForm" autocomplete="off">
+      <div class="row">
+        <label>Login<input id="loginInput" type="text" autocomplete="username" placeholder="Digite seu login"></label>
+        <label>Senha<input id="passwordInput" type="password" autocomplete="current-password" placeholder="Digite sua senha"></label>
+      </div>
+      <p class="msg err" id="loginError" hidden></p>
+      <div class="actions"><button class="btn btn-gold" type="submit">Entrar</button></div>
+    </form>
+  </div>
+
+  <p class="msg err" id="noAccess" hidden>Este acesso não tem permissão para editar a Loja. É preciso ser admin total ou ter o escopo <code>loja</code> (role <code>mod:loja</code>).</p>
+  <p class="hint" id="loading">Carregando…</p>
+
+  <div id="app" hidden>
+    <div class="card">
+      <h2>Textos da loja</h2>
+      <div class="row">
+        <label>Eyebrow (texto pequeno acima do título)<input id="fEyebrow" type="text"></label>
+        <label>Título<input id="fHeading" type="text"></label>
+      </div>
+      <label>Introdução<textarea id="fIntro" rows="2"></textarea></label>
+      <label>Banner (URL da imagem ou assets/…)<input id="fBanner" type="text" placeholder="assets/banner-apoiadores.webp"></label>
+    </div>
+
+    <div class="card">
+      <h2>Categorias</h2>
+      <div class="list" id="catList"></div>
+      <div class="actions"><button class="btn" type="button" id="addCat">+ Nova categoria</button></div>
+      <p class="hint">O slug é o identificador usado nos produtos (ex.: <code>pacotes</code>). Renomear o slug de uma categoria exige atualizar os produtos dela.</p>
+    </div>
+
+    <div class="card">
+      <h2>Produtos</h2>
+      <div class="list" id="prodList"></div>
+      <div class="actions"><button class="btn" type="button" id="addProd">+ Novo produto</button></div>
+    </div>
+
+    <div class="card" id="editorCard" hidden>
+      <h2 id="editorTitle">Editar produto</h2>
+      <div class="row">
+        <label>Nome<input id="pName" type="text"></label>
+        <label>Slug (link ?item=slug)<input id="pSlug" type="text" placeholder="pacote-fundador"></label>
+      </div>
+      <div class="row3">
+        <label>Categoria<select id="pCategory"></select></label>
+        <label>Raridade<select id="pRarity">
+          <option value="">— sem raridade —</option>
+          <option value="comum">Comum</option><option value="incomum">Incomum</option>
+          <option value="raro">Raro</option><option value="epico">Épico</option>
+          <option value="lendario">Lendário</option><option value="mitico">Mítico</option>
+        </select></label>
+        <label>Status<select id="pStatus">
+          <option value="rascunho">Rascunho (não vende)</option>
+          <option value="publicado">Publicado (à venda)</option>
+          <option value="esgotado">Esgotado</option>
+        </select></label>
+      </div>
+      <label>Descrição<textarea id="pDesc" rows="4"></textarea></label>
+      <label>Mídia — URL de imagem ou vídeo (ou assets/…)<input id="pMedia" type="text" placeholder="https://…/imagem.webp ou assets/hero-mundo.webp"></label>
+      <div id="pMediaPreview"></div>
+      <div class="row3">
+        <label>Preço (R$) — vazio = a definir<input id="pPrice" type="text" inputmode="decimal" placeholder="49,90"></label>
+        <label>Preço antigo (R$) — opcional<input id="pOldPrice" type="text" inputmode="decimal" placeholder="79,90"></label>
+        <label>Estoque — vazio = ilimitado<input id="pStock" type="number" min="0" step="1"></label>
+      </div>
+      <div class="row">
+        <label>Ordem (menor aparece primeiro)<input id="pOrder" type="number" step="1"></label>
+        <label class="check"><input id="pDestaque" type="checkbox"> Destaque na vitrine</label>
+      </div>
+      <div class="actions">
+        <button class="btn btn-gold" type="button" id="saveProd">Salvar produto</button>
+        <button class="btn" type="button" id="cancelProd">Cancelar</button>
+        <button class="btn btn-danger" type="button" id="deleteProd">Excluir produto</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Publicar alterações</h2>
+      <p class="hint">Salvar grava categorias, produtos e textos de uma vez em <code>site_content/loja</code>.
+      A loja pública passa a mostrar o novo conteúdo. Pagamento: configure <code>STRIPE_SECRET_KEY</code>
+      (Pix/cartão) e/ou <code>PAYPAL_CLIENT_ID</code> + <code>PAYPAL_CLIENT_SECRET</code> nas variáveis da Vercel;
+      sem isso o checkout responde “pagamento não configurado” e nada é cobrado.</p>
+      <div class="actions"><button class="btn btn-gold" type="button" id="saveAll">Salvar tudo na loja</button></div>
+      <p class="msg" id="saveMsg" hidden></p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Admin da Loja — página própria (o menu do painel, js/admin.js, liga
+   para cá em /admin/loja para admin total ou escopo "loja").
+   Reaproveita a MESMA sessão do painel
+   (localStorage "aol-admin-session" + refresh) e a mesma permissão:
+   role "admin", "mod:*" ou escopo "loja" em admin_permissions —
+   a RLS de site_content (aol_has_scope) impõe o mesmo no banco. */
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
+  var SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+  var SESSION_KEY = "aol-admin-session";
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var assetUrl = function (p) { var s = String(p || ""); return s.indexOf("assets/") === 0 ? "/" + s : s; };
+  var slugify = function (s) { return String(s || "").toLowerCase().normalize("NFD")
+    .replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
+  var brl = function (cents) { return cents == null ? "Preço a definir" :
+    (Number(cents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
+  var parsePrice = function (v) {
+    v = String(v || "").trim().replace(/\./g, "").replace(",", ".");
+    if (!v) return null;
+    var n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+  };
+  var priceInput = function (cents) {
+    return cents == null ? "" : (Number(cents) / 100).toFixed(2).replace(".", ",");
+  };
+
+  var session = null, canEdit = false, editingIndex = -1;
+  var config = { eyebrow: "", heading: "", intro: "", banner_image_url: "", categories: [], products: [] };
+
+  function loadStored() {
+    try { var s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      return s && s.access_token ? s : null; } catch (e) { return null; }
+  }
+  function storeSession(data) {
+    session = {
+      access_token: data.access_token, refresh_token: data.refresh_token,
+      expires_at: Date.now() + (data.expires_in ? data.expires_in * 1000 : 3600000),
+      user: data.user || (session && session.user) || null
+    };
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) {}
+  }
+  async function validToken() {
+    if (!session) throw new Error("sem sessão");
+    if (session.expires_at && Date.now() > session.expires_at - 60000 && session.refresh_token) {
+      var res = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      if (!res.ok) throw new Error("sessão expirada");
+      storeSession(await res.json());
+    }
+    return session.access_token;
+  }
+  async function sb(path, opts) {
+    opts = opts || {};
+    var headers = { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json",
+      Authorization: "Bearer " + await validToken() };
+    if (opts.prefer) headers.Prefer = opts.prefer;
+    var res = await fetch(SUPABASE_URL + path, {
+      method: opts.method || "GET", headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : null
+    });
+    var text = await res.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    if (!res.ok) throw new Error((data && (data.message || data.msg)) || ("HTTP " + res.status));
+    return data;
+  }
+
+  async function checkAccess() {
+    var userId = session && session.user && session.user.id;
+    if (!userId) return false;
+    var rows = await sb("/rest/v1/admin_permissions?select=role&user_id=eq." + encodeURIComponent(userId));
+    var role = rows && rows[0] && rows[0].role;
+    if (!role) return false;
+    if (role === "admin" || role === "mod:*") return true;
+    if (role.indexOf("mod:") === 0) return role.slice(4).split(",").map(function (s) { return s.trim(); }).indexOf("loja") !== -1;
+    return false;
+  }
+
+  async function loadConfig() {
+    var rows = await sb("/rest/v1/site_content?select=data&key=eq.loja");
+    var cfg = rows && rows[0] && rows[0].data;
+    if (cfg && typeof cfg === "object") {
+      config = {
+        eyebrow: cfg.eyebrow || "", heading: cfg.heading || "", intro: cfg.intro || "",
+        banner_image_url: cfg.banner_image_url || "",
+        categories: Array.isArray(cfg.categories) ? cfg.categories : [],
+        products: Array.isArray(cfg.products) ? cfg.products : []
+      };
+    }
+    renderAll();
+  }
+
+  function renderAll() {
+    $("#fEyebrow").value = config.eyebrow;
+    $("#fHeading").value = config.heading;
+    $("#fIntro").value = config.intro;
+    $("#fBanner").value = config.banner_image_url;
+    renderCats(); renderProds();
+  }
+  function renderCats() {
+    $("#catList").innerHTML = config.categories.length ? config.categories.map(function (c, i) {
+      return '<div class="item"><div class="grow"><strong>' + esc(c.name) + "</strong><small>slug: " +
+        esc(c.slug) + " • ordem " + esc(c.order == null ? i + 1 : c.order) + '</small></div>' +
+        '<button class="btn btn-small" type="button" data-cat-edit="' + i + '">Editar</button>' +
+        '<button class="btn btn-small btn-danger" type="button" data-cat-del="' + i + '">Excluir</button></div>';
+    }).join("") : '<p class="hint">Nenhuma categoria ainda.</p>';
+    document.querySelectorAll("[data-cat-edit]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.getAttribute("data-cat-edit")), c = config.categories[i];
+        var name = prompt("Nome da categoria:", c.name);
+        if (name == null || !name.trim()) return;
+        var slug = prompt("Slug da categoria:", c.slug);
+        if (slug == null || !slugify(slug)) return;
+        var order = prompt("Ordem (número):", c.order == null ? i + 1 : c.order);
+        config.categories[i] = { name: name.trim(), slug: slugify(slug),
+          order: Number(order) || i + 1 };
+        renderCats();
+      });
+    });
+    document.querySelectorAll("[data-cat-del]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.getAttribute("data-cat-del"));
+        if (!confirm("Excluir a categoria \"" + config.categories[i].name + "\"? Os produtos dela ficam sem categoria válida.")) return;
+        config.categories.splice(i, 1); renderCats();
+      });
+    });
+  }
+  function mediaThumb(p) {
+    var url = assetUrl(p.media_url || "");
+    if (!url) return '<img alt="">';
+    if (/\.(mp4|webm|mov)(\?|#|$)/i.test(url)) return '<video src="' + esc(url) + '" muted preload="metadata"></video>';
+    return '<img src="' + esc(url) + '" alt="">';
+  }
+  function renderProds() {
+    $("#prodList").innerHTML = config.products.length ? config.products.map(function (p, i) {
+      return '<div class="item">' + mediaThumb(p) + '<div class="grow"><strong>' + esc(p.name) +
+        "</strong><small>" + esc(p.category || "sem categoria") + " • " + brl(p.price_cents) +
+        (p.stock != null ? " • estoque " + esc(p.stock) : "") + '</small></div>' +
+        '<span class="pill ' + esc(p.status || "rascunho") + '">' + esc(p.status || "rascunho") + "</span>" +
+        '<button class="btn btn-small" type="button" data-prod-edit="' + i + '">Editar</button></div>';
+    }).join("") : '<p class="hint">Nenhum produto ainda. Crie o primeiro com “+ Novo produto”.</p>';
+    document.querySelectorAll("[data-prod-edit]").forEach(function (b) {
+      b.addEventListener("click", function () { openEditor(Number(b.getAttribute("data-prod-edit"))); });
+    });
+  }
+  function openEditor(i) {
+    editingIndex = i;
+    var p = config.products[i] || { name: "", slug: "", category: "", rarity: "", status: "rascunho",
+      description: "", media_url: "", price_cents: null, old_price_cents: null, stock: null,
+      order: config.products.length + 1, destaque: false };
+    $("#editorTitle").textContent = i >= 0 ? "Editar produto" : "Novo produto";
+    $("#pName").value = p.name || ""; $("#pSlug").value = p.slug || "";
+    $("#pCategory").innerHTML = '<option value="">— sem categoria —</option>' + config.categories.map(function (c) {
+      return '<option value="' + esc(c.slug) + '"' + (c.slug === p.category ? " selected" : "") + ">" + esc(c.name) + "</option>";
+    }).join("");
+    $("#pRarity").value = p.rarity || ""; $("#pStatus").value = p.status || "rascunho";
+    $("#pDesc").value = p.description || ""; $("#pMedia").value = p.media_url || "";
+    $("#pPrice").value = priceInput(p.price_cents);
+    $("#pOldPrice").value = priceInput(p.old_price_cents);
+    $("#pStock").value = p.stock == null ? "" : p.stock;
+    $("#pOrder").value = p.order == null ? "" : p.order;
+    $("#pDestaque").checked = !!p.destaque;
+    $("#deleteProd").hidden = i < 0;
+    renderMediaPreview();
+    $("#editorCard").hidden = false;
+    $("#editorCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function renderMediaPreview() {
+    var url = assetUrl($("#pMedia").value.trim());
+    $("#pMediaPreview").innerHTML = !url ? "" :
+      /\.(mp4|webm|mov)(\?|#|$)/i.test(url)
+        ? '<video class="preview" src="' + esc(url) + '" muted loop playsinline autoplay></video>'
+        : '<img class="preview" src="' + esc(url) + '" alt="Prévia da mídia">';
+  }
+  function collectProduct() {
+    var name = $("#pName").value.trim();
+    var slug = slugify($("#pSlug").value) || slugify(name);
+    if (!name) { alert("Informe o nome do produto."); return null; }
+    if (!slug) { alert("Informe um slug válido."); return null; }
+    var dup = config.products.some(function (p, i) { return p.slug === slug && i !== editingIndex; });
+    if (dup) { alert("Já existe um produto com o slug \"" + slug + "\"."); return null; }
+    var stockRaw = $("#pStock").value.trim();
+    return {
+      name: name, slug: slug, category: $("#pCategory").value,
+      rarity: $("#pRarity").value, status: $("#pStatus").value,
+      description: $("#pDesc").value.trim(), media_url: $("#pMedia").value.trim(),
+      price_cents: parsePrice($("#pPrice").value),
+      old_price_cents: parsePrice($("#pOldPrice").value),
+      stock: stockRaw === "" ? null : Math.max(0, Math.floor(Number(stockRaw) || 0)),
+      order: Number($("#pOrder").value) || 0,
+      destaque: $("#pDestaque").checked
+    };
+  }
+
+  async function saveAll() {
+    var msg = $("#saveMsg");
+    config.eyebrow = $("#fEyebrow").value.trim();
+    config.heading = $("#fHeading").value.trim();
+    config.intro = $("#fIntro").value.trim();
+    config.banner_image_url = $("#fBanner").value.trim();
+    var btn = $("#saveAll");
+    btn.disabled = true;
+    try {
+      await sb("/rest/v1/site_content?on_conflict=key", {
+        method: "POST", body: { key: "loja", data: config },
+        prefer: "resolution=merge-duplicates,return=representation"
+      });
+      try { new BroadcastChannel("aol-site").postMessage({ type: "aol-updated", at: Date.now() }); } catch (e) {}
+      msg.className = "msg ok";
+      msg.textContent = "Loja salva! A página /loja já mostra o novo conteúdo (recarregue se ela estiver aberta).";
+      msg.hidden = false;
+    } catch (e) {
+      msg.className = "msg err";
+      msg.textContent = "Não foi possível salvar: " + e.message +
+        ". Se a tabela site_content ainda não existe, rode supabase-setup.sql; para a loja, rode supabase-setup-loja.sql.";
+      msg.hidden = false;
+    } finally { btn.disabled = false; }
+  }
+
+  async function enter() {
+    $("#loading").hidden = false;
+    try {
+      canEdit = await checkAccess();
+    } catch (e) { canEdit = false; }
+    $("#loading").hidden = true;
+    $("#logoutBtn").hidden = false;
+    if (!canEdit) { $("#noAccess").hidden = false; return; }
+    $("#app").hidden = false;
+    try { await loadConfig(); }
+    catch (e) {
+      var msg = $("#saveMsg");
+      msg.className = "msg err"; msg.hidden = false;
+      msg.textContent = "Não foi possível carregar a loja atual: " + e.message;
+      renderAll();
+    }
+  }
+
+  $("#loginForm").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var err = $("#loginError");
+    err.hidden = true;
+    try {
+      var email = $("#loginInput").value.trim().toLowerCase() + "@admin.aol";
+      var res = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", {
+        method: "POST",
+        headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, password: $("#passwordInput").value })
+      });
+      if (!res.ok) throw new Error("Login ou senha inválidos.");
+      storeSession(await res.json());
+      $("#loginCard").hidden = true;
+      enter();
+    } catch (e) { err.textContent = e.message; err.hidden = false; }
+  });
+  $("#logoutBtn").addEventListener("click", function () {
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    location.href = "/admin";
+  });
+  $("#addCat").addEventListener("click", function () {
+    var name = prompt("Nome da nova categoria:");
+    if (!name || !name.trim()) return;
+    config.categories.push({ name: name.trim(), slug: slugify(name),
+      order: config.categories.length + 1 });
+    renderCats();
+  });
+  $("#addProd").addEventListener("click", function () { openEditor(-1); });
+  $("#pMedia").addEventListener("input", renderMediaPreview);
+  $("#pName").addEventListener("blur", function () {
+    if (!$("#pSlug").value.trim()) $("#pSlug").value = slugify($("#pName").value);
+  });
+  $("#saveProd").addEventListener("click", function () {
+    var p = collectProduct();
+    if (!p) return;
+    if (editingIndex >= 0) config.products[editingIndex] = p;
+    else config.products.push(p);
+    $("#editorCard").hidden = true;
+    renderProds();
+    var msg = $("#saveMsg");
+    msg.className = "msg ok"; msg.hidden = false;
+    msg.textContent = "Produto pronto na lista. Clique em “Salvar tudo na loja” para publicar no site.";
+  });
+  $("#cancelProd").addEventListener("click", function () { $("#editorCard").hidden = true; });
+  $("#deleteProd").addEventListener("click", function () {
+    if (editingIndex < 0) return;
+    if (!confirm("Excluir \"" + config.products[editingIndex].name + "\" da loja?")) return;
+    config.products.splice(editingIndex, 1);
+    $("#editorCard").hidden = true;
+    renderProds();
+  });
+  $("#saveAll").addEventListener("click", saveAll);
+
+  session = loadStored();
+  if (session) enter();
+  else { $("#loading").hidden = true; $("#loginCard").hidden = false; }
+})();
+</script>
+</body>
+</html>

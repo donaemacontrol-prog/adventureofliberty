@@ -26,6 +26,7 @@ import type { Aol2Content } from "../api";
 import { concursoAtivo } from "./home";
 import {
   ChapterHead,
+  NewsCover,
   LEGAL_DOCS,
   OFFICIAL,
   PageHero,
@@ -120,7 +121,7 @@ export function Novidades({ settings, items, nav, content }: { settings: Setting
         <section className="relative overflow-hidden bg-[var(--a2-ink)]">
           {/* Capa inteira (contain), sem corte, abaixo do menu flutuante. */}
           <div className="relative mx-auto w-full max-w-[1200px] px-3 pt-28 sm:px-5 md:pt-32">
-            <img src={resolveImage(open.image)} alt="" decoding="async" className="block h-auto max-h-[62dvh] w-full border border-[var(--a2-line)] bg-[#0d0a08] object-contain" />
+            <NewsCover src={open.image} detail className="block h-auto max-h-[62dvh] w-full border border-[var(--a2-line)] bg-[#0d0a08] object-contain" />
           </div>
           <div className="a2-wrap a2-hero-in relative flex flex-col items-start justify-end gap-5 pb-16 pt-10">
             <button
@@ -254,29 +255,34 @@ export function Novidades({ settings, items, nav, content }: { settings: Setting
             </div>
           ) : (
             <ol className="mt-12 flex flex-col gap-12 md:gap-16">
-              {filtered.map((n, i) => (
-                <Reveal as="li" key={n.id} delay={Math.min(i, 5) * 70}>
-                  <article className="group grid items-center gap-7 border-b border-[rgba(138,100,32,.4)] pb-12 md:grid-cols-[360px_1fr] md:gap-12 md:pb-16">
+              {filtered.map((n, i) => {
+                /* Godlike intercalado: capa esquerda/texto direita,
+                   próxima espelhada. Entrada cruzada: a capa surge do
+                   lado dela, o texto do lado oposto (stagger curto).
+                   Mobile empilha sempre capa em cima, texto embaixo. */
+                const mirrored = i % 2 === 1;
+                return (
+                <li key={n.id}>
+                  <article className={`group grid items-center gap-7 border-b border-[rgba(138,100,32,.4)] pb-12 md:gap-12 md:pb-16 ${mirrored ? "md:grid-cols-[1fr_360px]" : "md:grid-cols-[360px_1fr]"}`}>
+                    <Reveal from={mirrored ? "right" : "left"} delay={Math.min(i, 5) * 40} className={mirrored ? "md:order-2" : ""}>
                     <button
                       type="button"
                       onClick={() => setOpenId(n.id)}
                       aria-label={`Ler: ${n.title}`}
-                      className="a2-card relative mx-auto block aspect-square w-full max-w-md overflow-hidden border border-[rgba(138,100,32,.45)] text-left md:h-[360px] md:w-[360px] md:max-w-none"
+                      className="a2-card a2-lift relative mx-auto block aspect-square w-full max-w-md overflow-hidden border border-[rgba(138,100,32,.45)] text-left md:h-[360px] md:w-[360px] md:max-w-none"
                       style={{ aspectRatio: "1 / 1", background: "radial-gradient(120% 120% at 50% 35%, #3a2d1a 0%, #171210 58%, #0d0a08 100%)" }}
                     >
-                      <img
-                        src={resolveImage(n.image)}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="absolute inset-0 h-full w-full object-contain transition-[filter] duration-500 group-hover:brightness-110"
-                        style={{ objectFit: "contain" }}
+                      <NewsCover
+                        src={n.image}
+                        className="pointer-events-none absolute inset-0 h-full w-full object-contain transition-[filter] duration-500 group-hover:brightness-110"
                       />
                       <span className="absolute left-4 top-4 bg-[rgba(13,10,8,.82)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-[var(--a2-gold2)]">
                         {newsType(n.title)}
                       </span>
                     </button>
-                    <div className="flex flex-col items-start justify-center gap-4 px-1 py-2 md:px-2">
+                    </Reveal>
+                    <Reveal from={mirrored ? "left" : "right"} delay={Math.min(i, 5) * 40 + 110} className={mirrored ? "md:order-1" : ""}>
+                    <div className={`flex flex-col justify-center gap-4 px-1 py-2 md:px-2 ${mirrored ? "items-start md:items-end md:text-right" : "items-start"}`}>
                       <p className="flex flex-wrap items-center gap-4 font-[family-name:var(--font-rune)] text-[11px] uppercase tracking-[.24em] text-[#5f5747]">
                         <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="text-[#8a6420]" />{n.subtitle}</span>
                         <span className="inline-flex items-center gap-1.5"><Clock3 size={13} className="text-[#8a6420]" />{readingTime(n.description)}</span>
@@ -291,9 +297,11 @@ export function Novidades({ settings, items, nav, content }: { settings: Setting
                         Ler a novidade <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
                       </button>
                     </div>
+                    </Reveal>
                   </article>
-                </Reveal>
-              ))}
+                </li>
+                );
+              })}
             </ol>
           )}
         </div>

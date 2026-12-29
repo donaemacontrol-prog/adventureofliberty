@@ -22,32 +22,49 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css?v=20261229i18n2">
 <link rel="stylesheet" href="/css/aol2.css?v=20261229i18n2">
-<link rel="stylesheet" href="/css/menu-oficial.css?v=20261229menu2">
+<link rel="stylesheet" href="/css/menu-oficial.css?v=20261229geco1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026.png">
 <link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
 
+<script>/* Idioma sem flash: menu oculto até o dicionário traduzir (js/i18n.js libera; teto de 2,5s). */try{var __l=localStorage.getItem("aol-lang");if(__l&&__l!=="pt-BR"){document.documentElement.dataset.aolLangPending=__l;var __s=document.createElement("style");__s.id="aol-lang-pending-style";__s.textContent=".geco-nav,.mobile-panel{opacity:0!important}";document.head.appendChild(__s);setTimeout(function(){var e=document.getElementById("aol-lang-pending-style");if(e)e.remove()},2500)}}catch(e){}</script>
 </head>
 <body data-page="novidades">
-<!-- MENU FLUTUANTE -->
-<header class="nav">
-  <div class="nav-inner">
-    <a class="nav-logo" href="/" aria-label="AOL — voltar ao início"><img src="/assets/logo-aol-2026.webp" alt="AOL" fetchpriority="high"></a>
-    <nav class="nav-links" id="navLinks" aria-label="Menu principal">
-      <a href="/">Início</a>
-      <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Conteúdos <span class="caret">▾</span></button>
+<!-- MENU GECO: topo siga/social + conta; logo trapezoidal central;
+     esquerda Início/Conteúdos/Download, direita Loja/Suporte/Usuário.
+     Itens/rótulos seguem o menu do painel (js/main.js renderMenu);
+     login/nick e idioma são injetados por js/aol2.js e js/i18n.js. -->
+<header class="nav geco-nav">
+  <div class="geco-shell">
+    <div class="geco-top">
+      <div class="geco-follow"><span class="geco-follow-label">Siga</span><a class="geco-social discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial — Discord" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a><a class="geco-social" data-social="youtube" href="/youtubers" title="YouTube — Youtubers do AOL" aria-label="YouTube — Youtubers do AOL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81ZM9.55 15.57V8.43L15.82 12l-6.27 3.57Z"/></svg></a><a class="geco-social" data-social="instagram" href="#" target="_blank" rel="noopener" title="Instagram — AOL Oficial" aria-label="Instagram — AOL Oficial" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.73 1.69 4.88 4.88.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.18-1.63 4.73-4.88 4.88-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.73-1.7-4.88-4.88C2.18 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.97 3.86 2.42 7.15 2.27 8.42 2.21 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95C23.73 2.7 21.31.27 16.95.07 15.67.01 15.26 0 12 0m0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84m0 10.15A4 4 0 1 1 16 12a4 4 0 0 1-4 3.99m7.85-10.4a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0"/></svg></a></div>
+      <div class="geco-account">
+        <a class="geco-account-btn" href="/conta"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Criar conta</span></a>
+        <span class="geco-account-or" aria-hidden="true">ou</span>
+      </div>
+    </div>
+    <div class="nav-inner geco-main">
+      <nav class="nav-links geco-links geco-links-left" id="navLinksLeft" aria-label="Menu principal">
+        <a href="/">Início</a>
+        <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Conteúdos <span class="caret">▾</span></button>
         <div class="nav-drop-menu">
           <a href="https://aolwiki.vercel.app" target="_blank" rel="noopener" style="font-weight:900;--item-color:#00e1ff">Wiki</a>
           <a href="/novidades">Novidades</a><a href="/eventos">Eventos</a><a href="/dev">DEV</a>
           <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/equipe">Equipe</a><a href="/classes">Classes</a><a href="/mapas">Mapas</a><a href="/dungeons">Dungeons</a><a href="/faq">FAQ</a></div></div>
           <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">Comunidade <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/youtubers">Youtubers</a><a href="/apoiadores">Apoiadores</a></div></div>
         </div></div>
-      <a href="/download">Download</a>
-      <a href="/suporte">Suporte</a>
-      <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Usuário <span class="caret">▾</span></button>
-        <div class="nav-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a><a href="/personagem">Página do Personagem</a></div></div>
-    </nav>
-    <a class="discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a>
-    <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
+        <a href="/download">Download</a>
+      </nav>
+      <a class="nav-logo geco-logo" href="/" aria-label="AOL — voltar ao início"><img src="/assets/logo-aol-2026.webp" alt="AOL — Adventure of Liberty" fetchpriority="high"></a>
+      <nav class="nav-links geco-links geco-links-right" id="navLinksRight" aria-label="Menu principal — loja, suporte e usuário">
+        <a href="/loja">Loja</a>
+        <a href="/suporte">Suporte</a>
+        <div class="nav-drop"><button type="button" class="nav-drop-btn" aria-haspopup="true" aria-expanded="false">Usuário <span class="caret">▾</span></button>
+        <div class="nav-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a></div></div>
+      </nav>
+      <div class="geco-tools">
+        <button class="hamburger" id="hamburger" aria-label="Abrir menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
   </div>
 </header>
 <nav class="mobile-panel" id="mobilePanel" aria-label="Menu mobile">
@@ -57,10 +74,12 @@
     <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">O jogo <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/equipe">Equipe</a><a href="/classes">Classes</a><a href="/mapas">Mapas</a><a href="/dungeons">Dungeons</a><a href="/faq">FAQ</a></div></div>
     <div class="nav-subgroup"><button type="button" class="nav-sub-btn" aria-haspopup="true" aria-expanded="false">Comunidade <span class="caret" aria-hidden="true">▸</span></button><div class="nav-sub-menu"><a href="/youtubers">Youtubers</a><a href="/apoiadores">Apoiadores</a></div></div></div></div>
   <a href="/download">Download</a>
+  <a href="/loja">Loja</a>
   <a href="/suporte">Suporte</a>
   <div class="mobile-drop"><button type="button" class="mobile-drop-btn" aria-expanded="false">Usuário <span class="caret">▾</span></button>
-    <div class="mobile-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a><a href="/personagem">Página do Personagem</a></div></div>
+    <div class="mobile-drop-menu"><a href="/conta">Criar conta</a><a href="/gerenciar-conta">Gerenciar Conta</a></div></div>
   <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord — AOL Oficial</a>
+  <div class="geco-drawer-social"><span class="geco-follow-label">Siga</span><a class="geco-social discord-ico" href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener" title="AOL Oficial — Discord" aria-label="AOL Oficial — Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885 1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.583 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.994 3.031.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.227-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.873-.892.077.077 0 0 1-.007-.13c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.13 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.003-3.031.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.55-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z"/></svg><span>AOL Oficial</span></a><a class="geco-social" data-social="youtube" href="/youtubers" title="YouTube — Youtubers do AOL" aria-label="YouTube — Youtubers do AOL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81ZM9.55 15.57V8.43L15.82 12l-6.27 3.57Z"/></svg></a><a class="geco-social" data-social="instagram" href="#" target="_blank" rel="noopener" title="Instagram — AOL Oficial" aria-label="Instagram — AOL Oficial" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.73 1.69 4.88 4.88.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.18-1.63 4.73-4.88 4.88-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.73-1.7-4.88-4.88C2.18 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.97 3.86 2.42 7.15 2.27 8.42 2.21 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95C23.73 2.7 21.31.27 16.95.07 15.67.01 15.26 0 12 0m0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84m0 10.15A4 4 0 1 1 16 12a4 4 0 0 1-4 3.99m7.85-10.4a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0"/></svg></a></div>
 </nav>
 
 <!-- NOTÍCIA -->
@@ -163,11 +182,11 @@
   </div>
 </div>
 
-<script src="/js/i18n.js?v=20261229i18n2"></script>
-<script src="/js/main.js?v=20261229menu2"></script>
+<script src="/js/i18n.js?v=20261229geco1"></script>
+<script src="/js/main.js?v=20261229geco1"></script>
 <script src="/js/cookies.js"></script>
 <script src="/js/novidade.js"></script>
-<script src="/js/aol2.js?v=20261229i18n2" defer></script>
+<script src="/js/aol2.js?v=20261229geco1" defer></script>
 <script src="/js/analytics.js" defer></script>
 </body>
 </html>

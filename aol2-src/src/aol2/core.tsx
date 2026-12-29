@@ -49,6 +49,22 @@ export function DiscordIcon({ size = 18 }: { size?: number }) {
   );
 }
 
+export function YoutubeIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81ZM9.55 15.57V8.43L15.82 12l-6.27 3.57Z" />
+    </svg>
+  );
+}
+
+export function InstagramIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.73 1.69 4.88 4.88.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.18-1.63 4.73-4.88 4.88-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.73-1.7-4.88-4.88C2.18 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.97 3.86 2.42 7.15 2.27 8.42 2.21 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95C23.73 2.7 21.31.27 16.95.07 15.67.01 15.26 0 12 0m0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84m0 10.15A4 4 0 1 1 16 12a4 4 0 0 1-4 3.99m7.85-10.4a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0" />
+    </svg>
+  );
+}
+
 /* ------------------------------- reveal ------------------------------- */
 export function useWide(minWidth = 1024): boolean {
   const [wide, setWide] = useState(() =>
@@ -68,11 +84,15 @@ export function Reveal({
   delay = 0,
   className = "",
   as: Tag = "div",
+  from = "up",
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
   as?: "div" | "section" | "article" | "li";
+  /** Direção de surgimento: "up" (fade+subida, padrão das seções),
+   *  "left"/"right" (entrada cruzada, ex.: Novidades espelhadas). */
+  from?: "up" | "left" | "right";
 }) {
   const ref = useRef<HTMLElement | null>(null);
   const [inView, setInView] = useState(false);
@@ -96,19 +116,59 @@ export function Reveal({
     return () => io.disconnect();
   }, []);
   const Comp = Tag as "div";
+  const hidden =
+    from === "left"
+      ? "translateX(-56px) translateY(14px) scale(.985)"
+      : from === "right"
+        ? "translateX(56px) translateY(14px) scale(.985)"
+        : "translateY(42px) scale(.985)";
   return (
     <Comp
       ref={ref as never}
-      className={className}
+      className={`a2-rise ${className}`}
+      data-rise={from}
+      data-inview={inView ? "true" : "false"}
       style={{
         opacity: inView ? 1 : 0,
-        transform: inView ? "translateY(0) scale(1)" : "translateY(42px) scale(.985)",
+        transform: inView ? "translate(0, 0) scale(1)" : hidden,
         transition: `opacity .85s cubic-bezier(.22,1,.36,1) ${delay}ms, transform .85s cubic-bezier(.22,1,.36,1) ${delay}ms`,
       }}
     >
       {children}
     </Comp>
   );
+}
+
+/** Capa da novidade pode ser vídeo (admin: cover_image_url aceita
+ *  mp4/webm/mov): toca sem áudio, em loop, inline — como um GIF épico.
+ *  Sem campo de poster no banco, o poster é a arte oficial de fallback
+ *  (some assim que o vídeo carrega; se o vídeo falhar, a arte fica).
+ *  prefers-reduced-motion: não toca sozinho, ganha controles. */
+export function isVideoCover(url: string): boolean {
+  return /\.(mp4|webm|mov)(\?|#|$)/i.test(url || "");
+}
+export function NewsCover({ src, className = "", detail = false }: { src: string; className?: string; detail?: boolean }) {
+  const url = resolveImage(src);
+  const [reduced] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  if (isVideoCover(url)) {
+    return (
+      <video
+        src={url}
+        poster={ART.capaRaid}
+        autoPlay={!reduced}
+        muted
+        loop
+        playsInline
+        controls={detail && reduced}
+        preload="metadata"
+        aria-label="Vídeo de capa da novidade (sem áudio)"
+        className={className}
+      />
+    );
+  }
+  return <img src={url} alt="" loading={detail ? undefined : "lazy"} decoding="async" className={className} />;
 }
 
 /* --------------------------- chapter heading --------------------------- */
@@ -456,7 +516,7 @@ export function AccountMenu({ nav }: { nav: Nav }) {
   };
 
   return (
-    <div ref={ref} className="relative ml-auto shrink-0 min-[901px]:ml-0">
+    <div ref={ref} className="relative shrink-0">
       <button
         type="button"
         aria-haspopup="menu"
@@ -690,6 +750,7 @@ export function Header({
   const [pinnedMenu, setPinnedMenu] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [drawerGroup, setDrawerGroup] = useState<string | null>(null);
+  const [drawerSub, setDrawerSub] = useState<string | null>(null);
   const [langOpen, setLangOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
 
@@ -764,14 +825,14 @@ export function Header({
     },
   ];
 
-  /* Usuário▾ — mesmo dropdown do Gerenciar Conta, à direita do
-     Suporte: Criar conta · Gerenciar Conta · Página do Personagem. */
+  /* Usuário▾ — dropdown GECO à direita do Suporte:
+     só Criar conta · Gerenciar Conta (Personagem fica no
+     painel do login). */
   const usuario: { group?: string; items: MenuEntry[] }[] = [
     {
       items: [
         { label: labelFor("/conta", "Criar conta"), route: "conta" },
         { label: labelFor("/gerenciar-conta", "Gerenciar Conta"), route: "gerenciar" },
-        { label: labelFor("/personagem", "Página do Personagem"), path: "/personagem" },
       ],
     },
   ];
@@ -844,8 +905,8 @@ export function Header({
         <ChevronDown size={14} className={`transition-transform duration-300 ${openMenu === id ? "rotate-180" : ""}`} />
       </button>
       {openMenu === id ? (
-        <div id={`a2-menu-${id}`} role="menu" aria-label={label} className="a2-drop absolute left-1/2 top-full z-50 w-[210px] -translate-x-1/2 pt-[14px]">
-          <div className="rounded-[6px_22px_6px_22px] border border-[rgba(201,162,39,.5)] bg-[rgba(13,10,8,.94)] p-2 shadow-[0_22px_50px_rgba(0,0,0,.55)] backdrop-blur-[20px]">
+        <div id={`a2-menu-${id}`} role="menu" aria-label={label} className={`a2-drop absolute top-full z-50 w-[232px] pt-[16px] ${id === "usuario" ? "right-[-34px]" : "left-1/2 -translate-x-1/2"}`}>
+          <div className="geco-drop-panel border border-[rgba(201,162,39,.5)] bg-[rgba(13,10,8,.94)] p-2 shadow-[0_22px_50px_rgba(0,0,0,.55)] backdrop-blur-[20px]">
             {groups.map((g, gi) => g.group ? (
               <div key={g.group} className="a2-subgroup relative border-t border-[rgba(212,164,55,.25)] mt-1 pt-1">
                 <button type="button" aria-haspopup="menu" className="a2-drop-item a2-sub-btn group flex w-full items-center justify-between gap-6 rounded-[10px] px-[14px] py-[11px] text-left font-[family-name:var(--font-rune)] text-[.86rem] font-bold uppercase tracking-[.08em] text-[#e8c96a]">
@@ -894,9 +955,19 @@ export function Header({
           {groups.map((g, gi) => (
             <div key={g.group ?? gi}>
               {g.group ? (
-                <p className="px-[10px] pb-1 pt-3 font-[family-name:var(--font-rune)] text-[12px] font-bold uppercase tracking-[.1em] text-[#e8c96a]">{g.group}</p>
+                <button
+                  type="button"
+                  aria-expanded={drawerSub === g.group}
+                  onClick={() => setDrawerSub(drawerSub === g.group ? null : (g.group ?? null))}
+                  className="flex min-h-11 w-full items-center justify-between px-[10px] py-[11px] text-left font-[family-name:var(--font-rune)] text-[13px] font-bold uppercase tracking-[.1em] text-[#e8c96a]"
+                >
+                  {g.group}
+                  <span aria-hidden="true" className={`flex h-8 w-8 flex-none items-center justify-center rounded-full border border-[rgba(212,164,55,.65)] bg-[rgba(212,164,55,.16)] text-[#f0c75e] shadow-[0_0_12px_rgba(212,164,55,.35)] transition-transform duration-300 ${drawerSub === g.group ? "rotate-90 bg-[rgba(212,164,55,.3)]" : ""}`}>
+                    <ChevronRight size={20} strokeWidth={2.75} />
+                  </span>
+                </button>
               ) : null}
-              {g.items.map((e) => (
+              {(!g.group || drawerSub === g.group) && g.items.map((e) => (
                 <button
                   key={e.label}
                   type="button"
@@ -915,142 +986,182 @@ export function Header({
   );
 
   const conteudosActive = ["novidades", "eventos", "dev", "youtubers", "youtuber", "apoiadores"].includes(nav.route);
+  const logoSrc = content?.menu.logo || resolveImage(settings.logoImage) || ART.logo;
+  /* Sociais do topo GECO: Discord real do painel; YouTube/Instagram
+     só com link real salvo em Links principais (sem link, YouTube
+     leva aos Youtubers e Instagram some — nunca inventar perfil). */
+  const socialRow = (
+    <>
+      <span className="geco-follow-label">Siga</span>
+      <a href={settings.socialDiscord} target="_blank" rel="noreferrer" title="AOL Oficial — Discord" aria-label="AOL Oficial — Discord" className="geco-social">
+        <DiscordIcon size={18} />
+      </a>
+      {settings.socialYoutube ? (
+        <a href={settings.socialYoutube} target="_blank" rel="noreferrer" title="YouTube — AOL Oficial" aria-label="YouTube — AOL Oficial" className="geco-social">
+          <YoutubeIcon size={19} />
+        </a>
+      ) : (
+        <button type="button" title="YouTube — Youtubers do AOL" aria-label="YouTube — Youtubers do AOL" className="geco-social" onClick={() => { setDrawer(false); nav.go("youtubers"); }}>
+          <YoutubeIcon size={19} />
+        </button>
+      )}
+      {settings.socialInstagram ? (
+        <a href={settings.socialInstagram} target="_blank" rel="noreferrer" title="Instagram — AOL Oficial" aria-label="Instagram — AOL Oficial" className="geco-social">
+          <InstagramIcon size={18} />
+        </a>
+      ) : null}
+    </>
+  );
 
   return (
     <>
-      {/* Menu oficial EXATO do Gerenciar Conta (imagem 1): barra
-          flutuante arredondada escura/dourada, logo à esquerda,
-          INÍCIO · CONTEÚDOS▾ · DOWNLOAD · SUPORTE · USUÁRIO▾,
-          Discord branco "AOL OFICIAL", caixa OZY/login expansível,
-          círculo de status e PT com bandeira do Brasil▾.
-          Mobile (<=900px, igual ao estático): logo + login + PT +
-          hamburger; o resto vive no painel do hamburger. */}
+      {/* MENU GECO (prints Kaue 29/12): topo Siga/sociais + Criar
+          conta · ou · Entrar (nick quando logado); logo trapezoidal
+          central com acentos dourados; esquerda Início/Conteúdos/
+          Download, direita Loja/Suporte/Usuário; idioma + status na
+          ponta. Scroll recolhe o topo e encolhe o logo. O visual
+          mora em css/menu-oficial.css, compartilhado com as
+          páginas estáticas. */}
       <header
         ref={headerRef}
         data-scrolled={scrolled ? "true" : "false"}
-        className={`a2-menu-bar fixed left-0 right-0 z-[70] mx-auto w-[min(1340px,calc(100%-28px))] transition-[top,background-color,box-shadow] duration-300 ${scrolled ? "top-2" : "top-[14px]"}`}
+        className={`nav geco-nav a2-menu-bar fixed left-0 right-0 top-0 z-[70] ${scrolled ? "geco-scrolled" : ""}`}
       >
-        <div className={`a2-header-inner flex w-full items-center gap-[clamp(8px,1vw,18px)] pl-[clamp(12px,1vw,18px)] pr-[10px] transition-[padding] duration-300 ${scrolled ? "py-1" : "py-2"}`}>
-          <button
-            type="button"
-            onClick={() => {
-              closeMenus();
-              nav.go("home");
-            }}
-            aria-label="AOL — Adventure of Liberty, voltar ao início"
-            className="min-w-0 shrink-0 cursor-pointer"
-          >
-            <img
-              src={content?.menu.logo || resolveImage(settings.logoImage) || ART.logo}
-              alt="AOL — Adventure of Liberty"
-              className={`a2-header-logo w-auto max-w-[34vw] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] transition-[height] duration-300 ${scrolled ? "h-[34px] max-[760px]:h-[30px]" : "h-[clamp(40px,3.2vw,48px)]"}`}
-            />
-          </button>
-
-          <nav aria-label="Menu principal" className="hidden min-w-0 flex-1 items-center justify-center gap-[clamp(0px,.15vw,2px)] min-[901px]:flex">
+        <div className="geco-shell">
+          <div className="geco-top">
+            <div className="geco-follow">{socialRow}</div>
+            <div className="geco-account">
+              <button
+                type="button"
+                className="geco-account-btn"
+                onClick={() => {
+                  closeMenus();
+                  nav.go("conta");
+                }}
+              >
+                <UserPlus size={15} />
+                <span>{labelFor("/conta", "Criar conta")}</span>
+              </button>
+              <span className="geco-account-or" aria-hidden="true">ou</span>
+              <AccountMenu nav={nav} />
+            </div>
+          </div>
+          <div className="nav-inner geco-main">
+            <nav aria-label="Menu principal" className="nav-links geco-links geco-links-left max-[900px]:hidden">
+              <button
+                type="button"
+                className="a2-navlink"
+                data-active={nav.route === "home"}
+                onClick={() => {
+                  closeMenus();
+                  nav.go("home");
+                }}
+              >
+                {labelFor("/", "Início")}
+              </button>
+              {dropdown("conteudos", "Conteúdos", conteudos, conteudosActive)}
+              <button
+                type="button"
+                className="a2-navlink"
+                onClick={() => {
+                  closeMenus();
+                  nav.go("home", "download");
+                }}
+              >
+                {labelFor("/download", "Download")}
+              </button>
+            </nav>
             <button
               type="button"
-              className="a2-navlink"
-              data-active={nav.route === "home"}
               onClick={() => {
                 closeMenus();
                 nav.go("home");
               }}
+              aria-label="AOL — Adventure of Liberty, voltar ao início"
+              className="nav-logo geco-logo"
             >
-              {labelFor("/", "Início")}
+              <img src={logoSrc} alt="AOL — Adventure of Liberty" />
             </button>
-            {dropdown("conteudos", "Conteúdos", conteudos, conteudosActive)}
-            <button
-              type="button"
-              className="a2-navlink"
-              onClick={() => {
-                closeMenus();
-                nav.go("home", "download");
-              }}
-            >
-              {labelFor("/download", "Download")}
-            </button>
-            <button
-              type="button"
-              className="a2-navlink"
-              data-active={nav.route === "suporte"}
-              onClick={() => {
-                closeMenus();
-                nav.go("suporte");
-              }}
-            >
-              {labelFor("/suporte", "Suporte")}
-            </button>
-            {dropdown("usuario", "Usuário", usuario, false)}
-          </nav>
-
-          <a
-            href={settings.socialDiscord}
-            target="_blank"
-            rel="noreferrer"
-            title="AOL Oficial"
-            aria-label="AOL Oficial — Discord"
-            className="a2-discord-ico max-[900px]:hidden"
-          >
-            <DiscordIcon size={26} />
-            <span>AOL Oficial</span>
-          </a>
-          <AccountMenu nav={nav} />
-          <ServerBall settings={settings} />
-          <div className="relative shrink-0" data-no-i18n>
-            <button
-              type="button"
-              className="a2-lang-btn"
-              aria-expanded={langOpen}
-              aria-haspopup="menu"
-              aria-controls="a2-menu-idioma"
-              aria-label={`Alterar idioma: ${LANGS.find((l) => l.code === lang)?.label ?? lang}`}
-              title="Alterar idioma"
-              onClick={() => {
-                // Sem hover aqui: primeiro clique abre e fica, segundo
-                // clique / Escape / clique fora fecha (idem dropdowns).
-                setOpenMenu(null);
-                setPinnedMenu(null);
-                setLangOpen(!langOpen);
-              }}
-            >
-              <FlagIcon flag={LANGS.find((l) => l.code === lang)?.flag ?? "br"} />
-              <span>{lang}</span>
-              <span aria-hidden="true" className={`text-[9px] transition-transform duration-300 ${langOpen ? "rotate-180" : ""}`}>▾</span>
-            </button>
-            {langOpen ? (
-              <div id="a2-menu-idioma" role="menu" aria-label="Alterar idioma" className="a2-drop a2-lang-drop absolute right-0 top-[calc(100%+12px)] z-50 w-[236px] max-w-[calc(100vw-24px)]">
-                <div className="rounded-[14px] border border-[rgba(212,164,55,.55)] bg-[rgba(23,16,11,.97)] p-2 shadow-[0_18px_40px_rgba(0,0,0,.55)]">
-                  {LANGS.map((l) => (
-                    <button
-                      key={l.code}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={lang === l.code}
-                      onClick={() => {
-                        setLang(l.code);
-                        setLangOpen(false);
-                      }}
-                      className={`flex w-full items-center gap-[10px] rounded-[10px] px-3 py-[10px] text-left text-sm font-semibold transition-colors hover:bg-[rgba(212,164,55,.18)] ${lang === l.code ? "text-[#f0c75e]" : "text-[#f4ead2]"}`}
-                    >
-                      <FlagIcon flag={l.flag} large />
-                      <span>{l.label}</span>
-                      {lang === l.code ? <span aria-hidden="true" className="ml-auto text-[#e8b33c]">✓</span> : null}
-                    </button>
-                  ))}
-                </div>
+            <nav aria-label="Menu principal — loja, suporte e usuário" className="nav-links geco-links geco-links-right max-[900px]:hidden">
+              <button
+                type="button"
+                className="a2-navlink"
+                onClick={() => {
+                  closeMenus();
+                  window.location.assign("/loja");
+                }}
+              >
+                {labelFor("/loja", "Loja")}
+              </button>
+              <button
+                type="button"
+                className="a2-navlink"
+                data-active={nav.route === "suporte"}
+                onClick={() => {
+                  closeMenus();
+                  nav.go("suporte");
+                }}
+              >
+                {labelFor("/suporte", "Suporte")}
+              </button>
+              {dropdown("usuario", "Usuário", usuario, false)}
+            </nav>
+            <div className="geco-tools">
+              <ServerBall settings={settings} />
+              <div className="relative shrink-0" data-no-i18n>
+                <button
+                  type="button"
+                  className="a2-lang-btn"
+                  aria-expanded={langOpen}
+                  aria-haspopup="menu"
+                  aria-controls="a2-menu-idioma"
+                  aria-label={`Alterar idioma: ${LANGS.find((l) => l.code === lang)?.label ?? lang}`}
+                  title="Alterar idioma"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setPinnedMenu(null);
+                    setLangOpen(!langOpen);
+                  }}
+                >
+                  <FlagIcon flag={LANGS.find((l) => l.code === lang)?.flag ?? "br"} />
+                  <span className="aol-lang-code">{lang}</span>
+                  <span aria-hidden="true" className={`text-[9px] transition-transform duration-300 ${langOpen ? "rotate-180" : ""}`}>▾</span>
+                </button>
+                {langOpen ? (
+                  <div id="a2-menu-idioma" role="menu" aria-label="Alterar idioma" className="a2-drop a2-lang-drop absolute right-0 top-[calc(100%+12px)] z-50 w-[236px] max-w-[calc(100vw-24px)]">
+                    <div className="geco-drop-panel border border-[rgba(212,164,55,.55)] bg-[rgba(23,16,11,.97)] p-2 shadow-[0_18px_40px_rgba(0,0,0,.55)]">
+                      {LANGS.map((l) => (
+                        <button
+                          key={l.code}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={lang === l.code}
+                          onClick={() => {
+                            setLang(l.code);
+                            setLangOpen(false);
+                          }}
+                          className={`flex w-full items-center gap-[10px] rounded-[10px] px-3 py-[10px] text-left text-sm font-semibold transition-colors hover:bg-[rgba(212,164,55,.18)] ${lang === l.code ? "text-[#f0c75e]" : "text-[#f4ead2]"}`}
+                        >
+                          <FlagIcon flag={l.flag} large />
+                          <span>{l.label}</span>
+                          {lang === l.code ? <span aria-hidden="true" className="ml-auto text-[#e8b33c]">✓</span> : null}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+              <button
+                type="button"
+                className="a2-hamburger shrink-0 min-[901px]:hidden"
+                aria-label={drawer ? "Fechar menu" : "Abrir menu"}
+                aria-expanded={drawer}
+                onClick={() => setDrawer(!drawer)}
+              >
+                {drawer ? "✕" : "☰"}
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            className="a2-hamburger shrink-0 min-[901px]:hidden"
-            aria-label={drawer ? "Fechar menu" : "Abrir menu"}
-            aria-expanded={drawer}
-            onClick={() => setDrawer(!drawer)}
-          >
-            {drawer ? "✕" : "☰"}
-          </button>
         </div>
       </header>
 
@@ -1059,7 +1170,7 @@ export function Header({
           <button type="button" aria-label="Fechar menu" className="absolute inset-0 bg-black/75" onClick={() => setDrawer(false)} />
           <div className="a2-drawer texture-stone absolute right-0 top-0 flex h-full w-[min(360px,88vw)] flex-col overflow-y-auto border-l border-[var(--a2-line)] bg-[var(--a2-ink2)] pb-6">
             <div className="flex items-center justify-between px-6 py-5">
-              <img src={content?.menu.logo || resolveImage(settings.logoImage) || ART.logo} alt="AOL — Adventure of Liberty" className="h-10 w-auto object-contain" />
+              <img src={logoSrc} alt="AOL — Adventure of Liberty" className="h-10 w-auto object-contain" />
               <button type="button" aria-label="Fechar menu" onClick={() => setDrawer(false)} className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] text-[var(--a2-parch)]">
                 <X size={20} />
               </button>
@@ -1068,6 +1179,7 @@ export function Header({
               {drawerLink({ label: labelFor("/", "Início"), route: "home" })}
               {drawerSection("conteudos", "Conteúdos", conteudos)}
               {drawerLink({ label: labelFor("/download", "Download"), route: "home", anchor: "download" })}
+              {drawerLink({ label: labelFor("/loja", "Loja"), path: "/loja" })}
               {drawerLink({ label: labelFor("/suporte", "Suporte"), route: "suporte" })}
               {drawerSection("usuario", "Usuário", usuario)}
               <a
@@ -1078,6 +1190,7 @@ export function Header({
               >
                 <DiscordIcon size={22} /> Discord — AOL Oficial
               </a>
+              <div className="geco-drawer-social flex items-center gap-[10px] px-[10px] py-[16px]">{socialRow}</div>
               <div className="flex items-center justify-between gap-3 px-[10px] py-[14px]" data-no-i18n>
                 <span className="font-[family-name:var(--font-rune)] text-[13px] font-bold uppercase tracking-[.08em] text-[#f4ead2]">Alterar idioma</span>
                 <div className="flex flex-wrap justify-end gap-2">

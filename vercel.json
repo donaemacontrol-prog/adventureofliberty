@@ -244,6 +244,14 @@
     {
       "source": "/admin/aol2",
       "destination": "/admin/aol2.html"
+    },
+    {
+      "source": "/loja",
+      "destination": "/loja.html"
+    },
+    {
+      "source": "/admin/loja",
+      "destination": "/admin/loja.html"
     }
   ],
   "redirects": [
@@ -378,13 +386,8 @@
       "permanent": true
     },
     {
-      "source": "/loja",
-      "destination": "/",
-      "permanent": false
-    },
-    {
       "source": "/loja/",
-      "destination": "/",
+      "destination": "/loja",
       "permanent": false
     }
   ],

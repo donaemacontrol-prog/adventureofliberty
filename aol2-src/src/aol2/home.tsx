@@ -18,6 +18,7 @@ import { fixText, type Aol2Content, type HeroSlide } from "../api";
 import {
   ChapterHead,
   DiscordIcon,
+  NewsCover,
   Reveal,
   itemsOf,
   norm,
@@ -113,7 +114,7 @@ function Embers() {
       window.removeEventListener("resize", resize);
     };
   }, []);
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] h-full w-full" />;
 }
 
 function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav; slides: HeroSlide[]; content: Aol2Content }) {
@@ -126,6 +127,11 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
   // original) abaixo do menu flutuante, em qualquer dispositivo.
   const list = slides.length ? slides : [];
   const [idx, setIdx] = useState(0);
+  /* Transição Valkivid (cima pra baixo): o slide anterior fica como
+     camada de mídia saindo por baixo enquanto o novo desce de cima.
+     Só a MÍDIA tem duas camadas — texto/botões continuam só do slide
+     ativo (nada sobrepõe). A camada antiga desmonta ao fim (~950ms). */
+  const [prevIdx, setPrevIdx] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
   const slide = list[Math.min(idx, Math.max(0, list.length - 1))];
@@ -136,9 +142,16 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
 
   useEffect(() => {
     if (paused || reduced || list.length < 2) return;
-    const t = window.setInterval(() => setIdx((v) => (v + 1) % list.length), 6000);
+    const t = window.setInterval(() => go(idx + 1), 6000);
     return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paused, reduced, list.length, idx]);
+
+  useEffect(() => {
+    if (prevIdx === null) return;
+    const t = window.setTimeout(() => setPrevIdx(null), 980);
+    return () => window.clearTimeout(t);
+  }, [prevIdx, idx]);
 
   if (!slide) return null;
   // Grupo Hero do admin (hero.aol2.*) manda no slide 1 quando preenchido;
@@ -152,7 +165,62 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
   const title = first && heroA.heading ? heroA.heading : slide.title;
   const ctaLabel = first && heroA.primaryLabel ? heroA.primaryLabel : slide.ctaLabel;
   const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(slideImg);
-  const go = (i: number) => setIdx(((i % list.length) + list.length) % list.length);
+  const go = (i: number) => {
+    const target = ((i % list.length) + list.length) % list.length;
+    if (target === idx) return;
+    setPrevIdx(reduced ? null : idx);
+    setIdx(target);
+  };
+  /* Camada de mídia de um slide (atual descendo de cima / anterior
+     saindo por baixo). Mesma arte, vídeo e poster de antes. */
+  const mediaLayer = (sl: HeroSlide, i: number, layer: "enter" | "exit") => {
+    const img = i === 0 && heroA.bgImage && !/hero-mundo\.webp$/i.test(heroA.bgImage) ? heroA.bgImage : sl.img;
+    const video = /\.(mp4|webm|mov)(\?|$)/i.test(img);
+    return (
+      <div
+        key={`media-${layer}-${i}`}
+        aria-hidden={layer === "exit" || !video ? true : undefined}
+        className={`a2-hero-media absolute inset-0 ${layer === "enter" && prevIdx !== null ? "a2-hero-enter" : ""} ${layer === "exit" ? "a2-hero-exit" : ""}`}
+        style={{ zIndex: layer === "enter" ? 1 : 0 }}
+      >
+        <img
+          src={video ? sl.poster || img : sl.imgMobile || img}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          className="a2-hero-blur hidden"
+        />
+        {video && !reduced ? (
+          <video
+            key={img}
+            src={img}
+            poster={sl.poster}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-label={layer === "enter" ? sl.title : undefined}
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+        ) : (
+          <picture>
+            {sl.imgMobile ? <source media="(max-width: 760px)" srcSet={sl.imgMobile} /> : null}
+            <img
+              src={video ? sl.poster || img : img}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover object-[center_28%]"
+              fetchPriority={layer === "enter" && i === 0 ? "high" : undefined}
+              loading={layer === "enter" && i === 0 ? undefined : "lazy"}
+              decoding="async"
+            />
+          </picture>
+        )}
+      </div>
+    );
+  };
 
   const cta = ctaLabel ? (
     slide.ctaHref === "/apoiadores" ? (
@@ -196,53 +264,16 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
       {/* Arte/vídeo do slide como FUNDO do hero inteiro (cover): texto,
           botões, chips e miniaturas vivem sobre a imagem — sem moldura
           flutuando nem caixa/sombra preta separada. */}
-      <div key={`media-${idx}`} className="a2-hero-media a2-fade-slide absolute inset-0" aria-hidden={isVideo ? undefined : true}>
-        {/* Fundo borrado só no mobile (theme.css <=900px): preenche o
-            letterbox do contain sem cortar a arte principal. */}
-        <img
-          src={isVideo ? slide.poster || slideImg : slide.imgMobile || slideImg}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-          className="a2-hero-blur hidden"
-        />
-        {isVideo && !reduced ? (
-          <video
-            key={slideImg}
-            src={slideImg}
-            poster={slide.poster}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            aria-label={slide.title}
-            className="absolute inset-0 h-full w-full object-cover object-center"
-          />
-        ) : (
-          <picture>
-            {slide.imgMobile ? <source media="(max-width: 760px)" srcSet={slide.imgMobile} /> : null}
-            <img
-              src={isVideo ? slide.poster || slideImg : slideImg}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover object-[center_28%]"
-              fetchPriority={idx === 0 ? "high" : undefined}
-              loading={idx === 0 ? undefined : "lazy"}
-              decoding="async"
-            />
-          </picture>
-        )}
-      </div>
+      {prevIdx !== null && list[prevIdx] ? mediaLayer(list[prevIdx], prevIdx, "exit") : null}
+      {mediaLayer(slide, idx, "enter")}
       {/* Véus só onde precisa: topo sob o menu flutuante e base do texto. */}
-      <div aria-hidden="true" className="a2-hero-veil pointer-events-none absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.62)] via-transparent to-[rgba(13,10,8,.92)]" />
-      <div aria-hidden="true" className="a2-hero-veil pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(13,10,8,.55)] via-transparent to-transparent" />
+      <div aria-hidden="true" className="a2-hero-veil pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-[rgba(13,10,8,.62)] via-transparent to-[rgba(13,10,8,.92)]" />
+      <div aria-hidden="true" className="a2-hero-veil pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[rgba(13,10,8,.55)] via-transparent to-transparent" />
       <Embers />
 
       {/* Conteúdo do slide ativo sobre a arte (key: o anterior sai inteiro
           antes de o próximo entrar — nenhum botão sobrepõe o seguinte). */}
-      <div key={`content-${idx}`} className="a2-wrap a2-hero-content a2-hero-in relative flex flex-1 flex-col items-start justify-end gap-4 pb-6 pt-36 md:gap-5 md:pt-40">
+      <div key={`content-${idx}`} className="a2-wrap a2-hero-content a2-hero-in relative z-[3] flex flex-1 flex-col items-start justify-end gap-4 pb-6 pt-36 md:gap-5 md:pt-40">
         <span className="a2-eyebrow flex items-center gap-3 !text-[13px] [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
           {kicker}
@@ -272,7 +303,7 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
 
       {/* Miniaturas + setas DENTRO do hero, abaixo do conteúdo, sobre a arte. */}
       {list.length > 1 ? (
-        <div className="a2-wrap a2-hero-controls relative flex items-center justify-end gap-3 pb-8 md:pb-10">
+        <div className="a2-wrap a2-hero-controls relative z-[3] flex items-center justify-end gap-3 pb-8 md:pb-10">
           <span className="a2-hero-counter mr-auto font-[family-name:var(--font-rune)] text-xs tabular-nums tracking-[.24em] text-[#e8dcc0] [text-shadow:0_2px_10px_rgba(0,0,0,.9)]" aria-live="polite">
             {String(idx + 1).padStart(2, "0")} / {String(list.length).padStart(2, "0")} — {slide.thumb}
           </span>
@@ -412,7 +443,7 @@ function Classes({ settings, items, content }: { settings: Settings; items: Item
 
         <Reveal delay={100} className="mt-14">
           {wide ? (
-          <div className="flex h-[500px] gap-2" role="tablist" aria-label="Classes do AOL"
+          <div className="a2-stagger-children flex h-[500px] gap-2" role="tablist" aria-label="Classes do AOL"
             onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
             {classes.map((c, i) => {
               const isOpen = i === open;
@@ -421,7 +452,7 @@ function Classes({ settings, items, content }: { settings: Settings; items: Item
                 <article
                   key={c.id}
                   data-open={isOpen}
-                  className="a2-blade group relative min-w-0 overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]"
+                  className="a2-blade a2-lift group relative min-w-0 overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]"
                   style={{ flex: isOpen ? "3.4 1 0%" : "1 1 0%" }}
                   onMouseEnter={() => hover(i)}
                 >
@@ -455,7 +486,7 @@ function Classes({ settings, items, content }: { settings: Settings; items: Item
             })}
           </div>
           ) : (
-          <div className="flex flex-col gap-2">
+          <div className="a2-stagger-children flex flex-col gap-2">
             {classes.map((c, i) => {
               const isOpen = i === open;
               const accent = CLASS_ACCENT[c.title] ?? "#e8b33c";
@@ -623,7 +654,7 @@ function Mundo({ items, nav, content }: { items: Item[]; nav: Nav; content: Aol2
                   type="button"
                   onClick={() => setLightbox(i)}
                   aria-label={`Ampliar arte de ${p.title}`}
-                  className="a2-frame group relative mb-10 block w-full overflow-hidden border border-[var(--a2-line)]"
+                  className="a2-frame a2-lift group relative mb-10 block w-full overflow-hidden border border-[var(--a2-line)]"
                 >
                   <img src={p.img} alt={p.alt} loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                   <span className="absolute bottom-3 right-3 bg-[rgba(13,10,8,.75)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] uppercase tracking-[.2em] text-[var(--a2-gold2)]">
@@ -759,7 +790,7 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
             <h3 className="a2-giant text-3xl text-[var(--a2-parch)] md:text-4xl">{content.conta.heading}</h3>
             <p className="max-w-lg text-[var(--a2-dim)]">{content.conta.intro}</p>
           </div>
-          <div className="mt-8 grid gap-5 sm:grid-cols-3">
+          <div className="a2-stagger-children mt-8 grid gap-5 sm:grid-cols-3">
             {contaCards.map((c) => (
               <a
                 key={c.title}
@@ -854,7 +885,7 @@ function Equipe({ settings, items, content }: { settings: Settings; items: Item[
           </Reveal>
         </div>
         <Reveal delay={100}>
-          <div className="flex items-stretch justify-center gap-2 md:gap-3" role="tablist" aria-label="Membros da equipe">
+          <div className="a2-stagger-children flex items-stretch justify-center gap-2 md:gap-3" role="tablist" aria-label="Membros da equipe">
             {team.map((m, i) => {
               const isSel = i === idx;
               const img = resolveImage(m.image);
@@ -961,12 +992,9 @@ function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
             <article className="a2-card group grid overflow-hidden border border-[var(--a2-line)] bg-[#120d0a] lg:grid-cols-[440px_1fr]">
               <div className="relative aspect-square w-full overflow-hidden bg-[radial-gradient(120%_120%_at_50%_35%,#3a2d1a_0%,#171210_58%,#0d0a08_100%)]">
                 {/* Capa quadrada e inteira (contain), desktop e celular. */}
-                <img
-                  src={resolveImage(latest.image)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-contain transition-[filter] duration-500 group-hover:brightness-110"
+                <NewsCover
+                  src={latest.image}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-contain transition-[filter] duration-500 group-hover:brightness-110"
                 />
                 <span className="absolute left-5 top-5 bg-[var(--a2-red)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-white">
                   {latest.subtitle}
@@ -1038,13 +1066,13 @@ export function FaqBlock({ settings, items, nav }: { settings: Settings; items: 
           </button>
         </div>
       ) : (
-        <div className="mt-6 columns-1 gap-3 lg:columns-2">
+        <div className="a2-stagger-children mt-6 columns-1 gap-3 lg:columns-2">
           {filtered.map((f, i) => {
             const isOpen = open === i;
             return (
               <article
                 key={f.id}
-                className={`mb-3 break-inside-avoid border transition-colors duration-300 ${isOpen ? "border-[rgba(232,179,60,.75)] bg-[rgba(232,179,60,.06)]" : "border-[var(--a2-line)] bg-[rgba(13,10,8,.5)]"}`}
+                className={`a2-lift mb-3 break-inside-avoid border transition-colors duration-300 ${isOpen ? "border-[rgba(232,179,60,.75)] bg-[rgba(232,179,60,.06)]" : "border-[var(--a2-line)] bg-[rgba(13,10,8,.5)]"}`}
               >
                 <button
                   type="button"
@@ -1126,7 +1154,7 @@ function FinalCta({ nav }: { nav: Nav }) {
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[var(--a2-ink)] via-[rgba(13,10,8,.35)] to-[rgba(13,10,8,.92)]" />
       <div className="a2-wrap relative flex min-h-[68dvh] flex-col items-center justify-center gap-6 py-20 text-center">
-        <Reveal className="flex flex-col items-center gap-6">
+        <Reveal className="a2-stagger-children flex flex-col items-center gap-6">
           <span className="a2-eyebrow">Alpha Fechado</span>
           <h2 className="a2-giant max-w-4xl pb-2 text-4xl leading-[1.3] text-[var(--a2-parch)] sm:text-5xl lg:text-6xl">
             Sua lenda

@@ -76,7 +76,7 @@ const SCOPE_OPTIONS = [
   { key: "novidades", label: "Novidades" }, { key: "eventos", label: "Eventos" },
   { key: "youtubers", label: "Youtubers" }, { key: "apoiadores", label: "Apoiadores" },
   { key: "servidor", label: "Servidor" }, { key: "secoes-site", label: "Ordem Site" },
-  { key: "midia", label: "Mídia" },
+  { key: "midia", label: "Mídia" }, { key: "loja", label: "Loja" },
 ];
 const SCOPE_LABELS = Object.fromEntries(SCOPE_OPTIONS.map(o => [o.key, o.label]));
 function scopeToRole(scope) {
@@ -365,15 +365,15 @@ function field(label, name, value, opts = {}) {
   }
   return `<div class="admin-field"><label>${label}</label><input type="${type}" data-field="${name}" value="${escAttr(value)}" ${opts.placeholder ? `placeholder="${escAttr(opts.placeholder)}"` : ""}>${hint}</div>`;
 }
-function imageField(label, name, value) {
+function imageField(label, name, value, fieldOpts = {}) {
   const opts = [`<option value="">— escolher uma imagem do site —</option>`]
     .concat(ASSETS.map(a => `<option value="${a}" ${a === value ? "selected" : ""}>${a}</option>`)).join("");
   return `<div class="admin-field"><label>${label}</label>
     <input type="text" data-field="${name}" value="${escAttr(value || "")}" placeholder="assets/... ou https://...">
     <select data-asset-select="${name}" style="margin-top:8px">${opts}</select>
-    <div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="${name}" accept="image/*,video/*,audio/*" hidden></label><button type="button" class="btn btn-ghost btn-small" data-act="clear-field" data-target="${name}" title="Remover a mídia atual e deixar sem">✕ Remover</button><span class="upload-status"></span></div>
+    <div class="upload-row"><label class="btn btn-ghost btn-small">Enviar arquivo<input type="file" data-upload-target="${name}" accept="${fieldOpts.accept || "image/*,video/*,audio/*"}" hidden></label><button type="button" class="btn btn-ghost btn-small" data-act="clear-field" data-target="${name}" title="Remover a mídia atual e deixar sem">✕ Remover</button><span class="upload-status"></span></div>
     ${value ? mediaPreviewHTML(value, "admin-img-preview") : ""}
-    <p class="hint">Cole a URL (imagem, gif, vídeo ou áudio — link direto, página do Giphy ou arquivo do Drive), escolha uma mídia do site ou envie um arquivo novo — ele vai para o Storage do AOL e já fica registrado na aba Mídia.</p></div>`;
+    <p class="hint">${fieldOpts.hint || "Cole a URL (imagem, gif, vídeo ou áudio — link direto, página do Giphy ou arquivo do Drive), escolha uma mídia do site ou envie um arquivo novo — ele vai para o Storage do AOL e já fica registrado na aba Mídia."}</p></div>`;
 }
 /* ---------- upload direto para o Supabase Storage (bucket site-media) ----------
    O arquivo vai do navegador do admin direto para o Storage; a URL pública
@@ -1262,6 +1262,7 @@ const TABS = [
   { id: "youtubers", label: "Youtubers", scope: "youtubers" },
   { id: "posts", label: "Posts", scope: "youtubers" },
   { id: "apoiadores", label: "Apoiadores", scope: "apoiadores" },
+  { id: "loja", label: "Loja", scope: "loja" },
   { id: "servidor", label: "Servidor", scope: "servidor" },
   { id: "manutencao", label: "Manutenção", scope: "*", adminOnly: true },
   { id: "midia", label: "Mídia", scope: "midia" },
@@ -1299,13 +1300,13 @@ function visibleTabs() {
    Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
 const MENU_GROUPS = [
   { label: "Painel", ids: ["dashboard"] },
-  { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
+  { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores", "loja"] },
   { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "conta", "personagem", "conquistas", "progresso", "suporte", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "personagem", "conquistas", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
+const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "loja", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "personagem", "conquistas", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
 /* Ícones do menu do painel (SVG inline na identidade dourada do AOL). */
 const TAB_ICONS = {
   dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -1317,6 +1318,7 @@ const TAB_ICONS = {
   youtubers: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M10.5 9.8l4.5 2.7-4.5 2.7z"/>',
   posts: '<path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>',
   apoiadores: '<path d="M12 20s-7-4.3-9-9c-1.2-3 .8-6.5 4-6.5 2 0 3.7 1.2 5 3 1.3-1.8 3-3 5-3 3.2 0 5.2 3.5 4 6.5-2 4.7-9 9-9 9z"/>',
+  loja: '<path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.8H8a1.8 1.8 0 0 1-1.8-1.8z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/>',
   equipe: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.4.1 4.3 1.5 4.9 4.4"/>',
   classes: '<path d="M5 19L16.5 7.5"/><path d="M14 4l6 6-2.5 1L15 8.5z"/><path d="M4 16l4 4"/>',
   mapas: '<path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>',
@@ -2682,7 +2684,9 @@ function renderMenu() {
     sectionFoot("menu") +
     `<div class="admin-card" data-section="links"><h2>Links principais</h2><p>Usados nos botões do site e no rodapé.</p>` +
     adminPlus("Links principais", field("Convite do Discord", "discord", l.discord || "") +
-    field("Wiki (URL)", "wiki", l.wiki || ""), true) +
+    field("Wiki (URL)", "wiki", l.wiki || "") +
+    field("YouTube (URL do canal oficial)", "youtube", l.youtube || "") +
+    field("Instagram (URL oficial)", "instagram", l.instagram || ""), true) +
     `<div class="admin-actions"><button class="btn btn-gold" type="button" data-act="save-section" data-key="links">Salvar e publicar</button></div></div>`;
 }
 function renderFooter() {
@@ -2828,7 +2832,7 @@ function renderNewsEditor() {
       ${adminPlus("Dados da notícia", field("Título", "title", n.title || "") +
       field("Slug (URL)", "slug", n.slug || "", { hint: "Gerado do título se ficar vazio." }) +
       field("Resumo", "excerpt", n.excerpt || "", { type: "textarea", rows: 2 }) +
-      imageField("Imagem de capa", "cover_image_url", n.cover_image_url || "") +
+      imageField("Capa (imagem ou vídeo sem áudio)", "cover_image_url", n.cover_image_url || "", { accept: "image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov", hint: "Capa da novidade: imagem, gif ou VÍDEO sem áudio (MP4, WebM ou MOV) — no site o vídeo toca sozinho, em loop e sem som, na lista e na novidade aberta. Envie o arquivo, escolha uma mídia do site ou cole a URL direta." }) +
       `<div class="admin-row">
         <div class="field"><label>Status atual</label><p class="hint" style="margin:6px 0 0">${n.status === "published" ? "🟢 Publicada — está no site. Use <strong>Postar</strong> para manter publicada ou <strong>Salvar como rascunho</strong> para tirar do site." : "🟡 Rascunho — NÃO está no site. Use <strong>Postar</strong> para publicar de verdade."}</p></div>
         ${field("Data de publicação", "published_at", n.published_at || "", { type: "date" })}
@@ -2863,6 +2867,11 @@ async function saveNews(status) {
   const n = state.editingNews;
   const d = collectNewsForm();
   if (!d.title.trim()) { toast("A notícia precisa de um título.", true); return; }
+  const cover = String(d.cover_image_url || "").trim();
+  if (/\.(mp3|wav|ogg|oga|m4a|flac|mkv|avi)(\?|#|$)/i.test(cover)) {
+    toast("A capa precisa ser imagem, gif ou vídeo MP4/WebM/MOV (sem áudio) — esse arquivo não toca como capa no site.", true);
+    return;
+  }
   const body = {
     title: d.title.trim(),
     slug: d.slug.trim() || slugify(d.title),
@@ -4692,7 +4701,7 @@ function renderAol2() {
       imageField("Wallpaper da página (fundo da seção)", "novidades_wallpaper", (aol2Obj(novidades.section_style).background_image) || ""), true) +
     adminPlus("Capas das notícias", state.news.length ? aol2ItemsGrid(state.news.map((n, i) =>
       aol2Item("news", i, `Notícia — ${n.title || "sem título"}`,
-        imageField("Imagem de capa", "cover_image_url", n.cover_image_url || "") +
+        imageField("Capa (imagem ou vídeo sem áudio)", "cover_image_url", n.cover_image_url || "", { accept: "image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov", hint: "Capa da novidade: imagem, gif ou VÍDEO sem áudio (MP4, WebM ou MOV) — no site o vídeo toca sozinho, em loop e sem som, na lista e na novidade aberta. Envie o arquivo, escolha uma mídia do site ou cole a URL direta." }) +
         field("Título", "title", n.title || "") +
         field("Resumo", "excerpt", n.excerpt || "", { type: "textarea", rows: 2 }),
         `data-id="${escAttr(n.id)}"`)).join(""))
@@ -4786,7 +4795,9 @@ function renderAol2() {
   aol2Group(G.menu, "Logotipo do menu, itens (rótulo e destino; subitens e estilos são preservados) e links principais.",
     adminPlus("Logotipo e links", imageField("Logotipo do menu (AOL 2)", "aol2_logo", menu.aol2_logo || AOL2_ART.logo) +
       field("Convite do Discord", "links_discord", links.discord || "") +
-      field("Wiki (URL)", "links_wiki", links.wiki || ""), true) +
+      field("Wiki (URL)", "links_wiki", links.wiki || "") +
+      field("YouTube (URL do canal oficial)", "links_youtube", links.youtube || "") +
+      field("Instagram (URL oficial)", "links_instagram", links.instagram || ""), true) +
     adminPlus("Itens do menu", aol2ItemsGrid(menuItems.map((m, i) =>
       aol2Item("items", i, `Item — ${m.label || "sem rótulo"}`,
         `<div class="admin-row">${field("Rótulo", "label", m.label || "")}${field("Destino (href)", "href", m.href || "")}</div>`)).join("")), true)) +
@@ -4981,7 +4992,8 @@ async function saveAol2Group(groupId, card) {
     await saveSection("menu", { ...base, aol2_logo: aol2Trim(f.aol2_logo),
       items: aol2MergeItems(base.items, lists.items) }, "menu");
     await saveSection("links", { ...contentOf("links"),
-      discord: aol2Trim(f.links_discord), wiki: aol2Trim(f.links_wiki) }, "menu");
+      discord: aol2Trim(f.links_discord), wiki: aol2Trim(f.links_wiki),
+      youtube: aol2Trim(f.links_youtube), instagram: aol2Trim(f.links_instagram) }, "menu");
     return;
   }
   if (groupId === "footer") {
@@ -6208,6 +6220,10 @@ function enterApp() {
        vinculado ou a 1ª aba do escopo). */
     const first = firstAllowedTab();
     if (first) {
+      /* Aba de página própria (Loja/Personagem/Conquistas, sem renderer
+         aqui): quem só tem esse escopo vai direto para a página dela,
+         em vez de cair numa seção vazia do painel genérico. */
+      if (!RENDERERS[first.id]) { location.assign(`/admin/${first.id}`); return; }
       try { history.replaceState(null, "", `/admin/${first.id}`); } catch (e) {}
       state.tab = first.id;
       renderTab();

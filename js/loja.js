@@ -1,0 +1,433 @@
+/* AOL — Loja pública (/loja)
+   Lê categorias/produtos de site_content, chave "loja" (editável em
+   /admin/loja). Sem registro publicado, mostra itens de exemplo
+   marcados RASCUNHO ILUSTRATIVO, preço a definir e sem botão de compra.
+   Carrinho em localStorage; o pagamento é criado por /api/loja-checkout,
+   que reconfirma os preços no servidor. */
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
+  var SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+  var CART_KEY = "aol-loja-carrinho";
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+  var $$ = function (s, c) { return Array.from((c || document).querySelectorAll(s)); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  };
+  var assetUrl = function (p) {
+    var s = String(p || ""); return s.indexOf("assets/") === 0 ? "/" + s : s;
+  };
+  var brl = function (cents) {
+    return (Number(cents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  };
+  var RARITY = {
+    comum: "Comum", incomum: "Incomum", raro: "Raro",
+    epico: "Épico", lendario: "Lendário", mitico: "Mítico"
+  };
+
+  /* Vitrine de exemplo: só aparece enquanto não há produto publicado.
+     Preço null de propósito — nada aqui é vendável. */
+  var FALLBACK = {
+    eyebrow: "Tesouros de Liberty",
+    heading: "Loja Oficial",
+    intro: "Pacotes, itens e relíquias do reino de Liberty. Escolha seu tesouro, monte o carrinho e finalize com Pix, cartão ou PayPal.",
+    banner_image_url: "assets/banner-apoiadores.webp",
+    categories: [
+      { slug: "pacotes", name: "Pacotes", order: 1 },
+      { slug: "itens", name: "Itens", order: 2 },
+      { slug: "cosmeticos", name: "Cosméticos", order: 3 }
+    ],
+    products: [
+      { slug: "pacote-fundador-exemplo", name: "Pacote do Fundador", category: "pacotes", rarity: "lendario", status: "rascunho", price_cents: null, old_price_cents: null, stock: null, destaque: true, order: 1, media_url: "assets/hero-mundo.webp", description: "Exemplo ilustrativo de pacote de lançamento. O conteúdo final e o preço serão definidos pela equipe do AOL." },
+      { slug: "pacote-aventureiro-exemplo", name: "Pacote do Aventureiro", category: "pacotes", rarity: "epico", status: "rascunho", price_cents: null, old_price_cents: null, stock: null, destaque: false, order: 2, media_url: "assets/hero-classes.webp", description: "Exemplo ilustrativo de pacote para quem está começando a jornada em Liberty." },
+      { slug: "item-raro-exemplo", name: "Relíquia da Red Forest", category: "itens", rarity: "raro", status: "rascunho", price_cents: null, old_price_cents: null, stock: null, destaque: false, order: 3, media_url: "assets/red-forest.webp", description: "Exemplo ilustrativo de item raro. Descrição final a definir pela equipe." },
+      { slug: "item-dungeon-exemplo", name: "Tesouro do Ninho da Aranha", category: "itens", rarity: "epico", status: "rascunho", price_cents: null, old_price_cents: null, stock: null, destaque: false, order: 4, media_url: "assets/ninho-aranha.png", description: "Exemplo ilustrativo de recompensa ligada à dungeon Ninho da Aranha." },
+      { slug: "cosmetico-exemplo", name: "Visual de Apoiador", category: "cosmeticos", rarity: "incomum", status: "rascunho", price_cents: null, old_price_cents: null, stock: null, destaque: false, order: 5, media_url: "assets/banner-apoiadores.webp", description: "Exemplo ilustrativo de cosmético exclusivo para apoiadores do reino." },
+      { slug: "pacote-evento-exemplo", name: "Pacote de Evento", category: "pacotes", rarity: "mitico", status: "rascunho", price_cents: null, old_price_cents: null, stock: null, destaque: true, order: 6, media_url: "assets/banner-eventos.webp", description: "Exemplo ilustrativo de pacote limitado de evento. Preço e conteúdo a definir." }
+    ]
+  };
+
+  var state = { config: null, products: [], categories: [], cat: "todos", query: "", ilustrativo: false };
+  var cart = loadCart();
+  var modalSlug = null;
+
+  function loadCart() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+      return Array.isArray(raw) ? raw.filter(function (i) { return i && i.slug && i.qty > 0; }) : [];
+    } catch (e) { return []; }
+  }
+  function saveCart() {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
+    renderCartCount();
+  }
+  function productBySlug(slug) {
+    return state.products.filter(function (p) { return p.slug === slug; })[0] || null;
+  }
+  function buyable(p) {
+    return p && p.status === "publicado" && p.price_cents != null && Number(p.price_cents) > 0 &&
+      (p.stock == null || Number(p.stock) > 0);
+  }
+  function catName(slug) {
+    var c = state.categories.filter(function (x) { return x.slug === slug; })[0];
+    return c ? c.name : (slug || "");
+  }
+  function mediaHTML(p, cls) {
+    var url = assetUrl(p.media_url || "");
+    if (!url) return '<div class="' + cls + '"></div>';
+    if (/\.(mp4|webm|mov)(\?|#|$)/i.test(url)) {
+      return '<video class="' + cls + '" src="' + esc(url) + '" muted loop playsinline autoplay preload="metadata"></video>';
+    }
+    return '<img class="' + cls + '" src="' + esc(url) + '" alt="' + esc(p.name) + '" loading="lazy">';
+  }
+  function priceHTML(p) {
+    if (p.price_cents == null) return '<span class="loja-price-tbd">Preço a definir</span>';
+    var old = (p.old_price_cents != null && Number(p.old_price_cents) > Number(p.price_cents))
+      ? '<span class="loja-price-old">' + brl(p.old_price_cents) + "</span>" : "";
+    return old + '<span class="loja-price-now">' + brl(p.price_cents) + "</span>";
+  }
+  function offBadge(p) {
+    if (p.price_cents == null || p.old_price_cents == null || Number(p.old_price_cents) <= Number(p.price_cents)) return "";
+    var pct = Math.round((1 - Number(p.price_cents) / Number(p.old_price_cents)) * 100);
+    return pct > 0 ? '<span class="loja-off">-' + pct + "%</span>" : "";
+  }
+
+  /* ---------- catálogo ---------- */
+  function renderCats() {
+    var box = $("#lojaCats");
+    var cats = [{ slug: "todos", name: "Todos" }].concat(state.categories);
+    box.innerHTML = cats.map(function (c) {
+      return '<button type="button" role="tab" class="loja-cat' + (state.cat === c.slug ? " active" : "") +
+        '" data-cat="' + esc(c.slug) + '">' + esc(c.name) + "</button>";
+    }).join("");
+    $$(".loja-cat", box).forEach(function (b) {
+      b.addEventListener("click", function () { state.cat = b.getAttribute("data-cat"); renderCats(); renderGrid(); });
+    });
+  }
+  function visibleProducts() {
+    var q = state.query.trim().toLowerCase();
+    return state.products.filter(function (p) {
+      if (state.cat !== "todos" && p.category !== state.cat) return false;
+      if (q && (p.name + " " + (p.description || "") + " " + catName(p.category)).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    }).sort(function (a, b) {
+      return (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || (a.order || 0) - (b.order || 0);
+    });
+  }
+  function renderGrid() {
+    var grid = $("#lojaGrid");
+    var items = visibleProducts();
+    $("#lojaEmpty").hidden = items.length > 0;
+    grid.innerHTML = items.map(function (p) {
+      var badge = p.status === "rascunho"
+        ? '<span class="loja-badge loja-badge-draft">Rascunho ilustrativo</span>'
+        : p.status === "esgotado"
+          ? '<span class="loja-badge loja-badge-off">Esgotado</span>'
+          : (p.destaque ? '<span class="loja-badge">Destaque</span>' : "");
+      var action = buyable(p)
+        ? '<button class="loja-btn loja-btn-gold" type="button" data-add="' + esc(p.slug) + '">Comprar</button>'
+        : '<button class="loja-btn loja-btn-ghost" type="button" disabled>' +
+          (p.status === "esgotado" ? "Esgotado" : "Em breve") + "</button>";
+      var stock = (p.stock != null && p.status === "publicado")
+        ? '<span class="loja-stock">' + (Number(p.stock) > 0 ? "Restam " + Number(p.stock) : "Sem estoque") + "</span>" : "";
+      return '<article class="loja-card">' +
+        '<div class="loja-card-media" data-open="' + esc(p.slug) + '" role="button" tabindex="0" aria-label="' + esc(p.name) + '">' +
+          mediaHTML(p, "") + badge + offBadge(p) + "</div>" +
+        '<div class="loja-card-body">' +
+          '<p class="loja-card-cat">' + esc(catName(p.category)) + "</p>" +
+          '<h3 data-open="' + esc(p.slug) + '">' + esc(p.name) + "</h3>" +
+          (p.rarity ? '<p class="loja-rarity rar-' + esc(p.rarity) + '">' + esc(RARITY[p.rarity] || p.rarity) + "</p>" : "") +
+          '<p class="loja-card-desc">' + esc(p.description || "") + "</p>" + stock +
+          '<div class="loja-card-foot"><div class="loja-price">' + priceHTML(p) + "</div>" + action + "</div>" +
+        "</div></article>";
+    }).join("");
+    $$("[data-open]", grid).forEach(function (el) {
+      el.addEventListener("click", function () { openModal(el.getAttribute("data-open"), true); });
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openModal(el.getAttribute("data-open"), true); }
+      });
+    });
+    $$("[data-add]", grid).forEach(function (b) {
+      b.addEventListener("click", function () { addToCart(b.getAttribute("data-add"), 1); });
+    });
+  }
+
+  /* ---------- detalhe (?item=slug) ---------- */
+  function openModal(slug, push) {
+    var p = productBySlug(slug);
+    if (!p) return;
+    modalSlug = slug;
+    $("#lojaModalMedia").innerHTML = mediaHTML(p, "");
+    $("#lojaModalCat").textContent = catName(p.category) + (p.status === "rascunho" ? " • Rascunho ilustrativo" : "");
+    $("#lojaModalName").textContent = p.name;
+    var rar = $("#lojaModalRarity");
+    rar.className = "loja-modal-rarity loja-rarity" + (p.rarity ? " rar-" + p.rarity : "");
+    rar.textContent = p.rarity ? (RARITY[p.rarity] || p.rarity) : "";
+    $("#lojaModalDesc").textContent = p.description || "";
+    $("#lojaModalStock").textContent =
+      p.status === "esgotado" ? "Produto esgotado no momento." :
+      (p.stock != null && p.status === "publicado" ? "Estoque disponível: " + Number(p.stock) : "");
+    $("#lojaModalPrice").innerHTML = priceHTML(p);
+    $("#lojaModalQty").value = 1;
+    var can = buyable(p);
+    $("#lojaModalQtyWrap").style.display = can ? "" : "none";
+    var add = $("#lojaModalAdd");
+    add.disabled = !can;
+    add.textContent = can ? "Adicionar ao carrinho" : (p.status === "esgotado" ? "Esgotado" : "Em breve");
+    $("#lojaModal").hidden = false;
+    document.body.style.overflow = "hidden";
+    if (push) {
+      try { history.replaceState(null, "", "/loja?item=" + encodeURIComponent(slug)); } catch (e) {}
+    }
+  }
+  function closeModal() {
+    $("#lojaModal").hidden = true;
+    modalSlug = null;
+    document.body.style.overflow = "";
+    try { history.replaceState(null, "", "/loja"); } catch (e) {}
+  }
+
+  /* ---------- carrinho ---------- */
+  function addToCart(slug, qty) {
+    var p = productBySlug(slug);
+    if (!buyable(p)) { toast("Este item ainda não está à venda."); return; }
+    var line = cart.filter(function (i) { return i.slug === slug; })[0];
+    var max = p.stock != null ? Number(p.stock) : 99;
+    if (line) line.qty = Math.min(max, line.qty + qty);
+    else cart.push({ slug: slug, qty: Math.min(max, qty) });
+    saveCart();
+    toast(p.name + " adicionado ao carrinho.");
+    renderDrawer();
+  }
+  function cartLines() {
+    return cart.map(function (i) {
+      var p = productBySlug(i.slug);
+      return p && buyable(p) ? { product: p, qty: i.qty } : null;
+    }).filter(Boolean);
+  }
+  function cartTotal() {
+    return cartLines().reduce(function (sum, l) { return sum + Number(l.product.price_cents) * l.qty; }, 0);
+  }
+  function renderCartCount() {
+    var n = cart.reduce(function (s, i) { return s + i.qty; }, 0);
+    $$("[data-cart-count]").forEach(function (el) { el.textContent = n; el.hidden = n === 0; });
+  }
+  function renderDrawer() {
+    var lines = cartLines();
+    var box = $("#lojaDrawerItems");
+    if (!lines.length) {
+      box.innerHTML = '<p class="loja-cart-empty">Seu carrinho está vazio.<br>Explore a loja e escolha um tesouro de Liberty.</p>';
+    } else {
+      box.innerHTML = lines.map(function (l) {
+        var p = l.product;
+        return '<div class="loja-cart-item">' + mediaHTML(p, "") +
+          "<div><h4>" + esc(p.name) + '</h4><div class="loja-price">' + priceHTML(p) + "</div>" +
+          '<button class="loja-cart-remove" type="button" data-remove="' + esc(p.slug) + '">Remover</button></div>' +
+          '<div class="loja-qty"><button type="button" data-dec="' + esc(p.slug) + '" aria-label="Diminuir">−</button>' +
+          '<input type="number" value="' + l.qty + '" min="1" max="99" data-qty-input="' + esc(p.slug) + '" aria-label="Quantidade">' +
+          '<button type="button" data-inc="' + esc(p.slug) + '" aria-label="Aumentar">+</button></div></div>';
+      }).join("");
+    }
+    $("#lojaDrawerTotal").textContent = brl(cartTotal());
+    $("#lojaGoCheckout").disabled = !lines.length;
+    $$("[data-remove]", box).forEach(function (b) {
+      b.addEventListener("click", function () {
+        cart = cart.filter(function (i) { return i.slug !== b.getAttribute("data-remove"); });
+        saveCart(); renderDrawer(); renderResumo();
+      });
+    });
+    $$("[data-inc],[data-dec]", box).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var slug = b.getAttribute("data-inc") || b.getAttribute("data-dec");
+        var delta = b.hasAttribute("data-inc") ? 1 : -1;
+        setQty(slug, (cart.filter(function (i) { return i.slug === slug; })[0] || {}).qty + delta);
+      });
+    });
+    $$("[data-qty-input]", box).forEach(function (input) {
+      input.addEventListener("change", function () {
+        setQty(input.getAttribute("data-qty-input"), parseInt(input.value, 10) || 1);
+      });
+    });
+  }
+  function setQty(slug, qty) {
+    var p = productBySlug(slug);
+    var max = p && p.stock != null ? Number(p.stock) : 99;
+    qty = Math.max(1, Math.min(max, qty || 1));
+    cart.forEach(function (i) { if (i.slug === slug) i.qty = qty; });
+    saveCart(); renderDrawer(); renderResumo();
+  }
+  function openDrawer() {
+    renderDrawer();
+    $("#lojaDrawerWrap").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeDrawer() {
+    $("#lojaDrawerWrap").hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  /* ---------- checkout ---------- */
+  function renderResumo() {
+    var lines = cartLines();
+    $("#lojaResumo").innerHTML = lines.length
+      ? lines.map(function (l) {
+          return '<div class="loja-resumo-item"><span>' + esc(l.product.name) + " × " + l.qty +
+            "</span><strong>" + brl(Number(l.product.price_cents) * l.qty) + "</strong></div>";
+        }).join("")
+      : '<p class="loja-hint">Carrinho vazio.</p>';
+    $("#lojaTotal").textContent = brl(cartTotal());
+  }
+  function showCheckout() {
+    if (!cartLines().length) { toast("Seu carrinho está vazio."); return; }
+    closeDrawer();
+    renderResumo();
+    $("#lojaCatalogo").hidden = true;
+    $("#lojaCheckout").hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function hideCheckout() {
+    $("#lojaCheckout").hidden = true;
+    $("#lojaCatalogo").hidden = false;
+  }
+  function checkoutError(msg) {
+    var el = $("#lojaCheckoutError");
+    el.textContent = msg;
+    el.hidden = !msg;
+  }
+  async function submitCheckout(ev) {
+    ev.preventDefault();
+    checkoutError("");
+    var form = ev.target;
+    var nome = form.nome.value.trim();
+    var email = form.email.value.trim();
+    if (!nome) { checkoutError("Informe seu nome completo."); form.nome.focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { checkoutError("Informe um e-mail válido."); form.email.focus(); return; }
+    var lines = cartLines();
+    if (!lines.length) { checkoutError("Seu carrinho está vazio."); return; }
+    var provider = (form.querySelector('input[name="pagamento"]:checked') || {}).value || "stripe";
+    var btn = $("#lojaPayBtn");
+    btn.disabled = true;
+    btn.textContent = "Preparando pagamento…";
+    try {
+      var res = await fetch("/api/loja-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: provider,
+          items: lines.map(function (l) { return { slug: l.product.slug, qty: l.qty }; }),
+          customer: {
+            nome: nome, email: email,
+            personagem: form.personagem.value.trim(),
+            observacoes: form.observacoes.value.trim()
+          }
+        })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (res.ok && data.url) { location.href = data.url; return; }
+      checkoutError(data.message || data.error ||
+        "Não foi possível iniciar o pagamento agora. Tente novamente em instantes.");
+    } catch (e) {
+      checkoutError("Falha de conexão ao iniciar o pagamento. Verifique sua internet e tente de novo.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Ir para o pagamento";
+    }
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("#lojaToast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+  }
+
+  /* ---------- carga ---------- */
+  function applyConfig(cfg, ilustrativo) {
+    state.config = cfg;
+    state.ilustrativo = !!ilustrativo;
+    state.categories = (cfg.categories || []).slice()
+      .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+    state.products = (cfg.products || []).filter(function (p) { return p && p.slug && p.name; });
+    if (cfg.eyebrow) $("#lojaEyebrow").textContent = cfg.eyebrow;
+    if (cfg.heading) $("#lojaHeading").textContent = cfg.heading;
+    if (cfg.intro) $("#lojaIntro").textContent = cfg.intro;
+    if (cfg.banner_image_url) $("#lojaBanner").src = assetUrl(cfg.banner_image_url);
+    var notice = $("#lojaNotice");
+    if (ilustrativo) {
+      notice.textContent = "A loja está sendo preparada: os itens abaixo são exemplos ilustrativos (rascunho), com preço a definir — ainda não estão à venda.";
+      notice.hidden = false;
+    } else notice.hidden = true;
+    /* limpa do carrinho o que não é mais comprável */
+    cart = cart.filter(function (i) { return buyable(productBySlug(i.slug)); });
+    saveCart();
+    renderCats();
+    renderGrid();
+    renderDrawer();
+    var item = new URLSearchParams(location.search).get("item");
+    if (item) openModal(item, false);
+  }
+  async function load() {
+    var params = new URLSearchParams(location.search);
+    if (params.get("sucesso") === "1") {
+      var ok = $("#lojaSuccess");
+      ok.textContent = "Pagamento recebido! Obrigado por apoiar o AOL — a entrega é feita pela equipe no personagem informado. Guarde o comprovante do provedor de pagamento.";
+      ok.hidden = false;
+      cart = []; saveCart();
+    } else if (params.get("cancelado") === "1") {
+      var n = $("#lojaNotice");
+      n.textContent = "Pagamento cancelado — nenhum valor foi cobrado. Seu carrinho continua salvo.";
+      n.hidden = false;
+    }
+    try {
+      var res = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=data&key=eq.loja", {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY }
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      var rows = await res.json();
+      var cfg = rows && rows[0] && rows[0].data;
+      var published = cfg && Array.isArray(cfg.products) &&
+        cfg.products.some(function (p) { return p.status === "publicado" || p.status === "esgotado"; });
+      if (published) {
+        cfg.products = cfg.products.filter(function (p) { return p.status !== "rascunho"; });
+        applyConfig(cfg, false);
+      } else if (cfg && Array.isArray(cfg.products) && cfg.products.length) {
+        /* só rascunhos cadastrados: vitrine ilustrativa, sem venda */
+        applyConfig(cfg, true);
+      } else {
+        applyConfig(FALLBACK, true);
+      }
+    } catch (e) {
+      applyConfig(FALLBACK, true);
+    }
+  }
+
+  /* ---------- eventos ---------- */
+  $("#lojaSearch").addEventListener("input", function (e) { state.query = e.target.value; renderGrid(); });
+  $("#lojaCartOpen").addEventListener("click", openDrawer);
+  $("#lojaCartOpenHero").addEventListener("click", openDrawer);
+  $$("[data-close-drawer]").forEach(function (el) { el.addEventListener("click", closeDrawer); });
+  $$("[data-close-modal]").forEach(function (el) { el.addEventListener("click", closeModal); });
+  $$("#lojaModal [data-qty]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var input = $("#lojaModalQty");
+      input.value = Math.max(1, Math.min(99, (parseInt(input.value, 10) || 1) + Number(b.getAttribute("data-qty"))));
+    });
+  });
+  $("#lojaModalAdd").addEventListener("click", function () {
+    if (modalSlug) addToCart(modalSlug, parseInt($("#lojaModalQty").value, 10) || 1);
+    closeModal(); openDrawer();
+  });
+  $("#lojaGoCheckout").addEventListener("click", showCheckout);
+  $("#lojaCheckoutBack").addEventListener("click", hideCheckout);
+  $("#lojaCheckoutForm").addEventListener("submit", submitCheckout);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeModal(); closeDrawer(); }
+  });
+
+  renderCartCount();
+  load();
+})();
