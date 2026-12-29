@@ -76,6 +76,9 @@
     <button class="ger-tab" type="button" data-tab="personagem">Personagem</button>
     <button class="ger-tab" type="button" data-tab="inventario">Inventário</button>
     <button class="ger-tab" type="button" data-tab="amigos">Amigos</button>
+    <button class="ger-tab" type="button" data-tab="compras">Histórico de Compra</button>
+    <button class="ger-tab" type="button" data-tab="resgates">Histórico de Resgates</button>
+    <button class="ger-tab" type="button" data-tab="resgatar">Resgatar Códigos</button>
     <button class="ger-tab" type="button" data-tab="seguranca">Segurança</button>
     <div class="ger-login">
      <h2>Sua conta</h2>
@@ -170,6 +173,24 @@
     <p class="ger-msg" id="gerFriendsMsg" role="status" aria-live="polite"></p>
     <h3>Convidar um amigo</h3><p>Chame seus amigos para Liberty: compartilhe a página de criação de conta. O link de indicação da sua conta chega em breve.</p>
     <button class="ger-btn" id="gerShareBtn" type="button">Convidar para criar conta</button><p class="ger-msg ger-share-msg" id="gerShareMsg" role="status" aria-live="polite"></p></section>
+   <section class="ger-panel" data-panel="compras"><h2>Histórico de Compra</h2>
+    <p class="ger-note">Todas as compras da sua conta, feitas no site e dentro do jogo, aparecem aqui.</p>
+    <table class="ger-table" id="gerComprasTable" hidden><thead><tr><th>Item</th><th>Onde</th><th>Data</th><th>Valor</th></tr></thead>
+    <tbody id="gerComprasBody"></tbody></table>
+    <p class="ger-note" id="gerComprasEmpty">Nenhuma compra registrada ainda. Quando você comprar no site ou no jogo, o registro aparece nesta aba.</p></section>
+   <section class="ger-panel" data-panel="resgates"><h2>Histórico de Resgates</h2>
+    <p class="ger-note">Os códigos que você já resgatou aparecem aqui pelo nome do item ou da recompensa recebida. O código em si nunca é exibido.</p>
+    <table class="ger-table" id="gerResgatesTable" hidden><thead><tr><th>Item ou recompensa</th><th>Data do resgate</th></tr></thead>
+    <tbody id="gerResgatesBody"></tbody></table>
+    <p class="ger-note" id="gerResgatesEmpty">Nenhum resgate registrado ainda. Quando você resgatar um código, a recompensa aparece nesta aba.</p></section>
+   <section class="ger-panel" data-panel="resgatar"><h2>Resgatar Códigos</h2>
+    <p class="ger-note">Recebeu um código do AOL em evento, live ou promoção? Digite ele aqui para receber o item ou a recompensa na sua conta.</p>
+    <form class="ger-email" id="gerResgatarForm" autocomplete="off" novalidate>
+     <label>Código<input name="codigo" type="text" maxlength="64" placeholder="Digite o código recebido" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <button class="ger-btn" type="submit">Resgatar</button>
+     <p class="ger-msg" id="gerResgatarMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="ger-note">Guarde o código em segredo: quem tiver o código pode tentar usá-lo. A equipe do AOL nunca pede código nem senha.</p></section>
    <section class="ger-panel" data-panel="seguranca"><h2>Segurança</h2>
     <ul class="ger-list"><li>Nunca compartilhe sua senha — a equipe do AOL nunca pede.</li>
     <li>Mantenha seu e-mail confirmado para recuperar a conta.</li>
@@ -307,6 +328,7 @@
 <script src="/js/main.js"></script>
 <script src="/js/cookies.js"></script>
 <script src="/js/gerenciar.js"></script>
+<script src="/js/gerenciar-resgates.js"></script>
 <script src="/js/analytics.js" defer></script>
 </body>
 </html>
