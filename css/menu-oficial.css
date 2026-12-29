@@ -546,3 +546,11 @@ body.aol2-scrolled .geco-nav .nav-inner{padding-top:0!important;padding-bottom:0
   .a2-hero{padding-top:7.25rem!important}
   .a2-hero .a2-hero-content{padding-top:1.9rem!important}
 }
+
+/* Conta desktop mais à direita (Kaue 29/12): Criar conta · OU ·
+   Entrar estava por baixo do centro/trapézio (margin-right 9vw).
+   Encosta na direita do shell, longe do logo, sem sobrepor o
+   idioma (andar principal, padding-right próprio). Mobile intacto. */
+@media (min-width:901px){
+  .geco-account{margin-right:clamp(0px,1.5vw,24px)}
+}

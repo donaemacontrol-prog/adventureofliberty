@@ -37,10 +37,19 @@
   <script>/* Idioma sem flash: menu oculto até o dicionário traduzir (js/i18n.js libera; teto de 2,5s). */try{var __l=localStorage.getItem("aol-lang");if(__l&&__l!=="pt-BR"){document.documentElement.dataset.aolLangPending=__l;var __s=document.createElement("style");__s.id="aol-lang-pending-style";__s.textContent=".geco-nav,.mobile-panel{opacity:0!important}";document.head.appendChild(__s);setTimeout(function(){var e=document.getElementById("aol-lang-pending-style");if(e)e.remove()},2500)}}catch(e){}</script>
   <script type="module" crossorigin src="/aol2-assets/index-B5WRFXpM.js"></script>
   <link rel="stylesheet" crossorigin href="/aol2-assets/index-C8uDdAyi.css">
-  <link rel="stylesheet" href="/css/menu-oficial.css?v=20261229geco6">
+  <link rel="stylesheet" href="/css/menu-oficial.css?v=20261229video1">
 </head>
   <body>
     <div id="root"></div>
       <script src="/js/i18n.js?v=20261229geco6"></script>
+  <script>/* Hero vídeo: garante autoplay mudo no público (admin já mostrava).
+   Reduced-motion/data-saver não bloqueiam mais no bundle; aqui força
+   muted+play e tenta de novo ao montar, voltar à aba e 1ª interação. */
+(function(){function play(v){try{v.muted=true;v.defaultMuted=true;v.volume=0;v.setAttribute("muted","");v.setAttribute("playsinline","");var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+function scan(){document.querySelectorAll(".a2-hero video").forEach(function(v){if(v.paused)play(v)})}
+new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)scan()});
+["pointerdown","touchstart","keydown"].forEach(function(ev){document.addEventListener(ev,scan,{passive:true})});
+setInterval(scan,3000);scan()})();</script>
   </body>
 </html>
