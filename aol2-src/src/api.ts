@@ -54,6 +54,7 @@ export type HeroSlide = {
   kicker: string;
   title: string;
   text: string;
+  chips: string[];
   ctaLabel: string;
   ctaHref: string;
   thumb: string;
@@ -69,6 +70,7 @@ export const SEED_HERO_SLIDES: HeroSlide[] = [
     kicker: "AOL — Adventure of Liberty",
     title: "Lute pela Liberdade",
     text: "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
+    chips: ["Alpha Fechado", "PC + Android", "MMORPG Épico"],
     ctaLabel: "Jogar agora",
     ctaHref: "/conta",
     thumb: "Mundo AOL",
@@ -79,6 +81,7 @@ export const SEED_HERO_SLIDES: HeroSlide[] = [
     kicker: "Apoiadores",
     title: "Seja um Apoiador",
     text: "Ajude Liberty a continuar de pé — e entre para a história do jogo.",
+    chips: [],
     ctaLabel: "Seja um Apoiador",
     ctaHref: "/apoiadores",
     thumb: "Apoiador",
@@ -89,6 +92,7 @@ export const SEED_HERO_SLIDES: HeroSlide[] = [
     kicker: "AOL — Adventure of Liberty",
     title: "Adventure of Liberty",
     text: "Embarque em uma aventura lendária!",
+    chips: [],
     ctaLabel: "Jogar agora",
     ctaHref: "/conta",
     thumb: "Vídeo",
@@ -692,13 +696,22 @@ async function fetchOfficialContent(): Promise<{
         const label = sl.cta_label === undefined || sl.cta_label === null
           ? seed.ctaLabel
           : fixText(String(sl.cta_label).trim());
+        // Regra campo vazio (todos os slides): campo ausente = padrão
+        // oficial; campo salvo vazio = texto removido, some sem espaço.
+        const txt = (v: unknown, seedV: string) =>
+          v === undefined || v === null ? seedV : fixText(String(v).trim());
+        const rawChips = [sl.chip_1, sl.chip_2, sl.chip_3];
+        const chips = rawChips.every((c) => c === undefined || c === null)
+          ? seed.chips
+          : rawChips.map((c) => fixText(String(c ?? "").trim())).filter(Boolean);
         return {
           img: abs(sl.img) || seed.img,
           imgMobile: abs(sl.img_mobile) || seed.imgMobile,
           poster: abs(sl.poster) || seed.poster,
-          kicker: fixText((sl.kicker ?? "").trim()) || seed.kicker,
-          title: fixText((sl.title ?? "").trim()) || seed.title,
-          text: fixText((sl.text ?? "").trim()) || seed.text,
+          kicker: txt(sl.kicker, seed.kicker),
+          title: txt(sl.title, seed.title),
+          text: txt(sl.text, seed.text),
+          chips,
           // Correção do Kaue: "Jogar agora" (não "Jogue agora").
           ctaLabel: /^jogue agora$/i.test(label) ? "Jogar agora" : label,
           ctaHref: (sl.cta_href ?? "").trim() || seed.ctaHref,

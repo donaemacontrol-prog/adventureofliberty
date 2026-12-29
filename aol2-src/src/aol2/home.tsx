@@ -161,9 +161,12 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
   const first = idx === 0;
   const slideImg =
     first && heroA.bgImage && !/hero-mundo\.webp$/i.test(heroA.bgImage) ? heroA.bgImage : slide.img;
-  const kicker = first && heroA.eyebrow ? heroA.eyebrow : slide.kicker;
-  const title = first && heroA.heading ? heroA.heading : slide.title;
-  const ctaLabel = first && heroA.primaryLabel ? heroA.primaryLabel : slide.ctaLabel;
+  // Textos de cada slide vêm só dos campos daquele slide no admin
+  // (kicker/título/chips/texto/botão): campo vazio = some sem espaço,
+  // em todos os slides, existentes e futuros.
+  const kicker = slide.kicker;
+  const title = slide.title;
+  const ctaLabel = slide.ctaLabel;
   const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(slideImg);
   const go = (i: number) => {
     const target = ((i % list.length) + list.length) % list.length;
@@ -274,23 +277,29 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
       {/* Conteúdo do slide ativo sobre a arte (key: o anterior sai inteiro
           antes de o próximo entrar — nenhum botão sobrepõe o seguinte). */}
       <div key={`content-${idx}`} className="a2-wrap a2-hero-content a2-hero-in relative z-[3] flex flex-1 flex-col items-start justify-end gap-4 pb-6 pt-36 md:gap-5 md:pt-40">
-        <span className="a2-eyebrow flex items-center gap-3 !text-[13px] [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
-          <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
-          {kicker}
-        </span>
-        <h1 className="a2-giant a2-hero-title max-w-3xl text-[11vw] leading-[1.02] text-[var(--a2-parch)] [text-shadow:0_4px_30px_rgba(0,0,0,.9)] sm:text-6xl lg:text-[4.6rem]">
-          {title}
-        </h1>
-        {idx === 0 ? (
+        {kicker ? (
+          <span className="a2-eyebrow flex items-center gap-3 !text-[13px] [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
+            <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
+            {kicker}
+          </span>
+        ) : null}
+        {title ? (
+          <h1 className="a2-giant a2-hero-title max-w-3xl text-[11vw] leading-[1.02] text-[var(--a2-parch)] [text-shadow:0_4px_30px_rgba(0,0,0,.9)] sm:text-6xl lg:text-[4.6rem]">
+            {title}
+          </h1>
+        ) : null}
+        {slide.chips.length ? (
           <ul className="flex flex-wrap gap-2" aria-label="Sobre o jogo">
-            <li className="a2-chip"><i aria-hidden="true" />Alpha Fechado</li>
-            <li className="a2-chip"><i aria-hidden="true" />PC + Android</li>
-            <li className="a2-chip"><i aria-hidden="true" />MMORPG Épico</li>
+            {slide.chips.map((chip) => (
+              <li key={chip} className="a2-chip"><i aria-hidden="true" />{chip}</li>
+            ))}
           </ul>
         ) : null}
-        <p className="max-w-xl text-base font-medium leading-relaxed text-[#f7efdb] [text-shadow:0_2px_16px_rgba(0,0,0,.95)] md:text-lg">
-          {idx === 0 ? settings.heroSubtitle || slide.text : slide.text}
-        </p>
+        {slide.text ? (
+          <p className="max-w-xl text-base font-medium leading-relaxed text-[#f7efdb] [text-shadow:0_2px_16px_rgba(0,0,0,.95)] md:text-lg">
+            {slide.text}
+          </p>
+        ) : null}
         <div className="a2-hero-ctas flex flex-wrap items-center gap-3">
           {cta}
           {idx === 0 ? (

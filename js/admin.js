@@ -1507,13 +1507,14 @@ function normalizeHeroData(data) {
 function renderHero() {
   const d = contentOf("hero");
   const slides = d.slides || [];
-  return sectionHead("Hero", "Slides do topo do site, na ordem em que aparecem. Cada slide tem imagem (ou vídeo, colando a URL do vídeo no campo da imagem), textos e botão branco próprio (texto + destino). Cada slide mostra só o seu botão: apagar o texto esconde o botão daquele slide; o destino é a página para onde ele leva.", "hero") +
+  return sectionHead("Hero", "Slides do topo do site, na ordem em que aparecem. Cada slide tem imagem (ou vídeo, colando a URL do vídeo no campo da imagem), textos próprios (kicker, título, chips, texto) e botão branco próprio (texto + destino). Apagar qualquer texto esconde só ele, sem deixar espaço — vale para todos os slides, existentes e futuros.", "hero") +
     (state.contentReady ? "" : needSetup()) +
     adminPlus("Logotipo do hero", imageField("Logotipo do hero", "logo", d.logo || ""), true) +
     adminPlus("Slides do hero", itemsList("slides", slides, (s, i) => listItemHTML(`Slide ${i + 1} — ${esc(s.title || "sem título")}`,
       imageField("Imagem / vídeo do slide", "img", s.img || "") +
-      `<div class="admin-row">${field("Kicker (texto pequeno)", "kicker", s.kicker || "")}${field("Título", "title", s.title || "")}</div>` +
-      field("Texto", "text", s.text || "", { type: "textarea", rows: 2 }) +
+      `<div class="admin-row">${field("Kicker — texto pequeno (vazio some)", "kicker", s.kicker ?? (i === 0 ? "AOL — Adventure of Liberty" : ""))}${field("Título (vazio some)", "title", s.title ?? (i === 0 ? "Lute pela Liberdade" : ""))}</div>` +
+      `<div class="admin-row">${field("Chip 1 (vazio some)", "chip_1", s.chip_1 ?? (i === 0 ? "Alpha Fechado" : ""))}${field("Chip 2 (vazio some)", "chip_2", s.chip_2 ?? (i === 0 ? "PC + Android" : ""))}${field("Chip 3 (vazio some)", "chip_3", s.chip_3 ?? (i === 0 ? "MMORPG Épico" : ""))}</div>` +
+      field("Texto (vazio some)", "text", s.text ?? "", { type: "textarea", rows: 2 }) +
       `<div class="admin-row">${field("Miniatura (rótulo)", "thumb", s.thumb || "")}${field("Imagem mobile (opcional)", "img_mobile", s.img_mobile || "")}</div>` +
       `<div class="admin-row">${field("Botão deste slide (texto; vazio esconde)", "cta_label", s.cta_label ?? s.cta ?? "")}${field("Botão deste slide (destino, ex.: /apoiadores)", "cta_href", s.cta_href || "")}</div>` +
       `<div class="admin-row">${field("Pôster do vídeo (opcional)", "poster", s.poster || "")}</div>` +
@@ -4598,7 +4599,9 @@ function renderAol2() {
      atual. Slides extras já salvos (4+) continuam aparecendo. */
   const heroSlideDefaults = [
     { img: AOL2_ART.hero, kicker: "AOL — Adventure of Liberty", title: "Lute pela Liberdade",
-      text: "", thumb: "Principal", cta_label: "Jogar agora", cta_href: "/conta" },
+      chip_1: "Alpha Fechado", chip_2: "PC + Android", chip_3: "MMORPG Épico",
+      text: "Embarque em uma aventura lendária em Adventure of Liberty: explore mapas encantados, encare dungeons desafiadoras com o seu grupo e lute pela liberdade neste MMORPG épico.",
+      thumb: "Principal", cta_label: "Jogar agora", cta_href: "/conta" },
     { img: AOL2_ART.bannerApoiadores, kicker: "Comunidade", title: "Apoiadores oficiais",
       text: "Quem acredita no AOL e ajuda o jogo a crescer: conheça os apoiadores oficiais de Adventure of Liberty.",
       thumb: "Apoiadores", cta_label: "Ver apoiadores", cta_href: "/apoiadores" },
@@ -4659,16 +4662,15 @@ function renderAol2() {
   aol2Group(G.hero, "Fundo do topo, logotipo, chip (eyebrow), título, subtítulo, botões e cada slide com sua imagem, miniatura e botão.",
     adminPlus("Hero do AOL 2", imageField("Imagem de fundo do hero (AOL 2)", "aol2_bg_image", heroA.bg_image || AOL2_ART.hero) +
       imageField("Logotipo do hero", "logo", hero.logo || AOL2_ART.logo) +
-      `<div class="admin-row">${field("Chip / eyebrow", "aol2_eyebrow", heroA.eyebrow ?? "AOL — Adventure of Liberty")}${field("Título", "aol2_heading", heroA.heading ?? "Lute pela Liberdade")}</div>` +
-      field("Subtítulo", "aol2_subtitle", heroA.subtitle ?? "", { type: "textarea", rows: 2, hint: "Vazio mantém o subtítulo atual do AOL 2." }) +
-      `<div class="admin-row">${field("Botão principal", "aol2_primary_label", heroA.primary_label ?? "Jogar agora")}${field("Botão secundário", "aol2_secondary_label", heroA.secondary_label ?? "Download — Versão Alpha")}</div>`, true) +
+      field("Botão secundário do slide 1 (Download)", "aol2_secondary_label", heroA.secondary_label ?? "Download — Versão Alpha", { hint: "Os textos do hero (kicker, título, chips, texto e botão principal) são editados em cada slide, logo abaixo. Apagar um texto esconde só ele, sem deixar espaço." }), true) +
     adminPlus("Slides do hero — 1 principal · 2 apoiador · 3 vídeo (imagem, textos e botão de cada um)", aol2ItemsGrid(heroSlides.map((s, i) =>
       aol2Item("slides", i, heroSlideName(s, i),
         imageField("Imagem / vídeo do slide", "img", s.img || "") +
         imageField("Imagem mobile (opcional)", "img_mobile", s.img_mobile || "") +
         imageField("Pôster do vídeo (opcional)", "poster", s.poster || "") +
-        `<div class="admin-row">${field("Chip / kicker", "kicker", s.kicker || "")}${field("Título", "title", s.title || "")}</div>` +
-        field("Texto", "text", s.text || "", { type: "textarea", rows: 2 }) +
+        `<div class="admin-row">${field("Kicker — texto pequeno (vazio some)", "kicker", s.kicker ?? "")}${field("Título (vazio some)", "title", s.title ?? "")}</div>` +
+        `<div class="admin-row">${field("Chip 1 (vazio some)", "chip_1", s.chip_1 ?? "")}${field("Chip 2 (vazio some)", "chip_2", s.chip_2 ?? "")}${field("Chip 3 (vazio some)", "chip_3", s.chip_3 ?? "")}</div>` +
+        field("Texto (vazio some)", "text", s.text ?? "", { type: "textarea", rows: 2 }) +
         `<div class="admin-row">${field("Miniatura (rótulo do chip)", "thumb", s.thumb || "")}${field("Botão (texto; vazio esconde)", "cta_label", s.cta_label ?? s.cta ?? "")}</div>` +
         field("Botão (destino)", "cta_href", s.cta_href || "") +
         checkField("Esconder o logotipo neste slide", "hide_logo", !!s.hide_logo))).join("")), true) +
@@ -4934,7 +4936,7 @@ async function saveAol2Group(groupId, card) {
   if (groupId === "hero") {
     const base = { ...contentOf("hero") };
     const data = { ...base, logo: aol2Trim(f.logo),
-      aol2: aol2Sub(base, { aol2_bg_image: "bg_image", aol2_eyebrow: "eyebrow", aol2_heading: "heading", aol2_subtitle: "subtitle", aol2_primary_label: "primary_label", aol2_secondary_label: "secondary_label" }),
+      aol2: aol2Sub(base, { aol2_bg_image: "bg_image", aol2_secondary_label: "secondary_label" }),
       slides: aol2MergeItems(base.slides, lists.slides) };
     await saveSection("hero", normalizeHeroData(data), "hero");
     if (canEdit("ticker") && ("ticker_title" in f)) {
