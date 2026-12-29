@@ -40,6 +40,7 @@
     semAcesso: ["Perdi o acesso a esse e-mail", "I lost access to that email", "Perdí el acceso a ese correo", "Wala na akong access sa email na iyon"],
     codigoTexto: ["Se existir uma conta com esse e-mail, o código chega em alguns minutos. Olhe também o spam. Ele vale por 15 minutos.", "If an account uses that email, the code will arrive in a few minutes. Check your spam folder too. It is valid for 15 minutes.", "Si existe una cuenta con ese correo, el código llegará en unos minutos. Mira también el spam. Vale por 15 minutos.", "Kung may account sa email na iyon, darating ang code sa loob ng ilang minuto. Tingnan din ang spam. Valid ito nang 15 minuto."],
     codigo: ["Código de 6 números", "6-digit code", "Código de 6 números", "6-digit na code"],
+    recuperar: ["Recuperar minha conta", "Recover my account", "Recuperar mi cuenta", "I-recover ang account ko"],
     trocar: ["Trocar a senha", "Change password", "Cambiar la contraseña", "Palitan ang password"],
     outro: ["Enviar outro código", "Send another code", "Enviar otro código", "Magpadala ng bagong code"],
     outroOk: ["Enviamos outro código. Use só o mais novo.", "We sent another code. Use only the newest one.", "Enviamos otro código. Usa solo el más nuevo.", "Nagpadala kami ng bagong code. Gamitin lang ang pinakabago."],
@@ -167,7 +168,9 @@
       if (!document.getElementById("aceito").checked) { invalid("aceito", "eTermos"); return; }
       const login = val("login").trim();
       const r = await send("criar", { login, email: val("email").trim(), nascimento: birth(), senha: val("senha") });
-      if (r.ok) finish(T("criada", login)); else feedback(r.erro, false);
+      if (r.ok) { finish(T("criada", login)); return; }
+      feedback(r.erro, false);
+      if (r.jaExiste) app.querySelector(".sup-feedback").insertAdjacentHTML("beforeend", "<br>" + link("recuperar", "recuperar"));
     },
     async email() {
       if (badEmail()) return;
@@ -215,6 +218,11 @@
     const button = e.target.closest("[data-act]");
     if (!button || busy) return;
     if (button.dataset.act === "outro") run(() => code(ask, true));
+    else if (button.dataset.act === "recuperar") { /* o e-mail já vai preenchido: falta só pedir o código */
+      const mail = val("email").trim();
+      show("email");
+      document.getElementById("email").value = mail;
+    }
     else show(button.dataset.act);
   });
   window.addEventListener("hashchange", () => { if (!busy) show(location.hash === "#senha" ? "email" : "criar"); });
