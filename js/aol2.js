@@ -219,3 +219,33 @@ if(supStage&&supSupport){
   setInterval(update,1200);update();
 }
 })();
+(function(){
+"use strict";
+/* FAQ: busca sem acento (estilo espaço), conteúdo oficial */
+var faq=document.getElementById("faqGrid");
+if(faq&&!document.querySelector(".faq-search")){
+  var input=document.createElement("input");input.className="faq-search";input.type="search";
+  input.placeholder="Buscar nas perguntas frequentes…";input.setAttribute("aria-label","Buscar nas perguntas frequentes");
+  faq.parentNode.insertBefore(input,faq);
+  var norm=function(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()};
+  input.addEventListener("input",function(){
+    var q=norm(input.value);
+    faq.querySelectorAll(".faq-card").forEach(function(c){c.style.display=!q||norm(c.textContent).indexOf(q)>-1?"":"none"});
+  });
+}
+/* Equipe: selecionado em destaque (nome/cargo/texto do card central) */
+var team=document.getElementById("teamStage");
+if(team&&!document.querySelector(".team-selected")){
+  var box=document.createElement("div");box.className="team-selected";
+  box.innerHTML='<p class="sup-sel-title"></p><h3>—</h3><p class="team-sel-text"></p>';
+  team.parentNode.insertBefore(box,team);
+  var upd=function(){
+    var card=team.querySelector(".cf-pos-0");if(!card)return;
+    box.querySelector("h3").textContent=((card.querySelector(".cf-name")||{}).textContent||"—").trim();
+    box.querySelector(".sup-sel-title").textContent=((card.querySelector(".cf-title")||{}).textContent||"").trim();
+    box.querySelector(".team-sel-text").textContent=((card.querySelector(".cf-back p,.cf-back-text")||{}).textContent||"").trim();
+  };
+  new MutationObserver(upd).observe(team,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+  setInterval(upd,1200);upd();
+}
+})();
