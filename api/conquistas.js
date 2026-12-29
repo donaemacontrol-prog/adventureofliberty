@@ -95,8 +95,21 @@ async function sbRest(fetchImpl, path, opts = {}) {
   }
   return data;
 }
+/* Tabela ausente de verdade: só 42P01 (undefined_table) / PGRST205
+   (PostgREST: tabela fora do cache de schema) ou a mensagem explícita
+   de relação/tabela inexistente. NUNCA casar só o nome da tabela:
+   "column character_profiles.apoiador does not exist" (42703, setup
+   antigo sem as colunas de selo) contém o nome e virava o erro falso
+   "tabelas não existem", matando o fallback sem as colunas. */
+const dbCode = e => str(e && e.db && e.db.code).trim();
+const dbMsg = e => str(e && e.db && (e.db.message || e.db.hint));
 const tabelaAusente = e =>
-  e && (e.status === 404 || /character_(profiles|achievements)/.test(str(e.db && (e.db.message || e.db.hint))));
+  !!e && (dbCode(e) === "42P01" || dbCode(e) === "PGRST205" ||
+    /relation .* does not exist|could not find the table/i.test(dbMsg(e)));
+/* Coluna ausente (setup antigo): cai para a leitura/escrita sem ela. */
+const colunaAusente = e =>
+  !!e && (dbCode(e) === "42703" || dbCode(e) === "PGRST204" ||
+    /column .* does not exist|could not find the .* column/i.test(dbMsg(e)));
 
 /* ---------- admin: sessão do painel + escopo conta ---------- */
 async function requireAdmin(fetchImpl, req) {
@@ -122,8 +135,9 @@ async function estado(fetchImpl, nome) {
   let prof = await sbRest(fetchImpl,
     `/character_profiles?select=nome,public,apoiador,equipe,updated_at&nome_lower=eq.${lower}&limit=1`)
     .catch(async e => {
-      /* Banco sem as colunas de selo (setup antigo): lê sem elas. */
-      if (tabelaAusente(e)) throw e;
+      /* Banco sem as colunas de selo (42703, setup antigo): lê sem
+         elas. Tabela ausente/qualquer outro erro sobe como está. */
+      if (!colunaAusente(e)) throw e;
       return sbRest(fetchImpl,
         `/character_profiles?select=nome,public,updated_at&nome_lower=eq.${lower}&limit=1`);
     });
@@ -165,7 +179,7 @@ async function upsertPerfil(fetchImpl, nome, apoiador) {
       method: "POST", body, prefer: "resolution=merge-duplicates,return=minimal",
     });
   } catch (e) {
-    if (apoiador === undefined || tabelaAusente(e)) throw e;
+    if (apoiador === undefined || !colunaAusente(e)) throw e;
     await sbRest(fetchImpl, "/character_profiles?on_conflict=nome_lower", {
       method: "POST", body: { nome, public: true },
       prefer: "resolution=merge-duplicates,return=minimal",
@@ -192,7 +206,7 @@ async function revogar(fetchImpl, nome, ids) {
     { method: "DELETE", prefer: "return=minimal" });
   /* Selo Apoiador não pode sobrar da flag se a conquista saiu. */
   if (ids.includes("apoiador")) {
-    await upsertPerfil(fetchImpl, nome, false).catch(e => { if (tabelaAusente(e)) throw e; });
+    await upsertPerfil(fetchImpl, nome, false).catch(e => { if (!colunaAusente(e)) throw e; });
   }
   return estado(fetchImpl, nome);
 }
@@ -253,6 +267,12 @@ async function handler(req, res, fetchImpl = fetch) {
         message: "As tabelas character_profiles/character_achievements ainda não existem no Supabase: rode supabase-setup-personagem.sql no SQL Editor do projeto aolonline. Nada foi alterado.",
       });
     }
+    if (colunaAusente(e)) {
+      return json(res, 502, {
+        ok: false, error: "columns_missing",
+        message: "O banco está com uma versão antiga das tabelas de personagem (falta coluna, ex.: apoiador/equipe): rode de novo supabase-setup-personagem.sql no SQL Editor do projeto aolonline — ele só acrescenta o que falta. Nada foi alterado.",
+      });
+    }
     console.error("[conquistas] failed err=" + str(e && e.message).slice(0, 120));
     return json(res, 502, { ok: false, error: "server", message: "Não foi possível falar com o banco agora. Nada foi confirmado; tente de novo." });
   }
@@ -264,3 +284,5 @@ module.exports.IDS = IDS;
 module.exports.roleCanConquistas = roleCanConquistas;
 module.exports.validIds = validIds;
 module.exports.validNome = validNome;
+module.exports.tabelaAusente = tabelaAusente;
+module.exports.colunaAusente = colunaAusente;

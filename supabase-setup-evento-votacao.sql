@@ -30,6 +30,11 @@
 -- ---------------------------------------------------------------------
 alter table public.events
   add column if not exists poll_enabled boolean;
+-- Setup antigo pode não ter nem pergunta/opções (42703 no REST):
+alter table public.events
+  add column if not exists poll_question text;
+alter table public.events
+  add column if not exists poll_options jsonb not null default '[]'::jsonb;
 
 -- Quem já tinha votação montada (pergunta + opções) continua ligado.
 update public.events
@@ -283,3 +288,7 @@ grant all on public.event_votes to service_role;
 -- Fim. Confira com:
 -- select slug, poll_enabled from public.events;
 -- select event_id, label, media_url, sort from public.event_poll_options order by event_id, sort;
+
+-- Recarrega o cache de schema do PostgREST (REST enxerga tabelas/
+-- colunas novas na hora, sem PGRST205/42703 logo após o setup).
+notify pgrst, 'reload schema';

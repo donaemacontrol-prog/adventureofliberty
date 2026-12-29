@@ -632,6 +632,7 @@ pinMirror();setInterval(pinMirror,1000);
         '<p class="aol2-login-sub">' + esc(info.sub || info.login) + "</p></div></div>" +
         '<div class="aol2-login-rule"></div>' +
         '<a class="aol2-login-cta gold" href="/gerenciar-conta">Gerenciar Conta</a>' +
+        '<a class="aol2-login-cta ghost aol2-login-personagem" href="/personagem">Página do Personagem</a>' +
         '<p class="aol2-login-sub" style="text-align:center;margin-top:12px">Personagem, conquistas, inventário, amigos e segurança da conta.</p>' +
         erroHtml +
         '<button type="button" class="aol2-login-sair"' + (busy ? " disabled" : "") + ">" +
@@ -660,6 +661,7 @@ pinMirror();setInterval(pinMirror,1000);
         (busy ? "Entrando…" : "Entrar") + "</button></form>" +
         '<div class="aol2-login-rule"></div>' +
         '<a class="aol2-login-cta ghost" href="/conta">Registrar — criar conta</a>' +
+        '<a class="aol2-login-cta ghost aol2-login-personagem" href="/personagem">Página do Personagem</a>' +
         '<a class="aol2-login-link" href="/conta#senha">Esqueci a senha</a>';
       panel.querySelector("form").addEventListener("submit", function (e) {
         e.preventDefault();

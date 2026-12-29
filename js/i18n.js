@@ -125,7 +125,12 @@
     var discord = document.querySelector(".nav-inner .discord-ico");
     if (discord) {
       if (!document.querySelector(".nav-inner .aol-lang")) {
-        discord.after(makeSwitcher(""));
+        /* Ordem oficial: Discord -> OZY/login -> círculo -> PT.
+           Entra depois do último deles que já existir; quem injetar
+           depois (login/bolinha) se encaixa antes do PT. */
+        var anchor = document.querySelector(".nav-inner .server-ball") ||
+          document.querySelector(".nav-inner .aol2-login") || discord;
+        anchor.after(makeSwitcher(""));
       }
     } else if (!document.querySelector(".aol-lang-fixed")) {
       document.body.appendChild(makeSwitcher("aol-lang-fixed"));

@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  Globe,
   KeyRound,
   LogOut,
   Menu,
@@ -457,7 +456,7 @@ export function AccountMenu({ nav }: { nav: Nav }) {
   };
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative ml-auto shrink-0 min-[901px]:ml-0">
       <button
         type="button"
         aria-haspopup="menu"
@@ -469,19 +468,15 @@ export function AccountMenu({ nav }: { nav: Nav }) {
           setOpen(!open);
           if (!open) void conferir();
         }}
-        className={`flex h-11 items-center gap-2 border px-2.5 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.14em] transition-[border-color,background-color,transform,box-shadow] duration-300 hover:-translate-y-px hover:border-[var(--a2-gold)] hover:shadow-[0_0_18px_rgba(232,179,60,.35)] sm:px-3 ${
-          info
-            ? "border-[rgba(232,179,60,.75)] bg-[rgba(232,179,60,.12)] text-[var(--a2-gold2)]"
-            : "border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-parch)]"
-        }`}
+        data-on={info ? "true" : "false"}
+        className="a2-login-btn"
       >
         <EpicAccountIcon size={27} />
-        <span className="hidden max-w-[120px] truncate xl:block">{info ? info.nick : "Entrar"}</span>
-        <ChevronDown size={13} className={`hidden transition-transform duration-300 sm:block ${open ? "rotate-180" : ""}`} />
+        <span className="a2-login-nick">{info ? info.nick : "Entrar"}</span>
       </button>
       {open ? (
-        <div id="a2-menu-conta" role="menu" aria-label="Conta" className="a2-drop absolute right-0 top-full z-[75] w-[min(320px,calc(100vw-1.5rem))] pt-3">
-          <div className="a2-frame border border-[var(--a2-line)] bg-[rgba(16,12,9,.98)] p-5 shadow-[0_30px_60px_-15px_rgba(0,0,0,.92)]">
+        <div id="a2-menu-conta" role="menu" aria-label="Conta" className="a2-drop absolute right-0 top-[calc(100%+12px)] z-[75] w-[min(320px,calc(100vw-1.5rem))]">
+          <div className="border border-[rgba(232,179,60,.4)] bg-[rgba(16,12,9,.98)] p-5 text-[var(--a2-parch)] shadow-[0_30px_60px_-15px_rgba(0,0,0,.92)]">
             {info ? (
               <>
                 <div className="flex items-center gap-3">
@@ -589,11 +584,85 @@ export function AccountMenu({ nav }: { nav: Nav }) {
 type MenuEntry = { label: string; route?: Route; anchor?: string; href?: string; path?: string };
 
 const LANGS = [
-  { code: "PT", label: "Português" },
-  { code: "EN", label: "English" },
-  { code: "ES", label: "Español" },
-  { code: "FIL", label: "Filipino" },
+  { code: "PT", label: "Português (Brasileiro)", flag: "br" },
+  { code: "EN", label: "English (American)", flag: "us" },
+  { code: "ES", label: "Español (España)", flag: "es" },
+  { code: "FIL", label: "Filipino", flag: "ph" },
 ] as const;
+
+/** Bandeira do seletor de idioma — mesmos SVGs do js/i18n.js. */
+export function FlagIcon({ flag, large = false }: { flag: string; large?: boolean }) {
+  const cls = large ? "a2-lang-flag !h-4 !w-6" : "a2-lang-flag";
+  if (flag === "br") {
+    return (
+      <svg className={cls} viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+        <rect width="24" height="16" fill="#009b3a" />
+        <polygon points="12,1.8 22.2,8 12,14.2 1.8,8" fill="#fedf00" />
+        <circle cx="12" cy="8" r="3.4" fill="#002776" />
+        <path d="M8.9 6.6 Q12 8.6 15.2 7.4" stroke="#fff" strokeWidth="0.9" fill="none" />
+      </svg>
+    );
+  }
+  if (flag === "us") {
+    return (
+      <svg className={cls} viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+        <rect width="24" height="16" fill="#fff" />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <rect key={i} y={i * 32 / 13} width="24" height={16 / 13} fill="#b22234" />
+        ))}
+        <rect width="10.6" height={16 * 7 / 13} fill="#3c3b6e" />
+        {[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => (
+          <circle key={`${r}-${c}`} cx={1.6 + c * 2.4} cy={1.7 + r * 2.4} r="0.62" fill="#fff" />
+        )))}
+      </svg>
+    );
+  }
+  if (flag === "es") {
+    return (
+      <svg className={cls} viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+        <rect width="24" height="16" fill="#aa151b" />
+        <rect y="4" width="24" height="8" fill="#f1bf00" />
+        <rect x="5.4" y="5.8" width="3" height="4.4" rx="0.7" fill="#aa151b" />
+        <rect x="6.1" y="6.5" width="1.6" height="2.2" fill="#f1bf00" />
+      </svg>
+    );
+  }
+  return (
+    <svg className={cls} viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+      <rect width="24" height="8" fill="#0038a8" />
+      <rect y="8" width="24" height="8" fill="#ce1126" />
+      <polygon points="0,0 10.5,8 0,16" fill="#fff" />
+      <circle cx="3.6" cy="8" r="1.7" fill="#fcd116" />
+      <circle cx="1.7" cy="2.2" r="0.55" fill="#fcd116" />
+      <circle cx="1.7" cy="13.8" r="0.55" fill="#fcd116" />
+      <circle cx="8.6" cy="8" r="0.55" fill="#fcd116" />
+    </svg>
+  );
+}
+
+/** Bolinha de status do servidor — mesma do menu estático
+ *  (js/main.js renderServerBall): círculo com borda dourada, rótulo
+ *  no hover/foco/clique. Status vem de site_settings via api.ts. */
+export function ServerBall({ settings }: { settings: Settings }) {
+  const [show, setShow] = useState(false);
+  const status = settings.gameStatus ?? "online";
+  const label = settings.gameStatusLabel ||
+    (status === "offline" ? "Server Off" : status === "maintenance" ? "Manutenção" : "Server On");
+  return (
+    <button
+      type="button"
+      className="a2-server-ball max-[900px]:hidden"
+      data-status={status}
+      data-show={show ? "true" : "false"}
+      aria-label={`Status do servidor: ${label}`}
+      title={label}
+      onClick={() => setShow(!show)}
+    >
+      <span className="a2-server-dot" aria-hidden="true" />
+      <span className="a2-server-label">{label}</span>
+    </button>
+  );
+}
 export type Lang = (typeof LANGS)[number]["code"];
 
 export function Header({
@@ -679,10 +748,10 @@ export function Header({
     {
       group: "O jogo",
       items: [
+        { label: labelFor("/equipe", "Equipe"), route: "home", anchor: "equipe" },
         { label: labelFor("/classes", "Classes"), route: "home", anchor: "classes" },
         { label: labelFor("/mapas", "Mapas"), route: "home", anchor: "mapas" },
         { label: labelFor("/dungeons", "Dungeons"), route: "home", anchor: "dungeons" },
-        { label: labelFor("/equipe", "Equipe"), route: "home", anchor: "equipe" },
         { label: labelFor("/faq", "FAQ"), route: "home", anchor: "faq" },
       ],
     },
@@ -691,7 +760,18 @@ export function Header({
       items: [
         { label: labelFor("/youtubers", "Youtubers"), route: "youtubers" },
         { label: labelFor("/apoiadores", "Apoiadores"), route: "apoiadores" },
-        { label: "Página do Personagem", path: "/personagem" },
+      ],
+    },
+  ];
+
+  /* Usuário▾ — mesmo dropdown do Gerenciar Conta, à direita do
+     Suporte: Criar conta · Gerenciar Conta · Página do Personagem. */
+  const usuario: { group?: string; items: MenuEntry[] }[] = [
+    {
+      items: [
+        { label: labelFor("/conta", "Criar conta"), route: "conta" },
+        { label: labelFor("/gerenciar-conta", "Gerenciar Conta"), route: "gerenciar" },
+        { label: labelFor("/personagem", "Página do Personagem"), path: "/personagem" },
       ],
     },
   ];
@@ -716,7 +796,7 @@ export function Header({
       key={e.label}
       type="button"
       onClick={() => pick(e)}
-      className="a2-drop-item group flex w-full items-center justify-between gap-6 px-5 py-2.5 text-left font-[family-name:var(--font-rune)] text-[13px] font-semibold uppercase tracking-[.14em] text-[var(--a2-parch)]"
+      className="a2-drop-item group flex w-full items-center justify-between gap-6 rounded-[4px_14px_4px_14px] px-[14px] py-[11px] text-left font-[family-name:var(--font-rune)] text-[.86rem] font-bold uppercase tracking-[.08em] text-[#f3ead2]"
     >
       {e.label}
       {e.href ? <ExternalLink size={13} className="opacity-60" /> : (
@@ -763,12 +843,12 @@ export function Header({
         <ChevronDown size={14} className={`transition-transform duration-300 ${openMenu === id ? "rotate-180" : ""}`} />
       </button>
       {openMenu === id ? (
-        <div id={`a2-menu-${id}`} role="menu" aria-label={label} className="a2-drop absolute left-1/2 top-full z-50 w-64 -translate-x-1/2 pt-3">
-          <div className="a2-frame border border-[var(--a2-line)] bg-[rgba(18,13,10,.98)] py-3 shadow-[0_30px_60px_-15px_rgba(0,0,0,.9)]">
+        <div id={`a2-menu-${id}`} role="menu" aria-label={label} className="a2-drop absolute left-1/2 top-full z-50 w-[210px] -translate-x-1/2 pt-[14px]">
+          <div className="rounded-[6px_22px_6px_22px] border border-[rgba(201,162,39,.5)] bg-[rgba(13,10,8,.94)] p-2 shadow-[0_22px_50px_rgba(0,0,0,.55)] backdrop-blur-[20px]">
             {groups.map((g, gi) => (
               <div key={g.group ?? gi}>
                 {g.group ? (
-                  <p className="px-5 pb-1 pt-3 font-[family-name:var(--font-rune)] text-[10px] uppercase tracking-[.34em] text-[var(--a2-gold-deep)]">
+                  <p className="px-[14px] pb-1 pt-3 font-[family-name:var(--font-rune)] text-[12px] font-bold uppercase tracking-[.1em] text-[#e8c96a]">
                     {g.group}
                   </p>
                 ) : null}
@@ -781,17 +861,70 @@ export function Header({
     </div>
   );
 
+  const drawerLink = (e: MenuEntry) => (
+    <button
+      key={e.label}
+      type="button"
+      onClick={() => pick(e)}
+      className="flex min-h-12 w-full items-center justify-between border-b border-[rgba(212,164,55,.2)] px-[10px] py-[14px] text-left font-[family-name:var(--font-rune)] font-bold uppercase tracking-[.08em] text-[#f4ead2] transition-colors hover:text-[#f0c75e]"
+    >
+      {e.label}
+      <i className="h-1.5 w-1.5 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
+    </button>
+  );
+  const drawerSection = (id: string, label: string, groups: { group?: string; items: MenuEntry[] }[]) => (
+    <div key={id} className="border-b border-[rgba(212,164,55,.2)]">
+      <button
+        type="button"
+        aria-expanded={drawerGroup === id}
+        onClick={() => setDrawerGroup(drawerGroup === id ? null : id)}
+        className="flex min-h-12 w-full items-center justify-between px-[10px] py-[14px] text-left font-[family-name:var(--font-rune)] font-bold uppercase tracking-[.08em] text-[#f4ead2]"
+      >
+        {label}
+        <span aria-hidden="true" className={`text-[10px] transition-transform duration-300 ${drawerGroup === id ? "rotate-180" : ""}`}>▾</span>
+      </button>
+      {drawerGroup === id ? (
+        <div className="pb-2 pl-4">
+          {groups.map((g, gi) => (
+            <div key={g.group ?? gi}>
+              {g.group ? (
+                <p className="px-[10px] pb-1 pt-3 font-[family-name:var(--font-rune)] text-[12px] font-bold uppercase tracking-[.1em] text-[#e8c96a]">{g.group}</p>
+              ) : null}
+              {g.items.map((e) => (
+                <button
+                  key={e.label}
+                  type="button"
+                  onClick={() => pick(e)}
+                  className="flex min-h-11 w-full items-center gap-2 px-[10px] py-[11px] text-left font-[family-name:var(--font-rune)] text-[13px] font-bold uppercase tracking-[.08em] text-[#f4ead2] transition-colors hover:text-[#f0c75e]"
+                >
+                  {e.label}
+                  {e.href ? <ExternalLink size={13} className="opacity-60" /> : null}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+
   const conteudosActive = ["novidades", "eventos", "dev", "youtubers", "youtuber", "apoiadores"].includes(nav.route);
 
   return (
     <>
+      {/* Menu oficial EXATO do Gerenciar Conta (imagem 1): barra
+          flutuante arredondada escura/dourada, logo à esquerda,
+          INÍCIO · CONTEÚDOS▾ · DOWNLOAD · SUPORTE · USUÁRIO▾,
+          Discord branco "AOL OFICIAL", caixa OZY/login expansível,
+          círculo de status e PT com bandeira do Brasil▾.
+          Mobile (<=900px, igual ao estático): logo + login + PT +
+          hamburger; o resto vive no painel do hamburger. */}
       <header
         ref={headerRef}
-        className={`fixed inset-x-3 top-3 z-[70] mx-auto max-w-[1440px] border border-[var(--a2-line)] shadow-[0_24px_50px_-18px_rgba(0,0,0,.92)] backdrop-blur-[10px] transition-[background-color,box-shadow] duration-500 sm:inset-x-5 sm:top-4 ${
-          scrolled ? "bg-[rgba(13,10,8,.92)]" : "bg-[rgba(13,10,8,.8)]"
-        }`}
+        data-scrolled={scrolled ? "true" : "false"}
+        className={`a2-menu-bar fixed left-0 right-0 z-[70] mx-auto w-[min(1340px,calc(100%-28px))] transition-[top,background-color,box-shadow] duration-300 ${scrolled ? "top-2" : "top-[14px]"}`}
       >
-        <div className={`flex w-full items-center gap-4 px-4 transition-[padding] duration-500 sm:px-6 ${scrolled ? "py-2.5" : "py-3.5"}`}>
+        <div className={`flex w-full items-center gap-[clamp(8px,1vw,18px)] pl-[clamp(12px,1vw,18px)] pr-[10px] transition-[padding] duration-300 ${scrolled ? "py-1" : "py-2"}`}>
           <button
             type="button"
             onClick={() => {
@@ -799,16 +932,16 @@ export function Header({
               nav.go("home");
             }}
             aria-label="AOL — Adventure of Liberty, voltar ao início"
-            className="shrink-0 transition-transform duration-300 hover:scale-[1.03]"
+            className="min-w-0 shrink-0 cursor-pointer"
           >
             <img
               src={content?.menu.logo || resolveImage(settings.logoImage) || ART.logo}
               alt="AOL — Adventure of Liberty"
-              className={`w-auto object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,.8)] transition-[height] duration-500 ${scrolled ? "h-10" : "h-11 md:h-12"}`}
+              className={`w-auto max-w-[34vw] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] transition-[height] duration-300 ${scrolled ? "h-[34px] max-[760px]:h-[30px]" : "h-[clamp(40px,3.2vw,48px)]"}`}
             />
           </button>
 
-          <nav aria-label="Menu principal" className="ml-auto hidden items-center gap-6 xl:flex">
+          <nav aria-label="Menu principal" className="hidden min-w-0 flex-1 items-center justify-center gap-[clamp(0px,.15vw,2px)] min-[901px]:flex">
             <button
               type="button"
               className="a2-navlink"
@@ -842,81 +975,81 @@ export function Header({
             >
               {labelFor("/suporte", "Suporte")}
             </button>
+            {dropdown("usuario", "Usuário", usuario, false)}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 xl:ml-6">
-            {/* Kaue 29/12: ordem do menu = logo | Início Conteúdos
-                Download Suporte | usuário/login épico (direita do
-                Suporte) | Discord AOL Oficial | PT. */}
-            <AccountMenu nav={nav} />
-            <a
-              href={settings.socialDiscord}
-              target="_blank"
-              rel="noreferrer"
-              className="discord-highlight gold-sweep hidden cursor-pointer h-11 items-center gap-2 px-4 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.14em] md:inline-flex"
-            >
-              <DiscordIcon size={17} />
-              <span>AOL Oficial</span>
-            </a>
-            <div className="relative hidden md:block">
-              <button
-                type="button"
-                className="flex h-11 items-center gap-1.5 border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] px-3 font-[family-name:var(--font-rune)] text-xs font-bold tracking-[.18em] text-[var(--a2-parch)] cursor-pointer transition-colors hover:border-[var(--a2-gold)] hover:text-[var(--a2-gold2)]"
-                aria-expanded={langOpen}
-                aria-haspopup="menu"
-                aria-controls="a2-menu-idioma"
-                aria-label={`Idioma atual: ${lang}. Trocar idioma`}
-                onClick={() => {
-                  // Sem hover aqui: primeiro clique abre e fica, segundo
-                  // clique / Escape / clique fora fecha (idem dropdowns).
-                  setOpenMenu(null);
-                  setPinnedMenu(null);
-                  setLangOpen(!langOpen);
-                }}
-              >
-                <Globe size={15} className="text-[var(--a2-gold2)]" />
-                {lang}
-                <ChevronDown size={13} className={`transition-transform ${langOpen ? "rotate-180" : ""}`} />
-              </button>
-              {langOpen ? (
-                <div id="a2-menu-idioma" role="menu" aria-label="Idioma" className="a2-drop absolute right-0 top-full z-50 w-44 pt-2">
-                  <div className="border border-[var(--a2-line)] bg-[rgba(18,13,10,.98)] py-2 shadow-[0_30px_60px_-15px_rgba(0,0,0,.9)]">
-                    {LANGS.map((l) => (
-                      <button
-                        key={l.code}
-                        type="button"
-                        onClick={() => {
-                          setLang(l.code);
-                          setLangOpen(false);
-                        }}
-                        className={`a2-drop-item flex w-full items-center justify-between px-4 py-2 text-left text-sm ${lang === l.code ? "text-[var(--a2-gold2)]" : "text-[var(--a2-parch)]"}`}
-                      >
-                        {l.label}
-                        <span className="font-[family-name:var(--font-rune)] text-[11px] tracking-[.2em]">{l.code}</span>
-                      </button>
-                    ))}
-                    <p className="px-4 pb-1 pt-2 text-[11px] leading-snug text-[var(--a2-dim)]">
-                      O conteúdo é publicado em português; as traduções completas chegam até o Alpha 1.0.0.
-                    </p>
-                  </div>
-                </div>
-              ) : null}
-            </div>
+          <a
+            href={settings.socialDiscord}
+            target="_blank"
+            rel="noreferrer"
+            title="AOL Oficial"
+            aria-label="AOL Oficial — Discord"
+            className="a2-discord-ico max-[900px]:hidden"
+          >
+            <DiscordIcon size={26} />
+            <span>AOL Oficial</span>
+          </a>
+          <AccountMenu nav={nav} />
+          <ServerBall settings={settings} />
+          <div className="relative shrink-0">
             <button
               type="button"
-              className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-parch)] xl:hidden"
-              aria-label={drawer ? "Fechar menu" : "Abrir menu"}
-              aria-expanded={drawer}
-              onClick={() => setDrawer(!drawer)}
+              className="a2-lang-btn"
+              aria-expanded={langOpen}
+              aria-haspopup="menu"
+              aria-controls="a2-menu-idioma"
+              aria-label={`Alterar idioma: ${LANGS.find((l) => l.code === lang)?.label ?? lang}`}
+              title="Alterar idioma"
+              onClick={() => {
+                // Sem hover aqui: primeiro clique abre e fica, segundo
+                // clique / Escape / clique fora fecha (idem dropdowns).
+                setOpenMenu(null);
+                setPinnedMenu(null);
+                setLangOpen(!langOpen);
+              }}
             >
-              {drawer ? <X size={21} /> : <Menu size={21} />}
+              <FlagIcon flag={LANGS.find((l) => l.code === lang)?.flag ?? "br"} />
+              <span>{lang}</span>
+              <span aria-hidden="true" className={`text-[9px] transition-transform duration-300 ${langOpen ? "rotate-180" : ""}`}>▾</span>
             </button>
+            {langOpen ? (
+              <div id="a2-menu-idioma" role="menu" aria-label="Alterar idioma" className="a2-drop absolute right-0 top-[calc(100%+12px)] z-50 w-[236px] max-w-[calc(100vw-24px)]">
+                <div className="rounded-[14px] border border-[rgba(212,164,55,.55)] bg-[rgba(23,16,11,.97)] p-2 shadow-[0_18px_40px_rgba(0,0,0,.55)]">
+                  {LANGS.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={lang === l.code}
+                      onClick={() => {
+                        setLang(l.code);
+                        setLangOpen(false);
+                      }}
+                      className={`flex w-full items-center gap-[10px] rounded-[10px] px-3 py-[10px] text-left text-sm font-semibold transition-colors hover:bg-[rgba(212,164,55,.18)] ${lang === l.code ? "text-[#f0c75e]" : "text-[#f4ead2]"}`}
+                    >
+                      <FlagIcon flag={l.flag} large />
+                      <span>{l.label}</span>
+                      {lang === l.code ? <span aria-hidden="true" className="ml-auto text-[#e8b33c]">✓</span> : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
+          <button
+            type="button"
+            className="a2-hamburger shrink-0 min-[901px]:hidden"
+            aria-label={drawer ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={drawer}
+            onClick={() => setDrawer(!drawer)}
+          >
+            {drawer ? "✕" : "☰"}
+          </button>
         </div>
       </header>
 
       {drawer ? (
-        <div className="fixed inset-0 z-[80] xl:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="fixed inset-0 z-[80] min-[901px]:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Fechar menu" className="absolute inset-0 bg-black/75" onClick={() => setDrawer(false)} />
           <div className="a2-drawer texture-stone absolute right-0 top-0 flex h-full w-[min(360px,88vw)] flex-col overflow-y-auto border-l border-[var(--a2-line)] bg-[var(--a2-ink2)] pb-6">
             <div className="flex items-center justify-between px-6 py-5">
@@ -926,81 +1059,37 @@ export function Header({
               </button>
             </div>
             <nav aria-label="Menu móvel" className="flex flex-col px-3 pb-8">
-              {(
-                [
-                  { label: labelFor("/", "Início"), route: "home" as Route },
-                  { label: labelFor("/download", "Download"), route: "home" as Route, anchor: "download" },
-                  { label: labelFor("/suporte", "Suporte"), route: "suporte" as Route },
-                ] as MenuEntry[]
-              ).map((e) => (
-                <button
-                  key={e.label}
-                  type="button"
-                  onClick={() => pick(e)}
-                  className="flex min-h-12 items-center justify-between px-3 font-[family-name:var(--font-rune)] text-base font-bold uppercase tracking-[.16em] text-[var(--a2-parch)] transition-colors hover:text-[var(--a2-gold2)]"
-                >
-                  {e.label}
-                  <i className="h-1.5 w-1.5 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
-                </button>
-              ))}
-              {[
-                { id: "conteudos", label: "Conteúdos", groups: conteudos },
-              ].map((sec) => (
-                <div key={sec.id} className="border-t border-[rgba(232,179,60,.14)]">
-                  <button
-                    type="button"
-                    aria-expanded={drawerGroup === sec.id}
-                    onClick={() => setDrawerGroup(drawerGroup === sec.id ? null : sec.id)}
-                    className="flex min-h-12 w-full items-center justify-between px-3 font-[family-name:var(--font-rune)] text-base font-bold uppercase tracking-[.16em] text-[var(--a2-parch)]"
-                  >
-                    {sec.label}
-                    <ChevronDown size={18} className={`text-[var(--a2-gold2)] transition-transform duration-300 ${drawerGroup === sec.id ? "rotate-180" : ""}`} />
-                  </button>
-                  {drawerGroup === sec.id ? (
-                    <div className="pb-3 pl-3">
-                      {sec.groups.map((g, gi) => (
-                        <div key={g.group ?? gi}>
-                          {g.group ? (
-                            <p className="px-3 pb-1 pt-3 font-[family-name:var(--font-rune)] text-[10px] uppercase tracking-[.34em] text-[var(--a2-gold-deep)]">{g.group}</p>
-                          ) : null}
-                          {g.items.map((e) => (
-                            <button
-                              key={e.label}
-                              type="button"
-                              onClick={() => pick(e)}
-                              className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-[15px] text-[#e8dcc0] transition-colors hover:text-[var(--a2-gold2)]"
-                            >
-                              {e.label}
-                              {e.href ? <ExternalLink size={13} className="opacity-60" /> : null}
-                            </button>
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-              <div className="mt-6 flex flex-wrap gap-2 px-3">
-                {LANGS.map((l) => (
-                  <button
-                    key={l.code}
-                    type="button"
-                    onClick={() => setLang(l.code)}
-                    aria-pressed={lang === l.code}
-                    className={`border px-3 py-2 font-[family-name:var(--font-rune)] text-xs font-bold tracking-[.18em] ${lang === l.code ? "border-[var(--a2-gold)] text-[var(--a2-gold2)]" : "border-[var(--a2-line)] text-[var(--a2-dim)]"}`}
-                  >
-                    {l.code}
-                  </button>
-                ))}
-              </div>
+              {drawerLink({ label: labelFor("/", "Início"), route: "home" })}
+              {drawerSection("conteudos", "Conteúdos", conteudos)}
+              {drawerLink({ label: labelFor("/download", "Download"), route: "home", anchor: "download" })}
+              {drawerLink({ label: labelFor("/suporte", "Suporte"), route: "suporte" })}
+              {drawerSection("usuario", "Usuário", usuario)}
               <a
                 href={settings.socialDiscord}
                 target="_blank"
                 rel="noreferrer"
-                className="discord-highlight mx-3 mt-6 inline-flex min-h-12 items-center justify-center gap-2 font-[family-name:var(--font-rune)] text-sm font-bold uppercase tracking-[.14em]"
+                className="flex min-h-12 items-center gap-[10px] border-b border-[rgba(212,164,55,.2)] px-[10px] py-[14px] font-[family-name:var(--font-rune)] font-bold uppercase tracking-[.08em] text-white transition-colors hover:text-[#f0c75e]"
               >
-                <DiscordIcon size={18} /> Discord — AOL Oficial
+                <DiscordIcon size={22} /> Discord — AOL Oficial
               </a>
+              <div className="flex items-center justify-between gap-3 px-[10px] py-[14px]">
+                <span className="font-[family-name:var(--font-rune)] text-[13px] font-bold uppercase tracking-[.08em] text-[#f4ead2]">Alterar idioma</span>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {LANGS.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => setLang(l.code)}
+                      aria-pressed={lang === l.code}
+                      aria-label={l.label}
+                      className={`a2-lang-btn ${lang === l.code ? "!border-[#e8b33c] !bg-[rgba(35,24,12,.85)]" : ""}`}
+                    >
+                      <FlagIcon flag={l.flag} />
+                      {l.code}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </nav>
           </div>
         </div>

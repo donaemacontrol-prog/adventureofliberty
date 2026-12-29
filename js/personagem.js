@@ -8,6 +8,12 @@
      Nada é inventado: sem sincronização do servidor, os campos mostram
      "—", as conquistas aparecem como não sincronizadas e o inventário
      vazio é declarado como vazio.
+   - Visual igual AQW: bloco do personagem NO TOPO (moldura central
+     com o render do jogo + slots de equipamento dos lados) e as
+     informações/stats ABAIXO. O perfil NUNCA usa foto do
+     usuário/equipe como personagem: sem render_url/render_layers do
+     servidor, mostra a silhueta oficial aguardando sincronização.
+     A lista da Equipe (direita) pode ter foto — é lista, não perfil.
    - Selos de destaque (personagem.badges da API): toda a Equipe
      ganha "Desenvolvedor do AOL" (perfil + lista da direita) e quem
      tem a conquista Apoiador habilitada ganha "Apoiador do AOL".
@@ -475,6 +481,61 @@
     return secao;
   }
 
+  /* Silhueta oficial (fallback honesto): herói encapuzado em SVG
+     próprio — nunca foto do usuário/equipe como personagem. */
+  function silhuetaEl() {
+    var wrap = make("div", "per-silhueta");
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.innerHTML =
+      '<svg viewBox="0 0 200 260" focusable="false">' +
+      '<defs><linearGradient id="per-silueta-gold" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#3a2c17"/><stop offset="1" stop-color="#14100b"/></linearGradient></defs>' +
+      /* capa */
+      '<path d="M100 18c-26 0-42 20-44 48l-14 150c-1 14 8 22 20 20l14-4 6 18h36l6-18 14 4c12 2 21-6 20-20L144 66c-2-28-18-48-44-48Z" fill="url(#per-silueta-gold)" stroke="rgba(232,179,60,.65)" stroke-width="2"/>' +
+      /* capuz + rosto em sombra */
+      '<path d="M100 30c-17 0-28 13-28 31 0 20 12 34 28 34s28-14 28-34c0-18-11-31-28-31Z" fill="#0d0a08" stroke="rgba(232,179,60,.8)" stroke-width="2"/>' +
+      '<circle cx="88" cy="62" r="3.2" fill="#f0c75e"/><circle cx="112" cy="62" r="3.2" fill="#f0c75e"/>' +
+      /* ombreiras + peitoral */
+      '<path d="M52 108c14-12 30-18 48-18s34 6 48 18l-8 26c-12-8-25-12-40-12s-28 4-40 12Z" fill="rgba(232,179,60,.16)" stroke="rgba(232,179,60,.55)" stroke-width="1.6"/>' +
+      '<path d="M100 122l14 20-14 20-14-20Z" fill="none" stroke="rgba(240,199,94,.85)" stroke-width="2"/>' +
+      /* cinto + fivela */
+      '<rect x="66" y="196" width="68" height="10" rx="3" fill="rgba(232,179,60,.22)" stroke="rgba(232,179,60,.55)"/>' +
+      '<path d="M100 193l9 8-9 8-9-8Z" fill="#e8b33c"/>' +
+      '</svg>';
+    return wrap;
+  }
+
+  /* Um slot de equipamento (lado da moldura): ícone do asset atual,
+     nome clicável p/ Wiki e raridade. Vazio = declarado vazio. */
+  function slotEl(slot, rotulo, item) {
+    var box = make("div", "per-slot" + (item && item.nome ? " per-slot-cheio" : " per-slot-vazio"));
+    if (item && item.raridade) box.setAttribute("data-raridade", slugify(item.raridade));
+    var icone = make("span", "per-slot-icone");
+    var asset = item && (item.asset_url || item.image_url);
+    if (asset) {
+      var img = document.createElement("img");
+      img.src = asset; img.alt = ""; img.loading = "lazy";
+      img.addEventListener("error", function () {
+        icone.textContent = "";
+        icone.appendChild(make("span", "per-slot-losango"));
+      });
+      icone.appendChild(img);
+    } else {
+      icone.appendChild(make("span", "per-slot-losango"));
+    }
+    box.appendChild(icone);
+    box.appendChild(make("span", "per-slot-rotulo", rotulo));
+    if (item && item.nome) {
+      box.appendChild(linkWiki(item, "per-slot-nome"));
+      var r = raridadeEl(item);
+      if (r) box.appendChild(r);
+    } else {
+      box.appendChild(make("span", "per-slot-nome per-vazio", "Vazio"));
+    }
+    box.setAttribute("aria-label", rotulo + ": " + (item && item.nome ? item.nome : "vazio"));
+    return box;
+  }
+
   function renderPerfil(dados) {
     var p = dados.personagem || {};
     var sincronizado = !!dados.synced;
@@ -482,41 +543,103 @@
     perfilBox.textContent = "";
 
     var card = make("article", "per-card");
-    var topo = make("div", "per-card-topo");
 
-    var foto = make("div", "per-foto");
-    if (p.image_url) foto.appendChild(midia(p.image_url, "Personagem " + str(p.nome)));
-    else foto.appendChild(make("p", "per-foto-sem", "Imagem do personagem aguardando sincronização"));
-    topo.appendChild(foto);
-
-    var dadosBox = make("div", "per-dados");
-    dadosBox.appendChild(make("h2", "per-nome", str(p.nome)));
-    if (p.cargo) dadosBox.appendChild(make("p", "per-cargo", p.cargo));
+    /* ===== TOPO (igual AQW): personagem na moldura + slots ===== */
+    var palco = make("div", "per-palco");
+    var cabeca = make("div", "per-palco-cabeca");
+    cabeca.appendChild(make("h2", "per-nome", str(p.nome)));
+    if (p.cargo) cabeca.appendChild(make("p", "per-cargo", p.cargo));
     var selos = selosDoPerfil(dados);
     if (selos.length) {
       var selosBox = make("div", "per-selos");
       selosBox.setAttribute("aria-label", "Selos de destaque");
       selos.forEach(function (b) { selosBox.appendChild(seloEl(b.id, b.label)); });
-      dadosBox.appendChild(selosBox);
+      cabeca.appendChild(selosBox);
     }
-    if (!sincronizado) {
-      dadosBox.appendChild(make("p", "per-aviso",
-        "Aguardando sincronização do servidor: este perfil ainda não recebeu os dados do jogo " +
-        "(level, classe, equipamentos, conquistas e inventário). Nada aqui é inventado — " +
-        "assim que o servidor sincronizar, os dados reais aparecem nesta página."));
-    }
+    palco.appendChild(cabeca);
 
+    var equipped = p.equipped || {};
+    var moldura = make("div", "per-moldura");
+    var esquerda = make("div", "per-slots per-slots-esq");
+    [["capacete", "Capacete"], ["armadura", "Armadura"], ["capa", "Capa"]].forEach(function (slot) {
+      esquerda.appendChild(slotEl(slot[0], slot[1], equipped[slot[0]]));
+    });
+    var direita = make("div", "per-slots per-slots-dir");
+    [["arma", "Arma"], ["pet", "Pet"], ["misc", "Misc"]].forEach(function (slot) {
+      direita.appendChild(slotEl(slot[0], slot[1], equipped[slot[0]]));
+    });
+
+    var frame = make("div", "per-frame");
+    /* Render do jogo: composto (render_url) ou camadas empilhadas.
+       Sem sincronização, NUNCA usa image_url (pode ser foto antiga
+       da equipe em cache): silhueta oficial aguardando o servidor. */
+    var layers = sincronizado && Array.isArray(p.render_layers) ? p.render_layers : [];
+    var renderUrl = sincronizado ? str(p.render_url).trim() : "";
+    if (renderUrl) {
+      var render = midia(renderUrl, "Personagem " + str(p.nome) + " com o equipamento atual");
+      render.className = "per-render";
+      frame.appendChild(render);
+    } else if (layers.length) {
+      var pilha = make("div", "per-camadas");
+      pilha.setAttribute("role", "img");
+      pilha.setAttribute("aria-label", "Personagem " + str(p.nome) + " com o equipamento atual");
+      layers.slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(function (l) {
+        if (!l || !l.url) return;
+        var img = document.createElement("img");
+        img.src = l.url; img.alt = ""; img.loading = "lazy";
+        img.style.zIndex = String(l.z || 0);
+        pilha.appendChild(img);
+      });
+      frame.appendChild(pilha);
+    } else {
+      frame.appendChild(silhuetaEl());
+      frame.appendChild(make("p", "per-frame-legenda", sincronizado
+        ? "Render do personagem aguardando envio do servidor"
+        : "Silhueta oficial — personagem aguardando sincronização do servidor"));
+    }
+    frame.appendChild(make("span", "per-frame-pedestal"));
+    moldura.append(esquerda, frame, direita);
+    palco.appendChild(moldura);
+
+    if (!sincronizado) {
+      palco.appendChild(make("p", "per-aviso",
+        "Aguardando sincronização do servidor: este perfil ainda não recebeu o personagem do jogo " +
+        "(visual, level, classe, equipamentos, conquistas e inventário). Nada aqui é inventado — " +
+        "assim que o servidor sincronizar, o personagem real aparece nesta moldura."));
+    }
+    card.appendChild(palco);
+
+    /* ===== ABAIXO: informações + stats ===== */
+    var dadosBox = make("div", "per-dados");
+    dadosBox.appendChild(make("h3", "per-dados-titulo", "Informações"));
     var ficha = make("dl", "per-ficha");
     ficha.appendChild(fichaItem("Level", valorTexto(p.level ? String(p.level) : "")));
     ficha.appendChild(fichaItem("Classe", p.classe
       ? valorItem({ nome: p.classe, wiki_slug: slugify(p.classe) }) : null));
-    SLOTS.forEach(function (slot) {
-      ficha.appendChild(fichaItem(slot[1], valorItem((p.equipped || {})[slot[0]])));
-    });
     ficha.appendChild(fichaItem("Guilda", valorTexto(p.guilda)));
+    if (p.updated_at) {
+      ficha.appendChild(fichaItem("Atualizado em", valorTexto(dataBR(p.updated_at))));
+    }
     dadosBox.appendChild(ficha);
-    topo.appendChild(dadosBox);
-    card.appendChild(topo);
+
+    var stats = Array.isArray(p.stats) ? p.stats : [];
+    dadosBox.appendChild(make("h3", "per-dados-titulo", "Stats"));
+    if (stats.length) {
+      var grade = make("dl", "per-stats");
+      stats.forEach(function (st) {
+        if (!st || !st.label) return;
+        var div = make("div", "per-stat");
+        div.appendChild(make("dt", "", str(st.label)));
+        div.appendChild(make("dd", "", str(st.value)));
+        grade.appendChild(div);
+      });
+      dadosBox.appendChild(grade);
+    } else {
+      dadosBox.appendChild(make("p", "per-stats-vazio", sincronizado
+        ? "Stats ainda não enviados pelo servidor."
+        : "Stats aguardando sincronização do servidor."));
+    }
+    card.appendChild(dadosBox);
     perfilBox.appendChild(card);
 
     perfilBox.appendChild(renderConquistas(dados.conquistas || [], sincronizado));

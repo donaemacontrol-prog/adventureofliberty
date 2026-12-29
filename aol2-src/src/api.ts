@@ -22,6 +22,11 @@ export type Settings = {
   footerNote: string;
   cookieBannerTitle: string;
   cookieBannerText: string;
+  // Bolinha de status do menu (site_settings.game_status, igual ao
+  // js/main.js das páginas estáticas). Opcional: cache antigo do SPA
+  // pode não ter os campos — o Header cai no padrão "online".
+  gameStatus?: "online" | "offline" | "maintenance";
+  gameStatusLabel?: string;
 };
 
 export type Item = {
@@ -363,6 +368,8 @@ const SEED_SETTINGS: Settings = {
   cookieBannerTitle: "Sua privacidade, sua escolha",
   cookieBannerText:
     "Usamos armazenamento local essencial para o site funcionar e lembrar suas preferências (idioma e esta escolha). Não usamos cookies opcionais de análise ou publicidade, e contamos visitas de forma anônima e agregada, sem identificar você. Responsável: Christiano Farias — privacidade: contato@adventureofliberty.com. Você pode aceitar, manter somente o essencial ou negar os opcionais; sua escolha fica registrada e pode ser alterada em “Gerenciar cookies”, no rodapé.",
+  gameStatus: "online",
+  gameStatusLabel: "Server On",
 };
 
 const item = (
@@ -708,13 +715,15 @@ async function fetchOfficialContent(): Promise<{
 
 export const api = {
   async getSite(): Promise<SiteData> {
-    const [news, content, ytRows, postRows, supporterRows, eventRows] = await Promise.all([
+    const [news, content, ytRows, postRows, supporterRows, eventRows, settingsRows] = await Promise.all([
       fetchOfficialNews(),
       fetchOfficialContent(),
       fetchTable("youtubers?select=*&order=sort.asc,created_at.asc"),
       fetchTable("youtuber_posts?select=*&status=eq.published&order=published_at.desc"),
       fetchTable("supporters?select=*&order=sort.asc,created_at.asc"),
       fetchTable("events?select=*&order=starts_at.asc.nullsfirst"),
+      // Mesma fonte da bolinha de status das páginas estáticas (main.js).
+      fetchTable("site_settings?select=game_status,game_status_label&id=eq.main"),
     ]);
     const c = content.content;
     if (ytRows?.length) {
@@ -773,6 +782,19 @@ export const api = {
       logoImage: c.menu.logo || c.hero.logo || SEED_SETTINGS.logoImage,
       footerAbout: c.footer.about || SEED_SETTINGS.footerAbout,
       footerNote: c.footer.note || SEED_SETTINGS.footerNote,
+      gameStatus:
+        settingsRows?.[0]?.game_status === "offline"
+          ? "offline"
+          : settingsRows?.[0]?.game_status === "maintenance"
+            ? "maintenance"
+            : "online",
+      gameStatusLabel:
+        str(settingsRows?.[0]?.game_status_label) ||
+        (settingsRows?.[0]?.game_status === "offline"
+          ? "Server Off"
+          : settingsRows?.[0]?.game_status === "maintenance"
+            ? "Manutenção"
+            : "Server On"),
     };
     return { settings, items, heroSlides: content.heroSlides ?? SEED_HERO_SLIDES, content: c };
   },

@@ -82,18 +82,53 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
   border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
   background:linear-gradient(180deg,var(--dark-3),var(--dark-2));
 }
-.per-card-topo{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0}
-.per-foto{
-  position:relative;min-height:340px;background:
-    radial-gradient(420px 320px at 50% 18%,rgba(232,179,60,.22),transparent 70%),var(--dark);
-  display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
-}
-.per-foto img,.per-foto video{width:100%;height:100%;object-fit:cover;object-position:top center;position:absolute;inset:0}
-.per-foto-sem{
-  align-self:center;text-align:center;color:var(--muted);padding:32px 20px;
-  font-family:var(--font-rune);letter-spacing:.08em;text-transform:uppercase;font-size:13px;
-}
-.per-dados{padding:clamp(22px,3.4vw,34px)}
+/* Palco do personagem (igual AQW): moldura/slots NO TOPO,
+   informações e stats ABAIXO — nunca foto ao lado. */
+.per-palco{padding:clamp(18px,3vw,28px) clamp(14px,3vw,28px) 20px;text-align:center;
+  background:radial-gradient(720px 420px at 50% 0%,rgba(232,179,60,.14),transparent 70%)}
+.per-palco-cabeca{display:flex;flex-direction:column;align-items:center}
+.per-palco .per-selos{justify-content:center}
+.per-moldura{display:grid;grid-template-columns:118px minmax(0,1fr) 118px;gap:14px;align-items:stretch;max-width:760px;margin:18px auto 0}
+.per-slots{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.per-slot{border:1px solid var(--border-soft);border-radius:12px;padding:10px 8px;background:rgba(13,10,8,.55);
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-height:104px;justify-content:center}
+.per-slot-cheio{border-color:var(--border);background:linear-gradient(180deg,rgba(232,179,60,.12),rgba(13,10,8,.55))}
+.per-slot[data-raridade="lendario"],.per-slot[data-raridade="mitico"]{border-color:var(--gold);box-shadow:0 0 14px rgba(232,179,60,.25)}
+.per-slot-icone{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.per-slot-icone img{max-width:44px;max-height:44px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.7))}
+.per-slot-losango{width:16px;height:16px;transform:rotate(45deg);border:2px solid rgba(232,179,60,.45);background:rgba(232,179,60,.08)}
+.per-slot-vazio .per-slot-losango{opacity:.45}
+.per-slot-rotulo{font-family:var(--font-rune);font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.per-slot-nome{font-size:13px;font-weight:600;color:var(--parchment);overflow-wrap:anywhere;line-height:1.3}
+.per-slot .per-raridade{margin-left:0;font-size:10.5px}
+.per-slot a.per-slot-nome{cursor:pointer;border-bottom:1px dotted rgba(240,199,94,.55)}
+.per-slot a.per-slot-nome:hover{color:var(--gold-light)}
+.per-frame{position:relative;min-height:420px;border:1px solid var(--gold-dark);border-radius:6px 26px 6px 26px;overflow:hidden;
+  background:radial-gradient(420px 320px at 50% 16%,rgba(232,179,60,.24),transparent 70%),linear-gradient(180deg,#1d150c,var(--dark));
+  box-shadow:inset 0 0 0 1px rgba(240,199,94,.18),inset 0 -60px 80px rgba(0,0,0,.55),var(--shadow);
+  display:flex;align-items:flex-end;justify-content:center}
+.per-frame::before,.per-frame::after{content:"";position:absolute;width:26px;height:26px;border-color:var(--gold);border-style:solid;z-index:3;pointer-events:none}
+.per-frame::before{top:8px;left:8px;border-width:2px 0 0 2px}
+.per-frame::after{bottom:8px;right:8px;border-width:0 2px 2px 0}
+.per-render{position:relative;z-index:2;max-height:520px;width:auto;max-width:92%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 18px 24px rgba(0,0,0,.65))}
+.per-camadas{position:relative;z-index:2;width:min(420px,92%);aspect-ratio:4/5}
+.per-camadas img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 18px 24px rgba(0,0,0,.5))}
+.per-silhueta{position:relative;z-index:2;width:min(280px,72%);margin-bottom:44px;opacity:.92}
+.per-silhueta svg{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 24px rgba(0,0,0,.65))}
+.per-frame-legenda{position:absolute;z-index:3;left:12px;right:12px;bottom:16px;text-align:center;color:#d8cdb2;
+  font-family:var(--font-rune);letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;text-shadow:0 2px 8px #000}
+.per-frame-pedestal{position:absolute;z-index:1;left:50%;bottom:26px;transform:translateX(-50%);width:62%;height:34px;border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(232,179,60,.34),rgba(232,179,60,.06) 62%,transparent 72%)}
+.per-palco .per-aviso{text-align:left;max-width:760px;margin:16px auto 0}
+/* Informações + stats abaixo do palco */
+.per-dados{padding:20px clamp(18px,3.4vw,34px) clamp(22px,3.4vw,30px);border-top:1px solid var(--border-soft)}
+.per-dados-titulo{font-family:var(--font-rune);font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-light);margin:14px 0 4px}
+.per-dados-titulo:first-child{margin-top:0}
+.per-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:12px}
+.per-stat{border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;background:rgba(13,10,8,.45);text-align:center}
+.per-stat dt{font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.per-stat dd{font-size:20px;font-weight:700;color:var(--gold-light);margin-top:2px;overflow-wrap:anywhere}
+.per-stats-vazio{color:var(--muted);font-size:14px;margin-top:10px}
 .per-nome{font-size:clamp(30px,4.6vw,44px);color:var(--parchment);overflow-wrap:anywhere;line-height:1.12}
 .per-cargo{font-family:var(--font-rune);color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-size:13px;font-weight:700;margin-top:6px}
 /* Selos de destaque: Equipe = Desenvolvedor do AOL; conquista
@@ -126,7 +161,7 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
   margin-top:16px;padding:12px 16px;border-radius:12px;font-size:14px;
   border:1px solid var(--border);background:rgba(232,179,60,.1);color:#f0dfae;
 }
-.per-ficha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin-top:22px}
+.per-ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 22px;margin-top:10px}
 .per-ficha div{border-top:1px solid var(--border-soft);padding-top:10px;min-width:0}
 .per-ficha dt{font-family:var(--font-rune);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .per-ficha dd{font-size:18px;font-weight:600;color:var(--parchment);overflow-wrap:anywhere;margin-top:2px}
@@ -219,9 +254,18 @@ a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box
   .per-equipe-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 }
 @media (max-width:720px){
-  .per-card-topo{grid-template-columns:minmax(0,1fr)}
-  .per-foto{min-height:300px;max-height:420px}
+  .per-moldura{grid-template-columns:76px minmax(0,1fr) 76px;gap:8px}
+  .per-frame{min-height:340px}
+  .per-slot{min-height:92px;padding:8px 4px}
+  .per-slot-icone{width:34px;height:34px}
+  .per-slot-icone img{max-width:34px;max-height:34px}
+  .per-slot-nome{font-size:11.5px}
   .per-emblemas{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+@media (max-width:420px){
+  .per-moldura{grid-template-columns:60px minmax(0,1fr) 60px}
+  .per-frame{min-height:300px}
+  .per-slot-rotulo{font-size:9px;letter-spacing:.08em}
 }
 @media (max-width:520px){
   .per-selo{white-space:normal}

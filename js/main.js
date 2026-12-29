@@ -603,12 +603,42 @@ function menuItemStyle(it) {
   return parts.length ? ` style="${escapeHtml(parts.join(";"))}"` : "";
 }
 let lastMenuHtml = "";
+/* Menu oficial (Kaue 29/12): mesmo com o menu salvo no painel na
+   ordem antiga, o topo é sempre Início · Conteúdos · Download ·
+   Suporte · Usuário▾, e o Usuário sempre tem Criar conta ·
+   Gerenciar Conta · Página do Personagem (nessa ordem). Rótulos e
+   estilos editados no painel são preservados; só a posição do
+   Usuário e o item Personagem são garantidos. */
+function normalizeMenuItems(items) {
+  const list = (Array.isArray(items) ? items : []).slice();
+  const hrefOf = it => String((it && it.href) || "").replace(/\.html$/, "");
+  const usuario = list.find(it => it && Array.isArray(it.children) &&
+    it.children.some(c => hrefOf(c) === "/gerenciar-conta"));
+  if (!usuario) return list;
+  const ordem = ["/conta", "/gerenciar-conta", "/personagem"];
+  const filhos = usuario.children.slice();
+  if (!filhos.some(c => hrefOf(c) === "/personagem")) {
+    filhos.push({ label: "Página do Personagem", href: "/personagem" });
+  }
+  usuario.children = filhos.slice().sort((a, b) => {
+    const ia = ordem.indexOf(hrefOf(a)), ib = ordem.indexOf(hrefOf(b));
+    return (ia < 0 ? ordem.length : ia) - (ib < 0 ? ordem.length : ib);
+  });
+  const suporteIdx = list.findIndex(it => hrefOf(it) === "/suporte");
+  const usuarioIdx = list.indexOf(usuario);
+  if (suporteIdx >= 0 && usuarioIdx >= 0 && usuarioIdx < suporteIdx) {
+    list.splice(usuarioIdx, 1);
+    list.splice(list.findIndex(it => hrefOf(it) === "/suporte") + 1, 0, usuario);
+  }
+  return list;
+}
 function renderMenu() {
   if (!MENU || !Array.isArray(MENU.items) || !MENU.items.length) return;
   const nav = $("#navLinks"), panel = $("#mobilePanel");
   /* Sem mudança no menu, não reconstrói o HTML: reconstruir a cada
      atualização fazia o blur do menu repintar/piscar (listra preta). */
-  const menuSig = JSON.stringify([MENU.items, LINKS.discord]);
+  const menuItems = normalizeMenuItems(MENU.items);
+  const menuSig = JSON.stringify([menuItems, LINKS.discord]);
   if (menuSig === lastMenuHtml && nav && nav.children.length) return;
   lastMenuHtml = menuSig;
   const linkHtml = it => {
@@ -632,10 +662,10 @@ function renderMenu() {
     return `<div class="${cls}">${head}<div class="${cls}-menu">${it.children.map(childHtml).join("")}</div></div>`;
   };
   if (nav) {
-    nav.innerHTML = MENU.items.map(it => (it.children && it.children.length) ? dropHtml(it, "nav-drop") : linkHtml(it)).join("");
+    nav.innerHTML = menuItems.map(it => (it.children && it.children.length) ? dropHtml(it, "nav-drop") : linkHtml(it)).join("");
   }
   if (panel) {
-    panel.innerHTML = MENU.items.map(it => (it.children && it.children.length) ? dropHtml(it, "mobile-drop") : linkHtml(it)).join("") + `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>`;
+    panel.innerHTML = menuItems.map(it => (it.children && it.children.length) ? dropHtml(it, "mobile-drop") : linkHtml(it)).join("") + `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>`;
   }
   bindMenu();
 }
@@ -654,7 +684,10 @@ function renderServerBall() {
     ball = document.createElement("button");
     ball.type = "button"; ball.id = "serverBall"; ball.className = "server-ball";
     ball.innerHTML = `<span class="server-dot" aria-hidden="true"></span><span class="server-label"></span>`;
-    const anchor = $(".discord-ico", navInner);
+    /* Ordem oficial: Discord -> caixa OZY/login -> círculo -> PT.
+       Sem login ainda (aol2.js é defer), entra depois do Discord e
+       o login depois se encaixa entre os dois. */
+    const anchor = $(".aol2-login", navInner) || $(".discord-ico", navInner);
     if (anchor) anchor.after(ball); else navInner.appendChild(ball);
     ball.addEventListener("click", () => ball.classList.toggle("show-label"));
   }

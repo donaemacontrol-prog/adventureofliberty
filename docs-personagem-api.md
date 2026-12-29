@@ -50,7 +50,8 @@ consome depois da normalização):
     "level": 42,
     "classe": "Arcano",
     "guilda": "Guardiões de Liberty",
-    "image_url": "https://servidor.exemplo/assets/personagens/ozy.webp",
+    "render_url": "https://servidor.exemplo/assets/personagens/ozy.webp",
+    "stats": { "hp": 1240, "mp": 380, "ataque": 145, "defesa": 98, "magia": 210, "critico": "18%" },
     "equipped": {
       "arma":     { "nome": "Cajado do Alba",        "wiki_slug": "cajado-do-alba",        "raridade": "Lendário" },
       "armadura": { "nome": "Manto Arcano",          "wiki_slug": "manto-arcano",          "raridade": "Épico" },
@@ -84,13 +85,42 @@ consome depois da normalização):
 - `level` — número inteiro; omitir/`null` mostra "—".
 - `classe`, `guilda` — texto; omitir mostra "—". **Sem Faction** (não enviar;
   se enviar, é ignorado).
-- `image_url` — imagem do personagem (asset do jogo: corpo inteiro/recorte
-  transparente de preferência, `.webp`/`.png`; `.mp4` também funciona e vira
-  vídeo em loop mudo). Sem imagem, a página mostra o aviso de sincronização
-  (membro da equipe usa a imagem oficial da equipe no modo seed).
-- `equipped` — slots `arma`, `armadura`, `capacete`, `capa`, `pet`, `misc`.
-  Cada slot: objeto `{ nome, wiki_slug?, raridade? }` ou só o nome em texto
-  (`"arma": "Cajado do Alba"`). Slot ausente/`null` mostra "—".
+- **Visual do personagem (igual AQW)** — bloco do personagem **no topo** da
+  página (moldura central + slots de equipamento dos lados) e informações/
+  stats **abaixo**. O perfil **nunca** usa foto do usuário/equipe como
+  personagem; a foto da equipe só aparece na lista "Equipe AOL".
+  - `render_url` — render do personagem **já composto com o equipamento
+    atual** (asset do jogo: corpo inteiro, recorte transparente de
+    preferência, `.webp`/`.png`; `.mp4` também funciona e vira vídeo em
+    loop mudo). É o formato preferido: o servidor compõe, o site só exibe.
+  - `render_layers` — alternativa em **camadas transparentes** empilhadas
+    pelo site, ordenadas por `z`: lista
+    `[{ "slot": "base", "url": "…/corpo.webp", "z": 0 },
+      { "slot": "capa", "url": "…/capa.webp", "z": 10 },
+      { "slot": "armadura", "url": "…/armadura.webp", "z": 30 },
+      { "slot": "capacete", "url": "…/capacete.webp", "z": 50 },
+      { "slot": "arma", "url": "…/arma.webp", "z": 60 }]`
+    ou objeto `{ "base": "…", "arma": "…" }`. Sem `z`, vale a ordem
+    base < capa < pet < armadura < misc < capacete < arma. Se nem
+    `render_url` nem `render_layers` vierem, o site empilha os
+    `asset_url` dos itens equipados (quando há 2+); sem nada, mostra a
+    **silhueta oficial** com "aguardando sincronização/envio do servidor"
+    — nunca uma foto no lugar do personagem.
+  - `image_url` — legado: se vier do servidor/Supabase, é tratado como
+    `render_url` (asset do jogo). Não mandar foto de pessoa aqui.
+- `stats` — atributos exibidos abaixo do personagem, objeto
+  `{ "hp": 1240, "ataque": 145, "critico": "18%" }` ou lista
+  `[{ "label": "HP", "value": 1240 }]`. Chaves conhecidas ganham rótulo
+  PT (hp→HP, ataque, defesa, magia, crítico, velocidade, sorte…);
+  desconhecidas aparecem como vieram. Máx. 12. Sem stats, a página
+  declara "aguardando sincronização/envio" — nenhum número inventado.
+- `equipped` — slots `arma`, `armadura`, `capacete`, `capa`, `pet`, `misc`
+  (exibidos dos lados da moldura: esquerda capacete/armadura/capa, direita
+  arma/pet/misc). Cada slot: objeto
+  `{ nome, wiki_slug?, raridade?, asset_url? }` ou só o nome em texto
+  (`"arma": "Cajado do Alba"`). `asset_url` é o ícone do slot (e camada
+  do personagem quando não há `render_url`/`render_layers`).
+  Slot ausente/`null` mostra o slot vazio declarado.
   Se `equipped` vier vazio, a API deriva os slots dos itens do inventário
   com `"equipado": true` (pela categoria).
 - `conquistas` — **só as desbloqueadas**, com `id` do catálogo oficial
@@ -228,7 +258,8 @@ Se for mais fácil empurrar os dados em vez de expor endpoint: rodar
 `service_role` (só no servidor, nunca no navegador) em:
 
 - `character_profiles` — `nome` (único sem diferenciar maiúsculas), `level`,
-  `classe`, `guilda`, `image_url`, `equipped` (JSONB, mesmo formato acima),
+  `classe`, `guilda`, `render_url`, `render_layers` (JSONB), `stats` (JSONB),
+  `image_url` (legado = render), `equipped` (JSONB, mesmo formato acima),
   `equipe`/`apoiador` (booleanos dos selos de destaque, opcionais),
   `"public"` (só `true` aparece na página);
 - `character_achievements` — `character`, `achievement_id`, `unlocked_at`,
@@ -260,7 +291,8 @@ Duas fontes, mescladas pela API (a segunda vence):
   "synced": true,
   "personagem": {
     "nome": "OZY", "level": 42, "classe": "Arcano", "guilda": "…",
-    "cargo": null, "image_url": "…",
+    "cargo": null, "render_url": "…", "render_layers": [], "stats": [{ "label": "HP", "value": 1240 }],
+    "image_url": "… (espelha render_url; null no seed da equipe)",
     "equipe": true, "apoiador": true,
     "badges": [
       { "id": "desenvolvedor-aol", "label": "Desenvolvedor do AOL", "tipo": "equipe" },

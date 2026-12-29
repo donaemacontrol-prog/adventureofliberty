@@ -30,6 +30,11 @@
 --      do jogo / função serverless) e, se a função is_aol_admin()
 --      existir no projeto, admins autenticados do painel.
 -- Rodar de novo é seguro: não apaga perfis, conquistas nem itens.
+-- REAPLICAR corrige banco criado por versão antiga deste arquivo
+-- (ex.: sem as colunas de selo apoiador/equipe — erro 42703
+-- "column character_profiles.apoiador does not exist"): a seção 4b
+-- acrescenta toda coluna que faltar e o fim pede reload do cache
+-- de schema do PostgREST (notify pgrst).
 -- Não contém nenhuma senha nem chave.
 
 -- ---------------------------------------------------------------------
@@ -47,6 +52,17 @@ create table if not exists public.character_profiles (
   -- Imagem do personagem (asset do jogo quando o servidor enviar);
   -- vazio = a página usa a imagem oficial/equipe ou o aviso honesto.
   image_url text,
+  -- Render do personagem JÁ composto com o equipamento atual
+  -- (asset do jogo, transparente de preferência). Alternativa:
+  -- render_layers = camadas transparentes empilhadas
+  -- [{"slot":"base","url":"...","z":0},{"slot":"arma","url":"..."}].
+  -- Sem nenhum dos dois, a página mostra a silhueta oficial
+  -- aguardando o servidor (foto de usuário/equipe nunca é o perfil).
+  render_url text,
+  render_layers jsonb not null default '[]'::jsonb,
+  -- Stats exibidos abaixo do personagem: {"hp":120,"ataque":45}
+  -- ou [{"label":"HP","value":120}]. Só o que o servidor mandar.
+  stats jsonb not null default '{}'::jsonb,
   -- Equipados: {"arma":{"nome":"...","wiki_slug":"...","raridade":"..."},
   -- "armadura":{...},"capacete":{...},"capa":{...},"pet":{...},"misc":{...}}
   -- Cada slot também aceita só o nome em texto: {"arma":"Espada do Alba"}.
@@ -138,6 +154,74 @@ insert into public.achievement_links (id, wiki_url) values
   ('ptr_lag', null), ('ptr_mount', null),
   ('curtidas_100', null), ('curtidas_1000', null), ('arte_1', null), ('pvp', null)
 on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- 4b. Colunas garantidas em reaplicação (banco de setup antigo)
+-- create table if not exists NÃO acrescenta coluna em tabela que já
+-- existe; sem isto, reaplicar num banco antigo continuava sem
+-- apoiador/equipe (42703 no REST) e o admin de Conquistas quebrava.
+-- ---------------------------------------------------------------------
+alter table public.character_profiles
+  add column if not exists level integer,
+  add column if not exists classe text,
+  add column if not exists guilda text,
+  add column if not exists image_url text,
+  add column if not exists render_url text,
+  add column if not exists render_layers jsonb not null default '[]'::jsonb,
+  add column if not exists stats jsonb not null default '{}'::jsonb,
+  add column if not exists equipped jsonb not null default '{}'::jsonb,
+  add column if not exists "public" boolean not null default true,
+  add column if not exists equipe boolean not null default false,
+  add column if not exists apoiador boolean not null default false,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.character_achievements
+  add column if not exists unlocked_at timestamptz,
+  add column if not exists wiki_url text,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.character_inventory
+  add column if not exists category text not null default 'Misc',
+  add column if not exists quantity integer not null default 1,
+  add column if not exists wiki_slug text,
+  add column if not exists rarity text,
+  add column if not exists equipped boolean not null default false,
+  add column if not exists image_url text,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.achievement_links
+  add column if not exists wiki_url text,
+  add column if not exists updated_at timestamptz not null default now();
+-- Chaves geradas (nome_lower/character_lower): só cria se faltarem.
+do $$
+begin
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public'
+                   and table_name = 'character_profiles'
+                   and column_name = 'nome_lower') then
+    alter table public.character_profiles
+      add column nome_lower text generated always as (lower(btrim(nome))) stored;
+  end if;
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public'
+                   and table_name = 'character_achievements'
+                   and column_name = 'character_lower') then
+    alter table public.character_achievements
+      add column character_lower text generated always as (lower(btrim(character))) stored;
+  end if;
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public'
+                   and table_name = 'character_inventory'
+                   and column_name = 'character_lower') then
+    alter table public.character_inventory
+      add column character_lower text generated always as (lower(btrim(character))) stored;
+  end if;
+end;
+$$;
+create unique index if not exists character_profiles_nome_lower_uidx
+  on public.character_profiles (nome_lower);
+create unique index if not exists character_achievements_unica_uidx
+  on public.character_achievements (character_lower, achievement_id);
 
 -- ---------------------------------------------------------------------
 -- 5. updated_at automático
@@ -263,6 +347,7 @@ grant insert, update, delete on public.character_achievements to authenticated;
 grant insert, update, delete on public.character_inventory to authenticated;
 grant insert, update, delete on public.achievement_links to authenticated;
 
+grant usage on schema public to anon, authenticated, service_role;
 grant all on public.character_profiles to service_role;
 grant all on public.character_achievements to service_role;
 grant all on public.character_inventory to service_role;
@@ -283,3 +368,10 @@ begin
   end if;
 end;
 $$;
+
+-- ---------------------------------------------------------------------
+-- 8. Recarrega o cache de schema do PostgREST (REST enxerga as
+-- tabelas/colunas novas na hora, sem esperar o cache vencer — sem
+-- isto o REST pode responder PGRST205/42703 logo após o setup).
+-- ---------------------------------------------------------------------
+notify pgrst, 'reload schema';

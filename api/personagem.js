@@ -12,8 +12,11 @@
       SUPABASE_URL (padrão: projeto oficial aolonline). Mesmo padrão de
       api/tickets.js.
    3. Seed da Equipe AOL: só os 8 membros da equipe, com synced:false —
-      a página mostra "aguardando sincronização do servidor" e nenhum
-      dado inventado (level/classe/itens vêm vazios).
+      a página mostra a silhueta oficial "aguardando sincronização do
+      servidor" e nenhum dado inventado (level/classe/itens vazios).
+      A foto da equipe NUNCA é o personagem do perfil (só aparece na
+      lista da Equipe); o visual do perfil é o render do jogo
+      (render_url composto ou render_layers empilhadas), igual AQW.
    Fora isso: 404 JSON { ok:false, error:"not_found" }.
 
    Selos de destaque (personagem.badges + personagem.apoiador/equipe):
@@ -139,6 +142,9 @@ function normalizaItem(raw, categoriaPadrao) {
     wiki_url: wikiSlug ? WIKI_BASE + wikiSlug : null,
     raridade: str(it.raridade || it.rarity).trim() || null,
     image_url: str(it.image_url || it.image || it.img || it.icon).trim() || null,
+    /* Asset do item equipado: ícone do slot e/ou camada sobre o
+       personagem (asset_url/layer_url do servidor do jogo). */
+    asset_url: str(it.asset_url || it.layer_url || it.asset || it.layer).trim() || null,
     equipado: !!(it.equipado ?? it.equipped),
   };
 }
@@ -274,6 +280,82 @@ function montaSelos(nome, p, root, conquistas, ctx) {
   return { equipe, apoiador, badges: [...oficiais, ...badges] };
 }
 
+/* Visual do personagem (igual AQW): render_url = imagem/vídeo do
+   personagem JÁ composto com o equipamento atual; render_layers =
+   alternativa em camadas transparentes empilhadas (base/corpo +
+   cada equipado), ordenadas por z. Sem nenhum dos dois, a página
+   mostra a silhueta oficial aguardando o servidor — nunca foto do
+   usuário/equipe como se fosse o personagem. */
+const LAYER_Z = { base: 0, corpo: 0, capa: 10, pet: 20, armadura: 30, misc: 40, capacete: 50, arma: 60 };
+function normalizaLayers(raw, equipped) {
+  const out = [];
+  const add = (slot, url, z) => {
+    const u = str(url).trim();
+    if (!u) return;
+    const sl = slugify(slot || "") || null;
+    const zz = Number(z);
+    out.push({ slot: sl, url: u, z: Number.isFinite(zz) ? zz : (LAYER_Z[sl] ?? 35) });
+  };
+  if (Array.isArray(raw)) {
+    for (const l of raw) {
+      if (typeof l === "string") add(null, l);
+      else if (l && typeof l === "object") {
+        add(l.slot || l.tipo || l.type, l.url || l.image_url || l.asset_url || l.src, l.z ?? l.order ?? l.ordem);
+      }
+    }
+  } else if (raw && typeof raw === "object") {
+    for (const [slot, v] of Object.entries(raw)) {
+      if (typeof v === "string") add(slot, v);
+      else if (v && typeof v === "object") add(slot, v.url || v.image_url || v.asset_url || v.src, v.z ?? v.order ?? v.ordem);
+    }
+  }
+  /* Sem camadas explícitas: monta das assets dos equipados. */
+  if (!out.length && equipped) {
+    for (const slot of SLOTS) {
+      const it = equipped[slot];
+      if (it && (it.asset_url || it.image_url)) add(slot, it.asset_url || it.image_url);
+    }
+    /* Só faz sentido empilhar se houver base ou 2+ camadas; uma
+       camada solta de item não vira "personagem". */
+    if (out.length < 2) return [];
+  }
+  return out.sort((a, b) => a.z - b.z).slice(0, 16);
+}
+
+/* Stats do personagem: objeto {hp:..., ataque:...} ou lista
+   [{label/nome, value/valor}]. Só o que o servidor mandar. */
+const STAT_LABEL = {
+  hp: "HP", vida: "Vida", mp: "MP", mana: "Mana", stamina: "Stamina",
+  atk: "Ataque", ataque: "Ataque", attack: "Ataque",
+  def: "Defesa", defesa: "Defesa", defense: "Defesa",
+  mag: "Magia", magia: "Magia", magic: "Magia",
+  crit: "Crítico", critico: "Crítico", velocidade: "Velocidade", speed: "Velocidade",
+  sorte: "Sorte", luck: "Sorte", forca: "Força", strength: "Força",
+  destreza: "Destreza", dexterity: "Destreza", inteligencia: "Inteligência",
+  intelligence: "Inteligência", vitalidade: "Vitalidade", vitality: "Vitalidade",
+  poder: "Poder", power: "Poder", dano: "Dano", damage: "Dano",
+};
+function normalizaStats(raw) {
+  const out = [];
+  const add = (label, value) => {
+    const v = typeof value === "number" && Number.isFinite(value) ? value : str(value).trim();
+    const l = str(label).trim();
+    if (!l || v === "" || v === null || v === undefined) return;
+    out.push({ label: STAT_LABEL[slugify(l).replace(/-/g, "")] || l, value: v });
+  };
+  if (Array.isArray(raw)) {
+    for (const st of raw) {
+      if (st && typeof st === "object") add(st.label || st.nome || st.name, st.value ?? st.valor);
+    }
+  } else if (raw && typeof raw === "object") {
+    for (const [k, v] of Object.entries(raw)) {
+      if (v && typeof v === "object") add(k, v.value ?? v.valor ?? v.atual);
+      else add(k, v);
+    }
+  }
+  return out.slice(0, 12);
+}
+
 /* Payload do amigo/Supabase -> formato único da página. Aceita
    { personagem:{...}, conquistas, inventario } e o formato plano em
    inglês { name, level, class, guild, equipped, achievements, inventory }. */
@@ -288,6 +370,13 @@ function normalizaPerfil(payload, links, source, ctx) {
   const conquistas = normalizaConquistas(
     root.conquistas || root.achievements || p.conquistas || p.achievements, links);
   const selos = montaSelos(nome, p, root, conquistas, ctx);
+  const equipped = normalizaEquipados(p.equipped || p.equipados || root.equipped, inventario);
+  /* render_url (composto) vence; image_url legado do servidor/Supabase
+     é asset do jogo e vale como render. Foto de usuário/equipe nunca
+     entra aqui (o seed abaixo não manda image_url). */
+  const renderUrl = str(
+    p.render_url || p.render || p.render_image_url || p.character_render_url ||
+    root.render_url || p.image_url || p.image || p.img).trim() || null;
   return {
     ok: true,
     source,
@@ -298,8 +387,14 @@ function normalizaPerfil(payload, links, source, ctx) {
       classe: str(p.classe || p.class || p.class_name).trim() || null,
       guilda: str(p.guilda || p.guild || p.guild_name).trim() || null,
       cargo: str(p.cargo || p.role).trim() || null,
-      image_url: str(p.image_url || p.image || p.img || p.avatar).trim() || null,
-      equipped: normalizaEquipados(p.equipped || p.equipados || root.equipped, inventario),
+      render_url: renderUrl,
+      render_layers: normalizaLayers(
+        p.render_layers || p.layers || p.asset_layers || p.equipped_layers ||
+        root.render_layers || root.layers, equipped),
+      stats: normalizaStats(p.stats || p.atributos || p.attributes || root.stats),
+      /* Compat: image_url espelha o render (nunca foto da equipe). */
+      image_url: renderUrl,
+      equipped,
       updated_at: str(p.updated_at || p.atualizado_em).trim() || null,
       equipe: selos.equipe,
       apoiador: selos.apoiador,
@@ -319,7 +414,10 @@ function perfilSeed(membro, links, ctx) {
     synced: false,
     personagem: {
       nome: membro.nome, level: null, classe: null, guilda: null,
-      cargo: membro.cargo, image_url: membro.image_url,
+      cargo: membro.cargo,
+      /* Sem render: silhueta oficial aguardando o servidor. A foto
+         da equipe (membro.image_url) é só da lista da Equipe. */
+      render_url: null, render_layers: [], stats: [], image_url: null,
       equipped: normalizaEquipados({}, []), updated_at: null,
       equipe: selos.equipe,
       apoiador: selos.apoiador,
@@ -424,13 +522,17 @@ async function doSupabase(nome, links, ctx) {
   try {
     const lower = encodeURIComponent(nome.toLowerCase());
     const filtro = "&nome_lower=eq." + lower + "&public=eq.true&limit=1";
-    let prof = await sbGet(
-      "/character_profiles?select=nome,level,classe,guilda,image_url,equipped,updated_at,apoiador,equipe" + filtro);
-    if (!prof.ok) {
-      /* Banco sem as colunas de selo (setup antigo): lê sem elas —
-         apoiador ainda vem da conquista habilitada. */
-      prof = await sbGet(
-        "/character_profiles?select=nome,level,classe,guilda,image_url,equipped,updated_at" + filtro);
+    /* Colunas novas (selo/render/stats) podem faltar em banco de
+       setup antigo (42703): tenta do completo ao básico. */
+    const tentativas = [
+      "nome,level,classe,guilda,image_url,render_url,render_layers,stats,equipped,updated_at,apoiador,equipe",
+      "nome,level,classe,guilda,image_url,equipped,updated_at,apoiador,equipe",
+      "nome,level,classe,guilda,image_url,equipped,updated_at",
+    ];
+    let prof = null;
+    for (const cols of tentativas) {
+      prof = await sbGet("/character_profiles?select=" + cols + filtro);
+      if (prof.ok) break;
     }
     if (!prof.ok || !arr(prof.data).length) return null;
     const p = prof.data[0];
@@ -541,3 +643,6 @@ module.exports.CATALOGO = CATALOGO;
 module.exports.montaSelos = montaSelos;
 module.exports.normalizaConfigSelos = normalizaConfigSelos;
 module.exports.mesclaConquistasDoPainel = mesclaConquistasDoPainel;
+module.exports.normalizaLayers = normalizaLayers;
+module.exports.normalizaStats = normalizaStats;
+module.exports.perfilSeed = perfilSeed;

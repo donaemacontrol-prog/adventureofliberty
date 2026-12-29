@@ -130,16 +130,35 @@ async function sbRest(fetchImpl, path, opts = {}) {
   }
   return data;
 }
+/* Tabela ausente de verdade: só 42P01/PGRST205 ou a mensagem
+   explícita de relação/tabela inexistente. Casar o nome da
+   tabela/coluna (event_poll_options, poll_enabled) transformava
+   "column events.poll_enabled does not exist" (42703, setup antigo)
+   no erro falso "tabelas não existem" e matava o fallback. */
+const dbCode = e => str(e && e.db && e.db.code).trim();
+const dbMsg = e => str(e && e.db && (e.db.message || e.db.hint));
 const tabelaAusente = e =>
-  e && (e.status === 404 ||
-    /event_poll_options|event_vote_|poll_enabled/.test(str(e.db && (e.db.message || e.db.hint || e.db.code))));
+  !!e && (dbCode(e) === "42P01" || dbCode(e) === "PGRST205" ||
+    /relation .* does not exist|could not find the table/i.test(dbMsg(e)));
+const colunaAusente = e =>
+  !!e && (dbCode(e) === "42703" || dbCode(e) === "PGRST204" ||
+    /column .* does not exist|could not find the .* column/i.test(dbMsg(e)));
 
 async function buscaEvento(fetchImpl, slug, eventId) {
   const filtro = eventId
     ? `id=eq.${encodeURIComponent(eventId)}`
     : `slug=eq.${encodeURIComponent(slug)}`;
-  const rows = await sbRest(fetchImpl,
-    `/events?select=id,slug,title,status,starts_at,ends_at,poll_enabled,poll_question,poll_options&${filtro}&limit=1`);
+  let rows;
+  try {
+    rows = await sbRest(fetchImpl,
+      `/events?select=id,slug,title,status,starts_at,ends_at,poll_enabled,poll_question,poll_options&${filtro}&limit=1`);
+  } catch (e) {
+    /* Banco sem as colunas poll_* (42703, setup antigo): lê o evento
+       sem votação em vez de declarar as tabelas ausentes. */
+    if (!colunaAusente(e)) throw e;
+    rows = await sbRest(fetchImpl,
+      `/events?select=id,slug,title,status,starts_at,ends_at&${filtro}&limit=1`);
+  }
   return arr(rows)[0] || null;
 }
 
@@ -306,6 +325,12 @@ async function handler(req, res, fetchImpl = fetch) {
         message: "As tabelas da votação ainda não existem no Supabase: rode supabase-setup-evento-votacao.sql no SQL Editor do projeto aolonline. Nenhum voto foi gravado.",
       });
     }
+    if (colunaAusente(e)) {
+      return json(res, 502, {
+        ok: false, error: "columns_missing",
+        message: "O banco está com uma versão antiga das tabelas de votação (falta coluna): rode de novo supabase-setup-evento-votacao.sql no SQL Editor do projeto aolonline — ele só acrescenta o que falta. Nenhum voto foi gravado.",
+      });
+    }
     console.error("[votacao] failed err=" + str(e && e.message).slice(0, 120));
     return json(res, 502, { ok: false, error: "server", message: "Não foi possível falar com o servidor agora. Tente de novo." });
   }
@@ -316,3 +341,5 @@ module.exports.effStatus = effStatus;
 module.exports.verifyVoteToken = verifyVoteToken;
 module.exports.userKeyOf = userKeyOf;
 module.exports.mediaType = mediaType;
+module.exports.tabelaAusente = tabelaAusente;
+module.exports.colunaAusente = colunaAusente;
