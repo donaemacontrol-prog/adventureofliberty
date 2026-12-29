@@ -475,7 +475,7 @@ export function AccountMenu({ nav }: { nav: Nav }) {
         <span className="a2-login-nick">{info ? info.nick : "Entrar"}</span>
       </button>
       {open ? (
-        <div id="a2-menu-conta" role="menu" aria-label="Conta" className="a2-drop absolute right-0 top-[calc(100%+12px)] z-[75] w-[min(320px,calc(100vw-1.5rem))]">
+        <div id="a2-menu-conta" role="menu" aria-label="Conta" className="a2-drop a2-login-drop absolute right-0 top-[calc(100%+12px)] z-[75] w-[min(320px,calc(100vw-1.5rem))]">
           <div className="border border-[rgba(232,179,60,.4)] bg-[rgba(16,12,9,.98)] p-5 text-[var(--a2-parch)] shadow-[0_30px_60px_-15px_rgba(0,0,0,.92)]">
             {info ? (
               <>
@@ -924,7 +924,7 @@ export function Header({
         data-scrolled={scrolled ? "true" : "false"}
         className={`a2-menu-bar fixed left-0 right-0 z-[70] mx-auto w-[min(1340px,calc(100%-28px))] transition-[top,background-color,box-shadow] duration-300 ${scrolled ? "top-2" : "top-[14px]"}`}
       >
-        <div className={`flex w-full items-center gap-[clamp(8px,1vw,18px)] pl-[clamp(12px,1vw,18px)] pr-[10px] transition-[padding] duration-300 ${scrolled ? "py-1" : "py-2"}`}>
+        <div className={`a2-header-inner flex w-full items-center gap-[clamp(8px,1vw,18px)] pl-[clamp(12px,1vw,18px)] pr-[10px] transition-[padding] duration-300 ${scrolled ? "py-1" : "py-2"}`}>
           <button
             type="button"
             onClick={() => {
@@ -937,7 +937,7 @@ export function Header({
             <img
               src={content?.menu.logo || resolveImage(settings.logoImage) || ART.logo}
               alt="AOL — Adventure of Liberty"
-              className={`w-auto max-w-[34vw] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] transition-[height] duration-300 ${scrolled ? "h-[34px] max-[760px]:h-[30px]" : "h-[clamp(40px,3.2vw,48px)]"}`}
+              className={`a2-header-logo w-auto max-w-[34vw] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] transition-[height] duration-300 ${scrolled ? "h-[34px] max-[760px]:h-[30px]" : "h-[clamp(40px,3.2vw,48px)]"}`}
             />
           </button>
 
@@ -1013,7 +1013,7 @@ export function Header({
               <span aria-hidden="true" className={`text-[9px] transition-transform duration-300 ${langOpen ? "rotate-180" : ""}`}>▾</span>
             </button>
             {langOpen ? (
-              <div id="a2-menu-idioma" role="menu" aria-label="Alterar idioma" className="a2-drop absolute right-0 top-[calc(100%+12px)] z-50 w-[236px] max-w-[calc(100vw-24px)]">
+              <div id="a2-menu-idioma" role="menu" aria-label="Alterar idioma" className="a2-drop a2-lang-drop absolute right-0 top-[calc(100%+12px)] z-50 w-[236px] max-w-[calc(100vw-24px)]">
                 <div className="rounded-[14px] border border-[rgba(212,164,55,.55)] bg-[rgba(23,16,11,.97)] p-2 shadow-[0_18px_40px_rgba(0,0,0,.55)]">
                   {LANGS.map((l) => (
                     <button

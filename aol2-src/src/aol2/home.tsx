@@ -175,7 +175,7 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
       id="inicio"
       aria-roledescription="carrossel"
       aria-label="Destaques do AOL"
-      className="relative flex min-h-[100svh] flex-col overflow-hidden bg-[var(--a2-ink)] md:min-h-[min(100svh,1020px)]"
+      className="a2-hero relative flex min-h-[100svh] flex-col overflow-hidden bg-[var(--a2-ink)] md:min-h-[min(100svh,1020px)]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -196,7 +196,17 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
       {/* Arte/vídeo do slide como FUNDO do hero inteiro (cover): texto,
           botões, chips e miniaturas vivem sobre a imagem — sem moldura
           flutuando nem caixa/sombra preta separada. */}
-      <div key={`media-${idx}`} className="a2-fade-slide absolute inset-0" aria-hidden={isVideo ? undefined : true}>
+      <div key={`media-${idx}`} className="a2-hero-media a2-fade-slide absolute inset-0" aria-hidden={isVideo ? undefined : true}>
+        {/* Fundo borrado só no mobile (theme.css <=900px): preenche o
+            letterbox do contain sem cortar a arte principal. */}
+        <img
+          src={isVideo ? slide.poster || slideImg : slide.imgMobile || slideImg}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          className="a2-hero-blur hidden"
+        />
         {isVideo && !reduced ? (
           <video
             key={slideImg}
@@ -226,18 +236,18 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
         )}
       </div>
       {/* Véus só onde precisa: topo sob o menu flutuante e base do texto. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.62)] via-transparent to-[rgba(13,10,8,.92)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(13,10,8,.55)] via-transparent to-transparent" />
+      <div aria-hidden="true" className="a2-hero-veil pointer-events-none absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.62)] via-transparent to-[rgba(13,10,8,.92)]" />
+      <div aria-hidden="true" className="a2-hero-veil pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(13,10,8,.55)] via-transparent to-transparent" />
       <Embers />
 
       {/* Conteúdo do slide ativo sobre a arte (key: o anterior sai inteiro
           antes de o próximo entrar — nenhum botão sobrepõe o seguinte). */}
-      <div key={`content-${idx}`} className="a2-wrap a2-hero-in relative flex flex-1 flex-col items-start justify-end gap-4 pb-6 pt-36 md:gap-5 md:pt-40">
+      <div key={`content-${idx}`} className="a2-wrap a2-hero-content a2-hero-in relative flex flex-1 flex-col items-start justify-end gap-4 pb-6 pt-36 md:gap-5 md:pt-40">
         <span className="a2-eyebrow flex items-center gap-3 !text-[13px] [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
           {kicker}
         </span>
-        <h1 className="a2-giant max-w-3xl text-[11vw] leading-[1.02] text-[var(--a2-parch)] [text-shadow:0_4px_30px_rgba(0,0,0,.9)] sm:text-6xl lg:text-[4.6rem]">
+        <h1 className="a2-giant a2-hero-title max-w-3xl text-[11vw] leading-[1.02] text-[var(--a2-parch)] [text-shadow:0_4px_30px_rgba(0,0,0,.9)] sm:text-6xl lg:text-[4.6rem]">
           {title}
         </h1>
         {idx === 0 ? (
@@ -250,7 +260,7 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
         <p className="max-w-xl text-base font-medium leading-relaxed text-[#f7efdb] [text-shadow:0_2px_16px_rgba(0,0,0,.95)] md:text-lg">
           {idx === 0 ? settings.heroSubtitle || slide.text : slide.text}
         </p>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="a2-hero-ctas flex flex-wrap items-center gap-3">
           {cta}
           {idx === 0 ? (
             <a href="#download" className="a2-btn a2-btn-ghost gold-sweep">
@@ -262,19 +272,19 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
 
       {/* Miniaturas + setas DENTRO do hero, abaixo do conteúdo, sobre a arte. */}
       {list.length > 1 ? (
-        <div className="a2-wrap relative flex items-center justify-end gap-3 pb-8 md:pb-10">
-          <span className="mr-auto font-[family-name:var(--font-rune)] text-xs tabular-nums tracking-[.24em] text-[#e8dcc0] [text-shadow:0_2px_10px_rgba(0,0,0,.9)]" aria-live="polite">
+        <div className="a2-wrap a2-hero-controls relative flex items-center justify-end gap-3 pb-8 md:pb-10">
+          <span className="a2-hero-counter mr-auto font-[family-name:var(--font-rune)] text-xs tabular-nums tracking-[.24em] text-[#e8dcc0] [text-shadow:0_2px_10px_rgba(0,0,0,.9)]" aria-live="polite">
             {String(idx + 1).padStart(2, "0")} / {String(list.length).padStart(2, "0")} — {slide.thumb}
           </span>
           <button
             type="button"
             aria-label="Slide anterior"
             onClick={() => go(idx - 1)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-gold2)] backdrop-blur-sm transition-[border-color,color,transform,background-color] duration-300 hover:-translate-x-0.5 hover:border-[var(--a2-gold)] hover:bg-[rgba(232,179,60,.18)] hover:text-white"
+            className="a2-hero-arrow flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-gold2)] backdrop-blur-sm transition-[border-color,color,transform,background-color] duration-300 hover:-translate-x-0.5 hover:border-[var(--a2-gold)] hover:bg-[rgba(232,179,60,.18)] hover:text-white"
           >
             <ChevronLeft size={19} />
           </button>
-          <div className="flex gap-2" role="tablist" aria-label="Slides do hero">
+          <div className="a2-hero-thumbs flex gap-2" role="tablist" aria-label="Slides do hero">
             {list.map((sl, i) => (
               <button
                 key={`${sl.thumb}-${i}`}
@@ -283,7 +293,7 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
                 aria-selected={i === idx}
                 aria-label={`Ver destaque ${sl.thumb}`}
                 onClick={() => go(i)}
-                className={`relative h-11 w-14 shrink-0 overflow-hidden border transition-[border-color,opacity,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[var(--a2-gold)] sm:w-16 ${
+                className={`a2-hero-thumb relative h-11 w-14 shrink-0 overflow-hidden border transition-[border-color,opacity,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[var(--a2-gold)] sm:w-16 ${
                   i === idx ? "border-[var(--a2-gold)] opacity-100 shadow-[0_0_16px_rgba(232,179,60,.45)]" : "border-[var(--a2-line)] opacity-60 hover:opacity-95"
                 }`}
               >
@@ -305,7 +315,7 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
             type="button"
             aria-label="Próximo slide"
             onClick={() => go(idx + 1)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-gold2)] backdrop-blur-sm transition-[border-color,color,transform,background-color] duration-300 hover:translate-x-0.5 hover:border-[var(--a2-gold)] hover:bg-[rgba(232,179,60,.18)] hover:text-white"
+            className="a2-hero-arrow flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-gold2)] backdrop-blur-sm transition-[border-color,color,transform,background-color] duration-300 hover:translate-x-0.5 hover:border-[var(--a2-gold)] hover:bg-[rgba(232,179,60,.18)] hover:text-white"
           >
             <ChevronRight size={19} />
           </button>

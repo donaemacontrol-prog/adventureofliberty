@@ -530,16 +530,32 @@ document.addEventListener("click", e => {
 /* ---------- menu (estático no HTML; refeito quando o Supabase traz o menu) ---------- */
 function bindMenu() {
   const burger = $("#hamburger"), panel = $("#mobilePanel");
+  /* Drawer igual em todas as páginas (Kaue 29/12): ao abrir, sempre
+     Início · Conteúdos▾ · Download · Suporte · Usuário▾ · Discord,
+     com Conteúdos/Usuário e os subgrupos (O jogo/Comunidade)
+     fechados — sem herdar o estado expandido da abertura anterior
+     (era o que deixava o drawer do Personagem diferente). */
+  const resetMobilePanel = () => {
+    if (!panel) return;
+    $$(".mobile-drop.open, .nav-subgroup.open, .mobile-drop.pinned, .nav-subgroup.pinned", panel)
+      .forEach(d => d.classList.remove("open", "pinned"));
+    $$(".mobile-drop-btn, .nav-sub-btn", panel)
+      .forEach(b => b.setAttribute("aria-expanded", "false"));
+  };
   if (burger && !burger.dataset.bound) {
     burger.dataset.bound = "1";
     burger.addEventListener("click", () => {
       const open = panel.classList.toggle("open");
+      if (open) resetMobilePanel();
       burger.setAttribute("aria-expanded", open);
     });
   }
   $$("#mobilePanel a").forEach(a => {
     if (a.dataset.bound) return; a.dataset.bound = "1";
-    a.addEventListener("click", () => panel.classList.remove("open"));
+    a.addEventListener("click", () => {
+      panel.classList.remove("open");
+      if (burger) burger.setAttribute("aria-expanded", "false");
+    });
   });
   $$(".nav-drop-btn").forEach(btn => {
     if (btn.dataset.bound) return; btn.dataset.bound = "1";
@@ -568,8 +584,16 @@ function bindMenu() {
   $$(".mobile-drop-btn").forEach(b => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
     b.addEventListener("click", () => {
-      const open = b.closest(".mobile-drop").classList.toggle("open");
+      const drop = b.closest(".mobile-drop");
+      const open = drop.classList.toggle("open");
       b.setAttribute("aria-expanded", open);
+      /* Fechar Conteúdos/Usuário recolhe os subgrupos: reabrir
+         mostra O jogo/Comunidade fechados, igual em toda página. */
+      if (!open) $$(".nav-subgroup.open, .nav-subgroup.pinned", drop).forEach(sub => {
+        sub.classList.remove("open", "pinned");
+        const sb = $(".nav-sub-btn", sub);
+        if (sb) sb.setAttribute("aria-expanded", "false");
+      });
     });
   });
 }

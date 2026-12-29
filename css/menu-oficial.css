@@ -29,14 +29,77 @@
    Conteúdos/Usuário abrem em telas baixas — nada fica cortado. */
 .mobile-panel{max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain}
 
-/* Mobile (<=900px, igual ao style.css): links/Discord/círculo somem
-   para o hamburger; logo à esquerda e login + PT + hamburger à
-   direita, sem estourar a barra. */
+/* ============================================================
+   MOBILE (<=900px, mesmo corte do style.css) — Kaue 29/12:
+   header = logo + usuário (login) + PT + hamburger, cabendo em
+   360/390/412 sem overflow-x; drawer igual em TODAS as páginas
+   (Início · Conteúdos▾ · Download · Suporte · Usuário▾ ·
+   Discord, sempre fechado ao abrir — o reset é do js/main.js);
+   painel de login e menu PT fixos DENTRO da viewport (antes o
+   login abria ancorado no ícone e saía pela esquerda: -118px
+   em 360, -93px em 390, -71px em 412); hero das páginas
+   internas com a imagem INTEIRA (contain, sem corte lateral).
+   Desktop (>900px) intocado: tudo abaixo vive neste bloco. */
 @media (max-width:900px){
-  .nav-inner > .aol2-login{margin-left:auto}
-}
-@media (max-width:520px){
-  .nav-logo{min-width:0}
-  .nav-logo img{max-width:34vw;object-fit:contain}
-  .aol2-login-btn{padding:0 8px}
+  /* Sem rolagem lateral: clip não cria contêiner de rolagem,
+     então sticky (ex.: coluna Equipe do Personagem) segue ok. */
+  html,body{overflow-x:clip}
+  .nav{max-width:calc(100vw - 28px)}
+  .mobile-panel{max-width:calc(100vw - 28px);overflow-x:hidden}
+
+  /* Header compacto: logo encolhe, login encosta à direita
+     (margin-left:auto) e PT + hamburger fecham a barra. */
+  .nav-inner{gap:8px;padding:8px}
+  .nav-inner > .nav-links,.nav-inner > .discord-ico,
+  .nav-inner > .server-ball{display:none}
+  .nav-logo{min-width:0;flex:0 1 auto}
+  .nav-logo img{height:36px;width:auto;max-width:min(34vw,132px);object-fit:contain}
+  .nav-inner > .aol2-login{margin-left:auto;flex:none}
+  .aol2-login-btn{height:42px;padding:0 8px;gap:0}
+  .aol2-login-btn svg{width:25px;height:25px}
+  .aol2-login-nick{display:none}
+  .nav-inner > .aol-lang{flex:none}
+  .aol-lang-btn{padding:6px 8px;gap:5px}
+  .aol-lang-flag{width:18px;height:13px}
+  .hamburger{flex:none;padding:8px 10px}
+
+  /* Login/PT: painel fixo abaixo da barra, dentro da viewport
+     em qualquer largura — nunca ancorado no ícone (que fica no
+     meio da barra e empurrava o painel para fora à esquerda). */
+  .aol2-login-panel{position:fixed;top:84px;left:14px;right:14px;
+    width:auto;max-width:420px;margin-inline:auto;
+    max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain}
+  .nav-inner .aol-lang-menu{position:fixed;top:84px;right:14px;left:auto;
+    width:min(260px,calc(100vw - 28px));min-width:0;
+    max-height:calc(100dvh - 100px);overflow-y:auto}
+
+  /* Drawer igual em todas as páginas: submenus/subgrupos só
+     aparecem abertos pelo toque (nada de Conteúdos/O jogo/
+     Comunidade já expandidos, ex.: Personagem), sempre em
+     fluxo vertical — nunca flyout lateral do desktop. */
+  .mobile-panel .mobile-drop:not(.open) > .mobile-drop-menu{display:none!important}
+  .mobile-panel .mobile-drop.open > .mobile-drop-menu{display:block}
+  .mobile-panel .nav-subgroup > .nav-sub-menu{position:static;min-width:0;
+    opacity:1;visibility:visible;transform:none;box-shadow:none}
+  .mobile-panel .nav-subgroup:not(.open) > .nav-sub-menu{display:none!important}
+  .mobile-panel .nav-subgroup.open > .nav-sub-menu{display:block}
+  /* Drawer termina no Discord: idioma já está no PT do header,
+     a linha "Alterar idioma" injetada pelo i18n.js sai do drawer. */
+  .mobile-panel .aol-lang-row{display:none}
+
+  /* Hero das páginas internas: imagem inteira no mobile.
+     !important + especificidade maior porque css/aol2.css força
+     object-fit/background-size:cover com !important; o CSS da
+     página (conta/gerenciar, carregado depois) mantém altura e
+     título próprios — aqui só o enquadramento muda. */
+  body:not(.admin-body) .hero .hero-bg{background-size:contain!important;
+    background-repeat:no-repeat!important;background-position:center 40%!important;
+    background-color:#0d0a08}
+  body:not(.admin-body) .hero .hero-bg img,
+  body:not(.admin-body) .hero .hero-bg video{object-fit:contain!important;
+    object-position:center 40%!important}
+  body:not(.admin-body) .hero::before{background-size:contain;
+    background-repeat:no-repeat;background-position:center 40%}
+  body .ger-hero{background:#0d0a08}
+  body .ger-hero > img{object-fit:contain!important;background:#0d0a08}
 }
