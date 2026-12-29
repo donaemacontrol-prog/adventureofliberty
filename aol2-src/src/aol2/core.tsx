@@ -9,6 +9,7 @@ import {
   KeyRound,
   LogOut,
   Menu,
+  ScrollText,
   Settings2,
   UserPlus,
   X,
@@ -312,6 +313,12 @@ async function contaPost(action: string, body: Record<string, unknown> = {}): Pr
   }
 }
 
+/** Página pública do personagem: com nick, direto ao perfil; sem, a busca. */
+export function personagemHref(nick?: string | null): string {
+  const n = String(nick ?? "").trim();
+  return n ? `/personagem/${encodeURIComponent(n)}` : "/personagem";
+}
+
 function infoDe(d: Record<string, unknown>): ContaInfo {
   const login = String(d.login ?? "");
   const personagem = String(d.personagem ?? "");
@@ -495,8 +502,15 @@ export function AccountMenu({ nav }: { nav: Nav }) {
                 >
                   <Settings2 size={16} /> Gerenciar Conta
                 </button>
+                <a
+                  href={personagemHref(info.nick)}
+                  className="a2-btn a2-btn-ghost gold-sweep mt-3 w-full !py-3"
+                >
+                  <ScrollText size={16} /> Página do Personagem
+                </a>
                 <p className="mt-3 text-center text-[12.5px] leading-relaxed text-[var(--a2-dim)]">
-                  Personagem, conquistas, inventário, amigos e segurança da conta.
+                  Personagem, conquistas, inventário, amigos e segurança da conta. A Página do
+                  Personagem é pública, para compartilhar o seu herói.
                 </p>
                 {erro ? (
                   <p role="alert" className="mt-3 border border-[rgba(200,16,46,.6)] bg-[rgba(200,16,46,.12)] px-3 py-2 text-[13px] text-[#ffb3c0]">
@@ -550,6 +564,15 @@ export function AccountMenu({ nav }: { nav: Nav }) {
                 >
                   <UserPlus size={16} /> Registrar — criar conta
                 </button>
+                <a
+                  href={personagemHref()}
+                  className="a2-btn a2-btn-ghost gold-sweep mt-3 w-full !py-3"
+                >
+                  <ScrollText size={16} /> Página do Personagem
+                </a>
+                <p className="mt-3 text-center text-[12.5px] leading-relaxed text-[var(--a2-dim)]">
+                  Pública: veja o perfil de qualquer herói, sem precisar entrar.
+                </p>
                 <a href="/conta#senha" className="mt-3 block text-center text-[13px] text-[var(--a2-gold2)] underline decoration-[rgba(232,179,60,.4)] underline-offset-4 hover:text-white">
                   Esqueci a senha
                 </a>
@@ -563,7 +586,7 @@ export function AccountMenu({ nav }: { nav: Nav }) {
 }
 
 /* -------------------------------- header -------------------------------- */
-type MenuEntry = { label: string; route?: Route; anchor?: string; href?: string };
+type MenuEntry = { label: string; route?: Route; anchor?: string; href?: string; path?: string };
 
 const LANGS = [
   { code: "PT", label: "Português" },
@@ -668,6 +691,7 @@ export function Header({
       items: [
         { label: labelFor("/youtubers", "Youtubers"), route: "youtubers" },
         { label: labelFor("/apoiadores", "Apoiadores"), route: "apoiadores" },
+        { label: "Página do Personagem", path: "/personagem" },
       ],
     },
   ];
@@ -675,6 +699,11 @@ export function Header({
   const pick = (e: MenuEntry) => {
     closeMenus();
     setDrawer(false);
+    if (e.path) {
+      // Página real do oficial fora do SPA (ex.: /personagem): mesma aba.
+      window.location.assign(e.path);
+      return;
+    }
     if (e.href) {
       window.open(e.href, "_blank", "noopener,noreferrer");
       return;
@@ -1049,6 +1078,7 @@ export function Footer({
                   { label: "Apoiadores", act: () => nav.go("apoiadores") },
                   { label: "Criar conta", act: () => nav.go("conta") },
                   { label: "Gerenciar Conta", act: () => nav.go("gerenciar") },
+                  { label: "Página do Personagem", act: () => window.location.assign("/personagem") },
                   { label: "Suporte", act: () => nav.go("suporte") },
                 ] as { label: string; act: () => void }[]
               ).map((l) => (

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Página do Personagem — Painel Administrativo AOL</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/admin-tickets.css?v=20261229t1">
+<link rel="stylesheet" href="/css/admin-personagem.css?v=20261229p1">
+<link rel="icon" type="image/png" href="/assets/favicon-2026.png">
+</head>
+<body class="atk-body">
+<header class="atk-top">
+  <a class="atk-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol-2026.webp" alt="AOL"></a>
+  <div>
+    <h1>Página do Personagem</h1>
+    <p>Links da Wiki de cada conquista: na <a href="/personagem" target="_blank" rel="noopener">página pública do personagem</a>, clicar no emblema abre o artigo ligado aqui. Campo vazio = emblema sem link.</p>
+  </div>
+  <span class="atk-user" id="aprUser" hidden></span>
+  <button class="atk-btn ghost" type="button" id="aprLogout" hidden>Sair</button>
+</header>
+
+<main class="atk-main">
+  <section class="atk-login" id="aprLogin" hidden>
+    <h2>Área do administrador</h2>
+    <p>Entre com o mesmo login e senha do painel. Só acessos com permissão de <strong>Conta</strong> (ou admin total) editam os links das conquistas.</p>
+    <form id="aprLoginForm" autocomplete="off">
+      <label>Login<input name="login" type="text" autocomplete="username" placeholder="Digite seu login"></label>
+      <label>Senha<input name="senha" type="password" autocomplete="current-password" placeholder="Digite sua senha"></label>
+      <p class="atk-msg" id="aprLoginMsg" role="status" aria-live="polite"></p>
+      <button class="atk-btn" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <section id="aprApp" hidden>
+    <div class="apr-toolbar">
+      <p class="apr-count" id="aprCount" role="status" aria-live="polite"></p>
+      <div class="apr-actions">
+        <a class="atk-mini apr-open-public" href="/personagem" target="_blank" rel="noopener">Ver página pública ↗</a>
+        <button class="atk-mini" type="button" id="aprReload">Recarregar</button>
+        <button class="atk-btn apr-save" type="button" id="aprSave">Salvar links</button>
+      </div>
+    </div>
+    <p class="atk-msg apr-msg" id="aprMsg" role="status" aria-live="polite"></p>
+    <p class="atk-note">Cole o endereço completo do artigo, começando com <strong>https://aolwiki.vercel.app/</strong>. Qualquer outro endereço é recusado na hora de salvar — nada é gravado com link inválido.</p>
+    <div id="aprGroups"></div>
+    <div class="apr-toolbar apr-toolbar-bottom">
+      <p class="apr-count" id="aprCountBottom"></p>
+      <div class="apr-actions">
+        <button class="atk-mini" type="button" id="aprReloadBottom">Recarregar</button>
+        <button class="atk-btn apr-save" type="button" id="aprSaveBottom">Salvar links</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/js/admin-personagem.js?v=20261229p1"></script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+/* AOL — Adventure of Liberty | api/personagem.js
+   Perfil público de personagem: GET /api/personagem?nome=<nome>
+
+   Fontes, nesta ordem (a primeira que responder com o personagem vence):
+   1. Servidor do jogo (amigo): se CHARACTER_API_URL estiver definida nas
+      variáveis da Vercel, chama esse endpoint (ver docs-personagem-api.md).
+      CHARACTER_API_KEY (opcional) vai nos headers Authorization: Bearer
+      e x-api-key. Timeout de 4s.
+   2. Supabase (tabelas de supabase-setup-personagem.sql): leitura via REST
+      com SUPABASE_SERVICE_ROLE_KEY se existir, senão com a chave
+      publishable pública (RLS só deixa ler perfil public=true). URL em
+      SUPABASE_URL (padrão: projeto oficial aolonline). Mesmo padrão de
+      api/tickets.js.
+   3. Seed da Equipe AOL: só os 8 membros da equipe, com synced:false —
+      a página mostra "aguardando sincronização do servidor" e nenhum
+      dado inventado (level/classe/itens vêm vazios).
+   Fora isso: 404 JSON { ok:false, error:"not_found" }.
+
+   Links das conquistas (clique no emblema -> Wiki): mescla a tabela
+   achievement_links com site_content key='personagem'
+   data.achievement_links { "<id>": "<url>" } (site_content vence, é o
+   editável no painel). Sem link, wiki_url vem null e o emblema não é
+   clicável.
+
+   Segurança: nome validado por regex (máx. 32), tudo que vai para URL é
+   encodeURIComponent (sem injeção), só GET, sem CORS aberto (mesma
+   origem), cache curto. Nenhum segredo neste arquivo: a chave
+   publishable abaixo já é pública no site (aol2-src/src/api.ts). */
+"use strict";
+
+const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
+const SUPABASE_PUBLISHABLE_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+const WIKI_BASE = "https://aolwiki.vercel.app/entry/";
+const NOME_RE = /^[\p{L}\p{N}][\p{L}\p{N} _'\-]{0,31}$/u;
+
+const str = v => (v === undefined || v === null ? "" : String(v));
+const env = name => str(process.env[name]).trim();
+const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+const arr = v => (Array.isArray(v) ? v : []);
+
+function slugify(nome) {
+  return str(nome)
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+/* Chave de comparação de nomes: "LAPLACE - BARDO" == "LAPLACE-BARDO". */
+const nomeKey = nome => slugify(nome).replace(/-/g, "");
+
+/* ---------- catálogo de conquistas (mesmo de js/gerenciar-conquistas.js) ---------- */
+const CATALOGO = {
+  "Lendários e Testers": [
+    ["alpha", "ALPHA Tester", "Jogue durante a fase Alpha do AOL."],
+    ["tester", "Tester", "Ajude a equipe a testar o jogo."],
+    ["tiger", "Tiger", "Um emblema lendário e raro."],
+    ["apoiador", "Apoiador", "Apoie o desenvolvimento do jogo."]],
+  "Monstros e Caçadas": [
+    ["redfungos", "Matador de Redfungos", "Derrote 100 Red Fungos."],
+    ["mogrown", "Amigo do Mogrown", "Termine a história do Mogrown."],
+    ["raid_aranha", "Raid Aranha", "Vença a Raid do Ninho da Aranha."],
+    ["hard_drop", "Hard Drop", "Consiga um drop raro de chefe."]],
+  "PTR / Servidor de Testes": [
+    ["ptr_friend", "PTR Friend", "Participe do servidor de testes (PTR)."],
+    ["ptr_classes", "PTR Classes", "Teste as classes no PTR."],
+    ["ptr_habilidades", "PTR Habilidades", "Teste as habilidades no PTR."],
+    ["ptr_lag", "PTR Lag", "Ajude a encontrar travamentos no PTR."],
+    ["ptr_mount", "PTR Mount", "Teste as montarias no PTR."]],
+  "Comunidade e PvP": [
+    ["curtidas_100", "100 Curtidas", "Receba 100 curtidas no seu perfil."],
+    ["curtidas_1000", "1000 Curtidas", "Receba 1000 curtidas no seu perfil."],
+    ["arte_1", "Concurso Arte 1º", "Fique em 1º lugar no concurso de arte."],
+    ["pvp", "Aprendiz de PVP", "Vença um duelo contra outro jogador."]],
+};
+
+/* ---------- seed da Equipe AOL (mesma ordem/imagens da seção Equipe;
+   conferir aol2-src/src/aol2/assets.ts — OZY é vídeo .mp4) ---------- */
+const EQUIPE_SEED = [
+  { nome: "CRIS", cargo: "CEO • MODELADOR • DESIGNER", image_url: "/assets/media/1797005482595-file-000000008408820e84edbe9386374bb3.webp" },
+  { nome: "OZY", cargo: "WEB-DESIGNER • WIKI-DESIGNER", image_url: "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/1797898309492-from-klickpin-com-green-sunrise-moments-.mp4" },
+  { nome: "LAPLACE-BARDO", cargo: "SOUND MAKER • COMPOSITOR", image_url: "/assets/media/1797005616710-file-00000000aa80820e9dfb5a44872e1879.webp" },
+  { nome: "HINA", cargo: "WIKI", image_url: "/assets/media/1797084442781-gemini-generated-image-2.webp" },
+  { nome: "DEMON KURT", cargo: "YOUTUBER • ROTEIRISTA", image_url: "/assets/media/1797003929050-retrato-infernal-com-chifres-rubros.webp" },
+  { nome: "EVERTON", cargo: "MODERADOR • EDITOR SITE", image_url: "/assets/media/1797110295173-34d3d24b-ae2e-4c11-9f87-9739e2f8018d.webp" },
+  { nome: "RYNZUK", cargo: "YOUTUBER • MODERADOR", image_url: "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/1797898072063-espadachim-animeyty-sobsfdf-ceu-azul-som.webp" },
+  { nome: "BOUDICCEA", cargo: "MODERADORA", image_url: "/assets/media/1797112774607-a10d263e-6b09-4270-9bdd-633adf653955.webp" },
+];
+
+/* ---------- normalização (aceita PT e EN do servidor do amigo) ---------- */
+const SLOTS = ["arma", "armadura", "capacete", "capa", "pet", "misc"];
+const SLOT_ALIASES = {
+  arma: ["arma", "weapon"], armadura: ["armadura", "armor", "armour"],
+  capacete: ["capacete", "helmet", "helm"], capa: ["capa", "cape", "cloak"],
+  pet: ["pet"], misc: ["misc", "miscellaneous", "acessorio", "accessory"],
+};
+/* Categorias que nunca aparecem no perfil público. */
+const CATEGORIAS_OCULTAS = new Set(["house", "wall", "floor", "casa", "parede", "chao", "piso"]);
+const CATEGORIA_LABEL = {
+  class: "Classe", classe: "Classe", armor: "Armadura", armadura: "Armadura",
+  helmet: "Capacete", helm: "Capacete", capacete: "Capacete",
+  cape: "Capa", cloak: "Capa", capa: "Capa",
+  weapon: "Arma", arma: "Arma", sword: "Espada", espada: "Espada",
+  dagger: "Adaga", adaga: "Adaga", mace: "Maça", maca: "Maça",
+  staff: "Cajado", cajado: "Cajado", wand: "Cajado",
+  pet: "Pet", misc: "Misc", miscellaneous: "Misc",
+  necklace: "Colar", colar: "Colar", amulet: "Colar",
+  ring: "Anel", anel: "Anel", belt: "Cinto", cinto: "Cinto",
+  boots: "Botas", botas: "Botas", gloves: "Luvas", luvas: "Luvas",
+  shield: "Escudo", escudo: "Escudo", mount: "Montaria", montaria: "Montaria",
+  consumable: "Consumível", consumivel: "Consumível", material: "Material",
+};
+function categoriaLabel(raw) {
+  const key = slugify(raw).replace(/-/g, "");
+  if (CATEGORIAS_OCULTAS.has(key)) return null;
+  return CATEGORIA_LABEL[key] || (str(raw).trim() || "Misc");
+}
+
+function normalizaItem(raw, categoriaPadrao) {
+  if (!raw) return null;
+  const it = typeof raw === "string" ? { nome: raw } : obj(raw);
+  const nome = str(it.nome || it.name || it.item_name || it.title).trim();
+  if (!nome) return null;
+  const categoria = categoriaLabel(it.categoria || it.category || categoriaPadrao || "Misc");
+  if (!categoria) return null;
+  const wikiSlug = slugify(it.wiki_slug || it.wikiSlug || nome);
+  const qtd = Number(it.quantidade ?? it.quantity ?? it.qty ?? 1);
+  return {
+    nome,
+    categoria,
+    quantidade: Number.isFinite(qtd) && qtd > 0 ? Math.floor(qtd) : 1,
+    wiki_slug: wikiSlug,
+    wiki_url: wikiSlug ? WIKI_BASE + wikiSlug : null,
+    raridade: str(it.raridade || it.rarity).trim() || null,
+    image_url: str(it.image_url || it.image || it.img || it.icon).trim() || null,
+    equipado: !!(it.equipado ?? it.equipped),
+  };
+}
+
+function normalizaEquipados(rawEquipped, inventario) {
+  const src = obj(rawEquipped);
+  const out = {};
+  for (const slot of SLOTS) {
+    let found = null;
+    for (const alias of SLOT_ALIASES[slot]) {
+      if (src[alias] !== undefined) { found = src[alias]; break; }
+    }
+    out[slot] = normalizaItem(found, slot === "arma" ? "Arma" : slot);
+    if (out[slot]) out[slot].equipado = true;
+  }
+  /* Sem equipped no perfil, deriva dos itens equipados do inventário. */
+  const slotPorCategoria = {
+    Arma: "arma", Espada: "arma", Adaga: "arma", "Maça": "arma", Cajado: "arma",
+    Armadura: "armadura", Capacete: "capacete", Capa: "capa", Pet: "pet", Misc: "misc",
+  };
+  for (const item of inventario) {
+    const slot = slotPorCategoria[item.categoria];
+    if (item.equipado && slot && !out[slot]) out[slot] = item;
+  }
+  return out;
+}
+
+function normalizaConquistas(rawList, links) {
+  const ganhas = new Map();
+  for (const raw of arr(rawList)) {
+    const c = typeof raw === "string" ? { id: raw } : obj(raw);
+    const id = str(c.id || c.achievement_id || c.emblema).trim();
+    if (!id) continue;
+    ganhas.set(id, {
+      unlocked_at: str(c.unlocked_at || c.data || c.date).trim() || null,
+      wiki_url: str(c.wiki_url || c.wikiUrl || c.url).trim() || null,
+      nome: str(c.nome || c.name || c.title).trim() || null,
+      categoria: str(c.categoria || c.category).trim() || null,
+      descricao: str(c.descricao || c.description || c.how).trim() || null,
+    });
+  }
+  const out = [];
+  const vistos = new Set();
+  for (const [categoria, itens] of Object.entries(CATALOGO)) {
+    for (const [id, nome, descricao] of itens) {
+      const g = ganhas.get(id);
+      vistos.add(id);
+      out.push({
+        id, nome, categoria, descricao,
+        image_url: "/assets/emblemas/" + id + ".webp",
+        unlocked: !!g,
+        unlocked_at: g ? g.unlocked_at : null,
+        wiki_url: (g && g.wiki_url) || links[id] || null,
+      });
+    }
+  }
+  /* Conquistas fora do catálogo (novas no servidor) entram no fim. */
+  for (const [id, g] of ganhas) {
+    if (vistos.has(id)) continue;
+    out.push({
+      id, nome: g.nome || id, categoria: g.categoria || "Outras Conquistas",
+      descricao: g.descricao || "",
+      image_url: "/assets/emblemas/" + slugify(id) + ".webp",
+      unlocked: true, unlocked_at: g.unlocked_at,
+      wiki_url: g.wiki_url || links[id] || null,
+    });
+  }
+  return out;
+}
+
+/* Payload do amigo/Supabase -> formato único da página. Aceita
+   { personagem:{...}, conquistas, inventario } e o formato plano em
+   inglês { name, level, class, guild, equipped, achievements, inventory }. */
+function normalizaPerfil(payload, links, source) {
+  const root = obj(payload);
+  const p = obj(root.personagem || root.character || root.profile || root);
+  const nome = str(p.nome || p.name).trim();
+  if (!nome) return null;
+  const inventario = arr(root.inventario || root.inventory || p.inventario || p.inventory)
+    .map(it => normalizaItem(it)).filter(Boolean);
+  const level = Number(p.level ?? p.nivel);
+  return {
+    ok: true,
+    source,
+    synced: true,
+    personagem: {
+      nome,
+      level: Number.isFinite(level) && level > 0 ? Math.floor(level) : null,
+      classe: str(p.classe || p.class || p.class_name).trim() || null,
+      guilda: str(p.guilda || p.guild || p.guild_name).trim() || null,
+      cargo: str(p.cargo || p.role).trim() || null,
+      image_url: str(p.image_url || p.image || p.img || p.avatar).trim() || null,
+      equipped: normalizaEquipados(p.equipped || p.equipados || root.equipped, inventario),
+      updated_at: str(p.updated_at || p.atualizado_em).trim() || null,
+    },
+    conquistas: normalizaConquistas(
+      root.conquistas || root.achievements || p.conquistas || p.achievements, links),
+    inventario,
+  };
+}
+
+function perfilSeed(membro, links) {
+  return {
+    ok: true,
+    source: "equipe-seed",
+    synced: false,
+    personagem: {
+      nome: membro.nome, level: null, classe: null, guilda: null,
+      cargo: membro.cargo, image_url: membro.image_url,
+      equipped: normalizaEquipados({}, []), updated_at: null,
+    },
+    conquistas: normalizaConquistas([], links),
+    inventario: [],
+  };
+}
+
+/* ---------- HTTP com timeout ---------- */
+async function fetchJson(url, headers, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { headers, signal: ctrl.signal });
+    const text = await res.text().catch(() => "");
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+    return { status: res.status, ok: res.ok, data };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function supabaseBase() {
+  return (env("SUPABASE_URL") || SUPABASE_URL_DEFAULT).replace(/\/+$/, "");
+}
+function supabaseKey() {
+  return env("SUPABASE_SERVICE_ROLE_KEY") || env("SUPABASE_ANON_KEY") || SUPABASE_PUBLISHABLE_DEFAULT;
+}
+async function sbGet(path, timeoutMs) {
+  const key = supabaseKey();
+  return fetchJson(supabaseBase() + "/rest/v1" + path,
+    { apikey: key, Authorization: "Bearer " + key }, timeoutMs || 2500);
+}
+
+/* Links das conquistas: tabela achievement_links + site_content
+   key='personagem' data.achievement_links (este vence). Falha = {}. */
+async function linksConquistas() {
+  const links = {};
+  const [tabela, conteudo] = await Promise.allSettled([
+    sbGet("/achievement_links?select=id,wiki_url"),
+    sbGet("/site_content?select=data&key=eq.personagem&limit=1"),
+  ]);
+  if (tabela.status === "fulfilled" && tabela.value.ok) {
+    for (const row of arr(tabela.value.data)) {
+      if (row && row.id && row.wiki_url) links[str(row.id)] = str(row.wiki_url);
+    }
+  }
+  if (conteudo.status === "fulfilled" && conteudo.value.ok) {
+    const data = obj(arr(conteudo.value.data)[0] && arr(conteudo.value.data)[0].data);
+    for (const [id, url] of Object.entries(obj(data.achievement_links))) {
+      if (str(url).trim()) links[id] = str(url).trim();
+    }
+  }
+  return links;
+}
+
+/* 1) Servidor do jogo. URL: "...{nome}..." substitui; terminando em "/"
+   anexa o nome; senão "?nome=". Retorna { perfil } | { notFound } |
+   { erro } | null (não configurado). */
+async function doServidorDoJogo(nome, links) {
+  const base = env("CHARACTER_API_URL");
+  if (!base) return null;
+  let url;
+  if (base.includes("{nome}")) url = base.replace("{nome}", encodeURIComponent(nome));
+  else if (base.endsWith("/")) url = base + encodeURIComponent(nome);
+  else url = base + (base.includes("?") ? "&" : "?") + "nome=" + encodeURIComponent(nome);
+  const headers = { Accept: "application/json" };
+  const key = env("CHARACTER_API_KEY");
+  if (key) { headers.Authorization = "Bearer " + key; headers["x-api-key"] = key; }
+  let res;
+  try {
+    res = await fetchJson(url, headers, 4000);
+  } catch (e) {
+    return { erro: true };
+  }
+  if (res.status === 404) return { notFound: true };
+  if (!res.ok || !res.data) return { erro: true };
+  if (res.data.ok === false) {
+    return res.data.error === "not_found" ? { notFound: true } : { erro: true };
+  }
+  const perfil = normalizaPerfil(res.data, links, "servidor");
+  return perfil ? { perfil } : { erro: true };
+}
+
+/* 2) Supabase. Tabela ausente/erro de leitura = null (cai para o seed),
+   nunca inventa personagem. */
+async function doSupabase(nome, links) {
+  try {
+    const lower = encodeURIComponent(nome.toLowerCase());
+    const prof = await sbGet(
+      "/character_profiles?select=nome,level,classe,guilda,image_url,equipped,updated_at" +
+      "&nome_lower=eq." + lower + "&public=eq.true&limit=1");
+    if (!prof.ok || !arr(prof.data).length) return null;
+    const p = prof.data[0];
+    const [conq, inv] = await Promise.allSettled([
+      sbGet("/character_achievements?select=achievement_id,unlocked_at,wiki_url" +
+        "&character_lower=eq." + lower),
+      sbGet("/character_inventory?select=item_name,category,quantity,wiki_slug,rarity,equipped,image_url" +
+        "&character_lower=eq." + lower + "&order=category.asc,item_name.asc"),
+    ]);
+    return normalizaPerfil({
+      personagem: p,
+      conquistas: conq.status === "fulfilled" && conq.value.ok ? conq.value.data : [],
+      inventario: inv.status === "fulfilled" && inv.value.ok ? inv.value.data : [],
+    }, links, "supabase");
+  } catch (e) {
+    return null;
+  }
+}
+
+function json(res, status, body, cache) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", cache || "no-store");
+  res.setHeader("Vary", "Origin");
+  /* Sem Access-Control-Allow-Origin: API de mesma origem. */
+  res.end(JSON.stringify(body));
+}
+
+async function handler(req, res) {
+  if (str(req.method || "GET").toUpperCase() !== "GET") {
+    return json(res, 405, { ok: false, error: "method_not_allowed" });
+  }
+  let nome = "";
+  if (req.query && req.query.nome !== undefined) nome = str(req.query.nome);
+  else {
+    try { nome = new URL(str(req.url), "http://localhost").searchParams.get("nome") || ""; }
+    catch (e) { nome = ""; }
+  }
+  nome = nome.trim().replace(/\s+/g, " ");
+  if (!nome || nome.length > 32 || !NOME_RE.test(nome)) {
+    return json(res, 400, { ok: false, error: "invalid_name" });
+  }
+
+  const seed = EQUIPE_SEED.find(m => nomeKey(m.nome) === nomeKey(nome)) || null;
+  const links = await linksConquistas().catch(() => ({}));
+
+  const doJogo = await doServidorDoJogo(nome, links);
+  if (doJogo && doJogo.perfil) {
+    return json(res, 200, doJogo.perfil, "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
+  }
+  if (!doJogo || doJogo.notFound) {
+    const doBanco = await doSupabase(nome, links);
+    if (doBanco) {
+      return json(res, 200, doBanco, "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
+    }
+    if (seed) {
+      return json(res, 200, perfilSeed(seed, links), "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
+    }
+    return json(res, 404, { ok: false, error: "not_found" }, "public, max-age=30, s-maxage=30");
+  }
+  /* Servidor do jogo configurado mas falhando: membro da equipe ainda
+     aparece como aguardando sincronização; o resto é erro honesto. */
+  if (seed) {
+    return json(res, 200, perfilSeed(seed, links), "public, max-age=30, s-maxage=30");
+  }
+  return json(res, 502, { ok: false, error: "server" });
+}
+
+module.exports = handler;
+module.exports.slugify = slugify;
+module.exports.normalizaPerfil = normalizaPerfil;
+module.exports.EQUIPE_SEED = EQUIPE_SEED;
+module.exports.CATALOGO = CATALOGO;

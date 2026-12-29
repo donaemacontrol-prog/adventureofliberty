@@ -1,0 +1,31 @@
+/* Admin Página do Personagem (/admin/personagem) — página separada no
+   padrão de /admin/tickets (css/admin-tickets.css dá a base preto/
+   dourado); aqui só os cards dos links Wiki das 17 conquistas. */
+.apr-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.03);margin-top:10px}
+.apr-toolbar-bottom{margin:22px 0 10px}
+.apr-count{margin:0;color:#e8c96a;font-weight:700}
+.apr-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.apr-actions .apr-save{margin-top:0}
+.apr-open-public{text-decoration:none;display:inline-flex;align-items:center}
+.apr-msg{margin:14px 0 4px}
+.apr-msg.ok{color:#86efac}
+.apr-msg.erro{color:#fca5a5}
+.apr-group-title{font-family:var(--font-rune,serif);color:#e8c96a;font-size:20px;margin:26px 0 12px}
+.apr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.apr-card{border:1px solid rgba(212,175,55,.4);border-radius:14px;padding:16px;background:linear-gradient(165deg,rgba(232,179,60,.07),rgba(255,255,255,.02) 55%);display:flex;flex-direction:column;gap:10px}
+.apr-card-head{display:flex;gap:14px;align-items:center}
+.apr-emblema{flex:0 0 72px;width:72px;height:65px;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(232,179,60,.35))}
+.apr-emblema-fallback{flex:0 0 72px;width:72px;height:65px;display:flex;align-items:center;justify-content:center;border:1px dashed rgba(212,175,55,.5);border-radius:10px;color:#e8c96a;font-family:var(--font-rune,serif);font-size:24px}
+.apr-card-head strong{display:block;color:#f7efdb;font-size:16px;line-height:1.25}
+.apr-card-head small{display:block;color:#d8cdb2;margin-top:3px;line-height:1.4}
+.apr-card-head code{display:inline-block;margin-top:5px;color:#a99f88;font-size:12px}
+.apr-card label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8c96a}
+.apr-card input{width:100%;box-sizing:border-box;border-radius:9px;border:1px solid #b98a2f;background:#120d06;color:#efe6cf;padding:11px 12px;margin-top:5px;font:inherit;font-size:14px;text-transform:none;letter-spacing:normal}
+.apr-card input[aria-invalid="true"]{border-color:#b91c1c;box-shadow:0 0 0 2px rgba(185,28,28,.35)}
+.apr-card-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;min-height:34px}
+.apr-preview{color:#e8c96a;font-size:13.5px;overflow-wrap:anywhere}
+.apr-preview.vazio{color:#a99f88;text-decoration:none}
+.apr-preview.invalido{color:#fca5a5;text-decoration:none}
+.apr-clear{background:none;border:0;color:#d8cdb2;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px}
+.apr-clear:hover{color:#fff}
+@media(max-width:640px){.apr-grid{grid-template-columns:1fr}.apr-actions{width:100%}.apr-actions .apr-save{flex:1}}

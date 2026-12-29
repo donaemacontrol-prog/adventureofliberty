@@ -1,0 +1,212 @@
+# Personagem público — contrato da API (para o servidor do jogo)
+
+Página pública: **`/personagem`** (busca) e **`/personagem/<nome>`** (perfil).
+A página chama `GET /api/personagem?nome=<nome>` no próprio site; essa função
+serverless (`api/personagem.js`) busca os dados nesta ordem:
+
+1. **Servidor do jogo** (este contrato), se `CHARACTER_API_URL` estiver definida;
+2. **Supabase** (tabelas de `supabase-setup-personagem.sql`), se existirem;
+3. **Seed da Equipe AOL** (só os 8 membros, `synced:false`, página mostra
+   "aguardando sincronização do servidor" — nenhum dado inventado);
+4. Senão, `404 { "ok": false, "error": "not_found" }`.
+
+Ou seja: **para ligar os dados reais basta o servidor do jogo expor um endpoint
+GET e a gente definir duas variáveis na Vercel.** Nada muda na página.
+
+## Como ligar (passo a passo)
+
+1. No servidor do jogo, exponha um endpoint público (ou protegido por chave)
+   que receba o nome do personagem e devolva o JSON abaixo.
+2. Na Vercel (projeto do site oficial) → Settings → Environment Variables:
+   - `CHARACTER_API_URL` — URL do endpoint (formas aceitas abaixo);
+   - `CHARACTER_API_KEY` — opcional; se definida, vai nos headers
+     `Authorization: Bearer <chave>` **e** `x-api-key: <chave>`.
+3. Redeploy do site. Pronto: `/personagem/<nome>` passa a mostrar os dados
+   reais. Sem as variáveis, a página continua no modo seed/Supabase.
+
+Formas aceitas de `CHARACTER_API_URL` (nome sempre URL-encoded):
+
+| Valor | Chamada feita |
+|---|---|
+| `https://servidor.exemplo/api/personagem` | `GET .../api/personagem?nome=OZY` |
+| `https://servidor.exemplo/api/personagem/` | `GET .../api/personagem/OZY` |
+| `https://servidor.exemplo/api/personagem/{nome}` | `GET .../api/personagem/OZY` |
+
+Timeout de 4s. Se o endpoint responder `404` (ou `{ "ok": false, "error":
+"not_found" }`), o site tenta Supabase/seed e, não achando, mostra
+"Personagem não encontrado". Se responder erro/timeout, membro da equipe
+aparece como aguardando sincronização e os demais veem erro honesto (502).
+
+## O que o endpoint deve devolver
+
+JSON de **um** personagem. Formato preferido (PT-BR, igual ao que a página
+consome depois da normalização):
+
+```json
+{
+  "ok": true,
+  "personagem": {
+    "nome": "OZY",
+    "level": 42,
+    "classe": "Arcano",
+    "guilda": "Guardiões de Liberty",
+    "image_url": "https://servidor.exemplo/assets/personagens/ozy.webp",
+    "equipped": {
+      "arma":     { "nome": "Cajado do Alba",        "wiki_slug": "cajado-do-alba",        "raridade": "Lendário" },
+      "armadura": { "nome": "Manto Arcano",          "wiki_slug": "manto-arcano",          "raridade": "Épico" },
+      "capacete": { "nome": "Capuz do Vazio",        "wiki_slug": "capuz-do-vazio",        "raridade": "Raro" },
+      "capa":     { "nome": "Capa da Aurora",        "wiki_slug": "capa-da-aurora",        "raridade": "Épico" },
+      "pet":      { "nome": "Red Fungo Domado",      "wiki_slug": "red-fungo-domado",      "raridade": "Incomum" },
+      "misc":     { "nome": "Amuleto de Liberty",    "wiki_slug": "amuleto-de-liberty",    "raridade": "Raro" }
+    }
+  },
+  "conquistas": [
+    { "id": "alpha",     "unlocked_at": "2026-12-20T15:04:00Z" },
+    { "id": "redfungos", "unlocked_at": "2027-01-05T21:30:00Z", "wiki_url": "https://aolwiki.vercel.app/entry/matador-de-redfungos" }
+  ],
+  "inventario": [
+    { "nome": "Espada de Ferro",   "categoria": "Espada",   "quantidade": 1,  "wiki_slug": "espada-de-ferro",   "raridade": "Comum",   "equipado": false },
+    { "nome": "Armadura de Couro", "categoria": "Armadura", "quantidade": 2,  "wiki_slug": "armadura-de-couro", "raridade": "Comum",   "equipado": false },
+    { "nome": "Colar de Prata",    "categoria": "Colar",    "quantidade": 1,  "wiki_slug": "colar-de-prata",    "raridade": "Incomum", "equipado": true },
+    { "nome": "Poção de Vida",     "categoria": "Misc",     "quantidade": 25, "wiki_slug": "pocao-de-vida",     "raridade": "Comum",   "equipado": false }
+  ]
+}
+```
+
+> Os valores acima são **exemplo de formato**, não dados reais de ninguém.
+
+### Regras dos campos
+
+- `personagem.nome` — obrigatório; é o nome exibido. Busca é sem diferenciar
+  maiúsculas (`ozy`, `Ozy`, `OZY` acham o mesmo). Máx. 32 caracteres:
+  letras (com acento), números, espaço, hífen, sublinhado e apóstrofo.
+- `level` — número inteiro; omitir/`null` mostra "—".
+- `classe`, `guilda` — texto; omitir mostra "—". **Sem Faction** (não enviar;
+  se enviar, é ignorado).
+- `image_url` — imagem do personagem (asset do jogo: corpo inteiro/recorte
+  transparente de preferência, `.webp`/`.png`; `.mp4` também funciona e vira
+  vídeo em loop mudo). Sem imagem, a página mostra o aviso de sincronização
+  (membro da equipe usa a imagem oficial da equipe no modo seed).
+- `equipped` — slots `arma`, `armadura`, `capacete`, `capa`, `pet`, `misc`.
+  Cada slot: objeto `{ nome, wiki_slug?, raridade? }` ou só o nome em texto
+  (`"arma": "Cajado do Alba"`). Slot ausente/`null` mostra "—".
+  Se `equipped` vier vazio, a API deriva os slots dos itens do inventário
+  com `"equipado": true` (pela categoria).
+- `conquistas` — **só as desbloqueadas**, com `id` do catálogo oficial
+  (17 ids abaixo). A página completa o catálogo: claro + data = conquistada,
+  escuro = ainda não. `wiki_url` opcional por conquista; sem ele valem os
+  links de `achievement_links`/`site_content` (abaixo); sem nenhum link, o
+  emblema **não é clicável**. Id fora do catálogo entra em "Outras Conquistas"
+  (pode mandar `nome`, `categoria`, `descricao`).
+- `inventario` — lista completa pública. `categoria` agrupa a exibição nesta
+  ordem: Classe, Armadura, Capacete, Capa, Arma, Espada, Adaga, Maça, Cajado,
+  Escudo, Colar, Anel, Cinto, Botas, Luvas, Pet, Montaria, Misc, Consumível,
+  Material (outras categorias entram depois, em ordem alfabética).
+  **Nunca enviar House/Wall/Floor** (casa/parede/chão): a API e a página
+  filtram essas categorias mesmo se vierem.
+- `quantidade` — aparece como `xN` quando maior que 1.
+- `wiki_slug` — clique do item vai para
+  `https://aolwiki.vercel.app/entry/<wiki_slug>`. Se omitido, a API gera o
+  slug a partir do nome (sem acento, minúsculo, hífens): "Poção de Vida" →
+  `pocao-de-vida`. A classe também é clicável para a Wiki pelo mesmo slug.
+- `raridade` — texto livre; cores automáticas para Comum, Incomum, Raro,
+  Épico, Lendário e Mítico.
+
+### Formato alternativo aceito (inglês, plano)
+
+A normalização também aceita `{ name, level, class, guild, image_url,
+equipped: { weapon, armor, helmet, cape, pet, misc }, achievements:
+[{ id, unlocked_at }], inventory: [{ name, category, quantity, wiki_slug,
+rarity, equipped }] }`, e categorias em inglês (`weapon`→Arma, `sword`→Espada,
+`dagger`→Adaga, `mace`→Maça, `staff`→Cajado, `necklace`→Colar etc.).
+Não precisa converter se o servidor já fala inglês — mas o formato PT-BR
+acima é o preferido.
+
+### Catálogo oficial de conquistas (17 ids)
+
+| Categoria | Ids |
+|---|---|
+| Lendários e Testers | `alpha`, `tester`, `tiger`, `apoiador` |
+| Monstros e Caçadas | `redfungos`, `mogrown`, `raid_aranha`, `hard_drop` |
+| PTR / Servidor de Testes | `ptr_friend`, `ptr_classes`, `ptr_habilidades`, `ptr_lag`, `ptr_mount` |
+| Comunidade e PvP | `curtidas_100`, `curtidas_1000`, `arte_1`, `pvp` |
+
+Emblema de cada id: `/assets/emblemas/<id>.webp` no site oficial.
+
+## Alternativa sem endpoint: sincronizar no Supabase
+
+Se for mais fácil empurrar os dados em vez de expor endpoint: rodar
+`supabase-setup-personagem.sql` no projeto aolonline e gravar com a
+`service_role` (só no servidor, nunca no navegador) em:
+
+- `character_profiles` — `nome` (único sem diferenciar maiúsculas), `level`,
+  `classe`, `guilda`, `image_url`, `equipped` (JSONB, mesmo formato acima),
+  `"public"` (só `true` aparece na página);
+- `character_achievements` — `character`, `achievement_id`, `unlocked_at`,
+  `wiki_url` opcional;
+- `character_inventory` — `character`, `item_name`, `category`, `quantity`,
+  `wiki_slug`, `rarity`, `equipped`, `image_url` opcional.
+
+A API lê via REST com `SUPABASE_SERVICE_ROLE_KEY` se existir na Vercel,
+senão com a chave publishable pública (RLS só deixa ler perfil público).
+`SUPABASE_URL` opcional (padrão: projeto oficial).
+
+## Links das conquistas para a Wiki
+
+Duas fontes, mescladas pela API (a segunda vence):
+
+1. Tabela `achievement_links` (`id`, `wiki_url`) — já semeada com os 17 ids
+   e `wiki_url` nulo;
+2. `site_content` chave `personagem`, `data.achievement_links`:
+   `{ "alpha": "https://aolwiki.vercel.app/entry/alpha-tester" }` —
+   editável no painel quando a aba existir.
+
+## Resposta de `/api/personagem` (o que a página recebe)
+
+```json
+{
+  "ok": true,
+  "source": "servidor | supabase | equipe-seed",
+  "synced": true,
+  "personagem": {
+    "nome": "OZY", "level": 42, "classe": "Arcano", "guilda": "…",
+    "cargo": null, "image_url": "…",
+    "equipped": { "arma": { "nome": "…", "categoria": "Arma", "quantidade": 1,
+      "wiki_slug": "…", "wiki_url": "https://aolwiki.vercel.app/entry/…",
+      "raridade": "Lendário", "image_url": null, "equipado": true },
+      "armadura": null, "capacete": null, "capa": null, "pet": null, "misc": null },
+    "updated_at": null
+  },
+  "conquistas": [
+    { "id": "alpha", "nome": "ALPHA Tester", "categoria": "Lendários e Testers",
+      "descricao": "Jogue durante a fase Alpha do AOL.",
+      "image_url": "/assets/emblemas/alpha.webp",
+      "unlocked": true, "unlocked_at": "2026-12-20T15:04:00Z", "wiki_url": null }
+  ],
+  "inventario": [
+    { "nome": "Poção de Vida", "categoria": "Misc", "quantidade": 25,
+      "wiki_slug": "pocao-de-vida",
+      "wiki_url": "https://aolwiki.vercel.app/entry/pocao-de-vida",
+      "raridade": "Comum", "image_url": null, "equipado": false }
+  ]
+}
+```
+
+Erros: `400 { "ok": false, "error": "invalid_name" }`,
+`404 { "ok": false, "error": "not_found" }`,
+`405 { "ok": false, "error": "method_not_allowed" }`,
+`502 { "ok": false, "error": "server" }`.
+Cache curto (`max-age=60`) e sem CORS aberto: API de mesma origem do site.
+
+## Variáveis de ambiente (Vercel)
+
+| Variável | Obrigatória | Para quê |
+|---|---|---|
+| `CHARACTER_API_URL` | para ligar o servidor do jogo | Endpoint do amigo (formas acima) |
+| `CHARACTER_API_KEY` | não | Chave enviada em `Authorization: Bearer` e `x-api-key` |
+| `SUPABASE_URL` | não | Padrão: projeto oficial aolonline |
+| `SUPABASE_SERVICE_ROLE_KEY` | não | Leitura das tabelas de personagem ignorando RLS (senão usa a publishable pública, só perfil público) |
+| `SUPABASE_ANON_KEY` | não | Substitui a publishable padrão, se um dia ela rotacionar |
+
+Nenhuma chave secreta vai para o navegador: a página só usa a chave
+publishable pública (já exposta no site) para ler a lista da Equipe AOL.

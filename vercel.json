@@ -224,6 +224,18 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
+    },
+    {
+      "source": "/personagem",
+      "destination": "/personagem.html"
+    },
+    {
+      "source": "/personagem/:nome",
+      "destination": "/personagem.html"
+    },
+    {
+      "source": "/admin/personagem",
+      "destination": "/admin/personagem.html"
     }
   ],
   "redirects": [
@@ -350,6 +362,11 @@
     {
       "source": "/privacidade/",
       "destination": "/privacidade",
+      "permanent": true
+    },
+    {
+      "source": "/personagem/",
+      "destination": "/personagem",
       "permanent": true
     },
     {

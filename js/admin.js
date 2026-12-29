@@ -1248,6 +1248,7 @@ const TABS = [
   { id: "download", label: "Download", scope: "download" },
   { id: "progresso", label: "Progresso", scope: "progresso" },
   { id: "conta", label: "Conta", scope: "conta" },
+  { id: "personagem", label: "Página do Personagem", scope: "conta" },
   { id: "suporte", label: "Suporte", scope: "suporte" },
   { id: "faq", label: "FAQ", scope: "faq" },
   { id: "menu", label: "Menu e Links", scope: "menu" },
@@ -1301,12 +1302,12 @@ function visibleTabs() {
 const MENU_GROUPS = [
   { label: "Painel", ids: ["dashboard", "aol2"] },
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
-  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "conta", "progresso", "suporte", "faq"] },
+  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "conta", "personagem", "progresso", "suporte", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos", "aol2"];
+const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "personagem", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos", "aol2"];
 /* Ícones do menu do painel (SVG inline na identidade dourada do AOL). */
 const TAB_ICONS = {
   dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -1325,6 +1326,7 @@ const TAB_ICONS = {
   dungeons: '<path d="M5 21V9l3-4 4 3 4-3 3 4v12"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/>',
   faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.5V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
   conta: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.4-5.4 7-5.4s6.2 1.8 7 5.4"/>',
+  personagem: '<path d="M8 21h11a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2h4"/><path d="M19 17H5a2 2 0 0 0-2 2v2h16z"/><path d="M9 8h8M9 12h6"/>',
   suporte: '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19a3 3 0 0 1-3 2h-2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   footer: '<path d="M5 4h14v16H5z"/><path d="M5 16h14"/>',

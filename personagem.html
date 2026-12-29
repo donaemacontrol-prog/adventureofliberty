@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personagem | AOL — Adventure of Liberty</title>
+  <meta name="description" content="Encontre um personagem de Adventure of Liberty: level, classe, equipamentos, conquistas e inventário, com links para a Wiki oficial do AOL.">
+  <link rel="canonical" href="https://www.adventureofliberty.com/personagem">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AOL — Adventure of Liberty">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Personagem | AOL — Adventure of Liberty">
+  <meta property="og:description" content="Encontre um personagem de Adventure of Liberty: level, classe, equipamentos, conquistas e inventário.">
+  <meta property="og:url" content="https://www.adventureofliberty.com/personagem">
+  <meta property="og:image" content="https://www.adventureofliberty.com/assets/hero-mundo.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Personagem | AOL — Adventure of Liberty">
+  <meta name="twitter:description" content="Encontre um personagem de Adventure of Liberty: level, classe, equipamentos, conquistas e inventário.">
+  <meta name="twitter:image" content="https://www.adventureofliberty.com/assets/hero-mundo.webp">
+  <meta name="theme-color" content="#0d0a08">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/personagem.css">
+  <link rel="icon" type="image/png" href="/assets/favicon-2026.png">
+</head>
+<body>
+  <header class="per-topo">
+    <a class="per-logo" href="/" aria-label="AOL — Adventure of Liberty, página inicial">
+      <img src="/assets/logo-aol-2026.webp" alt="AOL — Adventure of Liberty">
+    </a>
+    <nav class="per-nav" aria-label="Navegação">
+      <a href="/">Início</a>
+      <a href="/gerenciar-conta">Gerenciar Conta</a>
+      <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+
+  <main class="per-main">
+    <div class="per-hero">
+      <p class="per-eyebrow">Adventure of Liberty</p>
+      <h1>Personagem</h1>
+      <div class="per-gold-line" aria-hidden="true"></div>
+      <p class="per-sub">Procure um aventureiro pelo nome e veja level, classe, equipamentos, conquistas e inventário.</p>
+    </div>
+
+    <div class="per-layout">
+      <div class="per-coluna">
+        <form class="per-busca" id="perBusca" role="search">
+          <label for="perNome">Nome do personagem</label>
+          <div class="per-busca-linha">
+            <input id="perNome" name="nome" type="text" maxlength="32" autocomplete="off"
+                   placeholder="Ex.: OZY" aria-describedby="perBuscaAjuda">
+            <button type="submit">Encontrar Personagem</button>
+          </div>
+          <p class="per-busca-ajuda" id="perBuscaAjuda">Digite o nome exato do personagem e pressione Enter ou o botão.</p>
+        </form>
+
+        <section class="per-perfil" id="perPerfil" aria-live="polite" aria-label="Perfil do personagem">
+          <div class="per-estado" id="perEstadoInicial">
+            <h2>Quem você procura?</h2>
+            <p>Busque pelo nome acima — ou toque em um membro da Equipe AOL ao lado para abrir o perfil dele.</p>
+          </div>
+        </section>
+      </div>
+
+      <aside class="per-equipe" aria-label="Equipe AOL">
+        <h2>Equipe AOL</h2>
+        <p class="per-equipe-sub">Toque em um membro para ver o personagem dele.</p>
+        <ul class="per-equipe-lista" id="perEquipeLista"></ul>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="per-rodape">
+    <p>AOL — Adventure of Liberty · <a href="/">Início</a> · <a href="https://aolwiki.vercel.app/" target="_blank" rel="noopener">Wiki oficial</a> · <a href="https://discord.gg/CAfmBDkgA" target="_blank" rel="noopener">Discord</a></p>
+  </footer>
+
+  <script src="/js/personagem.js" defer></script>
+</body>
+</html>
