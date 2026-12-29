@@ -846,5 +846,21 @@ window.AOL_DICT = {
  "Raro": "Bihira",
  "Épico": "Epic",
  "Lendário": "Legendary",
- "Mítico": "Mythic"
+ "Mítico": "Mythic",
+ "LUTE PELA LIBERDADE": "LUMABAN PARA SA KALAYAAN",
+ "Lute pela liberdade": "Lumaban para sa kalayaan",
+ "Jogar agora": "Maglaro na",
+ "Download — Versão Alpha": "Download — Alpha Version",
+ "Alpha Fechado": "Closed Alpha",
+ "MMORPG Épico": "Epic MMORPG",
+ "Alterar idioma": "Palitan ang wika",
+ "AOL Oficial": "Opisyal na AOL",
+ "Página do Personagem": "Pahina ng Tauhan",
+ "Fechar menu": "Isara ang menu",
+ "Abrir menu": "Buksan ang menu",
+ "Menu principal": "Pangunahing menu",
+ "Menu móvel": "Mobile menu",
+ "Pular para o conteúdo": "Lumaktaw sa nilalaman",
+ "AOL — Adventure of Liberty | MMORPG de fantasia épica": "AOL — Adventure of Liberty | Epic fantasy MMORPG",
+ "Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!": "Isang kaharian ng mga kastilyo, dragon at puting-buhok na bayani ang naghihintay sa iyo. Piliin ang iyong klase, tuklasin ang Red Forest, harapin ang mga maalamat na dungeon at danasin ang pakikipagsapalaran ng Liberty!"
 };

@@ -122,6 +122,8 @@
 
   function ensureButtons() {
     if (!document.body) return;
+    /* AOL 2 tem seletor próprio ligado ao aol-lang: não injetar outro. */
+    if (document.querySelector(".a2-lang-btn")) return;
     var discord = document.querySelector(".nav-inner .discord-ico");
     if (discord) {
       if (!document.querySelector(".nav-inner .aol-lang")) {

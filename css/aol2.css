@@ -704,7 +704,7 @@ main.ger,.ger{width:100%!important;max-width:none!important;margin:0!important}
   .nav-links>a:hover,.nav-drop-btn:hover,.nav-sub-btn:hover{
     color:#f0c75e!important;text-shadow:0 0 16px rgba(232,179,60,.65),0 1px 8px rgba(0,0,0,.8)}
   .nav-drop-menu a:hover,.nav-sub-menu a:hover,.mobile-panel a:hover,.mobile-drop-btn:hover{
-    color:#f0c75e!important;background:linear-gradient(90deg,rgba(232,179,60,.16),rgba(232,179,60,.03) 70%,transparent)}
+    color:#e8c96a!important;background:rgba(212,164,55,.18);border-radius:10px}
 }
 /* Login épico (injetado por js/aol2.js ao lado do Discord) */
 .aol2-login{position:relative;flex:none}
@@ -744,3 +744,9 @@ main.ger,.ger{width:100%!important;max-width:none!important;margin:0!important}
 .aol2-login-sair{display:block;width:100%;margin-top:14px;padding:10px;background:none;border:0;cursor:pointer;
   font-family:var(--font-rune);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#f2eee3}
 .aol2-login-sair:hover{color:#f0c75e;background:linear-gradient(90deg,rgba(232,179,60,.16),transparent)}
+
+/* Menu padronizado (Kaue 29/12): item ativo do dropdown com o mesmo
+   fundo dourado translúcido arredondado em todas as páginas. */
+.nav-drop-menu a.active,.nav-sub-menu a.active,.mobile-panel a.active{
+  color:#e8c96a;background:rgba(212,164,55,.18);border-radius:10px}
+.nav-drop-menu a,.nav-sub-menu a{border-radius:10px}

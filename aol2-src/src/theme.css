@@ -1157,3 +1157,14 @@ input[type="text"], input[type="email"], input[type="search"], textarea { cursor
   .a2-header-logo { height: 38px; max-width: 34vw; }
   .a2-hamburger { padding: 6px 9px; }
 }
+
+/* Menu padronizado (Kaue 29/12): mesmo destaque do Gerenciar Conta
+   em todo o site — fundo dourado translúcido arredondado no
+   hover/ativo, subgrupos O Jogo/Comunidade em flyout lateral. */
+.a2-drop-item { border-radius: 10px; transition: background-color .25s ease, color .25s ease, transform .25s ease; }
+.a2-drop-item:hover, .a2-drop-item[data-active="true"], .a2-subgroup:hover > .a2-sub-btn, .a2-subgroup:focus-within > .a2-sub-btn {
+  background: rgba(212,164,55,.18) !important; color: #e8c96a !important;
+}
+.a2-drop-item:hover { transform: translateX(4px); }
+.a2-sub-menu { opacity: 0; visibility: hidden; transform: translateX(-6px); transition: opacity .22s, transform .22s, visibility .22s; }
+.a2-subgroup:hover > .a2-sub-menu, .a2-subgroup:focus-within > .a2-sub-menu { opacity: 1; visibility: visible; transform: translateX(0); }

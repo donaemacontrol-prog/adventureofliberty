@@ -229,7 +229,17 @@ export function App2() {
   const [route, setRoute] = useState<Route>(initial.route);
   const [legalDoc, setLegalDoc] = useState<LegalId>(initial.legalDoc ?? "termos");
   const [youtuberSlug, setYoutuberSlug] = useState(initial.youtuberSlug ?? "rynzuk");
-  const [lang, setLang] = useState<Lang>("PT");
+  const [lang, setLangState] = useState<Lang>(() => {
+    try {
+      const stored = localStorage.getItem("aol-lang");
+      return stored === "en" ? "EN" : stored === "es" ? "ES" : stored === "fil" ? "FIL" : "PT";
+    } catch { return "PT"; }
+  });
+  const setLang = (next: Lang) => {
+    if (next === lang) return;
+    try { localStorage.setItem("aol-lang", next === "PT" ? "pt-BR" : next.toLowerCase()); } catch {}
+    window.location.reload();
+  };
   const [cookiesOpen, setCookiesOpen] = useState(false);
   const pendingAnchor = useRef<string | null>(initial.anchor ?? null);
 

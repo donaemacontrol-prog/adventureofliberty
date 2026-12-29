@@ -796,6 +796,7 @@ export function Header({
       key={e.label}
       type="button"
       onClick={() => pick(e)}
+      data-active={e.route && e.route !== "home" && nav.route === e.route ? "true" : undefined}
       className="a2-drop-item group flex w-full items-center justify-between gap-6 rounded-[4px_14px_4px_14px] px-[14px] py-[11px] text-left font-[family-name:var(--font-rune)] text-[.86rem] font-bold uppercase tracking-[.08em] text-[#f3ead2]"
     >
       {e.label}
@@ -845,15 +846,18 @@ export function Header({
       {openMenu === id ? (
         <div id={`a2-menu-${id}`} role="menu" aria-label={label} className="a2-drop absolute left-1/2 top-full z-50 w-[210px] -translate-x-1/2 pt-[14px]">
           <div className="rounded-[6px_22px_6px_22px] border border-[rgba(201,162,39,.5)] bg-[rgba(13,10,8,.94)] p-2 shadow-[0_22px_50px_rgba(0,0,0,.55)] backdrop-blur-[20px]">
-            {groups.map((g, gi) => (
-              <div key={g.group ?? gi}>
-                {g.group ? (
-                  <p className="px-[14px] pb-1 pt-3 font-[family-name:var(--font-rune)] text-[12px] font-bold uppercase tracking-[.1em] text-[#e8c96a]">
-                    {g.group}
-                  </p>
-                ) : null}
-                {g.items.map(dropItem)}
+            {groups.map((g, gi) => g.group ? (
+              <div key={g.group} className="a2-subgroup relative border-t border-[rgba(212,164,55,.25)] mt-1 pt-1">
+                <button type="button" aria-haspopup="menu" className="a2-drop-item a2-sub-btn group flex w-full items-center justify-between gap-6 rounded-[10px] px-[14px] py-[11px] text-left font-[family-name:var(--font-rune)] text-[.86rem] font-bold uppercase tracking-[.08em] text-[#e8c96a]">
+                  {g.group}
+                  <span aria-hidden="true" className="text-[11px]">▸</span>
+                </button>
+                <div role="menu" aria-label={g.group} className="a2-sub-menu absolute left-[calc(100%+6px)] top-[-7px] z-[5] min-w-[190px] rounded-[14px] border border-[rgba(212,164,55,.5)] bg-[rgba(23,16,11,.97)] p-2 shadow-[0_18px_40px_rgba(0,0,0,.5)]">
+                  {g.items.map(dropItem)}
+                </div>
               </div>
+            ) : (
+              <div key={gi}>{g.items.map(dropItem)}</div>
             ))}
           </div>
         </div>
@@ -993,7 +997,7 @@ export function Header({
           </a>
           <AccountMenu nav={nav} />
           <ServerBall settings={settings} />
-          <div className="relative shrink-0">
+          <div className="relative shrink-0" data-no-i18n>
             <button
               type="button"
               className="a2-lang-btn"
@@ -1074,7 +1078,7 @@ export function Header({
               >
                 <DiscordIcon size={22} /> Discord — AOL Oficial
               </a>
-              <div className="flex items-center justify-between gap-3 px-[10px] py-[14px]">
+              <div className="flex items-center justify-between gap-3 px-[10px] py-[14px]" data-no-i18n>
                 <span className="font-[family-name:var(--font-rune)] text-[13px] font-bold uppercase tracking-[.08em] text-[#f4ead2]">Alterar idioma</span>
                 <div className="flex flex-wrap justify-end gap-2">
                   {LANGS.map((l) => (

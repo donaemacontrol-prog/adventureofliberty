@@ -709,3 +709,21 @@ pinMirror();setInterval(pinMirror,1000);
   render();
   conferir();
 })();
+
+/* Menu padronizado: marca o item da página atual no dropdown
+   (mesmo destaque dourado do AOL 2 / Gerenciar Conta). */
+(function () {
+  var path = location.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+  function mark() {
+    document.querySelectorAll(".nav-drop-menu a, .nav-sub-menu a, .mobile-panel a").forEach(function (a) {
+      try {
+        var p = new URL(a.href, location.origin).pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+        if (p === path && path !== "/") a.classList.add("active");
+      } catch (e) {}
+    });
+  }
+  mark();
+  /* Menu é (re)montado pelo main.js quando o banco responde. */
+  var tries = 0;
+  var iv = setInterval(function () { mark(); if (++tries > 20) clearInterval(iv); }, 500);
+})();

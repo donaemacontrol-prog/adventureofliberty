@@ -846,5 +846,21 @@ window.AOL_DICT = {
  "Raro": "Raro",
  "Épico": "Épico",
  "Lendário": "Legendario",
- "Mítico": "Mítico"
+ "Mítico": "Mítico",
+ "LUTE PELA LIBERDADE": "LUCHA POR LA LIBERTAD",
+ "Lute pela liberdade": "Lucha por la libertad",
+ "Jogar agora": "Jugar ahora",
+ "Download — Versão Alpha": "Descarga — Versión Alfa",
+ "Alpha Fechado": "Alfa Cerrada",
+ "MMORPG Épico": "MMORPG Épico",
+ "Alterar idioma": "Cambiar idioma",
+ "AOL Oficial": "AOL Oficial",
+ "Página do Personagem": "Página del Personaje",
+ "Fechar menu": "Cerrar menú",
+ "Abrir menu": "Abrir menú",
+ "Menu principal": "Menú principal",
+ "Menu móvel": "Menú móvil",
+ "Pular para o conteúdo": "Saltar al contenido",
+ "AOL — Adventure of Liberty | MMORPG de fantasia épica": "AOL — Adventure of Liberty | MMORPG de fantasía épica",
+ "Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!": "Un reino de castillos, dragones y héroes de cabello blanco te espera. Elige tu clase, explora Red Forest, enfrenta mazmorras legendarias y vive la aventura de Liberty!"
 };
