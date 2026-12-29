@@ -472,3 +472,10 @@ html:has(.geco-nav){scroll-padding-top:138px}
 .geco-nav .a2-login-drop > div,.geco-nav .nav-sub-menu,
 .geco-nav .a2-sub-menu{clip-path:none!important}
 .geco-nav .nav-drop-menu{overflow:visible!important}
+
+/* Correção 29/12 (Kaue): vãozinho no topo das páginas internas ao
+   rolar — regras antigas top:14px/8px do aol2.css zeradas e menu
+   colado em top:0 em todos os estados, sem faixa acima da barra. */
+.nav.geco-nav,.nav.geco-nav.geco-scrolled,body.aol2-scrolled .nav.geco-nav{
+  top:0!important;margin-top:0!important;transform:none}
+.geco-scrolled .geco-top,body.aol2-scrolled .geco-top{border-bottom-width:0}
