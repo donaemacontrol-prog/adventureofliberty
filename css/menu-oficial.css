@@ -466,3 +466,9 @@ html:has(.geco-nav){scroll-padding-top:138px}
   .geco-logo img{margin-top:6px}
   body:has(.geco-nav) .mobile-panel{z-index:990}
 }
+/* Flyouts internos (O jogo/Comunidade): o clip-path do dropdown pai
+   cortava o submenu que abre para fora — removido em todos níveis. */
+.geco-nav .nav-drop-menu,.geco-nav .geco-drop-panel,
+.geco-nav .a2-login-drop > div,.geco-nav .nav-sub-menu,
+.geco-nav .a2-sub-menu{clip-path:none!important}
+.geco-nav .nav-drop-menu{overflow:visible!important}
