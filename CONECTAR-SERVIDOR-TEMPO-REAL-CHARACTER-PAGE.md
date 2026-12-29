@@ -177,7 +177,7 @@ Formas aceitas de `CHARACTER_API_URL` (nome sempre URL-encoded):
   chão — sistema que o AOL ainda não tem); o site filtra mesmo se vier.
   Também é aceito inventário já agrupado: `{ "Class": [...], "Armor": [...] }`.
 - `quantidade` aparece como `xN` quando > 1. `wiki_slug`: clique vai para
-  `https://aolwiki.vercel.app/entry/<wiki_slug>`; omitido, o site gera do nome
+  `https://wiki.adventureofliberty.com/entry/<wiki_slug>`; omitido, o site gera do nome
   ("Poção de Vida" → `pocao-de-vida`). A classe também clica para a Wiki.
 - `raridade`: texto livre; cores automáticas Comum/Incomum/Raro/Épico/
   Lendário/Mítico.

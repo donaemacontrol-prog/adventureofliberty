@@ -17,7 +17,7 @@
   var SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
   var SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
   var SESSION_KEY = "aol-admin-session";
-  var WIKI_HOST = "aolwiki.vercel.app";
+  var WIKI_HOST = "wiki.adventureofliberty.com";
   var CATALOGO = {
     "Lendários e Testers": [
       ["alpha", "ALPHA Tester", "Jogue durante a fase Alpha do AOL."],

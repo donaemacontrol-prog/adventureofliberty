@@ -2564,7 +2564,7 @@ const MENU_SECTION_OPTIONS = [
   { value: "/conta", label: "Conta" },
   { value: "/suporte", label: "Suporte" },
   { value: "/faq", label: "FAQ" },
-  { value: "https://aolwiki.vercel.app", label: "Wiki (site externo)" },
+  { value: "https://wiki.adventureofliberty.com", label: "Wiki (site externo)" },
 ];
 /* ---------- estilo individual dos itens do menu ----------
    Cada item/subitem pode ter bold, font, color, hover_color e bg_color

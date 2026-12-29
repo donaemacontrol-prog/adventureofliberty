@@ -40,7 +40,13 @@
 
 const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_PUBLISHABLE_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
-const WIKI_BASE = "https://aolwiki.vercel.app/entry/";
+const WIKI_BASE = "https://wiki.adventureofliberty.com/entry/";
+/* wiki_url gravado (tabela/site_content/servidor) com host antigo é
+   normalizado para o domínio oficial da Wiki na resposta da API. */
+function normalizaWikiUrl(u) {
+  const s = str(u).trim();
+  return s ? s.replace(/^https?:\/\/[^/]+(\/entry\/)/i, "https://wiki.adventureofliberty.com$1") : null;
+}
 const NOME_RE = /^[\p{L}\p{N}][\p{L}\p{N} _'\-]{0,31}$/u;
 
 const str = v => (v === undefined || v === null ? "" : String(v));
@@ -184,7 +190,7 @@ function normalizaConquistas(rawList, links) {
     if (!id) continue;
     ganhas.set(id, {
       unlocked_at: str(c.unlocked_at || c.data || c.date).trim() || null,
-      wiki_url: str(c.wiki_url || c.wikiUrl || c.url).trim() || null,
+      wiki_url: normalizaWikiUrl(c.wiki_url || c.wikiUrl || c.url),
       nome: str(c.nome || c.name || c.title).trim() || null,
       categoria: str(c.categoria || c.category).trim() || null,
       descricao: str(c.descricao || c.description || c.how).trim() || null,
@@ -482,13 +488,13 @@ async function configPersonagem() {
   ]);
   if (tabela.status === "fulfilled" && tabela.value.ok) {
     for (const row of arr(tabela.value.data)) {
-      if (row && row.id && row.wiki_url) links[str(row.id)] = str(row.wiki_url);
+      if (row && row.id && row.wiki_url) links[str(row.id)] = normalizaWikiUrl(row.wiki_url);
     }
   }
   if (conteudo.status === "fulfilled" && conteudo.value.ok) {
     const data = obj(arr(conteudo.value.data)[0] && arr(conteudo.value.data)[0].data);
     for (const [id, url] of Object.entries(obj(data.achievement_links))) {
-      if (str(url).trim()) links[id] = str(url).trim();
+      if (str(url).trim()) links[id] = normalizaWikiUrl(url);
     }
     config = normalizaConfigSelos(data.badges);
   }

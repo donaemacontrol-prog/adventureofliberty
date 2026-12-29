@@ -5,7 +5,15 @@
    o site público passa a mostrar o novo conteúdo ao recarregar (e também
    por polling a cada 60s, sem trocar de slide/classe/membro). */
 const DISCORD_URL_DEFAULT = "https://discord.gg/CAfmBDkgA";
-const WIKI_URL_DEFAULT = "https://aolwiki.vercel.app";
+const WIKI_URL_DEFAULT = "https://wiki.adventureofliberty.com";
+/* Domínio oficial da Wiki (29/12/2026): valor antigo salvo no painel
+   (subdomínio .vercel.app, raiz ou /entry/...) é normalizado na leitura,
+   para o menu nunca apontar para o endereço anterior. */
+function normalizeWikiUrl(u) {
+  const s = String(u || "").trim();
+  const m = s.match(/^https?:\/\/[^/]+\.vercel\.app(\/(?:entry|category)\/.*|\/?)$/i);
+  return m ? "https://wiki.adventureofliberty.com" + (m[1] && m[1] !== "/" ? m[1] : "") : s;
+}
 
 /* Supabase — chave pública (publishable), feita para ir no navegador.
    A chave secreta nunca vai para o site. */
@@ -361,6 +369,7 @@ function cacheSectionOrder(config) {
 }
 const cleanHref = h => {
   if (!h) return "/";
+  h = normalizeWikiUrl(h);
   if (h === "novidades.html" || h === "/novidades.html") return "/novidades";
   if (h === "index.html" || h === "/index.html") return "/";
   if (h.startsWith("index.html#")) return SECTION_PATHS[h.slice(11)] || "/";
@@ -653,7 +662,7 @@ function menuSideKey(it) {
   const href = String((it && it.href) || "").replace(/\.html$/, "");
   const kids = (it && Array.isArray(it.children)) ? it.children : [];
   if (href === "/" || href === "/inicio") return 0;
-  if (kids.some(c => /aolwiki|\/novidades/.test(String(c.href || "")))) return 1;
+  if (kids.some(c => /(wiki\.adventureofliberty\.com|\.vercel\.app)|\/novidades/.test(String(c.href || "")))) return 1;
   if (href === "/download") return 2;
   if (href === "/loja") return 3;
   if (href === "/suporte") return 4;
@@ -1730,7 +1739,7 @@ function applySectionTexts() {
     if (LINKS.instagram) { a.href = LINKS.instagram; a.hidden = false; }
     else a.hidden = true;
   });
-  $$('a[href="https://aolwiki.vercel.app"]').forEach(a => { a.href = LINKS.wiki; });
+  $$('a[href="https://wiki.adventureofliberty.com"]').forEach(a => { a.href = LINKS.wiki; });
   const footQuick = $("#footQuickLinks");
   if (footQuick && MENU) {
     /* Acesso rápido = todas as páginas, uma vez cada. Só entram itens-folha
@@ -2157,7 +2166,7 @@ function applySiteContent(rows) {
   });
   SERVER_STYLE_DATA = d.servidor || {};
   if (d.ticker) applyTickerConfig(d.ticker);
-  if (d.links) LINKS = { discord: d.links.discord || LINKS.discord, wiki: d.links.wiki || LINKS.wiki, youtube: d.links.youtube || "", instagram: d.links.instagram || "" };
+  if (d.links) LINKS = { discord: d.links.discord || LINKS.discord, wiki: normalizeWikiUrl(d.links.wiki) || LINKS.wiki, youtube: d.links.youtube || "", instagram: d.links.instagram || "" };
   if (d.menu) MENU = d.menu;
   if (d.legal) LEGAL = d.legal;
   if (d.cookies) COOKIE_TEXT = { ...COOKIE_TEXT, ...d.cookies };

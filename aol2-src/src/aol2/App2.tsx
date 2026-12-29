@@ -95,7 +95,7 @@ const FALLBACK_SITE: SiteData = {
       "Tudo o que você precisa saber sobre o Adventure of Liberty e o Alpha Fechado. Não achou a sua dúvida? Pergunte no Discord oficial — é lá que tudo acontece.",
     discordCtaText: "Entre no Discord",
     socialDiscord: "https://discord.gg/CAfmBDkgA",
-    wikiUrl: "https://aolwiki.vercel.app",
+    wikiUrl: "https://wiki.adventureofliberty.com",
     contactEmail: "contato@adventureofliberty.com",
     logoImage: "asset:aol-logo-2026",
     footerAbout:

@@ -18,7 +18,7 @@
      ganha "Equipe AOL" (perfil + lista da direita) e quem
      tem a conquista Apoiador habilitada ganha "Apoiador do AOL".
    - Itens equipados/inventário clicam para a Wiki oficial
-     (https://aolwiki.vercel.app/entry/<wiki_slug>); conquista só é
+     (https://wiki.adventureofliberty.com/entry/<wiki_slug>); conquista só é
      clicável quando tem wiki_url. Sem Faction, sem House/Wall/Floor. */
 /* Menu oficial (Kaue): Usuário/login à DIREITA do Suporte e
    "Página do Personagem" abaixo de "Gerenciar Conta" no dropdown
@@ -114,7 +114,11 @@
 
   var SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
   var SUPABASE_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
-  var WIKI_BASE = "https://aolwiki.vercel.app/entry/";
+  var WIKI_BASE = "https://wiki.adventureofliberty.com/entry/";
+  /* Link de conquista/item vindo da API com host antigo vira o domínio oficial. */
+  function wikiUrl(u) {
+    return u ? String(u).replace(/^https?:\/\/[^/]+(\/entry\/)/i, "https://wiki.adventureofliberty.com$1") : u;
+  }
 
   /* Seed da Equipe AOL — mesma ordem e imagens da seção Equipe
      (aol2-src/src/api.ts + aol2-src/src/aol2/assets.ts; OZY é vídeo). */
@@ -397,7 +401,7 @@
     var slug = slugify(item.wiki_slug || item.nome);
     if (!slug) return make("span", cls, item.nome);
     var a = make("a", cls, item.nome);
-    a.href = item.wiki_url || (WIKI_BASE + slug);
+    a.href = wikiUrl(item.wiki_url) || (WIKI_BASE + slug);
     a.target = "_blank";
     a.rel = "noopener";
     a.title = "Ver na Wiki oficial do AOL";
@@ -453,7 +457,7 @@
         var card = c.wiki_url ? make("a", "per-emblema") : make("li", "per-emblema");
         if (!c.unlocked) card.classList.add("locked");
         if (c.wiki_url) {
-          card.href = c.wiki_url;
+          card.href = wikiUrl(c.wiki_url);
           card.target = "_blank";
           card.rel = "noopener";
           card.title = "Ver na Wiki oficial do AOL";

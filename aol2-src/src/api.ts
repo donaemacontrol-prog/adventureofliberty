@@ -196,6 +196,12 @@ const absUrl = (v: unknown): string => {
   return s.startsWith("assets/") ? `/${s}` : s;
 };
 const pick = (saved: string, fallback: string): string => saved || fallback;
+/* Domínio oficial da Wiki: valor antigo do painel (.vercel.app) normaliza na leitura. */
+const wikiUrl = (v: unknown): string => {
+  const s = absUrl(v);
+  const m = s.match(/^https?:\/\/[^/]+\.vercel\.app(\/(?:entry|category)\/.*|\/?)$/i);
+  return m ? "https://wiki.adventureofliberty.com" + (m[1] && m[1] !== "/" ? m[1] : "") : s;
+};
 
 function buildContent(byKey: Map<string, Raw>): Aol2Content {
   const d = DEFAULT_CONTENT;
@@ -332,7 +338,7 @@ function buildContent(byKey: Map<string, Raw>): Aol2Content {
       logo: absUrl(menu.aol2_logo),
       items: rawArr(menu.items).map((m) => ({ label: str(m.label), href: absUrl(m.href) })).filter((m) => m.label && m.href),
     },
-    links: { discord: absUrl(links.discord), wiki: absUrl(links.wiki), youtube: absUrl(links.youtube), instagram: absUrl(links.instagram) },
+    links: { discord: absUrl(links.discord), wiki: wikiUrl(links.wiki), youtube: absUrl(links.youtube), instagram: absUrl(links.instagram) },
     footer: {
       logo: absUrl(footer.aol2_logo), about: str(footer.about), tagline: str(footer.tagline),
       note: str(footer.note), contact: str(footer.contact), copyright: str(footer.copyright),
@@ -371,7 +377,7 @@ const SEED_SETTINGS: Settings = {
   socialDiscord: "https://discord.gg/CAfmBDkgA",
   socialYoutube: "",
   socialInstagram: "",
-  wikiUrl: "https://aolwiki.vercel.app",
+  wikiUrl: "https://wiki.adventureofliberty.com",
   contactEmail: "contato@adventureofliberty.com",
   logoImage: "asset:aol-logo-2026",
   footerAbout:
@@ -835,7 +841,7 @@ export const api = {
       socialDiscord: c.links.discord || SEED_SETTINGS.socialDiscord,
       socialYoutube: c.links.youtube || "",
       socialInstagram: c.links.instagram || "",
-      wikiUrl: c.links.wiki || SEED_SETTINGS.wikiUrl,
+      wikiUrl: wikiUrl(c.links.wiki) || SEED_SETTINGS.wikiUrl,
       logoImage: c.menu.logo || c.hero.logo || SEED_SETTINGS.logoImage,
       footerAbout: c.footer.about || SEED_SETTINGS.footerAbout,
       footerNote: c.footer.note || SEED_SETTINGS.footerNote,

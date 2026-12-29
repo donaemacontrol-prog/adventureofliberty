@@ -122,7 +122,7 @@ create table if not exists public.character_inventory (
   -- (Nunca House/Wall/Floor.)
   category text not null default 'Misc',
   quantity integer not null default 1 check (quantity >= 0),
-  -- Slug da Wiki (https://aolwiki.vercel.app/entry/<wiki_slug>);
+  -- Slug da Wiki (https://wiki.adventureofliberty.com/entry/<wiki_slug>);
   -- vazio = a API gera a partir do nome do item.
   wiki_slug text,
   rarity text,
@@ -357,7 +357,7 @@ grant all on public.achievement_links to service_role;
 -- 7. site_content 'personagem' (links editáveis no painel, opcional)
 -- Só cria se a tabela site_content existir e a chave ainda não existir;
 -- nunca sobrescreve o que já foi editado.
--- Formato: {"achievement_links": {"alpha": "https://aolwiki.vercel.app/entry/..."}}
+-- Formato: {"achievement_links": {"alpha": "https://wiki.adventureofliberty.com/entry/..."}}
 -- ---------------------------------------------------------------------
 do $$
 begin

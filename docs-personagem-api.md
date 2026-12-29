@@ -69,7 +69,7 @@ consome depois da normalização):
   "conquistas": [
     { "id": "alpha",     "unlocked_at": "2026-12-20T15:04:00Z" },
     { "id": "apoiador",  "unlocked_at": "2026-12-21T10:00:00Z" },
-    { "id": "redfungos", "unlocked_at": "2027-01-05T21:30:00Z", "wiki_url": "https://aolwiki.vercel.app/entry/matador-de-redfungos" }
+    { "id": "redfungos", "unlocked_at": "2027-01-05T21:30:00Z", "wiki_url": "https://wiki.adventureofliberty.com/entry/matador-de-redfungos" }
   ],
   "inventario": [
     { "nome": "Espada de Ferro",   "categoria": "Espada",   "quantidade": 1,  "wiki_slug": "espada-de-ferro",   "raridade": "Comum",   "equipado": false },
@@ -142,7 +142,7 @@ consome depois da normalização):
   filtram essas categorias mesmo se vierem.
 - `quantidade` — aparece como `xN` quando maior que 1.
 - `wiki_slug` — clique do item vai para
-  `https://aolwiki.vercel.app/entry/<wiki_slug>`. Se omitido, a API gera o
+  `https://wiki.adventureofliberty.com/entry/<wiki_slug>`. Se omitido, a API gera o
   slug a partir do nome (sem acento, minúsculo, hífens): "Poção de Vida" →
   `pocao-de-vida`. A classe também é clicável para a Wiki pelo mesmo slug.
 - `raridade` — texto livre; cores automáticas para Comum, Incomum, Raro,
@@ -283,7 +283,7 @@ Duas fontes, mescladas pela API (a segunda vence):
 1. Tabela `achievement_links` (`id`, `wiki_url`) — já semeada com os 17 ids
    e `wiki_url` nulo;
 2. `site_content` chave `personagem`, `data.achievement_links`:
-   `{ "alpha": "https://aolwiki.vercel.app/entry/alpha-tester" }` —
+   `{ "alpha": "https://wiki.adventureofliberty.com/entry/alpha-tester" }` —
    editável no painel em `/admin/personagem` (junto dos selos de
    destaque, `data.badges`).
 
@@ -304,7 +304,7 @@ Duas fontes, mescladas pela API (a segunda vence):
       { "id": "apoiador-aol", "label": "Apoiador do AOL", "tipo": "apoiador" }
     ],
     "equipped": { "arma": { "nome": "…", "categoria": "Arma", "quantidade": 1,
-      "wiki_slug": "…", "wiki_url": "https://aolwiki.vercel.app/entry/…",
+      "wiki_slug": "…", "wiki_url": "https://wiki.adventureofliberty.com/entry/…",
       "raridade": "Lendário", "image_url": null, "equipado": true },
       "armadura": null, "capacete": null, "capa": null, "pet": null, "misc": null },
     "updated_at": null
@@ -318,7 +318,7 @@ Duas fontes, mescladas pela API (a segunda vence):
   "inventario": [
     { "nome": "Poção de Vida", "categoria": "Misc", "quantidade": 25,
       "wiki_slug": "pocao-de-vida",
-      "wiki_url": "https://aolwiki.vercel.app/entry/pocao-de-vida",
+      "wiki_url": "https://wiki.adventureofliberty.com/entry/pocao-de-vida",
       "raridade": "Comum", "image_url": null, "equipado": false }
   ]
 }
