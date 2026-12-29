@@ -320,3 +320,45 @@ if(secs.length){
   update();
 }
 })();
+
+/* ===== Correções navegador × prints 28/12 23:58 ===== */
+(function(){
+"use strict";
+/* Popup Últimas Novidades: fechar persiste entre páginas */
+var KEY="aol2-news-float-closed";
+try{if(localStorage.getItem(KEY)==="1")document.body.classList.add("aol2-float-closed")}catch(e){}
+document.addEventListener("click",function(e){
+  if(e.target.closest&&e.target.closest(".aol-news-float .float-close")){
+    try{localStorage.setItem(KEY,"1")}catch(err){}
+    document.body.classList.add("aol2-float-closed");
+    var el=document.querySelector(".aol-news-float");if(el)el.remove();
+  }
+},true);
+new MutationObserver(function(){
+  try{if(localStorage.getItem(KEY)==="1"){var el=document.querySelector(".aol-news-float");if(el)el.remove()}}catch(e){}
+}).observe(document.body,{childList:true});
+/* Eventos: estado único — sem "nenhum ativo" junto de evento ativo */
+var soon=document.querySelector(".aol2-soon");
+if(soon){
+  var active=document.querySelector(".event-feature,.event-upcoming,.event-card");
+  var txt=active?active.textContent:"";
+  if(active&&!/encerrado|anterior/i.test(txt))soon.remove();
+}
+/* Youtubers/Apoiadores: remove carregando preso quando cards já existem */
+setTimeout(function(){
+  document.querySelectorAll(".loading,.carregando,[class*=loading]").forEach(function(el){
+    if(document.querySelector(".yt-card,.cf-card"))el.remove();
+  });
+},2500);
+/* Gerenciar: sem título duplicado visível */
+var titles={};
+document.querySelectorAll("h1,h2").forEach(function(h){
+  var t=h.textContent.trim().toLowerCase();if(!t)return;
+  if(titles[t])h.style.display="none";else titles[t]=h;
+});
+/* Conta: data dd/mm/aaaa */
+document.querySelectorAll('input[type="date"]').forEach(function(i){i.lang="pt-BR";i.setAttribute("placeholder","dd/mm/aaaa")});
+/* Hero: poster imediato, sem tela vazia */
+var hv=document.getElementById("heroVideo");
+if(hv){hv.poster="/assets/hero-mundo.webp";hv.preload="metadata"}
+})();

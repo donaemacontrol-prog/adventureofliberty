@@ -224,7 +224,7 @@ input,select,textarea{max-width:100%}
    numerais decorativos, sem "Crônicas", apoiador sem nome no card. */
 .wrap{max-width:1280px}
 .section{padding:clamp(64px,8vw,110px) 20px}
-.section h2,.section .wrap>h2{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(2.4rem,6vw,4.6rem);
+.section h2,.section .wrap>h2{font-family:Cinzel,serif;font-size:clamp(2.4rem,6vw,4.6rem);
   line-height:1.02;text-transform:uppercase;text-align:left;margin:8px 0 14px}
 .section .sub{font-size:1.08rem;max-width:720px;text-align:left;margin-inline:0}
 .eyebrow{text-align:left;text-transform:uppercase;color:#c9a227;font-family:Cinzel,serif;font-size:.8rem}
@@ -233,7 +233,7 @@ input,select,textarea{max-width:100%}
 /* Hero como print: título gigante à esquerda, arte completa */
 .hero-content{text-align:left;align-items:flex-start;max-width:1280px;margin-inline:auto;padding-inline:24px}
 .hero-logo{max-width:220px;margin:0}
-#heroTitle{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(2.8rem,8vw,6.5rem);line-height:.98;
+#heroTitle{font-family:Cinzel,serif;font-size:clamp(2.8rem,8vw,6.5rem);line-height:.98;
   text-transform:uppercase;text-align:left;max-width:900px}
 #heroText{max-width:620px;font-size:1.12rem;text-align:left}
 .hero-kicker{text-align:left;letter-spacing:.34em;text-transform:uppercase;color:#e8b33c}
@@ -241,7 +241,7 @@ input,select,textarea{max-width:100%}
 .download-section,.conta-section{background:#0d0a08;color:#f3ead2}
 .download-section h2,.conta-section h2{color:#fff8e7}
 .dl-card{background:linear-gradient(180deg,rgba(28,20,9,.92),rgba(13,10,8,.96));min-height:230px}
-.dl-text h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.3rem,2.6vw,2rem);text-transform:uppercase;color:#fff8e7}
+.dl-text h3{font-family:Cinzel,serif;font-size:clamp(1.3rem,2.6vw,2rem);text-transform:uppercase;color:#fff8e7}
 /* Classes pergaminho / lâminas mantidas */
 #classes{background:var(--parchment,#f2eee3)}
 /* MAPAS + DUNGEONS: teal do espaço + ANIMAÇÃO DE SCROLL (arte fixa sticky,
@@ -257,7 +257,7 @@ input,select,textarea{max-width:100%}
 #mapas .map-content{position:relative;z-index:2;min-height:130svh;display:flex;flex-direction:column;justify-content:center}
 .map-caption{text-align:left;margin-inline:0;transform:translateY(calc((1 - var(--scroll-p,0))*70px));
   opacity:calc(.25 + var(--scroll-p,0)*.75)}
-.map-caption h3,.dungeon-text h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(2rem,5vw,3.8rem);
+.map-caption h3,.dungeon-text h3{font-family:Cinzel,serif;font-size:clamp(2rem,5vw,3.8rem);
   text-transform:uppercase;color:#fff8e7;line-height:1.02}
 #dungeons .dungeon-grid{align-items:center}
 #dungeons .dungeon-img{clip-path:inset(calc((1 - var(--scroll-p,1))*18%) calc((1 - var(--scroll-p,1))*12%) round 6px 30px);
@@ -272,7 +272,7 @@ input,select,textarea{max-width:100%}
 /* Equipe pergaminho, selecionado à esquerda */
 #equipe{background:var(--parchment,#f2eee3)}
 .team-selected{text-align:left;margin-inline:0}
-.team-selected h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.8rem,4vw,3rem);text-transform:uppercase}
+.team-selected h3{font-family:Cinzel,serif;font-size:clamp(1.8rem,4vw,3rem);text-transform:uppercase}
 /* Última novidade teal: card largo + evento em barra abaixo (print) */
 .aol2-latest{background:#173f3a;color:#f3ead2}
 .aol2-latest h2{color:#fff8e7}
@@ -280,7 +280,7 @@ input,select,textarea{max-width:100%}
 .aol2-latest-card img{min-height:380px}
 .aol2-event-card{flex-direction:row;align-items:center;flex-wrap:wrap;background:#0d2b28}
 .aol2-event-card img{width:280px;min-height:150px;height:150px;border-radius:6px 20px 6px 20px;order:-1}
-.aol2-event-card h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.3rem,3vw,2rem);text-transform:uppercase}
+.aol2-event-card h3{font-family:Cinzel,serif;font-size:clamp(1.3rem,3vw,2rem);text-transform:uppercase}
 /* FAQ escuro, 2 colunas numeradas (print) */
 #faq{background:#0d0a08;color:#f3ead2}
 #faq h2{color:#fff8e7}
@@ -291,7 +291,7 @@ input,select,textarea{max-width:100%}
   font-family:Cinzel,serif;font-weight:700;margin-right:10px}
 @media(max-width:760px){#faqGrid{grid-template-columns:1fr}}
 /* Seção final gigante */
-.aol2-final h2{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(2.6rem,7vw,5.5rem);text-transform:uppercase;line-height:1}
+.aol2-final h2{font-family:Cinzel,serif;font-size:clamp(2.6rem,7vw,5.5rem);text-transform:uppercase;line-height:1}
 /* Novidades: lista editorial pergaminho, linhas largas */
 .news-list{display:flex;flex-direction:column;gap:0}
 .news-card{display:grid;grid-template-columns:340px 1fr;background:transparent;border:0;border-top:1px solid #d8d2c2;
@@ -299,17 +299,17 @@ input,select,textarea{max-width:100%}
 .news-card:hover{transform:none}
 .news-card .news-thumb img,.news-card img{height:100%;min-height:220px;object-fit:cover}
 .news-body{padding:26px}
-.news-body h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.4rem,3vw,2.2rem);text-transform:uppercase;overflow-wrap:break-word}
+.news-body h3{font-family:Cinzel,serif;font-size:clamp(1.4rem,3vw,2.2rem);text-transform:uppercase;overflow-wrap:break-word}
 @media(max-width:760px){.news-card{grid-template-columns:1fr}}
 /* Eventos: card largo anterior + bloco em breve (print 23:47) */
 .event-feature,.event-upcoming{display:grid;grid-template-columns:1.1fr 1fr;background:#0d0a08;color:#f3ead2;
   border:1px solid rgba(201,162,39,.55);overflow:hidden}
 .event-banner img{height:100%;min-height:300px;object-fit:cover}
 .event-body{padding:30px}
-.event-body h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.5rem,3.4vw,2.4rem);text-transform:uppercase;color:#fff8e7}
+.event-body h3{font-family:Cinzel,serif;font-size:clamp(1.5rem,3.4vw,2.4rem);text-transform:uppercase;color:#fff8e7}
 .event-empty,.aol2-soon{background:#173f3a;color:#f3ead2;border:1px solid rgba(201,162,39,.55);
   border-radius:6px 28px 6px 28px;padding:34px;text-align:left}
-.aol2-soon h3{font-family:"Cinzel Decorative",Cinzel,serif;font-size:clamp(1.4rem,3vw,2.2rem);text-transform:uppercase;color:#fff8e7}
+.aol2-soon h3{font-family:Cinzel,serif;font-size:clamp(1.4rem,3vw,2.2rem);text-transform:uppercase;color:#fff8e7}
 @media(max-width:760px){.event-feature,.event-upcoming{grid-template-columns:1fr}}
 /* Youtubers/Apoiadores pergaminho, cards escuros; apoiador sem nome no card */
 #youtubers,#apoiadores,.yt-section,.sup-section{background:var(--parchment,#f2eee3)}
@@ -342,7 +342,7 @@ body:has(.ger-card),body:has(.ger-panel){background:#173f3a}
 .aol-coverflow .cf-card.cf-pos-3,.aol-coverflow .cf-card.cf-pos-n3,.aol-coverflow .cf-card.cf-hidden{display:none!important}
 .aol-coverflow .cf-media img{object-fit:cover;height:100%}
 #equipe .cf-name{position:absolute;left:18px;bottom:34px;z-index:3;color:#fff8e7;text-align:left;
-  font-family:"Cinzel Decorative",Cinzel,serif;font-size:1.35rem;text-transform:uppercase;text-shadow:0 3px 14px #000}
+  font-family:Cinzel,serif;font-size:1.35rem;text-transform:uppercase;text-shadow:0 3px 14px #000}
 #equipe .cf-title{position:absolute;left:18px;bottom:12px;z-index:3;color:#e8b33c;text-align:left;
   font-family:Cinzel,serif;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase}
 @media(max-width:760px){.aol-coverflow .cf-stage{height:440px;gap:8px}.aol-coverflow .cf-card.cf-pos-0{flex:3.2 1 0}}
@@ -350,7 +350,7 @@ body:has(.ger-card),body:has(.ger-panel){background:#173f3a}
 .aol2-latest-card{display:grid;grid-template-columns:1.15fr 1fr}
 .aol2-latest-card img{height:100%;min-height:360px}
 .aol2-latest-body{position:static;background:#0d0a08;padding:36px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px}
-.aol2-latest-body h3{font-family:"Cinzel Decorative",Cinzel,serif;text-transform:uppercase;line-height:1.05}
+.aol2-latest-body h3{font-family:Cinzel,serif;text-transform:uppercase;line-height:1.05}
 @media(max-width:860px){.aol2-latest-card{grid-template-columns:1fr}}
 /* Download como print: imagem grande, título sobre a base */
 .download-grid .dl-card{min-height:420px;display:flex;flex-direction:column;justify-content:flex-end}
@@ -361,3 +361,87 @@ body:has(.ger-card),body:has(.ger-panel){background:#173f3a}
 @media(max-width:860px){.conta-section .download-grid{grid-template-columns:1fr}}
 /* Títulos de seção alinhados à esquerda como prints, eyebrow dourado */
 .section .wrap{text-align:left}
+
+/* ===== Correções navegador × prints 28/12 23:58 (Kaue) ===== */
+h1,h2,h3,.section h2,#heroTitle,.map-caption h3,.dungeon-text h3,.team-selected h3,.aol2-latest-body h3,.aol2-event-card h3,.aol2-final h2,.news-body h3,.event-body h3,.aol2-soon h3,.dl-text h3,#equipe .cf-name{font-family:Cinzel,serif!important}
+html{scroll-padding-top:118px}
+section[id],.section{scroll-margin-top:118px}
+.aol-news-float{max-width:min(340px,86vw);z-index:60}
+body.aol2-float-closed .aol-news-float{display:none!important}
+/* Hero full-bleed, sem moldura recuada, arte completa, título gigante esquerda */
+.hero{padding:0!important;margin:0!important;width:100%;min-height:100svh;overflow:clip;background:#0d0a08}
+.hero-bg{inset:0!important;width:100%;height:100%;background-size:cover!important;background-position:center!important}
+.hero-bg img,.hero-bg video{object-fit:cover!important;width:100%;height:100%}
+.hero .frame-line{display:none}
+.hero-content{position:relative;z-index:3;text-align:left;padding:150px 24px 110px}
+#heroTitle{font-size:clamp(3rem,9vw,7rem);text-shadow:0 6px 34px rgba(0,0,0,.75)}
+#heroText{text-shadow:0 3px 18px rgba(0,0,0,.85)}
+.hero-nav{position:absolute;z-index:4;right:22px;bottom:22px;left:auto;max-width:min(520px,92vw);overflow:clip}
+.hero-thumbs{display:flex;gap:8px;overflow:hidden}
+.hero-thumbs img,.hero-thumbs button{width:64px;height:40px;object-fit:cover;flex:0 0 auto}
+/* Download+Conta: arte oficial visível, sem preto vazio, sem sobreposição */
+.download-section,.conta-section{position:relative;overflow:clip}
+.dl-bg,.conta-art{position:absolute;inset:0;z-index:0}
+.dl-bg img,.conta-art img{width:100%;height:100%;object-fit:cover;opacity:.55}
+.dl-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,10,8,.55),rgba(13,10,8,.88));z-index:1}
+.download-section .wrap,.conta-section .wrap{position:relative;z-index:2}
+.download-grid .dl-card{min-height:340px;position:relative;overflow:hidden;background:rgba(20,16,11,.82)}
+.conta-grid .dl-card{min-height:230px}
+.dl-card .dl-body{position:relative;z-index:2;padding:26px}
+.dl-icon img{width:72px;height:72px;object-fit:contain}
+/* Classes: sem duplicar/cortar, vídeo visível */
+.class-blades{height:560px}
+.class-blade .blade-info{padding-bottom:34px}
+.class-blade .blade-info p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.class-blade.open video{opacity:1}
+.class-blade .blade-closed .blade-name{max-height:70%}
+/* Mapas/Dungeons full, sem vazios/miniatura central/fade branco */
+#mapas,#dungeons{padding-inline:0}
+#mapas .wrap,#dungeons .wrap{max-width:1280px}
+#mapas .map-content{min-height:92svh}
+#mapas .map-thumbs{position:relative;z-index:3;justify-content:flex-start}
+#mapas .map-bg img,#mapas .map-bg video{opacity:calc(.72 + var(--scroll-p,0)*.28)}
+#dungeons .dungeon-img{opacity:calc(.75 + var(--scroll-p,1)*.25)}
+/* Equipe/Apoiadores: vizinhos legíveis, sem faixa preta/corte */
+.aol-coverflow .cf-card{background:#14100b}
+.aol-coverflow .cf-media,.aol-coverflow .cf-media img{width:100%;height:100%;object-fit:cover;object-position:top center}
+#equipe .cf-name,#equipe .cf-title{max-width:calc(100% - 30px);white-space:normal;overflow-wrap:break-word}
+.cf-back{padding:26px;overflow:auto}
+#supStage .cf-name,#supStage .cf-title{display:none!important}
+.sup-layout,#supLayout{align-items:center;justify-content:center}
+.sup-support img{max-width:240px;height:auto}
+/* Última novidade: arte sem cortar texto, sem duplicar, evento proporcional */
+.aol2-latest-card img{object-fit:contain;background:#0d0a08;min-height:300px}
+.aol2-latest-body h3{overflow-wrap:break-word}
+.aol2-event-card{min-height:0;padding:22px}
+.aol2-event-card img{height:170px;min-height:0;object-fit:cover}
+/* FAQ números dentro */
+.faq-card{position:relative;padding:22px 24px 22px 64px}
+.faq-card::before{position:absolute;left:20px;top:22px;margin:0}
+/* Final alinhada */
+.aol2-final{text-align:center}
+.aol2-final .wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.aol2-final .eyebrow{text-align:center}
+.aol2-final .eyebrow::before{content:""}
+.aol2-final h2{max-width:980px;text-shadow:0 6px 34px rgba(0,0,0,.8)}
+/* Páginas internas: hero com arte, títulos livres do menu */
+.page-hero,.news-hero,.events-hero,.dev-hero,.yt-hero,.sup-hero,.support-hero,.conta-hero,.ger-hero{position:relative;overflow:clip;padding-top:150px!important;background-size:cover;background-position:center}
+.page-hero img,.news-hero img,.events-hero img,.dev-hero img{object-fit:cover;width:100%}
+.news-card{margin-inline:0}
+.news-card .news-thumb{overflow:hidden}
+.news-card .news-thumb img,.news-card>img{width:100%;height:100%;min-height:220px;object-fit:cover}
+.event-feature,.event-upcoming{align-items:stretch}
+.event-body{text-align:left;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.dev-bar{height:14px}
+.dev-fill{height:100%}
+[class*="dev-"] img{max-width:100%;height:auto}
+.yt-card{overflow:hidden}
+.yt-card img{width:100%;height:auto;object-fit:cover}
+.yt-card .yt-body,.yt-card .card-body{position:relative;z-index:2;padding:24px;background:#0d0a08}
+.conta-card,.ger-card,.ger-panel,.ger-login{color:#f3ead2}
+.conta-card h1,.conta-card h2,.ger-card h1,.ger-card h2{color:#fff8e7;overflow-wrap:break-word}
+body:has(.ger-card),body:has(.ger-panel){background:#173f3a}
+.ger-main,.ger-side{min-height:0}
+@media(max-width:760px){html{scroll-padding-top:96px}section[id],.section{scroll-margin-top:96px}
+.hero-content{padding-top:120px}.hero-nav{right:12px;bottom:12px}.class-blades{height:auto}
+.download-grid .dl-card{min-height:280px}.faq-card{padding-left:56px}}
