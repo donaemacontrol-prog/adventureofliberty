@@ -141,6 +141,8 @@
     grid.innerHTML = items.map(function (p) {
       var badge = p.status === "rascunho"
         ? '<span class="loja-badge loja-badge-draft">Rascunho ilustrativo</span>'
+        : p.status === "em_breve"
+          ? '<span class="loja-badge loja-badge-draft">Em breve</span>'
         : p.status === "esgotado"
           ? '<span class="loja-badge loja-badge-off">Esgotado</span>'
           : (p.destaque ? '<span class="loja-badge">Destaque</span>' : "");
@@ -683,7 +685,7 @@
       var rows = await res.json();
       var cfg = rows && rows[0] && rows[0].data;
       var published = cfg && Array.isArray(cfg.products) &&
-        cfg.products.some(function (p) { return p.status === "publicado" || p.status === "esgotado"; });
+        cfg.products.some(function (p) { return p.status === "publicado" || p.status === "esgotado" || p.status === "em_breve"; });
       if (published) {
         cfg.products = cfg.products.filter(function (p) { return p.status !== "rascunho"; });
         applyConfig(cfg, false);

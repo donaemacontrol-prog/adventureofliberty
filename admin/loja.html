@@ -41,7 +41,7 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
 .item small{color:#b7ae99}
 .pill{font-size:10.5px;font-family:var(--font-rune);letter-spacing:.1em;text-transform:uppercase;
   padding:4px 10px;border-radius:999px;border:1px solid rgba(240,199,94,.55);color:#f0c75e}
-.pill.rascunho{color:#ffe9a8;border-style:dashed}.pill.esgotado{color:#ff8f9d;border-color:rgba(200,16,46,.6)}
+.pill.rascunho,.pill.em_breve{color:#ffe9a8;border-style:dashed}.pill.esgotado{color:#ff8f9d;border-color:rgba(200,16,46,.6)}
 .msg{border-radius:11px;padding:13px 16px;margin-top:16px;line-height:1.55;font-size:14px}
 .msg.ok{background:rgba(46,160,90,.14);border:1px solid rgba(46,160,90,.55);color:#d6f5e2}
 .msg.err{background:rgba(200,16,46,.13);border:1px solid rgba(200,16,46,.55);color:#ffd9de}
@@ -123,6 +123,7 @@ input:focus,select:focus,textarea:focus{border-color:#f0c75e}
           <option value="rascunho">Rascunho (não vende)</option>
           <option value="publicado">Publicado (à venda)</option>
           <option value="esgotado">Esgotado</option>
+          <option value="em_breve">Em breve (aparece, sem vender)</option>
         </select></label>
       </div>
       <label>Resumo breve (aparece no card)<textarea id="pSummary" rows="2" placeholder="Uma ou duas frases curtas"></textarea></label>
