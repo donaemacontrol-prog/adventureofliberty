@@ -252,7 +252,7 @@
     var cls = "per-selo per-selo-" + (id === "desenvolvedor-aol" || id === "apoiador-aol" ? id : "personalizado");
     if (extraCls) cls += " " + extraCls;
     var el = make("span", cls);
-    if (id === "desenvolvedor-aol") {
+    if (id === "desenvolvedor-aol" || id === "apoiador-aol") {
       var cristal = document.createElement("img");
       cristal.className = "per-selo-cristal";
       cristal.src = "/assets/media/icones/cristal-equipe.svg";

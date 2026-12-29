@@ -236,6 +236,42 @@ async function revogar(fetchImpl, nome, ids) {
   return estado(fetchImpl, nome);
 }
 
+/* Sincronização com o servidor do jogo: se CHARACTER_ACHIEVEMENTS_URL
+   estiver definida na Vercel, toda concessão/revogação do painel é
+   empurrada para o servidor (POST, chave CHARACTER_ACHIEVEMENTS_KEY ou
+   CHARACTER_API_KEY em Authorization Bearer + x-api-key), para o jogo
+   mostrar as MESMAS conquistas do site sem o admin do servidor
+   precisar conceder de novo. Falha do servidor NÃO desfaz a concessão
+   no site: a resposta traz servidor:{ok:false,...} e o próximo
+   habilitar/revogar (ou a reconciliação) reenvia — payload é
+   idempotente (event_id único por ação, ids repetidos não duplicam). */
+async function notificarServidor(fetchImpl, nome, ids, acao, adminLogin) {
+  const url = env("CHARACTER_ACHIEVEMENTS_URL");
+  if (!url) return { configurado: false };
+  const key = env("CHARACTER_ACHIEVEMENTS_KEY") || env("CHARACTER_API_KEY");
+  const payload = {
+    event_id: "aol-site-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10),
+    tipo: acao === "revogar" ? "conquistas.revogadas" : "conquistas.habilitadas",
+    acao, nome, personagem: nome,
+    conquistas: ids, achievement_ids: ids,
+    origem: "painel-admin-site", admin: adminLogin || null,
+    enviado_em: new Date().toISOString(),
+  };
+  try {
+    const headers = { "Content-Type": "application/json" };
+    if (key) { headers.Authorization = `Bearer ${key}`; headers["x-api-key"] = key; }
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 4000) : null;
+    const res = await fetchImpl(url, {
+      method: "POST", headers, body: JSON.stringify(payload),
+      signal: ctl ? ctl.signal : undefined,
+    }).finally(() => { if (timer) clearTimeout(timer); });
+    return { configurado: true, ok: !!res.ok, status: res.status };
+  } catch (e) {
+    return { configurado: true, ok: false, erro: "timeout_ou_rede" };
+  }
+}
+
 function json(res, status, body) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -282,7 +318,9 @@ async function handler(req, res, fetchImpl = fetch) {
       const out = revogarAcao
         ? await revogar(fetchImpl, nome, ids)
         : await habilitar(fetchImpl, nome, ids);
-      return json(res, 200, { ...out, acao: revogarAcao ? "revogar" : "habilitar", aplicadas: ids });
+      const servidor = await notificarServidor(fetchImpl, nome, ids,
+        revogarAcao ? "revogar" : "habilitar", admin.login);
+      return json(res, 200, { ...out, acao: revogarAcao ? "revogar" : "habilitar", aplicadas: ids, servidor });
     }
     return json(res, 405, { ok: false, error: "method_not_allowed" });
   } catch (e) {
