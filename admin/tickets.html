@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tickets — Painel Administrativo AOL</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/admin-tickets.css?v=20261229t1">
+<link rel="icon" type="image/png" href="/assets/favicon-2026.png">
+</head>
+<body class="atk-body">
+<header class="atk-top">
+  <a class="atk-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol-2026.webp" alt="AOL"></a>
+  <div>
+    <h1>Tickets</h1>
+    <p>Conversa com os jogadores — responder, fechar e classificar. A configuração da página de Suporte continua em <a href="/admin/suporte">Suporte</a>.</p>
+  </div>
+  <span class="atk-user" id="atkUser" hidden></span>
+  <button class="atk-btn ghost" type="button" id="atkLogout" hidden>Sair</button>
+</header>
+
+<main class="atk-main">
+  <section class="atk-login" id="atkLogin" hidden>
+    <h2>Área do administrador</h2>
+    <p>Entre com o mesmo login e senha do painel. Só acessos com permissão de <strong>Suporte</strong> (ou admin total) veem os tickets.</p>
+    <form id="atkLoginForm" autocomplete="off">
+      <label>Login<input name="login" type="text" autocomplete="username" placeholder="Digite seu login"></label>
+      <label>Senha<input name="senha" type="password" autocomplete="current-password" placeholder="Digite sua senha"></label>
+      <p class="atk-msg" id="atkLoginMsg" role="status" aria-live="polite"></p>
+      <button class="atk-btn" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <section id="atkApp" hidden>
+    <div class="atk-filters" role="group" aria-label="Filtrar tickets">
+      <button class="atk-mini" type="button" data-atk-filter="">Todos</button>
+      <button class="atk-mini" type="button" data-atk-filter="aberto">Aberto</button>
+      <button class="atk-mini" type="button" data-atk-filter="aguardando_resposta">Aguardando Resposta</button>
+      <button class="atk-mini" type="button" data-atk-filter="resolvido">Resolvido</button>
+      <input type="search" id="atkSearch" placeholder="Buscar protocolo, título, e-mail ou personagem…" aria-label="Buscar ticket">
+      <button class="atk-mini" type="button" id="atkRefresh">Atualizar</button>
+    </div>
+    <p class="atk-msg" id="atkMsg" role="status" aria-live="polite"></p>
+    <div class="atk-grid">
+      <div>
+        <ul class="atk-list" id="atkList"></ul>
+        <p class="atk-note" id="atkEmpty" hidden>Nenhum ticket neste filtro.</p>
+      </div>
+      <div class="atk-conversa" id="atkConversa" hidden>
+        <h2 id="atkTitulo"></h2>
+        <p class="atk-note" id="atkMeta"></p>
+        <dl class="atk-fields" id="atkFields"></dl>
+        <div class="atk-thread" id="atkThread"></div>
+        <p class="atk-status" id="atkStatus"></p>
+        <div class="atk-classify">
+          <label>Classificação
+            <select id="atkStatusSelect">
+              <option value="aberto">Aberto</option>
+              <option value="aguardando_resposta">Aguardando Resposta</option>
+              <option value="resolvido">Resolvido</option>
+            </select>
+          </label>
+          <button class="atk-mini" type="button" id="atkClassify">Classificar</button>
+          <button class="atk-mini danger" type="button" id="atkClose">Fechar ticket</button>
+          <button class="atk-mini" type="button" id="atkReopen" hidden>Reabrir ticket</button>
+        </div>
+        <form class="atk-reply" id="atkReplyForm" autocomplete="off" novalidate hidden>
+          <label>Sua resposta ao jogador<textarea name="resposta" rows="4" maxlength="2000" placeholder="Escreva a resposta… ela também vai por e-mail para o jogador."></textarea></label>
+          <label class="atk-media-add">Adicionar mídias (até 5: imagens ou MP4, 50 MB cada)
+            <input type="file" id="atkMedia" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.mp4,image/jpeg,image/png,image/gif,image/webp,image/bmp,video/mp4" multiple></label>
+          <ul class="atk-media-list" id="atkMediaList"></ul>
+          <label class="atk-check"><input type="checkbox" id="atkResolveAfter"> Marcar como Resolvido depois de responder</label>
+          <button class="atk-btn" type="submit">Responder</button>
+          <p class="atk-msg" id="atkReplyMsg" role="status" aria-live="polite"></p>
+        </form>
+        <p class="atk-note" id="atkFechado" hidden>Ticket <strong>Resolvido</strong> e fechado: ninguém posta até reabrir.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/js/admin-tickets.js?v=20261229t1"></script>
+</body>
+</html>

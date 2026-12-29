@@ -6,7 +6,11 @@ import {
   ChevronRight,
   ExternalLink,
   Globe,
+  KeyRound,
+  LogOut,
   Menu,
+  Settings2,
+  UserPlus,
   X,
 } from "lucide-react";
 import type { Aol2Content, Item, Settings } from "../api";
@@ -130,7 +134,7 @@ export function ChapterHead({
         <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
         {eyebrow}
       </span>
-      <h2 className={`a2-giant relative text-4xl sm:text-5xl lg:text-6xl ${light ? "text-[#1c1710]" : "text-[var(--a2-parch)]"}`} style={{ color: light ? "#1c1710" : undefined }}>{title}</h2>
+      <h2 className={`a2-giant relative text-3xl sm:text-4xl lg:text-5xl ${light ? "text-[#1c1710]" : "text-[var(--a2-parch)]"}`} style={{ color: light ? "#1c1710" : undefined }}>{title}</h2>
       {intro ? (
         <p className={`relative max-w-2xl text-base leading-relaxed md:text-lg ${light ? "text-[#5f5747]" : "text-[var(--a2-dim)]"}`}>{intro}</p>
       ) : null}
@@ -219,7 +223,7 @@ export function PeopleShowcase({
                   alt={m.name}
                   loading="lazy"
                   decoding="async"
-                  className={`h-[340px] w-full object-bottom transition-[filter,transform] duration-700 md:h-[440px] ${fit === "cover" ? "object-cover" : "object-contain p-3"}`}
+                  className={`h-[300px] w-full object-bottom transition-[filter,transform] duration-700 md:h-[380px] ${fit === "cover" ? "object-cover" : "object-contain p-3"}`}
                   style={{ filter: isSel ? "none" : "saturate(.5) brightness(.65)", transform: isSel ? "scale(1.03)" : "scale(.97)" }}
                 />
               </button>
@@ -248,23 +252,313 @@ export function PageHero({
     <section className="relative overflow-hidden">
       {bg ? (
         <>
-          <img src={bg} alt="" aria-hidden="true" className="a2-ken absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.78)] via-[rgba(13,10,8,.55)] to-[var(--a2-ink)]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[rgba(13,10,8,.72)] via-[rgba(13,10,8,.25)] to-transparent" />
+          <img src={bg} alt="" aria-hidden="true" className="a2-ken absolute inset-0 h-full w-full object-cover object-[center_30%]" />
+          {/* Véu leve (sem "sombra preta flutuando"): escurece só o topo
+              sob o menu e a base onde o texto mora, arte visível no meio. */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.55)] via-transparent to-[rgba(13,10,8,.88)]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[rgba(13,10,8,.45)] via-transparent to-transparent" />
         </>
       ) : (
         <div className="texture-stone absolute inset-0 bg-[var(--a2-ink2)]" />
       )}
-      <div className="a2-wrap a2-hero-in relative flex min-h-[62dvh] flex-col items-start justify-end gap-5 pb-16 pt-40 md:pb-20">
+      <div className="a2-wrap a2-hero-in relative flex min-h-[54dvh] flex-col items-start justify-end gap-4 pb-12 pt-36 md:min-h-[58dvh] md:pb-14">
         <span className="a2-eyebrow flex items-center gap-3">
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
           {eyebrow}
         </span>
-        <h1 className="a2-giant max-w-4xl pb-2 text-5xl leading-[1.18] text-[var(--a2-parch)] sm:text-6xl lg:text-7xl" style={{ color: "var(--a2-parch)", textShadow: "0 4px 28px rgba(0,0,0,.92), 0 2px 8px rgba(0,0,0,.88)" }}>{title}</h1>
-        {intro ? <p className="max-w-2xl text-base font-medium leading-relaxed text-[#f7efdb] [text-shadow:0_2px_14px_rgba(0,0,0,.95)] md:text-lg">{intro}</p> : null}
+        <h1 className="a2-giant max-w-4xl pb-1 text-4xl leading-[1.18] text-[var(--a2-parch)] sm:text-5xl lg:text-6xl" style={{ color: "var(--a2-parch)", textShadow: "0 3px 20px rgba(0,0,0,.85)" }}>{title}</h1>
+        {intro ? <p className="max-w-2xl text-base font-medium leading-relaxed text-[#f7efdb] [text-shadow:0_2px_12px_rgba(0,0,0,.9)] md:text-lg">{intro}</p> : null}
         {children}
       </div>
     </section>
+  );
+}
+
+/* --------------------------- conta (login menu) ---------------------------
+   Ícone épico ao lado do Discord. Reusa EXATAMENTE a sessão do sistema
+   do amigo (js/gerenciar.js): cookie HttpOnly em contas.* e os mesmos
+   endpoints POST /conta/{dados,entrar,sair} com credentials:"include".
+   Nada de endpoint novo, nada guardado além do nick (cache de pintura,
+   conferido no servidor a cada abertura/foco). */
+const CONTA_API =
+  typeof window !== "undefined" && window.location.hostname === "localhost"
+    ? "http://localhost:7781"
+    : "https://contas.adventureofliberty.com";
+const NICK_KEY = "aol2-conta-nick";
+
+type ContaInfo = { nick: string; login: string; sub: string };
+
+async function contaPost(action: string, body: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const stop = new AbortController();
+  const timer = window.setTimeout(() => stop.abort(), 15000);
+  try {
+    const res = await fetch(`${CONTA_API}/conta/${action}`, {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      referrerPolicy: "origin",
+      signal: stop.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...body, idioma: "pt" }),
+    });
+    if (res.status === 401) return { ok: false, fora: true };
+    if (res.status === 429) return { ok: false, erro: "Muitas tentativas. Espere alguns minutos." };
+    if (!res.ok) return { ok: false, rede: true, erro: "Não foi possível falar com o servidor. Tente de novo daqui a pouco." };
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return { ok: false, rede: true, erro: "Não foi possível falar com o servidor. Tente de novo daqui a pouco." };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function infoDe(d: Record<string, unknown>): ContaInfo {
+  const login = String(d.login ?? "");
+  const personagem = String(d.personagem ?? "");
+  const sub = personagem
+    ? `Level ${d.level ?? ""}${d.classe ? ` · ${d.classe}` : ""}`.trim()
+    : login;
+  return { nick: personagem || login, login, sub };
+}
+
+/** Brasão épico: escudo dourado alado com elmo de herói de cabelos brancos. */
+export function EpicAccountIcon({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="shrink-0 drop-shadow-[0_2px_8px_rgba(232,179,60,.45)]">
+      <defs>
+        <linearGradient id="a2-epic-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffe9a8" />
+          <stop offset=".45" stopColor="#e8b33c" />
+          <stop offset="1" stopColor="#8a6420" />
+        </linearGradient>
+        <linearGradient id="a2-epic-dark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2a2013" />
+          <stop offset="1" stopColor="#120d0a" />
+        </linearGradient>
+      </defs>
+      {/* asas */}
+      <path d="M14 14C9 10 4.5 9 1.5 10c2.4 1.2 3.6 2.8 4.2 4.6C4 14.4 2.4 14.6 1 15.4c3.2 2.6 7.4 4 12 3.6Z" fill="url(#a2-epic-gold)" opacity=".92" />
+      <path d="M34 14c5-4 9.5-5 12.5-4-2.4 1.2-3.6 2.8-4.2 4.6 1.7-.2 3.3 0 4.7.8-3.2 2.6-7.4 4-12 3.6Z" fill="url(#a2-epic-gold)" opacity=".92" />
+      {/* escudo */}
+      <path d="M24 4l11 3.6v11.2c0 8.6-4.7 15.7-11 19.2C17.7 34.5 13 27.4 13 18.8V7.6Z" fill="url(#a2-epic-dark)" stroke="url(#a2-epic-gold)" strokeWidth="2.4" />
+      <path d="M24 8.2 31.4 10.6v8.2c0 6.4-3.2 11.8-7.4 14.7-4.2-2.9-7.4-8.3-7.4-14.7v-8.2Z" fill="none" stroke="rgba(232,179,60,.45)" strokeWidth="1" />
+      {/* elmo / herói */}
+      <path d="M24 12.4c2.9 0 4.9 2.1 4.9 4.9 0 1.2-.4 2.3-1 3.1l1.5 4.1c-1.6 1-3.4 1.5-5.4 1.5s-3.8-.5-5.4-1.5l1.5-4.1c-.6-.8-1-1.9-1-3.1 0-2.8 2-4.9 4.9-4.9Z" fill="url(#a2-epic-gold)" />
+      <path d="M15.8 30.6c2.4-2.2 5.2-3.3 8.2-3.3s5.8 1.1 8.2 3.3c-.9 2.5-4.2 4.6-8.2 4.6s-7.3-2.1-8.2-4.6Z" fill="url(#a2-epic-gold)" opacity=".88" />
+      {/* losango da coroa */}
+      <path d="M24 1.6l2 2.6-2 2.6-2-2.6Z" fill="#ffe9a8" />
+    </svg>
+  );
+}
+
+export function AccountMenu({ nav }: { nav: Nav }) {
+  const [open, setOpen] = useState(false);
+  const [info, setInfo] = useState<ContaInfo | null>(() => {
+    try {
+      const nick = localStorage.getItem(NICK_KEY);
+      return nick ? { nick, login: nick, sub: "" } : null;
+    } catch {
+      return null;
+    }
+  });
+  const [busy, setBusy] = useState(false);
+  const [erro, setErro] = useState("");
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  const guardar = (next: ContaInfo | null) => {
+    setInfo(next);
+    try {
+      if (next) localStorage.setItem(NICK_KEY, next.nick);
+      else localStorage.removeItem(NICK_KEY);
+    } catch {
+      /* sem armazenamento: vale só nesta visita */
+    }
+  };
+
+  const conferir = async () => {
+    const r = await contaPost("dados");
+    if (r.ok) guardar(infoDe(r));
+    else if (r.fora) guardar(null);
+    /* rede fora: mantém o nick em cache, sem expulsar ninguém */
+  };
+
+  // Sessão persistente do amigo: confere ao montar e ao voltar o foco.
+  useEffect(() => {
+    void conferir();
+    const onFocus = () => void conferir();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open ]);
+
+  const entrar = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (busy) return;
+    const fd = new FormData(e.currentTarget);
+    const login = String(fd.get("login") ?? "").trim();
+    const senha = String(fd.get("senha") ?? "");
+    if (!login || !senha) {
+      setErro("Digite o login e a senha.");
+      return;
+    }
+    setBusy(true);
+    setErro("");
+    const r = await contaPost("entrar", { login, senha });
+    if (!r.ok) {
+      setBusy(false);
+      setErro(String(r.erro ?? "Não foi possível entrar. Confira o login e a senha."));
+      return;
+    }
+    const d = await contaPost("dados");
+    setBusy(false);
+    if (d.ok) {
+      guardar(infoDe(d));
+    } else if (d.fora) {
+      setErro("O navegador bloqueou a sessão. Libere os cookies deste site e entre de novo.");
+    } else {
+      setErro(String(d.erro ?? "Não foi possível falar com o servidor."));
+    }
+  };
+
+  const sair = async () => {
+    if (busy) return;
+    setBusy(true);
+    const r = await contaPost("sair");
+    setBusy(false);
+    if (r.ok || r.fora) {
+      guardar(null);
+      setErro("");
+    } else {
+      setErro(String(r.erro ?? "Não foi possível sair agora."));
+    }
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="a2-menu-conta"
+        aria-label={info ? `Conta de ${info.nick} — opções da conta` : "Fazer login ou registrar"}
+        title={info ? info.nick : "Fazer login"}
+        onClick={() => {
+          setOpen(!open);
+          if (!open) void conferir();
+        }}
+        className={`flex h-11 items-center gap-2 border px-2.5 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.14em] transition-[border-color,background-color,transform,box-shadow] duration-300 hover:-translate-y-px hover:border-[var(--a2-gold)] hover:shadow-[0_0_18px_rgba(232,179,60,.35)] sm:px-3 ${
+          info
+            ? "border-[rgba(232,179,60,.75)] bg-[rgba(232,179,60,.12)] text-[var(--a2-gold2)]"
+            : "border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-parch)]"
+        }`}
+      >
+        <EpicAccountIcon size={27} />
+        <span className="hidden max-w-[120px] truncate xl:block">{info ? info.nick : "Entrar"}</span>
+        <ChevronDown size={13} className={`hidden transition-transform duration-300 sm:block ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open ? (
+        <div id="a2-menu-conta" role="menu" aria-label="Conta" className="a2-drop absolute right-0 top-full z-[75] w-[min(320px,calc(100vw-1.5rem))] pt-3">
+          <div className="a2-frame border border-[var(--a2-line)] bg-[rgba(16,12,9,.98)] p-5 shadow-[0_30px_60px_-15px_rgba(0,0,0,.92)]">
+            {info ? (
+              <>
+                <div className="flex items-center gap-3">
+                  <EpicAccountIcon size={42} />
+                  <div className="min-w-0">
+                    <p className="a2-giant truncate text-lg leading-tight text-[var(--a2-parch)]">{info.nick}</p>
+                    <p className="truncate text-[13px] text-[var(--a2-dim)]">{info.sub || info.login}</p>
+                  </div>
+                </div>
+                <div className="a2-rule my-4" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    nav.go("gerenciar");
+                  }}
+                  className="a2-btn a2-btn-gold gold-sweep w-full !py-3"
+                >
+                  <Settings2 size={16} /> Gerenciar Conta
+                </button>
+                <p className="mt-3 text-center text-[12.5px] leading-relaxed text-[var(--a2-dim)]">
+                  Personagem, conquistas, inventário, amigos e segurança da conta.
+                </p>
+                {erro ? (
+                  <p role="alert" className="mt-3 border border-[rgba(200,16,46,.6)] bg-[rgba(200,16,46,.12)] px-3 py-2 text-[13px] text-[#ffb3c0]">
+                    {erro}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void sair()}
+                  className="a2-drop-item mt-4 flex w-full items-center justify-center gap-2 px-4 py-2.5 font-[family-name:var(--font-rune)] text-[12px] font-bold uppercase tracking-[.16em] text-[var(--a2-parch)] disabled:opacity-60"
+                >
+                  <LogOut size={15} /> {busy ? "Saindo…" : "Sair da conta"}
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-3">
+                  <EpicAccountIcon size={42} />
+                  <div>
+                    <p className="a2-giant text-lg leading-tight text-[var(--a2-parch)]">Fazer login</p>
+                    <p className="text-[13px] text-[var(--a2-dim)]">A mesma conta do jogo e do site.</p>
+                  </div>
+                </div>
+                <form onSubmit={(e) => void entrar(e)} className="mt-4 flex flex-col gap-3" noValidate>
+                  <div>
+                    <label htmlFor="a2-login-usuario" className="a2-label">Login</label>
+                    <input id="a2-login-usuario" name="login" type="text" maxLength={16} autoComplete="username" autoCapitalize="none" spellCheck={false} className="a2-input" placeholder="Seu login do jogo" />
+                  </div>
+                  <div>
+                    <label htmlFor="a2-login-senha" className="a2-label">Senha</label>
+                    <input id="a2-login-senha" name="senha" type="password" maxLength={128} autoComplete="current-password" className="a2-input" placeholder="Sua senha" />
+                  </div>
+                  {erro ? (
+                    <p role="alert" className="border border-[rgba(200,16,46,.6)] bg-[rgba(200,16,46,.12)] px-3 py-2 text-[13px] text-[#ffb3c0]">
+                      {erro}
+                    </p>
+                  ) : null}
+                  <button type="submit" disabled={busy} className="a2-btn a2-btn-gold gold-sweep w-full !py-3 disabled:opacity-60">
+                    <KeyRound size={16} /> {busy ? "Entrando…" : "Entrar"}
+                  </button>
+                </form>
+                <div className="a2-rule my-4" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    nav.go("conta");
+                  }}
+                  className="a2-btn a2-btn-ghost gold-sweep w-full !py-3"
+                >
+                  <UserPlus size={16} /> Registrar — criar conta
+                </button>
+                <a href="/conta#senha" className="mt-3 block text-center text-[13px] text-[var(--a2-gold2)] underline decoration-[rgba(232,179,60,.4)] underline-offset-4 hover:text-white">
+                  Esqueci a senha
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -363,8 +657,8 @@ export function Header({
       group: "O jogo",
       items: [
         { label: labelFor("/classes", "Classes"), route: "home", anchor: "classes" },
-        { label: labelFor("/mapas", "Mapas"), route: "home", anchor: "mundo" },
-        { label: labelFor("/dungeons", "Dungeons"), route: "home", anchor: "mundo" },
+        { label: labelFor("/mapas", "Mapas"), route: "home", anchor: "mapas" },
+        { label: labelFor("/dungeons", "Dungeons"), route: "home", anchor: "dungeons" },
         { label: labelFor("/equipe", "Equipe"), route: "home", anchor: "equipe" },
         { label: labelFor("/faq", "FAQ"), route: "home", anchor: "faq" },
       ],
@@ -376,10 +670,6 @@ export function Header({
         { label: labelFor("/apoiadores", "Apoiadores"), route: "apoiadores" },
       ],
     },
-  ];
-  const usuario: MenuEntry[] = [
-    { label: labelFor("/conta", "Criar conta"), route: "conta" },
-    { label: labelFor("/gerenciar-conta", "Gerenciar Conta"), route: "gerenciar" },
   ];
 
   const pick = (e: MenuEntry) => {
@@ -463,7 +753,6 @@ export function Header({
   );
 
   const conteudosActive = ["novidades", "eventos", "dev", "youtubers", "youtuber", "apoiadores"].includes(nav.route);
-  const usuarioActive = ["conta", "gerenciar"].includes(nav.route);
 
   return (
     <>
@@ -513,7 +802,6 @@ export function Header({
             >
               {labelFor("/download", "Download")}
             </button>
-            {dropdown("usuario", "Usuário", [{ items: usuario }], usuarioActive)}
             <button
               type="button"
               className="a2-navlink"
@@ -581,6 +869,7 @@ export function Header({
               <DiscordIcon size={17} />
               <span>AOL Oficial</span>
             </a>
+            <AccountMenu nav={nav} />
             <button
               type="button"
               className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-parch)] xl:hidden"
@@ -624,7 +913,6 @@ export function Header({
               ))}
               {[
                 { id: "conteudos", label: "Conteúdos", groups: conteudos },
-                { id: "usuario", label: "Usuário", groups: [{ items: usuario }] },
               ].map((sec) => (
                 <div key={sec.id} className="border-t border-[rgba(232,179,60,.14)]">
                   <button
@@ -718,7 +1006,7 @@ export function Footer({
   return (
     <footer className="texture-stone relative overflow-hidden border-t border-[var(--a2-line)] bg-[#0a0806]">
       <div className="a2-wrap relative py-16 md:py-20">
-        <div className="grid gap-12 lg:grid-cols-[1.35fr_1fr_1fr]">
+        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.25fr_.8fr_1.15fr_.9fr]">
           <div className="flex flex-col items-start gap-5">
             <button type="button" onClick={() => nav.go("home")} aria-label="Voltar ao início" className="transition-transform duration-300 hover:scale-[1.03]">
               <img src={content?.footer.logo || resolveImage(settings.logoImage) || ART.logo} alt="AOL — Adventure of Liberty" className="h-16 w-auto object-contain md:h-20" loading="lazy" />
@@ -741,6 +1029,58 @@ export function Footer({
             <button type="button" onClick={onCookies} className="footer-link py-1.5 text-left text-[15px] text-[#e8dcc0] hover:text-[var(--a2-gold2)]">
               Gerenciar cookies
             </button>
+          </nav>
+          <nav aria-label="Acesso rápido" className="flex flex-col items-start gap-1">
+            <h3 className="a2-eyebrow mb-4">Acesso Rápido</h3>
+            <div className="grid w-full grid-cols-2 gap-x-6">
+              {(
+                [
+                  { label: "Início", act: () => nav.go("home") },
+                  { label: "Novidades", act: () => nav.go("novidades") },
+                  { label: "Eventos", act: () => nav.go("eventos") },
+                  { label: "DEV", act: () => nav.go("dev") },
+                  { label: "Classes", act: () => nav.go("home", "classes") },
+                  { label: "Mapas", act: () => nav.go("home", "mapas") },
+                  { label: "Dungeons", act: () => nav.go("home", "dungeons") },
+                  { label: "Equipe", act: () => nav.go("home", "equipe") },
+                  { label: "Download", act: () => nav.go("home", "download") },
+                  { label: "FAQ", act: () => nav.go("home", "faq") },
+                  { label: "Youtubers", act: () => nav.go("youtubers") },
+                  { label: "Apoiadores", act: () => nav.go("apoiadores") },
+                  { label: "Criar conta", act: () => nav.go("conta") },
+                  { label: "Gerenciar Conta", act: () => nav.go("gerenciar") },
+                  { label: "Suporte", act: () => nav.go("suporte") },
+                ] as { label: string; act: () => void }[]
+              ).map((l) => (
+                <button
+                  key={l.label}
+                  type="button"
+                  onClick={l.act}
+                  className="footer-link group flex items-center gap-2 py-1.5 text-left text-[15px] text-[#e8dcc0] transition-[color,transform] duration-300 hover:translate-x-1 hover:text-[var(--a2-gold2)]"
+                >
+                  <i className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[var(--a2-gold)] opacity-40 transition-[opacity,transform] duration-300 group-hover:rotate-[135deg] group-hover:opacity-100" aria-hidden="true" />
+                  {l.label}
+                </button>
+              ))}
+              <a
+                href={settings.wikiUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="footer-link group flex items-center gap-2 py-1.5 text-[15px] text-[#e8dcc0] transition-[color,transform] duration-300 hover:translate-x-1 hover:text-[var(--a2-gold2)]"
+              >
+                <i className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[var(--a2-gold)] opacity-40 transition-[opacity,transform] duration-300 group-hover:rotate-[135deg] group-hover:opacity-100" aria-hidden="true" />
+                Wiki <ExternalLink size={12} className="opacity-60" />
+              </a>
+              <a
+                href={settings.socialDiscord}
+                target="_blank"
+                rel="noreferrer"
+                className="footer-link group flex items-center gap-2 py-1.5 text-[15px] text-[#e8dcc0] transition-[color,transform] duration-300 hover:translate-x-1 hover:text-[var(--a2-gold2)]"
+              >
+                <i className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[var(--a2-gold)] opacity-40 transition-[opacity,transform] duration-300 group-hover:rotate-[135deg] group-hover:opacity-100" aria-hidden="true" />
+                Discord <ExternalLink size={12} className="opacity-60" />
+              </a>
+            </div>
           </nav>
           <div className="flex flex-col items-start gap-1">
             <h3 className="a2-eyebrow mb-4">O reino</h3>

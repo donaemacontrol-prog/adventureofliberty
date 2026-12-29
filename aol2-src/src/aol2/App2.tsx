@@ -46,8 +46,8 @@ const ROUTE_PATH: Partial<Record<Route, string>> = {
 const SECTION_ANCHORS: Record<string, string> = {
   "/equipe": "equipe",
   "/classes": "classes",
-  "/mapas": "mundo",
-  "/dungeons": "mundo",
+  "/mapas": "mapas",
+  "/dungeons": "dungeons",
   "/download": "download",
   "/faq": "faq",
 };
@@ -221,6 +221,9 @@ export function App2() {
     }
   }, [isSuccess, isPlaceholderData, siteData, dataUpdatedAt]);
   const initial = parsePath(window.location.pathname);
+  if (!initial.anchor && window.location.hash.length > 1) {
+    initial.anchor = decodeURIComponent(window.location.hash.slice(1));
+  }
   const [route, setRoute] = useState<Route>(initial.route);
   const [legalDoc, setLegalDoc] = useState<LegalId>(initial.legalDoc ?? "termos");
   const [youtuberSlug, setYoutuberSlug] = useState(initial.youtuberSlug ?? "rynzuk");
@@ -266,10 +269,20 @@ export function App2() {
         window.history.pushState(null, "", url);
       }
       pendingAnchor.current = anchor ?? null;
+      const sameRoute = next === route;
       setRoute(next);
-      if (!anchor) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      if (!anchor) {
+        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      } else if (sameRoute) {
+        // Âncora direta do menu já estando na página: rola agora, sem
+        // depender da troca de rota (que não acontece).
+        pendingAnchor.current = null;
+        window.setTimeout(() => {
+          document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 30);
+      }
     },
-    [legalDoc],
+    [legalDoc, route],
   );
 
   const goLegal = useCallback((id: LegalId) => {

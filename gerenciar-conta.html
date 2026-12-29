@@ -21,8 +21,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css">
-<link rel="stylesheet" href="/css/aol2.css?v=20261229g">
-<link rel="stylesheet" href="/css/gerenciar.css?v=20261229j">
+<link rel="stylesheet" href="/css/aol2.css?v=20261229k">
+<link rel="stylesheet" href="/css/gerenciar.css?v=20261229t1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026.png">
 <link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
 
@@ -80,6 +80,7 @@
     <button class="ger-tab" type="button" data-tab="inventario">Inventário</button>
     <button class="ger-tab" type="button" data-tab="amigos">Amigos</button>
     <button class="ger-tab" type="button" data-tab="seguranca">Segurança</button>
+    <button class="ger-tab" type="button" data-tab="tickets">Tickets <span class="ger-ticket-badge" id="gerTicketsBadge" hidden></span></button>
     <div class="ger-login">
      <h2>Sua conta</h2>
      <p data-v="login" data-no-i18n></p>
@@ -233,6 +234,46 @@
     <tbody id="gerSessBody"></tbody></table>
     <button class="ger-btn" type="button" id="gerSessEnd" hidden>Encerrar as outras sessões</button>
     <p class="ger-msg" id="gerSessMsg" role="status" aria-live="polite"></p></section>
+   <section class="ger-panel" data-panel="tickets"><h2>Tickets</h2>
+    <p class="ger-note">Seus tickets de suporte e a conversa com a equipe. Para abrir um ticket novo, use a <a href="/suporte">Central de Suporte</a> — ele aparece aqui pelo e-mail informado. Nunca envie sua senha.</p>
+    <div id="gerTicketsVerify">
+     <p class="ger-note">Para proteger seus tickets, confirme o e-mail da conta: enviamos um código de 6 números para ele.</p>
+     <form class="ger-email ger-ticket-verify" id="gerTicketsCodeForm" autocomplete="off" novalidate>
+      <label>E-mail da conta<input name="email" type="email" maxlength="120" placeholder="voce@email.com" autocomplete="email"></label>
+      <button class="ger-btn" type="button" id="gerTicketsSendCode">Enviar código</button>
+      <label>Código de 6 números<input name="codigo" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"></label>
+      <button class="ger-btn" type="submit">Ver meus tickets</button>
+      <p class="ger-msg" id="gerTicketsVerifyMsg" role="status" aria-live="polite"></p>
+     </form>
+    </div>
+    <div id="gerTicketsMain" hidden>
+     <div class="ger-ticket-filters" role="group" aria-label="Filtrar tickets">
+      <button class="ger-mini" type="button" data-ticket-filter="todos">Todos</button>
+      <button class="ger-mini" type="button" data-ticket-filter="abertos">Abertos</button>
+      <button class="ger-mini" type="button" data-ticket-filter="resolvidos">Resolvidos</button>
+      <button class="ger-mini" type="button" id="gerTicketsRefresh">Atualizar</button>
+     </div>
+     <p class="ger-msg" id="gerTicketsMsg" role="status" aria-live="polite"></p>
+     <ul class="ger-ticket-list" id="gerTicketsList" data-no-i18n></ul>
+     <p class="ger-note" id="gerTicketsEmpty" hidden>Nenhum ticket aqui ainda. Abra um na <a href="/suporte">Central de Suporte</a> usando este mesmo e-mail e ele aparece nesta lista.</p>
+     <div id="gerTicketConversa" hidden>
+      <button class="ger-mini" type="button" id="gerTicketVoltar">← Voltar aos tickets</button>
+      <h3 id="gerTicketTitulo" data-no-i18n></h3>
+      <p class="ger-note" id="gerTicketMeta" data-no-i18n></p>
+      <div class="ger-ticket-thread" id="gerTicketThread" data-no-i18n></div>
+      <p class="ger-ticket-status" id="gerTicketStatus"></p>
+      <form class="ger-ticket-reply" id="gerTicketReplyForm" autocomplete="off" novalidate hidden>
+       <label>Sua resposta<textarea name="resposta" rows="4" maxlength="2000" placeholder="Escreva para a equipe… (nunca envie sua senha)"></textarea></label>
+       <label class="ger-ticket-media-add">Adicionar mídias (até 5: imagens ou MP4, 50 MB cada)
+        <input type="file" id="gerTicketMedia" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.mp4,image/jpeg,image/png,image/gif,image/webp,image/bmp,video/mp4" multiple></label>
+       <ul class="ger-ticket-media-list" id="gerTicketMediaList"></ul>
+       <button class="ger-btn" type="submit">Responder</button>
+       <p class="ger-msg" id="gerTicketReplyMsg" role="status" aria-live="polite"></p>
+      </form>
+      <p class="ger-note" id="gerTicketFechado" hidden>Este ticket está <strong>Resolvido</strong> e fechado para novas mensagens. Se o problema voltar, abra um novo ticket na <a href="/suporte">Central de Suporte</a>.</p>
+     </div>
+    </div>
+   </section>
    </div>
   </div>
  </div>
@@ -332,7 +373,9 @@
 <script src="/js/main.js"></script>
 <script src="/js/cookies.js"></script>
 <script src="/js/gerenciar.js"></script>
-<script src="/js/aol2.js?v=20261229g" defer></script>
+<script src="/js/gerenciar-conquistas.js?v=20261229k"></script>
+<script src="/js/gerenciar-tickets.js?v=20261229t1"></script>
+<script src="/js/aol2.js?v=20261229k" defer></script>
 <script src="/js/analytics.js" defer></script>
 </body>
 </html>

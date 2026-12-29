@@ -1,0 +1,74 @@
+/* Admin Tickets (/admin/tickets) — página separada, visual do painel:
+   fundo escuro, dourado AOL. Conversa: jogador à esquerda; equipe à
+   direita com foto à esquerda da bolha e tag ADMIN; classificação
+   abaixo da conversa. */
+.atk-body{background:linear-gradient(160deg,#1a1409,#0d0a06);color:#efe6cf;min-height:100vh;margin:0;font-family:Arial,sans-serif}
+.atk-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap;max-width:1280px;margin:0 auto;padding:22px 18px 6px}
+.atk-logo img{height:56px;width:auto;display:block}
+.atk-top h1{font-family:var(--font-rune,serif);color:#e8c96a;margin:0;font-size:30px}
+.atk-top p{margin:4px 0 0;color:#d8cdb2;max-width:640px}
+.atk-top a{color:#e8c96a}
+.atk-user{margin-left:auto;color:#e8c96a;font-weight:700}
+.atk-main{max-width:1280px;margin:0 auto;padding:18px}
+.atk-login{max-width:440px;margin:40px auto;border:1px solid #b98a2f;border-radius:14px;padding:24px;background:rgba(255,255,255,.03)}
+.atk-login h2{font-family:var(--font-rune,serif);color:#e8c96a;margin-top:0}
+.atk-login label,.atk-reply label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8c96a;margin:12px 0}
+.atk-login input,.atk-reply textarea,.atk-filters input[type=search],.atk-classify select{width:100%;box-sizing:border-box;border-radius:9px;border:1px solid #b98a2f;background:#120d06;color:#efe6cf;padding:11px 12px;margin-top:5px;font:inherit;font-size:15px;text-transform:none;letter-spacing:normal}
+.atk-btn{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#000;border:0;padding:12px 28px;font-family:var(--font-rune,serif);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;margin-top:10px}
+.atk-btn.ghost{background:transparent;color:#e8c96a;border:1px solid #b98a2f;padding:9px 18px}
+.atk-btn:disabled{opacity:.6;cursor:default}
+.atk-mini{background:transparent;border:1px solid #b98a2f;border-radius:8px;color:#e8c96a;padding:8px 14px;font-size:13px;cursor:pointer;white-space:nowrap}
+.atk-mini.active{background:#f7f1de;color:#241a0d;font-weight:700}
+.atk-mini.danger{border-color:#b91c1c;color:#fca5a5}
+.atk-msg{color:#ffd98a;font-size:14px;min-height:1.2em}
+.atk-msg:empty{display:none}
+.atk-note{color:#d8cdb2}
+.atk-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.atk-filters input[type=search]{flex:1 1 260px;width:auto;margin-top:0}
+.atk-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;align-items:start;margin-top:8px}
+.atk-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.atk-item{border:1px solid rgba(212,175,55,.4);border-radius:12px;background:rgba(255,255,255,.03)}
+.atk-item.unread{border-color:#b91c1c;box-shadow:0 0 0 2px rgba(185,28,28,.4)}
+.atk-item.open{border-color:#e8c96a}
+.atk-open{display:block;width:100%;text-align:left;background:none;border:0;padding:13px 15px;cursor:pointer;color:#efe6cf;font:inherit}
+.atk-open strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.atk-open small{display:block;color:#d8cdb2;margin-top:3px;overflow-wrap:anywhere}
+.atk-new{display:inline-block;background:#b91c1c;color:#fff;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.atk-pill{display:inline-block;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:700;margin-top:7px;border:1px solid #b98a2f;color:#efe6cf}
+.atk-pill.st-aberto{background:#451a03;color:#fcd34d;border-color:#d97706}
+.atk-pill.st-aguardando_resposta{background:#172554;color:#93c5fd;border-color:#3b82f6}
+.atk-pill.st-resolvido{background:#052e16;color:#86efac;border-color:#22c55e}
+.atk-conversa{border:1px solid rgba(212,175,55,.4);border-radius:14px;padding:18px;background:rgba(255,255,255,.02)}
+.atk-conversa h2{font-family:var(--font-rune,serif);color:#e8c96a;margin:0 0 4px;overflow-wrap:anywhere}
+.atk-fields{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;margin:12px 0;font-size:14px}
+.atk-fields dt{color:#e8c96a;font-weight:700}
+.atk-fields dd{margin:0;overflow-wrap:anywhere}
+.atk-thread{display:grid;gap:14px;margin:16px 0 6px}
+.atk-msg-row{display:flex;gap:10px;align-items:flex-start;max-width:88%}
+.atk-msg-row.from-user{justify-self:start}
+.atk-msg-row.from-admin{justify-self:end}
+.atk-avatar{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:2px solid #b98a2f;background:#241a0d;color:#e8c96a;display:flex;align-items:center;justify-content:center;font-family:var(--font-rune,serif);font-weight:700;overflow:hidden}
+.atk-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.atk-bubble{border:1px solid rgba(212,175,55,.4);border-radius:14px;padding:11px 14px;background:rgba(255,255,255,.04);min-width:0}
+.from-admin .atk-bubble{background:#f7f2e2;color:#241a0d;border-color:#b98a2f}
+.atk-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 5px}
+.atk-head small{color:#a99f88}
+.from-admin .atk-head small{color:#8d8271}
+.atk-tag{background:#b91c1c;color:#fff;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:800;letter-spacing:.12em}
+.atk-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.atk-system{text-align:center;color:#d8cdb2;font-size:13px;margin:2px 0}
+.atk-media{margin-top:10px}
+.atk-media img,.atk-media video{max-width:min(420px,100%);max-height:340px;border-radius:10px;display:block}
+.atk-media-name{display:inline-block;margin-top:5px;font-size:13px;color:#e8c96a;overflow-wrap:anywhere}
+.from-admin .atk-media-name{color:#8a6a1f}
+.atk-status{margin:10px 0 0;color:#d8cdb2}
+.atk-status .atk-pill{margin-top:0}
+.atk-classify{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px;border-top:1px solid rgba(212,175,55,.3);padding-top:14px}
+.atk-classify label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8c96a}
+.atk-classify select{width:auto;margin-top:5px}
+.atk-reply{margin-top:14px}
+.atk-media-add input{display:block;margin-top:7px;text-transform:none;letter-spacing:normal;font-size:14px;color:#efe6cf}
+.atk-media-list{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px;font-size:14px}
+.atk-check{display:flex!important;gap:9px;align-items:center;text-transform:none!important;letter-spacing:normal!important;font-size:14px!important;color:#efe6cf!important}
+.atk-check input{width:18px;height:18px}
+@media(max-width:900px){.atk-grid{grid-template-columns:1fr}.atk-msg-row{max-width:100%}.atk-fields{grid-template-columns:110px 1fr}}

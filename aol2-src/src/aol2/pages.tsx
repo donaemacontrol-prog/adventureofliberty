@@ -46,15 +46,15 @@ function CenteredHero({ eyebrow, title, intro, bg, still = false }: { eyebrow: s
   return (
     <section className="relative overflow-hidden">
       <img src={bg} alt="" aria-hidden="true" decoding="async" className={`${still ? "" : "a2-ken "}absolute inset-0 h-full w-full object-cover`} />
-      <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.82)] via-[rgba(13,10,8,.62)] to-[var(--a2-ink)]" />
-      <div className="a2-wrap a2-hero-in relative flex min-h-[62dvh] flex-col items-center justify-end gap-5 pb-16 pt-40 text-center md:pb-20">
+      <div className="absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.55)] via-[rgba(13,10,8,.18)] to-[rgba(13,10,8,.9)]" />
+      <div className="a2-wrap a2-hero-in relative flex min-h-[54dvh] flex-col items-center justify-end gap-4 pb-12 pt-36 md:min-h-[58dvh] md:pb-14 text-center md:pb-20">
         <span className="a2-eyebrow flex items-center justify-center gap-3" style={{ textShadow: "0 2px 14px rgba(0,0,0,.85)" }}>
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
           {eyebrow}
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
         </span>
         <h1
-          className="a2-giant mx-auto max-w-4xl text-5xl leading-[1.08] text-[var(--a2-parch)] sm:text-6xl lg:text-7xl"
+          className="a2-giant mx-auto max-w-4xl text-4xl leading-[1.08] text-[var(--a2-parch)] sm:text-5xl lg:text-6xl"
           style={{ textShadow: "0 4px 28px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.85)" }}
         >
           {title}
@@ -1006,13 +1006,13 @@ function SuporteFaq({ categories }: { categories: Aol2Content["suporte"]["faqCat
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid items-start gap-3 lg:grid-cols-2">
+        <div className="mt-6 columns-1 gap-3 lg:columns-2">
           {visible.map((q, i) => {
             const isOpen = open === i;
             return (
               <article
                 key={`${q.cat}-${q.q}`}
-                className={`border transition-[border-color,background-color] duration-300 ${isOpen ? "border-[rgba(185,130,30,.85)] bg-[rgba(255,252,240,.75)]" : "border-[rgba(138,100,32,.45)] bg-[rgba(255,252,240,.45)]"}`}
+                className={`mb-3 break-inside-avoid border transition-[border-color,background-color] duration-300 ${isOpen ? "border-[rgba(185,130,30,.85)] bg-[rgba(255,252,240,.75)]" : "border-[rgba(138,100,32,.45)] bg-[rgba(255,252,240,.45)]"}`}
               >
                 <button
                   type="button"

@@ -190,3 +190,74 @@ footer{overflow:visible}
 .ger-main a{color:#8a6a1f}
 .ger-goto-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .ger-goto-row .ger-btn{margin:0}
+
+/* Tickets (aba abaixo de Segurança): lista, conversa e classificação.
+   Jogador à esquerda; equipe à direita com foto à esquerda da bolha e
+   tag ADMIN; classificação abaixo da conversa. */
+.ger-ticket-badge{display:inline-block;min-width:20px;text-align:center;background:#b91c1c;color:#fff;border-radius:20px;padding:1px 7px;font-size:12px;font-weight:700;vertical-align:middle;margin-left:6px}
+.ger-ticket-verify label{max-width:420px}
+.ger-ticket-verify textarea,.ger-ticket-reply textarea{width:100%;box-sizing:border-box;border-radius:9px;border:1px solid #b98a2f;background:#fffdf4;color:#241a0d;padding:11px 12px;margin-top:5px;font:inherit;font-size:15px;text-transform:none;letter-spacing:normal;resize:vertical}
+.ger-ticket-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.ger-ticket-filters .ger-mini{color:#8a6a1f;border-color:#b98a2f}
+.ger-ticket-filters .ger-mini.active{background:#241a0d;color:#f7f1de;font-weight:700}
+.ger-ticket-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}
+.ger-ticket-item{border:1px solid #c9b98a;border-radius:12px;background:#fffdf4}
+.ger-ticket-item.unread{border-color:#b91c1c;box-shadow:0 0 0 2px rgba(185,28,28,.35);background:#fff7e8}
+.ger-ticket-item.open{border-color:#8a6a1f}
+.ger-ticket-open{display:block;width:100%;text-align:left;background:none;border:0;padding:13px 15px;cursor:pointer;color:#241a0d;font:inherit}
+.ger-ticket-open strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.ger-ticket-open small{display:block;color:#5a4a2c;margin-top:3px;overflow-wrap:anywhere}
+.ger-ticket-new{display:inline-block;background:#b91c1c;color:#fff;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.ger-ticket-pill{display:inline-block;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:700;margin-top:7px;border:1px solid #b98a2f;color:#5a4a2c;background:#f7f1de}
+.ger-ticket-pill.st-aberto{background:#fef3c7;color:#92400e;border-color:#d97706}
+.ger-ticket-pill.st-aguardando_resposta{background:#dbeafe;color:#1e40af;border-color:#3b82f6}
+.ger-ticket-pill.st-resolvido{background:#dcfce7;color:#166534;border-color:#22c55e}
+#gerTicketConversa{margin-top:18px;border-top:1px solid #c9b98a;padding-top:14px}
+.ger-ticket-thread{display:grid;gap:14px;margin:16px 0 6px}
+.ger-ticket-msg{display:flex;gap:10px;align-items:flex-start;max-width:88%}
+.ger-ticket-msg.from-user{justify-self:start}
+.ger-ticket-msg.from-admin{justify-self:end;flex-direction:row}
+.ger-ticket-avatar{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:2px solid #b98a2f;background:#241a0d;color:#e8c96a;display:flex;align-items:center;justify-content:center;font-family:var(--font-rune);font-weight:700;overflow:hidden}
+.ger-ticket-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.ger-ticket-bubble{border:1px solid #c9b98a;border-radius:14px;padding:11px 14px;background:#fffdf4;min-width:0}
+.from-admin .ger-ticket-bubble{background:#241a0d;color:#efe6cf;border-color:#b98a2f}
+.ger-ticket-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 5px}
+.ger-ticket-head small{color:#8d8271}
+.from-admin .ger-ticket-head small{color:#cbbd97}
+.ger-ticket-tag{background:#b91c1c;color:#fff;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:800;letter-spacing:.12em}
+.ger-ticket-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.ger-ticket-system{text-align:center;color:#5a4a2c;font-size:13px;margin:2px 0}
+.ger-ticket-media{margin-top:10px}
+.ger-ticket-media img,.ger-ticket-media video{max-width:min(420px,100%);max-height:340px;border-radius:10px;display:block}
+.ger-ticket-media-name{display:inline-block;margin-top:5px;font-size:13px;overflow-wrap:anywhere}
+.ger-ticket-status{margin:10px 0 0;color:#5a4a2c}
+.ger-ticket-status .ger-ticket-pill{margin-top:0}
+.ger-ticket-reply{margin-top:16px;border-top:1px solid #c9b98a;padding-top:8px}
+.ger-ticket-reply label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a6a1f;margin:10px 0}
+.ger-ticket-media-add input{display:block;margin-top:7px;text-transform:none;letter-spacing:normal;font-size:14px;color:#241a0d}
+.ger-ticket-media-list{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px;font-size:14px}
+@media(max-width:640px){.ger-ticket-msg{max-width:100%}.ger-ticket-avatar{flex-basis:36px;width:36px;height:36px}.ger-ticket-bubble{padding:10px 12px}}
+
+/* ===== Tarefa A 29/12: hero sem sombra preta flutuando =====
+   Arte de fundo ocupando o topo, texto sobre a imagem com véu só na
+   base — sem caixa/gradiente solto sobre o pergaminho. !important
+   porque css/aol2.css traz regras !important conflitantes do hero. */
+.ger-hero{position:relative!important;width:100%!important;max-width:none!important;
+  margin:0!important;min-height:0!important;padding:0!important;
+  background:#0d0a08!important;overflow:hidden!important}
+.ger-hero>img{position:relative!important;inset:auto!important;display:block!important;
+  width:100%!important;height:min(46vw,520px)!important;min-height:340px!important;
+  object-fit:cover!important;object-position:center 30%!important}
+.ger-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(13,10,8,.5),transparent 34%,transparent 55%,rgba(13,10,8,.9))!important}
+.ger-hero-txt{position:absolute!important;left:0;right:0;bottom:0;z-index:2;
+  max-width:1280px;margin:0 auto!important;padding:0 24px 34px!important;
+  background:none!important;box-shadow:none!important;color:#f2eee3!important;
+  text-shadow:0 3px 18px rgba(0,0,0,.9)}
+.ger-hero-txt .ger-kicker{color:#f0c75e!important}
+.ger-hero-txt h1{color:#fff!important;line-height:1.12}
+.ger-hero-txt p:last-child{color:#f7efdb!important}
+@media(max-width:640px){
+  .ger-hero>img{height:320px!important;min-height:320px!important}
+  .ger-hero-txt{left:0;right:0;bottom:0;padding:0 18px 24px!important}
+}

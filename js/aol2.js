@@ -530,3 +530,180 @@ var pinMirror=function(){
 };
 pinMirror();setInterval(pinMirror,1000);
 })();
+
+/* ===== Login épico no menu das páginas estáticas (conta/gerenciar) =====
+   Mesmo ícone/painel do SPA (aol2-src core AccountMenu), injetado ao
+   lado do Discord sem editar o HTML das páginas. Reusa EXATAMENTE a
+   sessão do sistema do amigo (js/gerenciar.js): cookie HttpOnly em
+   contas.* e POST /conta/{dados,entrar,sair} com credentials include.
+   Só o nick fica em cache local (conferido no servidor). */
+(function () {
+  "use strict";
+  var inner = document.querySelector(".nav .nav-inner");
+  if (!inner || inner.querySelector(".aol2-login")) return;
+  var API = location.hostname === "localhost"
+    ? "http://localhost:7781"
+    : "https://contas.adventureofliberty.com";
+  var NICK_KEY = "aol2-conta-nick";
+  var ICON =
+    '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+    '<defs><linearGradient id="aol2-epic-gold" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#ffe9a8"/><stop offset=".45" stop-color="#e8b33c"/><stop offset="1" stop-color="#8a6420"/></linearGradient>' +
+    '<linearGradient id="aol2-epic-dark" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#2a2013"/><stop offset="1" stop-color="#120d0a"/></linearGradient></defs>' +
+    '<path d="M14 14C9 10 4.5 9 1.5 10c2.4 1.2 3.6 2.8 4.2 4.6C4 14.4 2.4 14.6 1 15.4c3.2 2.6 7.4 4 12 3.6Z" fill="url(#aol2-epic-gold)" opacity=".92"/>' +
+    '<path d="M34 14c5-4 9.5-5 12.5-4-2.4 1.2-3.6 2.8-4.2 4.6 1.7-.2 3.3 0 4.7.8-3.2 2.6-7.4 4-12 3.6Z" fill="url(#aol2-epic-gold)" opacity=".92"/>' +
+    '<path d="M24 4l11 3.6v11.2c0 8.6-4.7 15.7-11 19.2C17.7 34.5 13 27.4 13 18.8V7.6Z" fill="url(#aol2-epic-dark)" stroke="url(#aol2-epic-gold)" stroke-width="2.4"/>' +
+    '<path d="M24 12.4c2.9 0 4.9 2.1 4.9 4.9 0 1.2-.4 2.3-1 3.1l1.5 4.1c-1.6 1-3.4 1.5-5.4 1.5s-3.8-.5-5.4-1.5l1.5-4.1c-.6-.8-1-1.9-1-3.1 0-2.8 2-4.9 4.9-4.9Z" fill="url(#aol2-epic-gold)"/>' +
+    '<path d="M15.8 30.6c2.4-2.2 5.2-3.3 8.2-3.3s5.8 1.1 8.2 3.3c-.9 2.5-4.2 4.6-8.2 4.6s-7.3-2.1-8.2-4.6Z" fill="url(#aol2-epic-gold)" opacity=".88"/>' +
+    '<path d="M24 1.6l2 2.6-2 2.6-2-2.6Z" fill="#ffe9a8"/></svg>';
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  var wrap = document.createElement("div");
+  wrap.className = "aol2-login";
+  wrap.innerHTML =
+    '<button type="button" class="aol2-login-btn" aria-haspopup="menu" aria-expanded="false">' +
+    ICON + '<span class="aol2-login-nick">Entrar</span></button>' +
+    '<div class="aol2-login-panel" role="menu" aria-label="Conta" hidden></div>';
+  var discord = inner.querySelector(".discord-ico");
+  if (discord && discord.nextSibling) inner.insertBefore(wrap, discord.nextSibling);
+  else if (discord) inner.appendChild(wrap);
+  else inner.appendChild(wrap);
+  var btn = wrap.querySelector(".aol2-login-btn");
+  var nickEl = wrap.querySelector(".aol2-login-nick");
+  var panel = wrap.querySelector(".aol2-login-panel");
+  var info = null, busy = false;
+  try {
+    var cached = localStorage.getItem(NICK_KEY);
+    if (cached) info = { nick: cached, login: cached, sub: "" };
+  } catch (e) { /* sem armazenamento */ }
+
+  function post(action, body) {
+    var stop = new AbortController();
+    var timer = setTimeout(function () { stop.abort(); }, 15000);
+    var payload = Object.assign({}, body || {}, { idioma: "pt" });
+    return fetch(API + "/conta/" + action, {
+      method: "POST", credentials: "include", cache: "no-store",
+      referrerPolicy: "origin", signal: stop.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      if (res.status === 401) return { ok: false, fora: true };
+      if (res.status === 429) return { ok: false, erro: "Muitas tentativas. Espere alguns minutos." };
+      if (!res.ok) return { ok: false, rede: true, erro: "Não foi possível falar com o servidor. Tente de novo daqui a pouco." };
+      return res.json();
+    }).catch(function () {
+      return { ok: false, rede: true, erro: "Não foi possível falar com o servidor. Tente de novo daqui a pouco." };
+    }).finally(function () { clearTimeout(timer); });
+  }
+  function infoDe(d) {
+    var sub = d.personagem
+      ? ("Level " + (d.level || "") + (d.classe ? " · " + d.classe : "")).trim()
+      : (d.login || "");
+    return { nick: d.personagem || d.login || "", login: d.login || "", sub: sub };
+  }
+  function guardar(next) {
+    info = next;
+    try {
+      if (next) localStorage.setItem(NICK_KEY, next.nick);
+      else localStorage.removeItem(NICK_KEY);
+    } catch (e) { /* vale só nesta visita */ }
+    render();
+  }
+  function conferir() {
+    return post("dados").then(function (r) {
+      if (r.ok) guardar(infoDe(r));
+      else if (r.fora) guardar(null);
+    });
+  }
+  function render(erro) {
+    btn.classList.toggle("on", !!info);
+    nickEl.textContent = info ? info.nick : "Entrar";
+    btn.setAttribute("aria-label", info ? "Conta de " + info.nick + " — opções da conta" : "Fazer login ou registrar");
+    btn.title = info ? info.nick : "Fazer login";
+    var erroHtml = erro ? '<p class="aol2-login-erro" role="alert">' + esc(erro) + "</p>" : "";
+    if (info) {
+      panel.innerHTML =
+        '<div class="aol2-login-head">' + ICON + "<div>" +
+        '<p class="aol2-login-title">' + esc(info.nick) + "</p>" +
+        '<p class="aol2-login-sub">' + esc(info.sub || info.login) + "</p></div></div>" +
+        '<div class="aol2-login-rule"></div>' +
+        '<a class="aol2-login-cta gold" href="/gerenciar-conta">Gerenciar Conta</a>' +
+        '<p class="aol2-login-sub" style="text-align:center;margin-top:12px">Personagem, conquistas, inventário, amigos e segurança da conta.</p>' +
+        erroHtml +
+        '<button type="button" class="aol2-login-sair"' + (busy ? " disabled" : "") + ">" +
+        (busy ? "Saindo…" : "Sair da conta") + "</button>";
+      panel.querySelector(".aol2-login-sair").addEventListener("click", function () {
+        if (busy) return;
+        busy = true; render();
+        post("sair").then(function (r) {
+          busy = false;
+          if (r.ok || r.fora) guardar(null);
+          else render(r.erro || "Não foi possível sair agora.");
+        });
+      });
+    } else {
+      panel.innerHTML =
+        '<div class="aol2-login-head">' + ICON + "<div>" +
+        '<p class="aol2-login-title">Fazer login</p>' +
+        '<p class="aol2-login-sub">A mesma conta do jogo e do site.</p></div></div>' +
+        '<form class="aol2-login-form" novalidate>' +
+        '<div><label for="aol2-login-usuario">Login</label>' +
+        '<input id="aol2-login-usuario" name="login" type="text" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu login do jogo"></div>' +
+        '<div><label for="aol2-login-senha">Senha</label>' +
+        '<input id="aol2-login-senha" name="senha" type="password" maxlength="128" autocomplete="current-password" placeholder="Sua senha"></div>' +
+        erroHtml +
+        '<button type="submit" class="aol2-login-cta gold"' + (busy ? " disabled" : "") + ">" +
+        (busy ? "Entrando…" : "Entrar") + "</button></form>" +
+        '<div class="aol2-login-rule"></div>' +
+        '<a class="aol2-login-cta ghost" href="/conta">Registrar — criar conta</a>' +
+        '<a class="aol2-login-link" href="/conta#senha">Esqueci a senha</a>';
+      panel.querySelector("form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (busy) return;
+        var login = panel.querySelector('[name="login"]').value.trim();
+        var senha = panel.querySelector('[name="senha"]').value;
+        if (!login || !senha) { render("Digite o login e a senha."); return; }
+        busy = true; render();
+        post("entrar", { login: login, senha: senha }).then(function (r) {
+          if (!r.ok) {
+            busy = false;
+            render(r.erro || "Não foi possível entrar. Confira o login e a senha.");
+            return null;
+          }
+          return post("dados");
+        }).then(function (d) {
+          if (!d) return;
+          busy = false;
+          if (d.ok) guardar(infoDe(d));
+          else if (d.fora) render("O navegador bloqueou a sessão. Libere os cookies deste site e entre de novo.");
+          else render(d.erro || "Não foi possível falar com o servidor.");
+        });
+      });
+    }
+  }
+  btn.addEventListener("click", function () {
+    var abrir = panel.hidden;
+    panel.hidden = !abrir;
+    btn.setAttribute("aria-expanded", String(abrir));
+    if (abrir) conferir();
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!panel.hidden && !wrap.contains(e.target)) {
+      panel.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !panel.hidden) {
+      panel.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    }
+  });
+  window.addEventListener("focus", conferir);
+  render();
+  conferir();
+})();

@@ -190,6 +190,10 @@
       "destination": "/admin/suporte.html"
     },
     {
+      "source": "/admin/tickets",
+      "destination": "/admin/tickets.html"
+    },
+    {
       "source": "/termos",
       "destination": "/api/legal?doc=termos"
     },

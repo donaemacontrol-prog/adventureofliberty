@@ -1003,3 +1003,30 @@ input[type="text"], input[type="email"], input[type="search"], textarea { cursor
   .a2-drop-item:hover, .a2-navlink:hover { transform: none !important; }
   .a2-card:hover, .a2-btn:hover { transform: none !important; }
 }
+
+/* ===== Tarefa A 29/12: hero sobre a arte, âncoras diretas, hover/cursor
+   em todos os itens do menu, proporções sem corte ===== */
+/* Âncora do menu para abaixo do menu flutuante, nunca escondida sob ele. */
+.a2 section[id], .a2 article[id] { scroll-margin-top: 6.5rem; }
+@media (max-width: 767px) { .a2 section[id], .a2 article[id] { scroll-margin-top: 5.75rem; } }
+/* Nada estoura a largura (seção gigante cortando no mobile/desktop). */
+.a2 { overflow-x: clip; }
+.a2 img, .a2 video { max-width: 100%; }
+/* Cursor de clique em tudo que é clicável, inclusive dropdowns/drawer. */
+.a2 a, .a2 button, .a2 [role="button"], .a2 [role="tab"], .a2 [role="menuitem"],
+.a2 select, .a2 summary, .a2 label[for] { cursor: pointer; }
+.a2 button:disabled { cursor: not-allowed; }
+/* Destaque de hover em TODOS os itens do menu (topo, dropdown, idioma,
+   drawer) — só cor/brilho/transform, sem repaint caro. */
+@media (hover: hover) and (pointer: fine) {
+  .a2-navlink:hover {
+    color: var(--a2-gold2);
+    text-shadow: 0 0 16px rgba(232,179,60,.65), 0 1px 8px rgba(0,0,0,.8);
+  }
+  .a2-drop-item:hover { color: var(--a2-gold2); }
+}
+.a2-navlink:focus-visible, .a2-drop-item:focus-visible,
+.a2 button:focus-visible, .a2 a:focus-visible {
+  outline: 2px solid var(--a2-gold);
+  outline-offset: 2px;
+}

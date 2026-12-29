@@ -17,6 +17,11 @@
 "use strict";
 
 const { recordEvent } = require("./_analytics");
+/* Conversa de tickets (aba Tickets do Gerenciar Conta + /admin/tickets):
+   depois do e-mail enviado, grava o ticket no banco para virar conversa.
+   Best-effort: se a tabela ainda não existir (supabase-setup-tickets.sql
+   não rodado), o ticket por e-mail continua valendo igual a antes. */
+const { persistTicket } = require("./tickets");
 
 const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
@@ -484,7 +489,10 @@ async function handler(req, res) {
       /* Contagem anônima do Dashboard: só +1 ticket no dia, sem dados
          de quem abriu. Falha aqui nunca derruba o ticket já enviado. */
       try { await recordEvent({ type: "ticket" }, fetchImpl); } catch (e) {}
-      return json(res, 200, { ok: true, protocol });
+      let saved = false;
+      try { saved = await persistTicket(fetchImpl, { protocol, ticket }); }
+      catch (e) { console.error("[ticket] persist failed: " + str(e && e.message).slice(0, 120)); }
+      return json(res, 200, { ok: true, protocol, saved });
     } catch (e) {
       console.error("[ticket] submit failed: " + str(e && e.message).slice(0, 120));
       return json(res, 502, { ok: false, error: "send" });

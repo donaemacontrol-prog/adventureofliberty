@@ -180,7 +180,7 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
       id="inicio"
       aria-roledescription="carrossel"
       aria-label="Destaques do AOL"
-      className="relative overflow-hidden bg-[var(--a2-ink)]"
+      className="relative flex min-h-[100svh] flex-col overflow-hidden bg-[var(--a2-ink)] md:min-h-[min(100svh,1020px)]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -198,107 +198,51 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
         touchX.current = null;
       }}
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{ background: "radial-gradient(90% 70% at 72% 18%, rgba(232,179,60,.16), transparent 60%), radial-gradient(70% 60% at 12% 90%, rgba(200,16,46,.12), transparent 65%), var(--a2-ink)" }}
-      />
-      <Embers />
-      <div className="relative mx-auto w-full max-w-[1680px] px-3 pt-28 sm:px-5 md:pt-32">
-        <figure
-          key={`media-${idx}`}
-          className="a2-frame a2-fade-slide relative aspect-[16/9] max-h-[74dvh] w-full overflow-hidden border border-[var(--a2-line)] bg-[#0d0a08] shadow-[0_40px_90px_-30px_rgba(0,0,0,.95)]"
-        >
-          {isVideo && !reduced ? (
-            <video
-              key={slideImg}
-              src={slideImg}
-              poster={slide.poster}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              aria-label={slide.title}
-              className="absolute inset-0 h-full w-full object-contain"
+      {/* Arte/vídeo do slide como FUNDO do hero inteiro (cover): texto,
+          botões, chips e miniaturas vivem sobre a imagem — sem moldura
+          flutuando nem caixa/sombra preta separada. */}
+      <div key={`media-${idx}`} className="a2-fade-slide absolute inset-0" aria-hidden={isVideo ? undefined : true}>
+        {isVideo && !reduced ? (
+          <video
+            key={slideImg}
+            src={slideImg}
+            poster={slide.poster}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-label={slide.title}
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+        ) : (
+          <picture>
+            {slide.imgMobile ? <source media="(max-width: 760px)" srcSet={slide.imgMobile} /> : null}
+            <img
+              src={isVideo ? slide.poster || slideImg : slideImg}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover object-[center_28%]"
+              fetchPriority={idx === 0 ? "high" : undefined}
+              loading={idx === 0 ? undefined : "lazy"}
+              decoding="async"
             />
-          ) : (
-            <picture>
-              {slide.imgMobile ? <source media="(max-width: 760px)" srcSet={slide.imgMobile} /> : null}
-              <img
-                src={isVideo ? slide.poster || slideImg : slideImg}
-                alt={slide.title}
-                className="absolute inset-0 h-full w-full object-contain"
-                fetchPriority={idx === 0 ? "high" : undefined}
-                loading={idx === 0 ? undefined : "lazy"}
-                decoding="async"
-              />
-            </picture>
-          )}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[rgba(13,10,8,.92)] via-[rgba(13,10,8,.38)] to-transparent" />
-        </figure>
-
-        {/* Controles fora da área dos botões: setas + miniaturas + contador. */}
-        {list.length > 1 ? (
-          <div className="mt-4 flex items-center justify-end gap-3">
-            <span className="mr-auto font-[family-name:var(--font-rune)] text-xs tabular-nums tracking-[.24em] text-[var(--a2-dim)]" aria-live="polite">
-              {String(idx + 1).padStart(2, "0")} / {String(list.length).padStart(2, "0")} — {slide.thumb}
-            </span>
-            <button
-              type="button"
-              aria-label="Slide anterior"
-              onClick={() => go(idx - 1)}
-              className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] text-[var(--a2-gold2)] transition-[border-color,color,transform] duration-300 hover:-translate-x-0.5 hover:border-[var(--a2-gold)] hover:text-white"
-            >
-              <ChevronLeft size={19} />
-            </button>
-            <div className="flex gap-2" role="tablist" aria-label="Slides do hero">
-              {list.map((sl, i) => (
-                <button
-                  key={`${sl.thumb}-${i}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === idx}
-                  aria-label={`Ver destaque ${sl.thumb}`}
-                  onClick={() => go(i)}
-                  className={`relative h-11 w-16 overflow-hidden border transition-[border-color,opacity,transform] duration-300 hover:-translate-y-0.5 ${
-                    i === idx ? "border-[var(--a2-gold)] opacity-100" : "border-[var(--a2-line)] opacity-55 hover:opacity-90"
-                  }`}
-                >
-                  <img
-                    src={/\.(mp4|webm|mov)(\?|$)/i.test(sl.img) ? sl.poster || "" : sl.img}
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
-                  <span className="absolute inset-x-0 bottom-0 bg-[rgba(13,10,8,.78)] px-1 py-0.5 text-center font-[family-name:var(--font-rune)] text-[9px] font-bold uppercase tracking-[.14em] text-[var(--a2-gold2)]">
-                    {sl.thumb}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              aria-label="Próximo slide"
-              onClick={() => go(idx + 1)}
-              className="flex h-11 w-11 items-center justify-center border border-[var(--a2-line)] text-[var(--a2-gold2)] transition-[border-color,color,transform] duration-300 hover:translate-x-0.5 hover:border-[var(--a2-gold)] hover:text-white"
-            >
-              <ChevronRight size={19} />
-            </button>
-          </div>
-        ) : null}
+          </picture>
+        )}
       </div>
+      {/* Véus só onde precisa: topo sob o menu flutuante e base do texto. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[rgba(13,10,8,.62)] via-transparent to-[rgba(13,10,8,.92)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(13,10,8,.55)] via-transparent to-transparent" />
+      <Embers />
 
-      {/* Conteúdo do slide ativo (key): o anterior sai inteiro — texto e
-          botão — antes de o próximo entrar. Altura mínima evita salto. */}
-      <div key={`content-${idx}`} className="a2-wrap a2-hero-in relative flex min-h-[340px] flex-col items-start gap-5 pb-16 pt-8 md:pb-20">
-        <span className="a2-eyebrow flex items-center gap-3 !text-[13px]">
+      {/* Conteúdo do slide ativo sobre a arte (key: o anterior sai inteiro
+          antes de o próximo entrar — nenhum botão sobrepõe o seguinte). */}
+      <div key={`content-${idx}`} className="a2-wrap a2-hero-in relative flex flex-1 flex-col items-start justify-end gap-4 pb-6 pt-36 md:gap-5 md:pt-40">
+        <span className="a2-eyebrow flex items-center gap-3 !text-[13px] [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
           {kicker}
         </span>
-        <h1 className="a2-giant max-w-3xl text-[12vw] leading-[.95] text-[var(--a2-parch)] sm:text-6xl lg:text-[5.4rem]">
+        <h1 className="a2-giant max-w-3xl text-[11vw] leading-[1.02] text-[var(--a2-parch)] [text-shadow:0_4px_30px_rgba(0,0,0,.9)] sm:text-6xl lg:text-[4.6rem]">
           {title}
         </h1>
         {idx === 0 ? (
@@ -308,7 +252,7 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
             <li className="a2-chip"><i aria-hidden="true" />MMORPG Épico</li>
           </ul>
         ) : null}
-        <p className="max-w-xl border-l-2 border-[var(--a2-gold)] bg-[rgba(13,10,8,.78)] px-4 py-3 text-base leading-relaxed text-[#efe3c2] md:text-lg">
+        <p className="max-w-xl text-base font-medium leading-relaxed text-[#f7efdb] [text-shadow:0_2px_16px_rgba(0,0,0,.95)] md:text-lg">
           {idx === 0 ? settings.heroSubtitle || slide.text : slide.text}
         </p>
         <div className="flex flex-wrap items-center gap-3">
@@ -320,7 +264,60 @@ function Hero({ settings, nav, slides, content }: { settings: Settings; nav: Nav
           ) : null}
         </div>
       </div>
-      <div className="a2-rule relative" />
+
+      {/* Miniaturas + setas DENTRO do hero, abaixo do conteúdo, sobre a arte. */}
+      {list.length > 1 ? (
+        <div className="a2-wrap relative flex items-center justify-end gap-3 pb-8 md:pb-10">
+          <span className="mr-auto font-[family-name:var(--font-rune)] text-xs tabular-nums tracking-[.24em] text-[#e8dcc0] [text-shadow:0_2px_10px_rgba(0,0,0,.9)]" aria-live="polite">
+            {String(idx + 1).padStart(2, "0")} / {String(list.length).padStart(2, "0")} — {slide.thumb}
+          </span>
+          <button
+            type="button"
+            aria-label="Slide anterior"
+            onClick={() => go(idx - 1)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-gold2)] backdrop-blur-sm transition-[border-color,color,transform,background-color] duration-300 hover:-translate-x-0.5 hover:border-[var(--a2-gold)] hover:bg-[rgba(232,179,60,.18)] hover:text-white"
+          >
+            <ChevronLeft size={19} />
+          </button>
+          <div className="flex gap-2" role="tablist" aria-label="Slides do hero">
+            {list.map((sl, i) => (
+              <button
+                key={`${sl.thumb}-${i}`}
+                type="button"
+                role="tab"
+                aria-selected={i === idx}
+                aria-label={`Ver destaque ${sl.thumb}`}
+                onClick={() => go(i)}
+                className={`relative h-11 w-14 shrink-0 overflow-hidden border transition-[border-color,opacity,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[var(--a2-gold)] sm:w-16 ${
+                  i === idx ? "border-[var(--a2-gold)] opacity-100 shadow-[0_0_16px_rgba(232,179,60,.45)]" : "border-[var(--a2-line)] opacity-60 hover:opacity-95"
+                }`}
+              >
+                <img
+                  src={/\.(mp4|webm|mov)(\?|$)/i.test(sl.img) ? sl.poster || "" : sl.img}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                <span className="absolute inset-x-0 bottom-0 bg-[rgba(13,10,8,.78)] px-1 py-0.5 text-center font-[family-name:var(--font-rune)] text-[9px] font-bold uppercase tracking-[.14em] text-[var(--a2-gold2)]">
+                  {sl.thumb}
+                </span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="Próximo slide"
+            onClick={() => go(idx + 1)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.55)] text-[var(--a2-gold2)] backdrop-blur-sm transition-[border-color,color,transform,background-color] duration-300 hover:translate-x-0.5 hover:border-[var(--a2-gold)] hover:bg-[rgba(232,179,60,.18)] hover:text-white"
+          >
+            <ChevronRight size={19} />
+          </button>
+        </div>
+      ) : (
+        <div className="pb-10" />
+      )}
     </section>
   );
 }
@@ -382,7 +379,7 @@ function Classes({ settings, items, content }: { settings: Settings; items: Item
     </span>
   );
   return (
-    <section id="classes" className="texture-parchment a2-sec-parch relative overflow-hidden py-24 md:py-32">
+    <section id="classes" className="texture-parchment a2-sec-parch relative overflow-hidden py-16 md:py-24">
       <div className="a2-wrap">
         <div className="flex flex-wrap items-end justify-between gap-8">
           <ChapterHead
@@ -410,7 +407,7 @@ function Classes({ settings, items, content }: { settings: Settings; items: Item
 
         <Reveal delay={100} className="mt-14">
           {wide ? (
-          <div className="flex h-[560px] gap-2" role="tablist" aria-label="Classes do AOL"
+          <div className="flex h-[500px] gap-2" role="tablist" aria-label="Classes do AOL"
             onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
             {classes.map((c, i) => {
               const isOpen = i === open;
@@ -613,7 +610,7 @@ function Mundo({ items, nav, content }: { items: Item[]; nav: Nav; content: Aol2
               ref={(el) => {
                 refs.current[i] = el;
               }}
-              className="flex flex-col justify-center px-5 py-16 md:px-12 lg:min-h-[100dvh] lg:py-24 xl:px-20"
+              className="flex flex-col justify-center px-5 py-16 md:px-12 lg:min-h-[92dvh] lg:py-20 xl:px-20"
             >
               <Reveal>
                 {!wide ? (
@@ -692,7 +689,7 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
   return (
     <section
       id="download"
-      className="texture-stone relative overflow-hidden bg-[var(--a2-ink2)] py-24 md:py-32"
+      className="texture-stone relative overflow-hidden bg-[var(--a2-ink2)] py-16 md:py-24"
       style={content.download.wallpaper ? { backgroundImage: `linear-gradient(rgba(13,10,8,.88), rgba(13,10,8,.92)), url(${content.download.wallpaper})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
     >
       <div className="a2-wrap">
@@ -701,27 +698,41 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
           title={<>{content.download.heading}</>}
           intro={content.download.intro}
         />
-        <div className="mt-14 grid gap-5 md:grid-cols-2">
+        <div className="mt-12 grid gap-5 md:grid-cols-2">
           {downloads.map((d, i) => {
             const card = content.download.cards[i];
-            const cardImg = card?.img || resolveImage(d.image);
             const cardTitle = card?.title || d.subtitle;
             const cardLink = card?.btnLink || d.link;
             const cardLabel = card?.btnLabel || (i === 0 ? "Baixar para PC" : "Baixar para Android");
+            // Sem imagem (Kaue): ícone épico grande na identidade do site.
+            // Editável no admin pelo campo de imagem do card
+            // (download.aol2_cards[].img): "computador"/"pc"/"monitor" ou
+            // "android"/"celular"/"smartphone" escolhem o ícone; URL de
+            // imagem é ignorada (não vira banner). Sem valor, vale o
+            // título/posição do card.
+            const iconKey = (card?.img || "").trim().toLowerCase();
+            const isAndroid = /android|celular|smartphone|mobile/.test(iconKey)
+              ? true
+              : /computador|pc|monitor|windows|desktop/.test(iconKey)
+                ? false
+                : /android/i.test(cardTitle) || i > 0;
+            const PlatformIcon = isAndroid ? Smartphone : Monitor;
             return (
             <Reveal key={d.id} delay={i * 120}>
               <article className="a2-card group relative overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]">
-                <div className="relative overflow-hidden bg-[radial-gradient(110%_110%_at_50%_30%,#2a2013_0%,#120d0a_62%)]">
-                  {/* Arte inteira, sem corte: contain (sem zoom no hover). */}
-                  <img
-                    src={cardImg}
-                    alt={cardTitle}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-[16/9] w-full object-contain transition-[filter] duration-500 group-hover:brightness-110"
-                  />
-                  <span className="absolute left-5 top-5 flex h-12 w-12 items-center justify-center border border-[var(--a2-line)] bg-[rgba(13,10,8,.82)] text-[var(--a2-gold2)]">
-                    {i === 0 ? <Monitor size={22} /> : <Smartphone size={22} />}
+                <div className="relative flex aspect-[16/8] items-center justify-center overflow-hidden bg-[radial-gradient(90%_120%_at_50%_0%,#3a2d1a_0%,#1d150d_52%,#0d0a08_100%)] sm:aspect-[16/7]">
+                  <span aria-hidden="true" className="a2-conta-glow" />
+                  <span aria-hidden="true" className="absolute left-4 top-4 h-2 w-2 rotate-45 bg-[var(--a2-gold)] opacity-70" />
+                  <span aria-hidden="true" className="absolute right-4 top-4 h-2 w-2 rotate-45 bg-[var(--a2-gold)] opacity-70" />
+                  <span aria-hidden="true" className="absolute bottom-4 left-4 h-2 w-2 rotate-45 bg-[var(--a2-gold)] opacity-70" />
+                  <span aria-hidden="true" className="absolute bottom-4 right-4 h-2 w-2 rotate-45 bg-[var(--a2-gold)] opacity-70" />
+                  <span className="relative flex h-32 w-32 items-center justify-center border border-[rgba(232,179,60,.55)] bg-[rgba(13,10,8,.55)] text-[var(--a2-gold2)] shadow-[0_0_44px_rgba(232,179,60,.22),inset_0_0_28px_rgba(232,179,60,.12)] transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1.5 group-hover:shadow-[0_0_64px_rgba(232,179,60,.4),inset_0_0_34px_rgba(232,179,60,.2)] md:h-36 md:w-36">
+                    <PlatformIcon size={76} strokeWidth={1.1} aria-hidden="true" className="drop-shadow-[0_4px_18px_rgba(232,179,60,.5)]" />
+                    <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border border-[var(--a2-gold)] bg-[#171210]" />
+                    <span aria-hidden="true" className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border border-[var(--a2-gold)] bg-[#171210]" />
+                  </span>
+                  <span className="absolute bottom-4 left-1/2 -translate-x-1/2 font-[family-name:var(--font-rune)] text-[10px] font-bold uppercase tracking-[.34em] text-[rgba(240,199,94,.8)]">
+                    {isAndroid ? "Android" : "Computador"}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-4 p-6 md:p-7">
@@ -775,13 +786,24 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
 function Equipe({ settings, items, content }: { settings: Settings; items: Item[]; content: Aol2Content }) {
   const team = itemsOf(items, "god");
   const [sel, setSel] = useState(0);
+  // Trava de clique igual às Classes (Kaue): sem clique, hover abre;
+  // clicou num membro, ele fica aberto e hover nos outros NÃO troca —
+  // só outro clique troca.
+  const [locked, setLocked] = useState<number | null>(null);
   if (team.length === 0) return null;
   const idx = Math.min(sel, team.length - 1);
+  const pickMember = (i: number) => {
+    setSel(i);
+    setLocked(i);
+  };
+  const hoverMember = (i: number) => {
+    if (locked === null) setSel(i);
+  };
   const member = team[idx] ?? team[0]!;
   // Esquerda: função + descrição (+ setas/contador). Direita: TODOS os
   // membros em cards só com imagem + nome; o selecionado abre maior.
   return (
-    <section id="equipe" className="texture-parchment a2-sec-parch relative overflow-hidden py-24 md:py-32">
+    <section id="equipe" className="texture-parchment a2-sec-parch relative overflow-hidden py-16 md:py-24">
       <div className="a2-wrap grid items-center gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
         <div>
           <ChapterHead
@@ -811,7 +833,7 @@ function Equipe({ settings, items, content }: { settings: Settings; items: Item[
               <button
                 type="button"
                 aria-label="Membro anterior da equipe"
-                onClick={() => setSel((idx + team.length - 1) % team.length)}
+                onClick={() => pickMember((idx + team.length - 1) % team.length)}
                 className="flex h-12 w-12 items-center justify-center border border-[rgba(138,100,32,.5)] text-[#8a6420] transition-[border-color,color,transform] duration-300 hover:-translate-x-0.5 hover:border-[var(--a2-gold)] hover:text-[#1c1710]"
               >
                 <ChevronLeft size={20} />
@@ -819,7 +841,7 @@ function Equipe({ settings, items, content }: { settings: Settings; items: Item[
               <button
                 type="button"
                 aria-label="Próximo membro da equipe"
-                onClick={() => setSel((idx + 1) % team.length)}
+                onClick={() => pickMember((idx + 1) % team.length)}
                 className="flex h-12 w-12 items-center justify-center border border-[rgba(138,100,32,.5)] text-[#8a6420] transition-[border-color,color,transform] duration-300 hover:translate-x-0.5 hover:border-[var(--a2-gold)] hover:text-[#1c1710]"
               >
                 <ChevronRight size={20} />
@@ -843,9 +865,9 @@ function Equipe({ settings, items, content }: { settings: Settings; items: Item[
                   role="tab"
                   aria-selected={isSel}
                   aria-label={`Ver ${fixText(m.title)} — ${fixText(m.subtitle)}`}
-                  onClick={() => setSel(i)}
-                  onMouseEnter={() => setSel(i)}
-                  onFocus={() => setSel(i)}
+                  onClick={() => pickMember(i)}
+                  onMouseEnter={() => hoverMember(i)}
+                  onFocus={() => hoverMember(i)}
                   className="a2-team-card group relative min-w-0 overflow-hidden border text-left"
                   style={{
                     flex: isSel ? "3.2 1 0%" : "1 1 0%",
@@ -866,7 +888,7 @@ function Equipe({ settings, items, content }: { settings: Settings; items: Item[
                       playsInline
                       preload="metadata"
                       aria-hidden="true"
-                      className="h-[380px] w-full object-cover object-top transition-[filter,transform] duration-700 md:h-[480px]"
+                      className="h-[340px] w-full object-cover object-top transition-[filter,transform] duration-700 md:h-[430px]"
                       style={{ filter: isSel ? "none" : "saturate(.45) brightness(.62)", transform: isSel ? "scale(1.02)" : "scale(1)" }}
                     />
                   ) : img ? (
@@ -876,11 +898,11 @@ function Equipe({ settings, items, content }: { settings: Settings; items: Item[
                       aria-hidden="true"
                       loading="lazy"
                       decoding="async"
-                      className="h-[380px] w-full object-cover object-top transition-[filter,transform] duration-700 md:h-[480px]"
+                      className="h-[340px] w-full object-cover object-top transition-[filter,transform] duration-700 md:h-[430px]"
                       style={{ filter: isSel ? "none" : "saturate(.45) brightness(.62)", transform: isSel ? "scale(1.02)" : "scale(1)" }}
                     />
                   ) : (
-                    <span className="block h-[380px] w-full md:h-[480px]" aria-hidden="true" />
+                    <span className="block h-[340px] w-full md:h-[430px]" aria-hidden="true" />
                   )}
                   <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(13,10,8,.94)] via-[rgba(13,10,8,.55)] to-transparent px-1.5 pb-3 pt-12 text-center">
                     <span
@@ -923,7 +945,7 @@ function NovidadeEvento({ items, nav }: { items: Item[]; nav: Nav }) {
   const latest = news[0];
   const eventoAtivo = concursoAtivo();
   return (
-    <section className="a2-sec-teal relative overflow-hidden py-24 md:py-32">
+    <section className="a2-sec-teal relative overflow-hidden py-16 md:py-24">
       <div className="a2-wrap">
         <ChapterHead
           eyebrow="Novidades de Liberty"
@@ -1015,13 +1037,13 @@ export function FaqBlock({ settings, items, nav }: { settings: Settings; items: 
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid gap-3 lg:grid-cols-2">
+        <div className="mt-6 columns-1 gap-3 lg:columns-2">
           {filtered.map((f, i) => {
             const isOpen = open === i;
             return (
               <article
                 key={f.id}
-                className={`border transition-colors duration-300 ${isOpen ? "border-[rgba(232,179,60,.75)] bg-[rgba(232,179,60,.06)]" : "border-[var(--a2-line)] bg-[rgba(13,10,8,.5)]"}`}
+                className={`mb-3 break-inside-avoid border transition-colors duration-300 ${isOpen ? "border-[rgba(232,179,60,.75)] bg-[rgba(232,179,60,.06)]" : "border-[var(--a2-line)] bg-[rgba(13,10,8,.5)]"}`}
               >
                 <button
                   type="button"
@@ -1068,7 +1090,7 @@ export function FaqBlock({ settings, items, nav }: { settings: Settings; items: 
 
 function FaqSection({ settings, items, nav, content }: { settings: Settings; items: Item[]; nav: Nav; content: Aol2Content }) {
   return (
-    <section id="faq" className="relative bg-[var(--a2-ink)] py-24 md:py-32">
+    <section id="faq" className="relative bg-[var(--a2-ink)] py-16 md:py-24">
       <div className="a2-wrap">
         <ChapterHead
           eyebrow={content.faq.eyebrow}
@@ -1102,10 +1124,10 @@ function FinalCta({ nav }: { nav: Nav }) {
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[var(--a2-ink)] via-[rgba(13,10,8,.35)] to-[rgba(13,10,8,.92)]" />
-      <div className="a2-wrap relative flex min-h-[78dvh] flex-col items-center justify-center gap-6 py-28 text-center">
+      <div className="a2-wrap relative flex min-h-[68dvh] flex-col items-center justify-center gap-6 py-20 text-center">
         <Reveal className="flex flex-col items-center gap-6">
           <span className="a2-eyebrow">Alpha Fechado</span>
-          <h2 className="a2-giant max-w-4xl pb-2 text-5xl leading-[1.38] text-[var(--a2-parch)] sm:text-6xl lg:text-7xl">
+          <h2 className="a2-giant max-w-4xl pb-2 text-4xl leading-[1.3] text-[var(--a2-parch)] sm:text-5xl lg:text-6xl">
             Sua lenda
             <br />
             <span className="a2-gold-text">começa agora</span>
