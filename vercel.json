@@ -10,7 +10,7 @@
       "destination": "/assets/favicon-2026-48.png"
     },
     {
-      "destination": "/admin.html",
+      "destination": "/admin/dashboard.html",
       "source": "/admin"
     },
     {
@@ -18,7 +18,7 @@
       "destination": "/admin/dashboard.html"
     },
     {
-      "destination": "/admin.html",
+      "destination": "/admin/dashboard.html",
       "source": "/admin/"
     },
     {
@@ -236,6 +236,14 @@
     {
       "source": "/admin/personagem",
       "destination": "/admin/personagem.html"
+    },
+    {
+      "source": "/admin/conquistas",
+      "destination": "/admin/conquistas.html"
+    },
+    {
+      "source": "/admin/aol2",
+      "destination": "/admin/aol2.html"
     }
   ],
   "redirects": [

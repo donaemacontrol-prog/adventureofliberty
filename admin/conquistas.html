@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conquistas — Painel Administrativo AOL</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/admin-tickets.css?v=20261229t1">
+<link rel="stylesheet" href="/css/admin-conquistas.css?v=20261229c1">
+<link rel="icon" type="image/png" href="/assets/favicon-2026.png">
+</head>
+<body class="atk-body">
+<header class="atk-top">
+  <a class="atk-logo" href="/admin" aria-label="Painel Administrativo AOL"><img src="/assets/logo-aol-2026.webp" alt="AOL"></a>
+  <div>
+    <h1>Conquistas</h1>
+    <p>Habilite conquistas para um usuário/personagem: digite o nome, clique nas conquistas e envie. O jogador vê em <strong>Gerenciar Conta &gt; Conquistas</strong> e na <a href="/personagem" target="_blank" rel="noopener">Página do Personagem</a> em tempo real.</p>
+  </div>
+  <span class="atk-user" id="acqUser" hidden></span>
+  <button class="atk-btn ghost" type="button" id="acqLogout" hidden>Sair</button>
+</header>
+
+<main class="atk-main">
+  <section class="atk-login" id="acqLogin" hidden>
+    <h2>Área do administrador</h2>
+    <p>Entre com o mesmo login e senha do painel. Só acessos com permissão de <strong>Conta</strong> (ou admin total) habilitam conquistas.</p>
+    <form id="acqLoginForm" autocomplete="off">
+      <label>Login<input name="login" type="text" autocomplete="username" placeholder="Digite seu login"></label>
+      <label>Senha<input name="senha" type="password" autocomplete="current-password" placeholder="Digite sua senha"></label>
+      <p class="atk-msg" id="acqLoginMsg" role="status" aria-live="polite"></p>
+      <button class="atk-btn" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <section id="acqApp" hidden>
+    <form class="acq-search" id="acqSearchForm" autocomplete="off">
+      <label>Usuário / personagem
+        <input id="acqNome" type="text" maxlength="32" placeholder="Digite o nome do personagem" autocomplete="off" spellcheck="false">
+      </label>
+      <button class="atk-btn acq-buscar" type="submit" id="acqBuscar">Buscar</button>
+    </form>
+    <p class="atk-msg acq-msg" id="acqMsg" role="status" aria-live="polite">Digite o nome do usuário/personagem para ver as conquistas atuais dele.</p>
+
+    <div class="acq-toolbar">
+      <p class="acq-count" id="acqCount" role="status" aria-live="polite"></p>
+      <div class="acq-actions">
+        <button class="atk-mini" type="button" id="acqLimpar" disabled>Limpar seleção</button>
+        <button class="atk-mini acq-revogar" type="button" id="acqRevogar" disabled>Revogar selecionadas</button>
+        <button class="atk-btn acq-enviar" type="button" id="acqEnviar" disabled>Enviar</button>
+      </div>
+    </div>
+    <p class="atk-note">Clique numa conquista para selecionar. <strong>Enviar</strong> habilita as selecionadas que ele ainda não tem; <strong>Revogar</strong> remove as selecionadas que ele já tem. Conquista clara com data = já habilitada.</p>
+    <div id="acqGroups"></div>
+    <div class="acq-toolbar acq-toolbar-bottom">
+      <p class="acq-count" id="acqCountBottom"></p>
+      <div class="acq-actions">
+        <button class="atk-mini acq-revogar" type="button" id="acqRevogarBottom" disabled>Revogar selecionadas</button>
+        <button class="atk-btn acq-enviar" type="button" id="acqEnviarBottom" disabled>Enviar</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/js/admin-conquistas.js?v=20261229c1"></script>
+</body>
+</html>

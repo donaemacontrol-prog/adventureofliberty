@@ -1,0 +1,318 @@
+/* AOL — Adventure of Liberty | api/votacao.js
+   Votação de evento (página /eventos/<slug>):
+   GET  /api/votacao?slug=<slug>[&login=<login>]
+        -> evento, opções com mídia, contagem em tempo real e meu voto.
+   POST /api/votacao { slug, option_id, login, personagem }
+        -> vota ou MOVE o voto da conta (1 voto por conta, garantido
+           pela unique (event_id, user_key) + upsert transacional da
+           função event_vote_cast — supabase-setup-evento-votacao.sql).
+
+   Login do site = conta do servidor do amigo
+   (contas.adventureofliberty.com, cookie HttpOnly de OUTRO domínio):
+   esta função não recebe esse cookie e não tem como conferi-lo
+   sozinha. A página prova a sessão direto no servidor do amigo
+   (POST /conta/dados com credentials) antes de votar e manda o
+   login/personagem para cá; o anti-duplo é do servidor (unique +
+   upsert), mas um cliente malicioso poderia declarar o login de
+   outra conta — limitação declarada. Para fechar de vez, basta o
+   servidor de contas emitir um token assinado e definir
+   EVENT_VOTE_SECRET na Vercel: com a variável presente, esta API só
+   aceita voto com `token` HMAC-SHA256 válido de
+   base64url(JSON{login, exp}) + "." + base64url(assinatura), e o
+   login declarado sem token é recusado. Token do Supabase Auth
+   (Authorization: Bearer) também é aceito e conferido de verdade.
+   EVENT_VOTE_ALLOW_CLAIMED_LOGIN=false desliga o login declarado
+   mesmo sem segredo (aí só token assinado/Supabase vota).
+   Sem SUPABASE_SERVICE_ROLE_KEY: 503 not_configured, nada gravado. */
+"use strict";
+
+const crypto = require("crypto");
+
+const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
+const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LOGIN_RE = /^[\p{L}\p{N}][\p{L}\p{N} _'\-.@]{0,63}$/u;
+
+const str = v => (v === undefined || v === null ? "" : String(v));
+const env = name => str(process.env[name]).trim();
+const arr = v => (Array.isArray(v) ? v : []);
+function supabaseUrl() { return (env("SUPABASE_URL") || SUPABASE_URL_DEFAULT).replace(/\/+$/, ""); }
+function anonKey() { return env("SUPABASE_ANON_KEY") || SUPABASE_ANON_DEFAULT; }
+function configured() { return !!env("SUPABASE_SERVICE_ROLE_KEY"); }
+function normLogin(v) { return str(v).trim().replace(/\s+/g, " ").slice(0, 64); }
+function userKeyOf(login) { return normLogin(login).toLowerCase(); }
+function validLogin(login) { return !!login && LOGIN_RE.test(login); }
+
+function effStatus(ev, now = Date.now()) {
+  if (ev.ends_at && new Date(ev.ends_at).getTime() < now) return "ended";
+  if (ev.starts_at && new Date(ev.starts_at).getTime() > now) return "upcoming";
+  if (ev.status === "ended") return "ended";
+  if (ev.starts_at) return "active";
+  return ev.status || "active";
+}
+function mediaType(url, declared) {
+  if (["image", "video", "gif"].includes(str(declared))) return str(declared);
+  const u = str(url).toLowerCase().split(/[?#]/)[0];
+  if (/\.(mp4|webm|mov|mkv)$/.test(u)) return "video";
+  if (/\.gif$/.test(u)) return "gif";
+  return url ? "image" : null;
+}
+
+/* Token assinado do servidor de contas (quando o amigo emitir). */
+function verifyVoteToken(token, now = Date.now()) {
+  const secret = env("EVENT_VOTE_SECRET");
+  const parts = str(token).split(".");
+  if (!secret || parts.length !== 2) return null;
+  const expected = crypto.createHmac("sha256", secret).update(parts[0]).digest();
+  let given;
+  try { given = Buffer.from(parts[1], "base64url"); } catch (e) { return null; }
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    const login = normLogin(data && data.login);
+    if (!validLogin(login) || !(Number(data.exp) > now)) return null;
+    return { login, personagem: normLogin(data.personagem || data.nome), via: "token" };
+  } catch (e) { return null; }
+}
+
+/* Identidade de quem vota, da mais forte para a mais fraca. */
+async function identidade(fetchImpl, req, payload) {
+  const token = str(payload && payload.token).trim();
+  if (token) {
+    const signed = verifyVoteToken(token);
+    if (signed) return signed;
+    if (env("EVENT_VOTE_SECRET")) return null; /* token inválido não cai para declarado */
+  } else if (env("EVENT_VOTE_SECRET")) {
+    /* Com segredo configurado, voto só com token assinado (ou Supabase). */
+    const supa = await identidadeSupabase(fetchImpl, req);
+    return supa;
+  }
+  const supa = await identidadeSupabase(fetchImpl, req);
+  if (supa) return supa;
+  if (env("EVENT_VOTE_ALLOW_CLAIMED_LOGIN") === "false") return null;
+  const login = normLogin(payload && (payload.login || payload.usuario));
+  if (!validLogin(login)) return null;
+  return { login, personagem: normLogin(payload.personagem || payload.nome), via: "conta" };
+}
+async function identidadeSupabase(fetchImpl, req) {
+  const auth = str(req.headers && (req.headers.authorization || req.headers.Authorization));
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return null;
+  try {
+    const res = await fetchImpl(`${supabaseUrl()}/auth/v1/user`, {
+      headers: { apikey: anonKey(), Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const user = await res.json().catch(() => null);
+    if (!user || !user.id) return null;
+    const login = normLogin(str(user.email).split("@")[0]) || ("supabase-" + user.id.slice(0, 8));
+    return { login, personagem: "", via: "supabase", userKey: "supabase:" + user.id };
+  } catch (e) { return null; }
+}
+
+/* ---------- Supabase REST (service_role) ---------- */
+async function sbRest(fetchImpl, path, opts = {}) {
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  if (opts.prefer) headers.Prefer = opts.prefer;
+  const res = await fetchImpl(`${supabaseUrl()}/rest/v1${path}`, {
+    method: opts.method || "GET", headers,
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  const text = await res.text().catch(() => "");
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+  if (!res.ok) {
+    const err = new Error("db " + res.status);
+    err.status = res.status;
+    err.db = data;
+    throw err;
+  }
+  return data;
+}
+const tabelaAusente = e =>
+  e && (e.status === 404 ||
+    /event_poll_options|event_vote_|poll_enabled/.test(str(e.db && (e.db.message || e.db.hint || e.db.code))));
+
+async function buscaEvento(fetchImpl, slug, eventId) {
+  const filtro = eventId
+    ? `id=eq.${encodeURIComponent(eventId)}`
+    : `slug=eq.${encodeURIComponent(slug)}`;
+  const rows = await sbRest(fetchImpl,
+    `/events?select=id,slug,title,status,starts_at,ends_at,poll_enabled,poll_question,poll_options&${filtro}&limit=1`);
+  return arr(rows)[0] || null;
+}
+
+/* Estado completo: opções (tabela nova; sem ela, as poll_options do
+   evento sem contagem) + contagens + meu voto. */
+async function estado(fetchImpl, ev, ident) {
+  let options = [];
+  let counts = new Map();
+  let meuVoto = null;
+  let tabelasOk = true;
+  try {
+    const rows = await sbRest(fetchImpl,
+      `/event_poll_options?select=id,label,media_url,media_type,description,sort&event_id=eq.${ev.id}&order=sort.asc,created_at.asc`);
+    options = arr(rows);
+    const countRows = await sbRest(fetchImpl, "/rpc/event_vote_counts", {
+      method: "POST", body: { p_event_id: ev.id },
+    }).catch(async () => {
+      /* Sem a função (setup parcial): conta direto na tabela. */
+      const votes = await sbRest(fetchImpl,
+        `/event_votes?select=option_id&event_id=eq.${ev.id}&user_key=not.is.null&option_id=not.is.null&limit=100000`);
+      const map = new Map();
+      for (const v of arr(votes)) map.set(v.option_id, (map.get(v.option_id) || 0) + 1);
+      return [...map].map(([option_id, votes]) => ({ option_id, votes }));
+    });
+    counts = new Map(arr(countRows).map(r => [r.option_id, Number(r.votes) || 0]));
+    if (ident) {
+      const key = ident.userKey || userKeyOf(ident.login);
+      const mine = await sbRest(fetchImpl,
+        `/event_votes?select=option_id&event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(key)}&limit=1`);
+      meuVoto = arr(mine)[0] ? arr(mine)[0].option_id : null;
+    }
+  } catch (e) {
+    if (!tabelaAusente(e)) throw e;
+    tabelasOk = false;
+    options = arr(ev.poll_options).map((o, i) => {
+      const obj = o && typeof o === "object" ? o : { label: str(o) };
+      const media = str(obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video).trim() || null;
+      return { id: null, label: str(obj.label).trim(), media_url: media, media_type: mediaType(media, obj.media_type), description: str(obj.description).trim() || null, sort: i };
+    }).filter(o => o.label);
+  }
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  return {
+    ok: true,
+    evento: {
+      id: ev.id, slug: ev.slug, title: ev.title,
+      status: effStatus(ev),
+      poll_enabled: ev.poll_enabled !== false && (ev.poll_enabled === true || options.length > 0),
+      poll_question: str(ev.poll_question).trim() || "Vote na sua opção favorita",
+      starts_at: ev.starts_at || null, ends_at: ev.ends_at || null,
+    },
+    opcoes: options.map(o => ({
+      id: o.id, label: o.label,
+      media_url: o.media_url || null,
+      media_type: mediaType(o.media_url, o.media_type),
+      description: o.description || null,
+      votos: o.id ? (counts.get(o.id) || 0) : 0,
+      pct: total && o.id ? Math.round(((counts.get(o.id) || 0) / total) * 100) : 0,
+    })),
+    total_votos: total,
+    meu_voto: meuVoto,
+    logado: !!ident,
+    tabelas_ok: tabelasOk,
+  };
+}
+
+/* Rate-limit simples em memória (por instância): voto é leve, mas
+   martelar a API não precisa passar. */
+const rateBuckets = new Map();
+function rateLimited(key, limit, now = Date.now()) {
+  const hits = (rateBuckets.get(key) || []).filter(t => now - t < 60 * 1000);
+  if (hits.length >= limit) { rateBuckets.set(key, hits); return true; }
+  hits.push(now); rateBuckets.set(key, hits); return false;
+}
+
+function json(res, status, body) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.end(JSON.stringify(body));
+}
+const ERROS_RPC = {
+  poll_disabled: [409, "poll_disabled", "Este evento não está com a votação aberta."],
+  event_ended: [409, "event_ended", "A votação deste evento já encerrou."],
+  event_upcoming: [409, "event_upcoming", "A votação abre quando o evento começar."],
+  option_not_found: [400, "option_not_found", "Opção de votação inválida para este evento."],
+  event_not_found: [404, "event_not_found", "Evento não encontrado."],
+  auth_required: [401, "auth", "Entre na sua conta para votar."],
+};
+
+async function handler(req, res, fetchImpl = fetch) {
+  if (!configured()) {
+    return json(res, 503, {
+      ok: false, error: "not_configured",
+      message: "Falta SUPABASE_SERVICE_ROLE_KEY nas variáveis de ambiente da Vercel: sem ela a votação não grava votos. Nada foi alterado.",
+    });
+  }
+  const method = str(req.method || "GET").toUpperCase();
+  const ip = str(req.headers && (req.headers["x-forwarded-for"] || req.headers["x-real-ip"])).split(",")[0].trim() || "sem-ip";
+  try {
+    let payload = {};
+    if (method === "POST") {
+      payload = req.body;
+      if (typeof payload === "string") { try { payload = JSON.parse(payload); } catch (e) { payload = null; } }
+      if (!payload || typeof payload !== "object") return json(res, 400, { ok: false, error: "body" });
+    } else if (method === "GET") {
+      const q = req.query || {};
+      let fromUrl = {};
+      try { fromUrl = Object.fromEntries(new URL(str(req.url), "http://localhost").searchParams); } catch (e) {}
+      payload = { ...fromUrl, ...q };
+    } else {
+      return json(res, 405, { ok: false, error: "method_not_allowed" });
+    }
+
+    const slug = str(payload.slug || payload.evento).trim().slice(0, 120);
+    const eventId = str(payload.event_id).trim();
+    if (!slug && !UUID_RE.test(eventId)) {
+      return json(res, 400, { ok: false, error: "invalid_event", message: "Informe o evento (slug)." });
+    }
+    const ev = await buscaEvento(fetchImpl, slug, UUID_RE.test(eventId) ? eventId : "");
+    if (!ev) return json(res, 404, { ok: false, error: "event_not_found", message: "Evento não encontrado." });
+
+    if (method === "GET") {
+      const ident = await identidade(fetchImpl, req, payload).catch(() => null);
+      return json(res, 200, await estado(fetchImpl, ev, ident));
+    }
+
+    /* POST: votar / mover voto */
+    const optionId = str(payload.option_id || payload.opcao_id).trim();
+    if (!UUID_RE.test(optionId)) {
+      return json(res, 400, { ok: false, error: "option_not_found", message: "Escolha uma opção para votar." });
+    }
+    const ident = await identidade(fetchImpl, req, payload);
+    if (!ident) {
+      return json(res, 401, { ok: false, error: "auth", message: "Entre na sua conta para votar." });
+    }
+    const key = ident.userKey || userKeyOf(ident.login);
+    if (rateLimited(`voto:${ip}:${key}`, 30)) {
+      return json(res, 429, { ok: false, error: "rate", message: "Muitos votos seguidos. Espere um pouco." });
+    }
+    let moved = false;
+    try {
+      const rows = await sbRest(fetchImpl, "/rpc/event_vote_cast", {
+        method: "POST",
+        body: {
+          p_event_id: ev.id, p_option_id: optionId,
+          p_user_key: key, p_user_login: ident.login,
+          p_user_name: ident.personagem || null,
+        },
+      });
+      moved = !!(arr(rows)[0] && arr(rows)[0].moved);
+    } catch (e) {
+      const msg = str(e.db && e.db.message);
+      for (const [code, [status, error, message]] of Object.entries(ERROS_RPC)) {
+        if (msg.includes(code)) return json(res, status, { ok: false, error, message });
+      }
+      throw e;
+    }
+    const out = await estado(fetchImpl, ev, ident);
+    return json(res, 200, { ...out, votado: true, voto_movido: moved });
+  } catch (e) {
+    if (tabelaAusente(e)) {
+      return json(res, 502, {
+        ok: false, error: "tables_missing",
+        message: "As tabelas da votação ainda não existem no Supabase: rode supabase-setup-evento-votacao.sql no SQL Editor do projeto aolonline. Nenhum voto foi gravado.",
+      });
+    }
+    console.error("[votacao] failed err=" + str(e && e.message).slice(0, 120));
+    return json(res, 502, { ok: false, error: "server", message: "Não foi possível falar com o servidor agora. Tente de novo." });
+  }
+}
+
+module.exports = handler;
+module.exports.effStatus = effStatus;
+module.exports.verifyVoteToken = verifyVoteToken;
+module.exports.userKeyOf = userKeyOf;
+module.exports.mediaType = mediaType;

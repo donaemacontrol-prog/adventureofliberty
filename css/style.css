@@ -744,6 +744,31 @@ body:not([data-page="novidades"]) #inicio.hero::after{
 .poll-bar{height:8px;border-radius:99px;background:#efe3c2;overflow:hidden;margin:-4px 0 12px}
 .poll-bar i{display:block;height:100%;background:linear-gradient(90deg,#e9c15c,#b98a1e);border-radius:99px}
 .poll-voted-note{color:var(--muted);font-size:14px;margin-top:6px}
+/* votação em cards lado a lado: mídia em cima, Votar dentro do card */
+.poll-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px;margin-top:16px}
+.poll-card{display:flex;flex-direction:column;border:1px solid rgba(138,100,32,.35);border-radius:14px;overflow:hidden;background:#fff}
+.poll-card.meu-voto{border-color:var(--gold);box-shadow:0 0 0 2px rgba(212,164,55,.45)}
+.poll-card-media{aspect-ratio:4/3;background:#120d0a;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.poll-card-media img,.poll-card-media video{width:100%;height:100%;object-fit:cover;display:block}
+.poll-card-sem-midia{color:#e8c96a;font-size:34px;background:linear-gradient(160deg,#241c11,#120d0a)}
+.poll-card-body{display:flex;flex-direction:column;gap:8px;padding:14px;flex:1}
+.poll-card .poll-label{font-weight:700;font-size:17px;margin:0}
+.poll-desc{color:var(--muted);font-size:14px;margin:0}
+.poll-vote-btn{margin-top:auto;width:100%}
+.poll-vote-btn:disabled{opacity:.55;cursor:not-allowed}
+.poll-count{margin:2px 0 0;font-size:14px;color:#5a4a2c}
+.poll-card .poll-bar{margin:0}
+.poll-meu{margin:0;font-size:13px;font-weight:700;color:#7a5a12}
+.poll-msg{margin:12px 0 0;font-size:14px;min-height:1em}
+.poll-msg.ok{color:#166534}
+.poll-msg.erro{color:#b91c1c}
+.poll-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,6,2,.72)}
+.poll-modal[hidden]{display:none}
+.poll-modal-card{max-width:440px;width:100%;background:#fffdf6;border:1px solid rgba(212,175,55,.6);border-radius:16px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.poll-modal-card h3{font-family:var(--font-title);margin:0 0 10px}
+.poll-modal-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+@media(max-width:640px){.poll-cards{grid-template-columns:1fr 1fr;gap:10px}.poll-card-body{padding:10px}.poll-card .poll-label{font-size:15px}}
+@media(max-width:420px){.poll-cards{grid-template-columns:1fr}}
 /* ---------- youtubers / apoiadores ---------- */
 .yt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
 .yt-card{border:1px solid rgba(138,100,32,.35);border-radius:16px;overflow:hidden;background:#fffdf6;display:flex;flex-direction:column}

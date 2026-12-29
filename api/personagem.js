@@ -450,6 +450,39 @@ async function doSupabase(nome, links, ctx) {
   }
 }
 
+/* Conquistas habilitadas no painel (/admin/conquistas -> tabela
+   character_achievements) valem SEMPRE, mesmo quando o perfil vem do
+   servidor do jogo ou do seed da Equipe: união por id, data mais
+   antiga vence. Sem isso, ligar CHARACTER_API_URL esconderia o que a
+   equipe habilitou pelo painel. Falha de leitura = perfil como veio. */
+async function mesclaConquistasDoPainel(perfil, nome, ctx) {
+  try {
+    const lower = encodeURIComponent(nome.toLowerCase());
+    const res = await sbGet(
+      "/character_achievements?select=achievement_id,unlocked_at&character_lower=eq." + lower);
+    if (!res.ok || !arr(res.data).length) return perfil;
+    const doPainel = new Map(arr(res.data).map(r => [str(r.achievement_id), r.unlocked_at || null]));
+    for (const c of perfil.conquistas) {
+      if (!doPainel.has(c.id)) continue;
+      const dataPainel = doPainel.get(c.id);
+      if (!c.unlocked) { c.unlocked = true; c.unlocked_at = dataPainel; }
+      else if (dataPainel && (!c.unlocked_at || dataPainel < c.unlocked_at)) c.unlocked_at = dataPainel;
+    }
+    const apoiador = perfil.conquistas.some(c => c.id === "apoiador" && c.unlocked);
+    if (apoiador && !perfil.personagem.apoiador) {
+      perfil.personagem.apoiador = true;
+      const config = (ctx && ctx.config) || normalizaConfigSelos(null);
+      const badges = perfil.personagem.badges || (perfil.personagem.badges = []);
+      if (config.mostrarApoiador && !badges.some(b => b.id === SELO_APOIADOR.id)) {
+        const selo = { ...SELO_APOIADOR, label: config.apoiadorLabel };
+        const devIdx = badges.findIndex(b => b.id === SELO_DESENVOLVEDOR.id);
+        badges.splice(devIdx >= 0 ? devIdx + 1 : 0, 0, selo);
+      }
+    }
+    return perfil;
+  } catch (e) { return perfil; }
+}
+
 function json(res, status, body, cache) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -480,7 +513,7 @@ async function handler(req, res) {
 
   const doJogo = await doServidorDoJogo(nome, links, ctx);
   if (doJogo && doJogo.perfil) {
-    return json(res, 200, doJogo.perfil, "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
+    return json(res, 200, await mesclaConquistasDoPainel(doJogo.perfil, nome, ctx), "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
   }
   if (!doJogo || doJogo.notFound) {
     const doBanco = await doSupabase(nome, links, ctx);
@@ -488,14 +521,14 @@ async function handler(req, res) {
       return json(res, 200, doBanco, "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
     }
     if (seed) {
-      return json(res, 200, perfilSeed(seed, links, ctx), "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
+      return json(res, 200, await mesclaConquistasDoPainel(perfilSeed(seed, links, ctx), nome, ctx), "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
     }
     return json(res, 404, { ok: false, error: "not_found" }, "public, max-age=30, s-maxage=30");
   }
   /* Servidor do jogo configurado mas falhando: membro da equipe ainda
      aparece como aguardando sincronização; o resto é erro honesto. */
   if (seed) {
-    return json(res, 200, perfilSeed(seed, links, ctx), "public, max-age=30, s-maxage=30");
+    return json(res, 200, await mesclaConquistasDoPainel(perfilSeed(seed, links, ctx), nome, ctx), "public, max-age=30, s-maxage=30");
   }
   return json(res, 502, { ok: false, error: "server" });
 }
@@ -507,3 +540,4 @@ module.exports.EQUIPE_SEED = EQUIPE_SEED;
 module.exports.CATALOGO = CATALOGO;
 module.exports.montaSelos = montaSelos;
 module.exports.normalizaConfigSelos = normalizaConfigSelos;
+module.exports.mesclaConquistasDoPainel = mesclaConquistasDoPainel;

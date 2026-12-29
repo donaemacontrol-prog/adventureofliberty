@@ -13,7 +13,9 @@ const SUPABASE_ANON_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 const ADMIN_EMAIL_SUFFIX = "@admin.aol";
 const SESSION_KEY = "aol-admin-session";
 /* Página atual: definida por cada arquivo admin/*.html (window.ADMIN_PAGE).
-   Sem ela (admin.html), o admin logado cai direto na 1ª página liberada. */
+   A raiz /admin (admin.html, PAGE_ID "dashboard") abre direto no
+   Dashboard para quem tem a permissão dele — nunca no hero do site;
+   deslogado, o boot mostra o login do painel direto. */
 const PAGE_ID = window.ADMIN_PAGE || "";
 
 const ASSETS = [
@@ -55,7 +57,7 @@ const state = {
   media: [],
   accesses: [],
   revokedAccesses: [], // logins removidos nesta sessão (a linha já saiu do banco)
-  tab: "hero",
+  tab: "dashboard",
   editingNews: null, // objeto da notícia em edição (com blocks)
   editingEvent: null, editingYoutuber: null, editingSupporter: null,
   editingYtPost: null, ytPostsFor: null, // youtuber cujos posts estão sendo editados
@@ -1239,7 +1241,6 @@ function fromLocalInput(v) {
 /* ---------- abas (filtradas pelo escopo do acesso) ---------- */
 const TABS = [
   { id: "dashboard", label: "Dashboard", scope: "dashboard" },
-  { id: "aol2", label: "AOL 2 · Imagens", scope: "aol2" },
   { id: "hero", label: "Hero", scope: "hero" },
   { id: "classes", label: "Classes", scope: "classes" },
   { id: "mapas", label: "Mapas", scope: "mapas" },
@@ -1249,6 +1250,7 @@ const TABS = [
   { id: "progresso", label: "Progresso", scope: "progresso" },
   { id: "conta", label: "Conta", scope: "conta" },
   { id: "personagem", label: "Página do Personagem", scope: "conta" },
+  { id: "conquistas", label: "Conquistas", scope: "conta" },
   { id: "suporte", label: "Suporte", scope: "suporte" },
   { id: "faq", label: "FAQ", scope: "faq" },
   { id: "menu", label: "Menu e Links", scope: "menu" },
@@ -1280,10 +1282,6 @@ function visibleTabs() {
        estilo — para o youtuber vinculado, o escopo youtubers sozinho não
        conta (ele não edita o estilo da página de Youtubers). */
     if (t.id === "secoes") return SECTION_STYLE_KEYS.some(k => canEdit(k) && !(isLinkedYoutuberMod() && k === "youtubers"));
-    /* "AOL 2 · Imagens" reúne todas as seções: aparece se o acesso pode
-       editar ao menos uma delas; dentro, cada grupo respeita o escopo
-       da própria seção (grupo sem permissão nasce travado). */
-    if (t.id === "aol2") return AOL2_GROUPS.some(g => aol2CanGroup(g));
     return state.scope.includes("*") || state.scope.includes(t.scope);
   });
 }
@@ -1300,18 +1298,17 @@ function visibleTabs() {
    17 páginas numa linha só ficavam cortadas, principalmente no celular.
    Cada grupo só aparece se tiver ao menos 1 página liberada para o acesso. */
 const MENU_GROUPS = [
-  { label: "Painel", ids: ["dashboard", "aol2"] },
+  { label: "Painel", ids: ["dashboard"] },
   { label: "Conteúdo", ids: ["novidades", "eventos", "youtubers", "posts", "apoiadores"] },
-  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "conta", "personagem", "progresso", "suporte", "faq"] },
+  { label: "O jogo", ids: ["hero", "classes", "mapas", "dungeons", "equipe", "download", "conta", "personagem", "conquistas", "progresso", "suporte", "faq"] },
   { label: "Site", ids: ["menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"] },
 ];
 /* Ordem do side nav do DESKTOP (igual à do menu do site): lista plana.
    O menu hambúrguer do celular continua usando MENU_GROUPS acima. */
-const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "personagem", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos", "aol2"];
+const NAV_ORDER = ["dashboard", "hero", "novidades", "download", "progresso", "eventos", "youtubers", "posts", "apoiadores", "equipe", "classes", "mapas", "dungeons", "faq", "conta", "personagem", "conquistas", "suporte", "menu", "footer", "secoes", "secoes-site", "servidor", "manutencao", "midia", "acessos"];
 /* Ícones do menu do painel (SVG inline na identidade dourada do AOL). */
 const TAB_ICONS = {
   dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
-  aol2: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5.5-4.5L14 17l3-2.5L21 18"/><path d="M18.5 2.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
   hero: '<path d="M12 3l2.2 5.3L20 9l-4.2 3.9 1.2 5.6L12 15.7 7 18.5l1.2-5.6L4 9l5.8-.7z"/>',
   novidades: '<path d="M4 11v3l13 5V6L4 11z"/><path d="M7 14v5a2 2 0 0 0 4 0v-3.5"/>',
   download: '<path d="M12 4v11"/><path d="M6 11l6 6 6-6"/><path d="M4 20h16"/>',
@@ -1327,6 +1324,7 @@ const TAB_ICONS = {
   faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.5V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
   conta: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.4-5.4 7-5.4s6.2 1.8 7 5.4"/>',
   personagem: '<path d="M8 21h11a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2h4"/><path d="M19 17H5a2 2 0 0 0-2 2v2h16z"/><path d="M9 8h8M9 12h6"/>',
+  conquistas: '<circle cx="12" cy="14" r="5.5"/><path d="M12 11.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2L9.1 13.6l2-.3z"/><path d="M8.5 9.5L6 3.5h4l2 3.2 2-3.2h4l-2.5 6"/>',
   suporte: '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19a3 3 0 0 1-3 2h-2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   footer: '<path d="M5 4h14v16H5z"/><path d="M5 16h14"/>',
@@ -2903,7 +2901,7 @@ function renderEventos() {
         <button type="button" class="icon-btn" data-act="edit-event" data-id="${ev.id}">Editar</button>
         <button type="button" class="icon-btn danger" data-act="del-event" data-id="${ev.id}">Excluir</button>
       </span></div>
-      <p style="color:#6f6a5e;font-size:13px">${esc(eventStatusLabel(ev))}${dates ? " • " + esc(dates) : ""}</p>
+      <p style="color:#6f6a5e;font-size:13px">${esc(eventStatusLabel(ev))}${dates ? " • " + esc(dates) : ""}${pollEnabledOf(ev) ? ` • Votação ligada (${pollOptionsOf(ev).filter(o => o.label.trim()).length} opção(ões))` : " • Sem votação"}</p>
       <p style="color:#3a3128;font-size:14px">${esc(ev.excerpt || ev.subtitle || "")}</p></div>`;
   }).join("");
   return `<div class="admin-card" data-section="eventos"><h2>Eventos</h2><p>Textos da página de Eventos. O evento ativo aparece em destaque no site; os futuros aparecem embaçados com “Em breve” e contagem regressiva; os encerrados vão para “Eventos anteriores”.</p>
@@ -2917,11 +2915,36 @@ function renderEventos() {
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-event">+ Novo evento</button></div>
     ${adminPlus("Eventos", rows || '<p class="admin-empty">Nenhum evento ainda.</p>', true)}</div>`;
 }
+/* Opção de votação: texto + mídia (imagem/vídeo/gif pelo upload
+   existente do painel). O id da tabela event_poll_options é casado
+   pelo texto ao salvar, para editar/reordenar não apagar os votos. */
+function pollOptionItemHTML(o, i) {
+  return listItemHTML(`Opção ${i + 1}${o.label ? " — " + o.label : ""}`,
+    field("Texto da opção (participante)", "label", o.label || "") +
+    imageField("Imagem ou vídeo da opção", "media_url", o.media_url || "") +
+    field("Descrição curta (opcional)", "description", o.description || "", { type: "textarea", rows: 2 }), i);
+}
+function pollOptionsOf(ev) {
+  return (Array.isArray(ev.poll_options) ? ev.poll_options : []).map(o => {
+    const obj = o && typeof o === "object" ? o : { label: String(o || "") };
+    return {
+      label: obj.label || "",
+      media_url: obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video || "",
+      description: obj.description || "",
+    };
+  });
+}
+function pollEnabledOf(ev) {
+  if (typeof ev.poll_enabled === "boolean") return ev.poll_enabled;
+  /* Banco sem a coluna (setup da votação não rodado): vale o formato
+     antigo — pergunta + opções = votação ligada. */
+  return !!(String(ev.poll_question || "").trim() && pollOptionsOf(ev).some(o => o.label.trim()));
+}
 function renderEventEditor() {
   const ev = state.editingEvent;
-  const poll = (ev.poll_options || []).map(o => ({ label: typeof o === "string" ? o : (o.label || "") }));
+  const poll = pollOptionsOf(ev);
   return `<div class="admin-card"><h2>${ev.id ? "Editar evento" : "Novo evento"}</h2>
-    <p>Monte o evento com banner, textos e blocos, igual às notícias. A votação é opcional: crie a pergunta e as opções e os visitantes votam na página do evento (1 voto por pessoa, com o resultado em % depois de votar).</p>
+    <p>Monte o evento com banner, textos e blocos, igual às notícias. Na votação, escolha se este evento terá votação, monte as opções com imagem/vídeo e o jogador logado vota na página do evento (1 voto por conta, podendo mudar o voto; contagem em tempo real).</p>
     <div class="news-editor"><div data-news-form>
       ${adminPlus("Dados do evento", field("Título", "title", ev.title || "") +
       field("Slug (URL)", "slug", ev.slug || "", { hint: "Gerado do título se ficar vazio. A página fica em /eventos/<slug>." }) +
@@ -2933,9 +2956,11 @@ function renderEventEditor() {
         ${field("Início do evento", "starts_at", ev.starts_at || "", { type: "datetime-local" })}
         ${field("Fim do evento", "ends_at", ev.ends_at || "", { type: "datetime-local" })}
       </div>`, true)}
-      ${adminPlus("Votação (opcional)", field("Pergunta da votação", "poll_question", ev.poll_question || "", { hint: "Deixe em branco para não ter votação neste evento." }) +
-      `<div data-list="poll_options">${poll.map((o, i) => listItemHTML(`Opção ${i + 1}`, field("Texto da opção", "label", o.label || ""), i)).join("")}</div>
-      <div class="block-add"><button type="button" class="btn btn-ghost btn-small" data-act="add-poll">+ incluir opção de votação</button></div>`)}
+      ${adminPlus("Votação", field("Este evento terá votação?", "poll_enabled", pollEnabledOf(ev) ? "sim" : "nao", { type: "select", options: [{ value: "sim", label: "Sim — votação ligada" }, { value: "nao", label: "Não — sem votação" }], hint: "Ligada sem opções, a página mostra a votação em preparação até você adicionar as opções aqui. Só conta logada vota (1 voto por conta, pode mudar)." }) +
+      field("Pergunta da votação", "poll_question", ev.poll_question || "", { hint: "Ex.: Qual desenho deve virar o mascote do AOL?" }) +
+      `<div data-list="poll_options">${poll.map((o, i) => pollOptionItemHTML(o, i)).join("")}</div>
+      <div class="block-add"><button type="button" class="btn btn-ghost btn-small" data-act="add-poll">+ incluir opção de votação</button></div>
+      <p class="hint">Cada opção vira um card lado a lado na página do evento, com a mídia em cima e o botão Votar dentro do card. Renomear o texto de uma opção cria uma opção nova (os votos da antiga somem); trocar só a mídia/descrição ou reordenar mantém os votos.</p>`)}
       ${adminPlus("Conteúdo do evento (blocos)", `<div data-list="blocks">${(ev.blocks || []).map(blockItemHTML).join("")}</div>
       <div class="block-add">
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
@@ -2958,7 +2983,12 @@ function collectEventForm() {
   const data = collectForm(form);
   data.blocks = (data.blocks || []).map(b => ({ type: b.type || "text", content: b.content || "" }))
     .filter(b => String(b.content).trim());
-  data.poll_options = (data.poll_options || []).map(o => ({ label: (o.label || "").trim() })).filter(o => o.label);
+  data.poll_options = (data.poll_options || []).map(o => ({
+    label: (o.label || "").trim(),
+    media_url: (o.media_url || "").trim(),
+    description: (o.description || "").trim(),
+  })).filter(o => o.label);
+  data.poll_enabled = data.poll_enabled === "sim";
   return data;
 }
 async function saveEvent() {
@@ -2978,15 +3008,67 @@ async function saveEvent() {
     ends_at: fromLocalInput(d.ends_at),
     poll_question: d.poll_question || "",
     poll_options: d.poll_options || [],
+    poll_enabled: !!d.poll_enabled,
   };
   try {
-    if (ev.id) await sb(`/rest/v1/events?id=eq.${ev.id}`, { method: "PATCH", body, prefer: "return=representation" });
-    else await sb("/rest/v1/events", { method: "POST", body, prefer: "return=representation" });
+    let saved = null, semColuna = false;
+    try {
+      saved = ev.id
+        ? await sb(`/rest/v1/events?id=eq.${ev.id}`, { method: "PATCH", body, prefer: "return=representation" })
+        : await sb("/rest/v1/events", { method: "POST", body, prefer: "return=representation" });
+    } catch (e) {
+      /* Banco sem poll_enabled (supabase-setup-evento-votacao.sql não
+         rodado): salva no formato antigo e avisa, sem perder o evento. */
+      if (!/poll_enabled/.test(e.message)) throw e;
+      semColuna = true;
+      const { poll_enabled, ...legacy } = body;
+      saved = ev.id
+        ? await sb(`/rest/v1/events?id=eq.${ev.id}`, { method: "PATCH", body: legacy, prefer: "return=representation" })
+        : await sb("/rest/v1/events", { method: "POST", body: legacy, prefer: "return=representation" });
+    }
+    const eventId = (saved && saved[0] && saved[0].id) || ev.id;
+    let syncErro = "";
+    if (eventId) {
+      try { await syncPollOptions(eventId, d.poll_options || []); }
+      catch (e) { syncErro = e.message; }
+    }
     state.events = await sb("/rest/v1/events?select=*&order=starts_at.asc.nullsfirst,created_at.desc");
     state.editingEvent = null;
     renderTab();
-    toast("Evento salvo e publicado.");
+    if (semColuna || syncErro) {
+      toast("Evento salvo, mas a votação precisa do setup: rode supabase-setup-evento-votacao.sql no Supabase para ligar a votação e gravar as opções com mídia.", true);
+    } else {
+      toast(body.poll_enabled
+        ? `Evento salvo e publicado, com votação ligada (${body.poll_options.length} opção(ões)).`
+        : "Evento salvo e publicado, sem votação.");
+    }
   } catch (e) { toast("Erro ao salvar o evento: " + e.message, true); }
+}
+/* Sincroniza event_poll_options casando pelo texto da opção: editar
+   mídia/descrição e reordenar preserva o id (e os votos); opção nova
+   entra, opção removida/renomeada sai (votos dela são apagados). */
+async function syncPollOptions(eventId, options) {
+  const mediaType = url => /\.(mp4|webm|mov|mkv)(\?|#|$)/i.test(url) ? "video"
+    : /\.gif(\?|#|$)/i.test(url) ? "gif" : url ? "image" : null;
+  const existing = await sb(`/rest/v1/event_poll_options?select=id,label&event_id=eq.${eventId}&order=sort.asc,created_at.asc`);
+  const livres = [...(existing || [])];
+  for (const [i, o] of options.entries()) {
+    const idx = livres.findIndex(x => x.label === o.label);
+    const row = {
+      event_id: eventId, label: o.label,
+      media_url: o.media_url || null, media_type: mediaType(o.media_url || ""),
+      description: o.description || null, sort: i,
+    };
+    if (idx >= 0) {
+      const [hit] = livres.splice(idx, 1);
+      await sb(`/rest/v1/event_poll_options?id=eq.${hit.id}`, { method: "PATCH", body: row, prefer: "return=minimal" });
+    } else {
+      await sb("/rest/v1/event_poll_options", { method: "POST", body: row, prefer: "return=minimal" });
+    }
+  }
+  for (const rest of livres) {
+    await sb(`/rest/v1/event_poll_options?id=eq.${rest.id}`, { method: "DELETE", prefer: "return=minimal" });
+  }
 }
 
 /* ---------- youtubers ---------- */
@@ -4325,7 +4407,13 @@ function paintDashWeek(agg) {
 }
 
 
-/* ---------- AOL 2 / Imagens do site ----------
+/* ---------- AOL 2 / Imagens do site (aba removida do menu) ----------
+   A aba "AOL 2 · Imagens" saiu do painel (pedido do Kaue): sem item
+   em TABS/MENU_GROUPS/NAV_ORDER e /admin/aol2 redireciona para
+   /admin/midia. As funções editoras abaixo ficam preservadas (não
+   deletadas) porque as abas próprias/Mídia editam as mesmas chaves
+   de site_content e o snapshot pode reaproveitá-las; nenhuma é
+   chamada pelo menu.
    Página única e organizada com TODAS as imagens e textos das seções
    do AOL 2 (hero/chips, download, conta, equipe, classes, mapas —
    Red Forest —, dungeons — Ninho da Aranha —, novidades, eventos,
@@ -4891,7 +4979,7 @@ async function saveAol2Group(groupId, card) {
 
 /* ---------- dispatcher de abas ---------- */
 const RENDERERS = {
-  dashboard: renderDashboard, aol2: renderAol2,
+  dashboard: renderDashboard,
   hero: renderHero, classes: renderClasses, mapas: renderMapas, dungeons: renderDungeons,
   equipe: renderEquipe, download: renderDownload, progresso: renderProgresso, suporte: renderSuporte,
   conta: renderConta, faq: renderFaq, menu: renderMenu, footer: renderFooter, secoes: renderSecoes, "secoes-site": renderSecoesSite, novidades: renderNovidades,
@@ -5325,7 +5413,7 @@ document.addEventListener("click", async e => {
     const listEl = $("[data-list='poll_options']");
     if (!listEl) return;
     const tmp = document.createElement("div");
-    tmp.innerHTML = listItemHTML(`Opção ${listEl.children.length + 1}`, field("Texto da opção", "label", ""), listEl.children.length);
+    tmp.innerHTML = pollOptionItemHTML({ label: "", media_url: "", description: "" }, listEl.children.length);
     const optEl = tmp.firstElementChild;
     listEl.appendChild(optEl);
     const optBody = optEl.querySelector(":scope > .menu-item-body");
@@ -5338,7 +5426,7 @@ document.addEventListener("click", async e => {
   }
   if (act === "new-event") {
     if (!canEdit("eventos")) { toast("Seu acesso não pode criar eventos.", true); return; }
-    state.editingEvent = { id: null, title: "", slug: "", subtitle: "", excerpt: "", banner_image_url: "", status: "upcoming", starts_at: "", ends_at: "", poll_question: "", poll_options: [{ label: "" }], blocks: [{ type: "text", content: "" }] };
+    state.editingEvent = { id: null, title: "", slug: "", subtitle: "", excerpt: "", banner_image_url: "", status: "upcoming", starts_at: "", ends_at: "", poll_question: "", poll_enabled: false, poll_options: [{ label: "", media_url: "", description: "" }], blocks: [{ type: "text", content: "" }] };
     renderTab();
     return;
   }
@@ -6080,7 +6168,8 @@ function wireShellEvents() {
    A URL é ajustada sem recarregar a página (nada de tela branca 2x). */
 function enterApp() {
   showApp();
-  if (!PAGE_ID) {
+  const isAdminRoot = !PAGE_ID || /^\/?admin\/?$/.test(location.pathname) || location.pathname.endsWith("/admin.html");
+  if (isAdminRoot) {
     /* Abre no Dashboard quem tem a permissão dele (desktop e celular);
        quem não tem cai na primeira área permitida (Posts do youtuber
        vinculado ou a 1ª aba do escopo). */

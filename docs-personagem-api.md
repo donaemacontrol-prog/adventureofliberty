@@ -182,6 +182,45 @@ acima é o preferido.
 
 Emblema de cada id: `/assets/emblemas/<id>.webp` no site oficial.
 
+## Conquistas habilitadas pelo painel (`/admin/conquistas`)
+
+A equipe habilita/revoga as 17 conquistas para um usuário/personagem
+na aba **Conquistas** do painel (`/admin/conquistas`, permissão Conta
+ou admin total), sem depender do servidor do jogo:
+
+- `GET /api/conquistas?nome=<personagem>` — estado atual (perfil
+  existe?, quais das 17 estão habilitadas e desde quando);
+- `POST /api/conquistas` `{ "nome": "OZY", "conquistas": ["alpha",
+  "apoiador"], "acao": "habilitar" }` (ou `"acao": "revogar"`).
+
+Auth: token do Supabase Auth do painel + `admin_permissions`
+(`admin`, `mod:*` ou escopo `conta`), mesmo padrão de
+`api/tickets.js`. A escrita é com `service_role` em
+`character_profiles` (upsert, `public=true`, sem apagar
+level/classe já gravados; a flag `apoiador` acompanha a conquista) e
+`character_achievements` (upsert com `unlocked_at`; reabilitar
+preserva a data original; revogar apaga a linha). Sem
+`SUPABASE_SERVICE_ROLE_KEY` na Vercel a API responde
+`503 not_configured` com mensagem clara e nada é gravado; sem as
+tabelas, `502 tables_missing` (rodar `supabase-setup-personagem.sql`).
+
+**Tempo real para o jogador:** o Gerenciar Conta
+(`js/gerenciar-conquistas.js`) busca `GET /api/personagem?nome=<nick>`
+(nick do DOM/`localStorage`, polling leve de 20s com a aba visível +
+foco/volta à aba) e destranca os cards correspondentes (claro + data
++ contagem x/17); revogação re-tranca o que a sincronização abriu.
+A Página do Personagem lê a mesma tabela — conquista `apoiador`
+habilitada acende o selo **Apoiador do AOL**.
+
+**União com o servidor do jogo:** mesmo com `CHARACTER_API_URL`
+ligada, `/api/personagem` mescla as conquistas de
+`character_achievements` (habilitadas pelo painel) às que o servidor
+mandar — união por `id`, data mais antiga vence. Ou seja: o servidor
+do jogo não precisa conhecer as concessões do painel, e elas nunca
+somem por ele responder sem elas. (Revogar no painel remove só a
+concessão do painel; se o servidor também mandar o `id`, ele continua
+valendo — quem concede pelo jogo revoga pelo jogo.)
+
 ## Alternativa sem endpoint: sincronizar no Supabase
 
 Se for mais fácil empurrar os dados em vez de expor endpoint: rodar
@@ -261,7 +300,7 @@ Cache curto (`max-age=60`) e sem CORS aberto: API de mesma origem do site.
 | `CHARACTER_API_URL` | para ligar o servidor do jogo | Endpoint do amigo (formas acima) |
 | `CHARACTER_API_KEY` | não | Chave enviada em `Authorization: Bearer` e `x-api-key` |
 | `SUPABASE_URL` | não | Padrão: projeto oficial aolonline |
-| `SUPABASE_SERVICE_ROLE_KEY` | não | Leitura das tabelas de personagem ignorando RLS (senão usa a publishable pública, só perfil público) |
+| `SUPABASE_SERVICE_ROLE_KEY` | para `/admin/conquistas` | Escrita das conquistas pelo painel (sem ela, `503 not_configured`); na leitura de `/api/personagem`, lê as tabelas ignorando RLS (senão usa a publishable pública, só perfil público) |
 | `SUPABASE_ANON_KEY` | não | Substitui a publishable padrão, se um dia ela rotacionar |
 
 Nenhuma chave secreta vai para o navegador: a página só usa a chave

@@ -90,81 +90,235 @@
     if (a && b) return `${a} — ${b}`;
     return a || b || "";
   }
-  /* ---------- votação ---------- */
-  function voterId() {
-    let id = localStorage.getItem("aol_voter_id");
-    if (!id) { id = "v-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10); localStorage.setItem("aol_voter_id", id); }
-    return id;
+  /* ---------- votação (conta logada, 1 voto por conta) ---------- */
+  const CONTA_API = location.hostname === "localhost"
+    ? "http://localhost:7781"
+    : "https://contas.adventureofliberty.com";
+  const pollState = { ev: null, opcoes: [], total: 0, meuVoto: null, conta: null, contaChecked: false, busy: false, tabelasOk: true };
+
+  /* Sessão da conta do jogo (servidor do amigo, cookie HttpOnly):
+     a página prova o login direto lá — mesmo /conta/dados do menu. */
+  async function conferirConta() {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      const res = await fetch(CONTA_API + "/conta/dados", {
+        method: "POST", credentials: "include", cache: "no-store",
+        referrerPolicy: "origin", signal: ctrl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idioma: "pt" }),
+      }).finally(() => clearTimeout(timer));
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      pollState.conta = data && data.ok && data.login
+        ? { login: String(data.login), personagem: String(data.personagem || "") }
+        : null;
+    } catch (e) { pollState.conta = null; }
+    pollState.contaChecked = true;
+    return pollState.conta;
   }
-  function myVote(eventId) {
-    try { return JSON.parse(localStorage.getItem("aol_votes") || "{}")[eventId]; } catch (e) { return undefined; }
+  function pollEnabled(ev) {
+    if (typeof ev.poll_enabled === "boolean") return ev.poll_enabled;
+    return !!(String(ev.poll_question || "").trim() &&
+      Array.isArray(ev.poll_options) && ev.poll_options.length);
   }
-  function saveMyVote(eventId, idx) {
-    let all = {};
-    try { all = JSON.parse(localStorage.getItem("aol_votes") || "{}"); } catch (e) {}
-    all[eventId] = idx;
-    localStorage.setItem("aol_votes", JSON.stringify(all));
+  function opcoesLegadas(ev) {
+    return (Array.isArray(ev.poll_options) ? ev.poll_options : []).map((o, i) => {
+      const obj = o && typeof o === "object" ? o : { label: String(o || "") };
+      const media = String(obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video || "").trim();
+      return { id: null, label: String(obj.label || "").trim(), media_url: media || null, description: String(obj.description || "").trim(), votos: 0, pct: 0, sort: i };
+    }).filter(o => o.label);
   }
-  async function loadVotes(eventId) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/event_votes?select=option_index&event_id=eq.${eventId}`, {
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-    });
-    if (!res.ok) return [];
-    return res.json();
+  function pollMsg(text, kind) {
+    const el = $("#pollMsg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "poll-msg" + (kind ? " " + kind : "");
   }
-  function renderPoll(ev, votes, votedIdx) {
+  function cardHTML(o) {
+    const ended = effStatus(pollState.ev) === "ended";
+    const upcoming = effStatus(pollState.ev) === "upcoming";
+    const meu = pollState.meuVoto && o.id && pollState.meuVoto === o.id;
+    const media = o.media_url
+      ? `<div class="poll-card-media">${mediaHTMLLocal(o.media_url, "", o.label, true)}</div>`
+      : `<div class="poll-card-media poll-card-sem-midia" aria-hidden="true">◆</div>`;
+    const btnLabel = meu ? "Seu voto ✓" : pollState.meuVoto ? "Mover voto para esta" : "Votar";
+    return `<article class="poll-card${meu ? " meu-voto" : ""}" data-poll-card="${escapeHtml(o.id || "")}">
+      ${media}
+      <div class="poll-card-body">
+        <h4 class="poll-label">${escapeHtml(o.label)}</h4>
+        ${o.description ? `<p class="poll-desc">${escapeHtml(o.description)}</p>` : ""}
+        <button class="btn btn-gold poll-vote-btn" type="button" data-poll-vote="${escapeHtml(o.id || "")}" ${ended || upcoming || meu ? "disabled" : ""}>${ended ? "Votação encerrada" : upcoming ? "Votação em breve" : btnLabel}</button>
+        <p class="poll-count" data-poll-count><strong>${o.votos || 0}</strong> voto${(o.votos || 0) === 1 ? "" : "s"} · ${o.pct || 0}%</p>
+        <div class="poll-bar"><i data-poll-bar style="width:${o.pct || 0}%"></i></div>
+        ${meu ? `<p class="poll-meu">Você votou nesta opção. Votar em outra move o seu voto.</p>` : ""}
+      </div>
+    </article>`;
+  }
+  function renderPoll() {
+    const wrap = $("#pollWrap");
+    const ev = pollState.ev;
+    if (!wrap || !ev || !pollEnabled(ev)) { if (wrap) wrap.innerHTML = ""; return; }
+    const ended = effStatus(ev) === "ended";
+    const upcoming = effStatus(ev) === "upcoming";
+    let html = `<div class="poll"><h3>${escapeHtml(ev.poll_question || "Vote na sua opção favorita")}</h3>`;
+    if (!pollState.opcoes.length) {
+      html += `<p class="poll-voted-note">A votação deste evento está ligada e em preparação: as opções participantes serão adicionadas pela equipe em breve.</p>`;
+    } else {
+      html += `<p class="poll-voted-note" data-poll-total>${pollState.total} voto${pollState.total === 1 ? "" : "s"}${ended ? " — votação encerrada" : upcoming ? " — a votação abre quando o evento começar" : " — contagem em tempo real"}</p>`;
+      if (!ended && !upcoming) {
+        html += pollState.conta
+          ? `<p class="poll-voted-note">Você está logado como <strong>${escapeHtml(pollState.conta.personagem || pollState.conta.login)}</strong>: 1 voto por conta, e votar em outra opção move o seu voto.</p>`
+          : `<p class="poll-voted-note">Para votar é preciso estar logado na sua conta do AOL.</p>`;
+      }
+      html += `<div class="poll-cards">${pollState.opcoes.map(cardHTML).join("")}</div>`;
+    }
+    html += `<p class="poll-msg" id="pollMsg" role="status" aria-live="polite"></p></div>`;
+    wrap.innerHTML = html;
+    wrap.querySelectorAll("[data-poll-vote]").forEach(btn =>
+      btn.addEventListener("click", () => votar(btn.dataset.pollVote, btn)));
+  }
+  /* Atualiza só números/barras/botões — sem remontar os cards
+     (vídeo da opção não reinicia a cada contagem). */
+  function atualizarContagem() {
     const wrap = $("#pollWrap");
     if (!wrap) return;
-    const options = Array.isArray(ev.poll_options) ? ev.poll_options.map(o => typeof o === "string" ? o : (o.label || "")) : [];
-    if (!options.length) { wrap.innerHTML = ""; return; }
-    const counts = options.map(() => 0);
-    votes.forEach(v => { if (counts[v.option_index] != null) counts[v.option_index]++; });
-    const total = votes.length;
-    const ended = effStatus(ev) === "ended";
-    const showResults = ended || votedIdx !== undefined;
-    let html = `<div class="poll"><h3>${escapeHtml(ev.poll_question || "Vote!")}</h3>`;
-    options.forEach((label, i) => {
-      const pct = total ? Math.round((counts[i] / total) * 100) : 0;
-      if (showResults) {
-        html += `<div class="poll-opt${votedIdx === i ? " selected" : ""}"><span class="poll-label">${escapeHtml(label)}${votedIdx === i ? " — seu voto" : ""}</span><span class="poll-pct">${pct}%</span></div>
-          <div class="poll-bar"><i style="width:${pct}%"></i></div>`;
-      } else {
-        html += `<label class="poll-opt" data-opt="${i}"><input type="radio" name="poll" value="${i}"><span class="poll-label">${escapeHtml(label)}</span></label>`;
+    const totalEl = wrap.querySelector("[data-poll-total]");
+    if (totalEl) {
+      const ended = effStatus(pollState.ev) === "ended";
+      const upcoming = effStatus(pollState.ev) === "upcoming";
+      totalEl.textContent = `${pollState.total} voto${pollState.total === 1 ? "" : "s"}${ended ? " — votação encerrada" : upcoming ? " — a votação abre quando o evento começar" : " — contagem em tempo real"}`;
+    }
+    pollState.opcoes.forEach(o => {
+      const card = o.id && wrap.querySelector(`[data-poll-card="${CSS.escape(o.id)}"]`);
+      if (!card) return;
+      const meu = pollState.meuVoto === o.id;
+      card.classList.toggle("meu-voto", meu);
+      const count = card.querySelector("[data-poll-count]");
+      if (count) count.innerHTML = `<strong>${o.votos || 0}</strong> voto${(o.votos || 0) === 1 ? "" : "s"} · ${o.pct || 0}%`;
+      const bar = card.querySelector("[data-poll-bar]");
+      if (bar) bar.style.width = (o.pct || 0) + "%";
+      const btn = card.querySelector("[data-poll-vote]");
+      if (btn && effStatus(pollState.ev) === "active") {
+        btn.disabled = !!meu || pollState.busy;
+        btn.textContent = meu ? "Seu voto ✓" : pollState.meuVoto ? "Mover voto para esta" : "Votar";
       }
+      let nota = card.querySelector(".poll-meu");
+      if (meu && !nota) {
+        nota = document.createElement("p");
+        nota.className = "poll-meu";
+        nota.textContent = "Você votou nesta opção. Votar em outra move o seu voto.";
+        card.querySelector(".poll-card-body").appendChild(nota);
+      } else if (!meu && nota) nota.remove();
     });
-    if (showResults) {
-      html += `<p class="poll-voted-note">${total} voto${total === 1 ? "" : "s"}${ended ? " — votação encerrada" : " — obrigado por votar!"}</p>`;
-    } else {
-      html += `<div class="admin-actions" style="margin-top:6px"><button class="btn btn-gold" type="button" id="pollVoteBtn">Votar</button></div>`;
+  }
+  function aplicarEstado(data) {
+    if (!data || data.ok !== true) return false;
+    const idsAntes = pollState.opcoes.map(o => o.id).join(",");
+    pollState.opcoes = Array.isArray(data.opcoes) ? data.opcoes : [];
+    pollState.total = Number(data.total_votos) || 0;
+    pollState.meuVoto = data.meu_voto || null;
+    pollState.tabelasOk = data.tabelas_ok !== false;
+    if (pollState.ev && data.evento) {
+      pollState.ev.poll_enabled = data.evento.poll_enabled;
+      pollState.ev.poll_question = data.evento.poll_question;
     }
-    html += `</div>`;
-    wrap.innerHTML = html;
-    if (!showResults) {
-      wrap.querySelectorAll(".poll-opt").forEach(opt => opt.addEventListener("click", () => {
-        wrap.querySelectorAll(".poll-opt").forEach(o => o.classList.remove("selected"));
-        opt.classList.add("selected");
-      }));
-      const btn = $("#pollVoteBtn");
-      if (btn) btn.addEventListener("click", async () => {
-        const sel = wrap.querySelector(".poll-opt.selected input");
-        if (!sel) { alert("Escolha uma opção para votar."); return; }
-        const idx = Number(sel.value);
-        btn.disabled = true; btn.textContent = "Enviando voto…";
-        try {
-          const res = await fetch(`${SUPABASE_URL}/rest/v1/event_votes`, {
-            method: "POST",
-            headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-            body: JSON.stringify({ event_id: ev.id, option_index: idx, voter_id: voterId() }),
-          });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          saveMyVote(ev.id, idx);
-          renderPoll(ev, [...votes, { option_index: idx }], idx);
-        } catch (e) {
-          btn.disabled = false; btn.textContent = "Votar";
-          alert("Não foi possível registrar o voto. Tente de novo.");
-        }
+    if (idsAntes !== pollState.opcoes.map(o => o.id).join(",") || !$("#pollWrap .poll-cards")) renderPoll();
+    else atualizarContagem();
+    return true;
+  }
+  async function buscarVotacao() {
+    const ev = pollState.ev;
+    if (!ev) return;
+    const params = new URLSearchParams({ slug: ev.slug, t: String(Date.now()) });
+    if (pollState.conta) params.set("login", pollState.conta.login);
+    try {
+      const res = await fetch("/api/votacao?" + params.toString(), {
+        headers: { Accept: "application/json" }, cache: "no-store",
       });
+      const data = await res.json().catch(() => null);
+      if (res.ok) aplicarEstado(data);
+      /* Erro da API: mantém os cards já mostrados, sem inventar contagem. */
+    } catch (e) { /* rede: próximo ciclo tenta de novo */ }
+  }
+  function abrirModalLogin() {
+    let modal = $("#pollLoginModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "pollLoginModal";
+      modal.className = "poll-modal";
+      modal.innerHTML = `<div class="poll-modal-card" role="dialog" aria-modal="true" aria-labelledby="pollLoginTitle">
+        <h3 id="pollLoginTitle">Entre na sua conta para votar</h3>
+        <p>A votação é só para contas do AOL: 1 voto por conta, e você pode mudar o voto enquanto o evento estiver ativo.</p>
+        <div class="poll-modal-actions">
+          <a class="btn btn-gold" href="/gerenciar-conta">Entrar na conta</a>
+          <a class="btn btn-ghost" href="/conta">Criar conta</a>
+          <button class="btn btn-ghost" type="button" data-poll-close>Agora não</button>
+        </div>
+      </div>`;
+      document.body.appendChild(modal);
+      modal.addEventListener("click", e => {
+        if (e.target === modal || e.target.closest("[data-poll-close]")) modal.hidden = true;
+      });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") modal.hidden = true; });
     }
+    modal.hidden = false;
+    const first = modal.querySelector("a,button");
+    if (first) first.focus();
+  }
+  async function votar(optionId, btn) {
+    if (pollState.busy) return;
+    if (!pollState.contaChecked) await conferirConta();
+    if (!pollState.conta) { abrirModalLogin(); return; }
+    if (!optionId) {
+      pollMsg("A votação ainda está sendo preparada pela equipe. Tente de novo em instantes.", "erro");
+      buscarVotacao();
+      return;
+    }
+    pollState.busy = true;
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Enviando voto…";
+    try {
+      const res = await fetch("/api/votacao", {
+        method: "POST", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: pollState.ev.slug, option_id: optionId,
+          login: pollState.conta.login, personagem: pollState.conta.personagem,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.status === 401) { pollState.conta = null; abrirModalLogin(); return; }
+      if (!res.ok || !data || data.ok !== true) {
+        throw new Error((data && data.message) || "Não foi possível registrar o voto. Tente de novo.");
+      }
+      aplicarEstado(data);
+      pollMsg(data.voto_movido
+        ? "Voto movido! Seu voto agora está nesta opção."
+        : "Voto registrado. Obrigado por participar!", "ok");
+    } catch (e) {
+      pollMsg(e.message, "erro");
+    } finally {
+      pollState.busy = false;
+      btn.disabled = false;
+      if (btn.textContent === "Enviando voto…") btn.textContent = original;
+      atualizarContagem();
+    }
+  }
+  async function iniciarVotacao(ev) {
+    pollState.ev = ev;
+    if (!pollEnabled(ev)) return;
+    pollState.opcoes = opcoesLegadas(ev);
+    renderPoll(); /* cards já aparecem; contagem real vem da API */
+    await conferirConta();
+    renderPoll();
+    await buscarVotacao();
+    /* contagem em tempo real: polling leve com a aba visível + foco */
+    setInterval(() => { if (document.visibilityState === "visible") buscarVotacao(); }, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") buscarVotacao();
+    });
+    window.addEventListener("focus", buscarVotacao);
   }
   function tickCountdown() {
     const el = document.querySelector("[data-countdown]");
@@ -212,8 +366,7 @@
       applySectionStyle($("#evento"), ev);
       tickCountdown();
       setInterval(tickCountdown, 1000);
-      const votes = await loadVotes(ev.id).catch(() => []);
-      renderPoll(ev, votes, myVote(ev.id));
+      iniciarVotacao(ev);
     } catch (e) {
       if (el) el.innerHTML = `<h2>Evento não encontrado</h2><p>Esse evento não existe ou foi removido.</p>`;
     }
