@@ -306,7 +306,7 @@ function Classes({ settings, items }: { settings: Settings; items: Item[] }) {
                     <p className="font-[family-name:var(--font-rune)] text-[11px] uppercase tracking-[.3em]" style={{ color: accent }}>
                       {CLASS_ROLE[c.title] ?? c.subtitle}
                     </p>
-                    <h3 className="a2-giant mt-1 text-4xl text-[var(--a2-parch)]">{c.title}</h3>
+                    {/* Nome único: já vem embutido no vídeo oficial da classe. */}
                     <p className="mt-2 max-w-md leading-relaxed text-[#e8dcc0]">{fixText(c.description)}</p>
                   </div>
                 </article>
@@ -632,7 +632,7 @@ function Equipe({ settings, items }: { settings: Settings; items: Item[] }) {
           eyebrow="Quem faz o jogo"
           title={
             <>
-              A <span className="a2-gold-text">Equipe</span>
+              <span className="text-[#1c1710]">A</span> <span className="a2-gold-text">Equipe</span>
             </>
           }
           intro={settings.godsIntro}
@@ -869,7 +869,7 @@ function FinalCta({ nav }: { nav: Nav }) {
       <div className="a2-wrap relative flex min-h-[78dvh] flex-col items-center justify-center gap-6 py-28 text-center">
         <Reveal className="flex flex-col items-center gap-6">
           <span className="a2-eyebrow">Alpha Fechado</span>
-          <h2 className="a2-giant max-w-4xl pb-2 text-5xl leading-[1.22] text-[var(--a2-parch)] sm:text-6xl lg:text-7xl">
+          <h2 className="a2-giant max-w-4xl pb-2 text-5xl leading-[1.38] text-[var(--a2-parch)] sm:text-6xl lg:text-7xl">
             Sua lenda
             <br />
             <span className="a2-gold-text">começa agora</span>

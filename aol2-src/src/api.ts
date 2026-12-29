@@ -191,6 +191,7 @@ const NEWS_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
  * perdida cola palavras ("LibertyÀ", "aventura.É") — reinsere o espaço. */
 export function fixText(raw: string): string {
   return raw
+    .replace(/\\[nrt]/g, " ")
     .replace(/([a-zà-öø-ÿ])([A-ZÀ-Þ])/g, "$1 $2")
     .replace(/([.!?…])([A-ZÀ-Þ])/g, "$1 $2")
     .replace(/[ \t]{2,}/g, " ");

@@ -255,15 +255,16 @@ export function Novidades({ settings, items, nav }: { settings: Settings; items:
                       type="button"
                       onClick={() => setOpenId(n.id)}
                       aria-label={`Ler: ${n.title}`}
-                      className="relative mx-auto block aspect-square w-full max-w-md overflow-hidden text-left md:max-w-none"
-                      style={{ background: "radial-gradient(120% 120% at 50% 35%, #3a2d1a 0%, #171210 58%, #0d0a08 100%)" }}
+                      className="relative mx-auto block aspect-square w-full max-w-md overflow-hidden text-left md:h-[300px] md:w-[300px] md:max-w-none"
+                      style={{ aspectRatio: "1 / 1", background: "radial-gradient(120% 120% at 50% 35%, #3a2d1a 0%, #171210 58%, #0d0a08 100%)" }}
                     >
                       <img
                         src={resolveImage(n.image)}
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="absolute inset-0 h-full w-full object-cover"
+                        className="absolute inset-0 h-full w-full object-cover object-center"
+                        style={{ objectFit: "cover" }}
                       />
                       <span className="absolute left-4 top-4 bg-[rgba(13,10,8,.82)] px-3 py-1.5 font-[family-name:var(--font-rune)] text-[11px] font-bold uppercase tracking-[.2em] text-[var(--a2-gold2)] backdrop-blur">
                         {newsType(n.title)}
@@ -730,8 +731,14 @@ function SupportersShowcase({ people }: { people: Supporter[] }) {
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="h-[340px] w-full scale-[1.18] object-cover object-[center_18%] transition-all duration-700 md:h-[440px]"
-                  style={{ filter: isSel ? "none" : "saturate(.5) brightness(.65)", transform: isSel ? "scale(1.03)" : "scale(.97)" }}
+                  className="h-[340px] w-full object-cover object-[center_18%] transition-all duration-700 md:h-[440px]"
+                  style={{
+                    filter: isSel ? "none" : "saturate(.5) brightness(.65)",
+                    // Dao: nome embutido no topo da arte oficial — crop forte
+                    // (zoom + deslocamento) esconde o nome; só título no card.
+                    transform: m.name === "Dao" ? "scale(1.62) translateY(11%)" : isSel ? "scale(1.03)" : "scale(.97)",
+                    objectPosition: m.name === "Dao" ? "center 34%" : undefined,
+                  }}
                 />
                 {/* Só o título sobre a imagem — nunca o nome. */}
                 <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(13,10,8,.92)] via-[rgba(13,10,8,.55)] to-transparent px-2 pb-3 pt-10 text-center font-[family-name:var(--font-rune)] text-[10px] font-bold uppercase leading-tight tracking-[.18em] text-[var(--a2-gold2)] sm:text-[11px]">

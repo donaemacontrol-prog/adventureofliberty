@@ -131,7 +131,7 @@ export function ChapterHead({
         <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
         {eyebrow}
       </span>
-      <h2 className={`a2-giant relative text-4xl sm:text-5xl lg:text-6xl ${light ? "text-[#1c1710]" : "text-[var(--a2-parch)]"}`}>{title}</h2>
+      <h2 className={`a2-giant relative text-4xl sm:text-5xl lg:text-6xl ${light ? "text-[#1c1710]" : "text-[var(--a2-parch)]"}`} style={{ color: light ? "#1c1710" : undefined }}>{title}</h2>
       {intro ? (
         <p className={`relative max-w-2xl text-base leading-relaxed md:text-lg ${light ? "text-[#5f5747]" : "text-[var(--a2-dim)]"}`}>{intro}</p>
       ) : null}
@@ -261,7 +261,7 @@ export function PageHero({
           <i className="inline-block h-2 w-2 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
           {eyebrow}
         </span>
-        <h1 className="a2-giant max-w-4xl text-5xl text-[var(--a2-parch)] sm:text-6xl lg:text-7xl">{title}</h1>
+        <h1 className="a2-giant max-w-4xl pb-2 text-5xl leading-[1.18] text-[var(--a2-parch)] sm:text-6xl lg:text-7xl" style={{ color: "var(--a2-parch)", textShadow: "0 4px 28px rgba(0,0,0,.92), 0 2px 8px rgba(0,0,0,.88)" }}>{title}</h1>
         {intro ? <p className="max-w-2xl text-base font-medium leading-relaxed text-[#f7efdb] [text-shadow:0_2px_14px_rgba(0,0,0,.95)] md:text-lg">{intro}</p> : null}
         {children}
       </div>
