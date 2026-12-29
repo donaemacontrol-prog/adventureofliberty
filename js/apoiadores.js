@@ -68,7 +68,7 @@
      cooldown após a última interação) — nunca uma flag que possa travar. */
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cardMedia = s => {
-    let html = s.img ? mediaHTMLLocal(s.img, "", s.name, true) : "";
+    let html = s.img ? mediaHTMLLocal(s.img, "", "", true) : "";
     html = html.replace(/loading="lazy"/g, 'loading="eager" fetchpriority="high"')
                .replace(/<video /, '<video poster="/assets/hero-mundo.webp" ');
     if (html) return html;

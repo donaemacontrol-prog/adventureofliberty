@@ -73,10 +73,10 @@
       b.setAttribute("aria-expanded", "false");
       b.setAttribute("aria-label", c.name);
       var isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(String(c.img));
-      var poster = c.poster || c.thumb || c.cover || "/assets/hero-mundo.webp";
+      var poster = c.poster || c.thumb || c.cover || c.icon_image || "/assets/hero-mundo.webp";
       b.innerHTML =
         (isVideo
-          ? '<video muted loop playsinline autoplay preload="none" poster="' + esc(mediaUrl(poster)) + '" data-src="' + esc(mediaUrl(c.img)) + '"></video>'
+          ? '<video muted loop playsinline preload="metadata" poster="' + esc(mediaUrl(poster)) + '" src="' + esc(mediaUrl(c.img)) + '" data-src="' + esc(mediaUrl(c.img)) + '"></video>'
           : '<video muted loop playsinline preload="none" poster="' + esc(mediaUrl(poster)) + '"></video>') +
         '<span class="blade-shade" aria-hidden="true"></span>' +
         '<span class="blade-closed"><span aria-hidden="true">' + iconHTML(c) + '</span>' +
@@ -171,7 +171,7 @@ if(equipe&&typeof sbGet==="function"&&!document.getElementById("ultima-novidade"
       '<div class="aol2-latest-body"><p class="eyebrow">'+esc(date)+'</p><h3>'+esc(n.title)+'</h3><p>'+esc(n.excerpt||"")+'</p><a class="btn" href="'+href+'">Ler a notícia</a></div></article>';
     if(ev){
       var eh="/eventos/"+encodeURIComponent(ev.slug||"");
-      html+='<article class="aol2-event-card"><p class="eyebrow">Evento</p><h3>'+esc(ev.title)+'</h3><p>'+esc(ev.subtitle||ev.excerpt||"")+'</p>'+
+      html+='<article class="aol2-event-card"><p class="eyebrow">Evento</p><h3>'+esc(ev.title)+'</h3>'+
         (ev.banner_image_url?'<img src="'+esc(img(ev.banner_image_url))+'" alt="'+esc(ev.title)+'" loading="lazy">':"")+
         '<a class="btn" href="'+eh+'">Ver evento</a></article>';
     }
@@ -220,7 +220,8 @@ if(supStage&&supSupport){
     var card=supStage.querySelector(".cf-pos-0");if(!card)return;
     var name=card.dataset.aol2Name||(card.querySelector(".cf-name")||{}).textContent||"";
     var title=card.dataset.aol2Title||(card.querySelector(".cf-title")||{}).textContent||"";
-    var back=(card.querySelector(".cf-back-desc,.cf-back p,.cf-back-text")||{}).textContent||"";
+    var backEl=card.querySelector(".cf-back-desc,.cf-back p,.cf-back-text");
+    var back=backEl?backEl.innerHTML.replace(/<br\s*\/?>/gi," ").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim():"";
     sel.querySelector("h3").textContent=name.trim()||"—";
     sel.querySelector(".sup-sel-title").textContent=title.trim();
     sel.querySelector(".sup-sel-text").textContent=back.trim();
@@ -253,7 +254,8 @@ if(team&&!document.querySelector(".team-selected")){
     var card=team.querySelector(".cf-pos-0");if(!card)return;
     box.querySelector("h3").textContent=((card.querySelector(".cf-name")||{}).textContent||"—").trim();
     box.querySelector(".sup-sel-title").textContent=((card.querySelector(".cf-title")||{}).textContent||"").trim();
-    box.querySelector(".team-sel-text").textContent=((card.querySelector(".cf-back-desc,.cf-back p,.cf-back-text")||{}).textContent||"").trim();
+    var descEl=card.querySelector(".cf-back-desc,.cf-back p,.cf-back-text");
+    box.querySelector(".team-sel-text").textContent=descEl?descEl.innerHTML.replace(/<br\s*\/?>/gi," ").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim():"";
   };
   new MutationObserver(upd).observe(team,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
   setInterval(upd,1200);upd();
@@ -381,13 +383,6 @@ document.querySelectorAll("#downloadGrid .dl-card > img, #downloadGrid .dl-card 
 });
 /* Classes: vídeo tocando perceptível */
 document.querySelectorAll(".class-blade video").forEach(function(v){v.preload="auto";v.muted=true;v.playsInline=true});
-/* Equipe: texto colado */
-var fixTeam=function(){
-  document.querySelectorAll(".team-selected .team-sel-text,.cf-back-desc").forEach(function(el){
-    if(el.textContent.indexOf("LibertyRespons")>-1)el.textContent=el.textContent.replace(/LibertyRespons/g,"Liberty Respons");
-  });
-};
-fixTeam();setInterval(fixTeam,1500);
 /* Conta: máscara visual dd/mm/aaaa sem tocar js/conta.js do amigo.
    Camada separada: campo texto espelho formata exibição e sincroniza
    o input date original (valor ISO intacto para o formulário dele). */
@@ -441,15 +436,6 @@ var playOpen=function(){
   });
 };
 setInterval(playOpen,2000);playOpen();
-/* Equipe: texto colado corrigido na renderização */
-var fixText=function(){
-  document.querySelectorAll("#teamStage .cf-back-desc,.team-selected .team-sel-text").forEach(function(el){
-    var t=el.textContent,n=t.replace(/LibertyRespons/g,"Liberty Respons")
-      .replace(/([a-zà-ÿ]{3,})(Responsável|Responsavel)/g,"$1 $2");
-    if(n!==t)el.textContent=n;
-  });
-};
-fixText();setInterval(fixText,1500);
 /* Apoiadores: nome sai do card (qualquer elemento/estado), fica só à esquerda */
 var stripSup=function(){
   document.querySelectorAll("#supStage .cf-card").forEach(function(card){
@@ -462,16 +448,6 @@ var stripSup=function(){
   });
 };
 stripSup();setInterval(stripSup,1000);
-/* Novidades hero: título único, sem slide duplicando/cortando */
-if(document.body.dataset.page==="novidades"){
-  var pin=function(){
-    var t=document.getElementById("heroTitle"),x=document.getElementById("heroText"),k=document.getElementById("heroKicker");
-    if(t&&t.textContent!=="Novidades")t.textContent="Novidades";
-    if(k)k.textContent="Adventure of Liberty";
-    if(x)x.textContent="Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL.";
-  };
-  pin();setInterval(pin,800);
-}
 /* Conta: máscara dd/mm/aaaa também no formulário renderizado depois
    (camada separada; js/conta.js do amigo intocado) */
 var maskDate=function(inp){
@@ -534,18 +510,6 @@ var pinConta=function(){
   });
 };
 pinConta();setInterval(pinConta,1200);
-/* Equipe: espaço após pontuação colada em qualquer texto do banco
-   (AOL.Sua, aventura.É, LibertyResponsável) */
-var fixGlued=function(){
-  document.querySelectorAll("#teamStage .cf-back-desc,.team-selected .team-sel-text,#equipeIntro,.team-selected h3").forEach(function(el){
-    var t=el.textContent;
-    var n=t.replace(/([A-Za-zÀ-Úà-ú]{2,})([.!?])([A-ZÀ-Ú][a-zà-ú])/g,"$1$2 $3")
-           .replace(/([a-zà-ú])(Responsável|Responsavel)/g,"$1 $2")
-           .replace(/LibertyRespons/g,"Liberty Respons");
-    if(n!==t)el.textContent=n;
-  });
-};
-fixGlued();setInterval(fixGlued,1200);
 /* Youtubers/Apoiadores: arte do selecionado carrega já (sem preto inicial) */
 var eagerCards=function(){
   document.querySelectorAll("#ytStage .cf-media img,#supStage .cf-media img,#teamStage .cf-media img").forEach(function(m){

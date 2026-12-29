@@ -493,6 +493,7 @@ function renderSectionButtons() {
    **negrito** e *itálico* formatam. O escape vem antes de tudo, então
    nenhuma tag colada pelo usuário vira HTML de verdade. */
 const linkifyHtml = s => escapeHtml(s)
+  .replace(/\\n/g, "<br>")
   .replace(/\n/g, "<br>")
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
   .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
@@ -747,16 +748,28 @@ function renderSlide(i, restart = true) {
   /* Arte que já traz a logo embutida (hero-mundo/logo/cta/conta-hero ou
      slide sem título vindo do painel sobre essa arte): nenhum título
      tipográfico por cima — a logo da arte é o título. */
-  const logoArt = /hero-mundo|logo-aol|hero-cta|conta-hero/i.test(String(s.img || "") + " " + String(s.poster || ""));
+  const logoArt = /hero-mundo|logo-aol|hero-cta|conta-hero|wallpaperaol|wallpaper-aol/i.test(String(s.img || "") + " " + String(s.poster || ""));
   if (heroSection) heroSection.classList.toggle("hero-logo-art", logoArt);
-  const heroTitleFallback = (isNovidadesPage() || logoArt) ? "" : "LUTE PELA LIBERDADE";
-  const heroKickerFallback = (isNovidadesPage() || logoArt) ? "" : "AOL — Adventure of Liberty";
-  const heroTitleText = logoArt ? "" : (s.title || heroTitleFallback);
-  const heroKickerText = logoArt ? "" : (s.kicker || heroKickerFallback);
+  /* Título vazio explícito no painel = arte já traz a logo: nenhum título
+     tipográfico por cima (era o "LUTE PELA LIBERDADE" sobre a logo). */
+  const blankTitle = s.title !== undefined && s.title !== null && !String(s.title).trim();
+  const heroTitleFallback = (isNovidadesPage() || logoArt || blankTitle) ? "" : "LUTE PELA LIBERDADE";
+  const heroKickerFallback = (isNovidadesPage() || logoArt || blankTitle) ? "" : "AOL — Adventure of Liberty";
+  let heroTitleText = (logoArt || blankTitle) ? "" : (s.title || heroTitleFallback);
+  let heroKickerText = (logoArt || blankTitle) ? "" : (s.kicker || heroKickerFallback);
+  /* Novidades: título fixo da página na origem (sem pin brigando com o
+     slide, sem título da notícia duplicando o texto da capa, sem resumo
+     cortado no meio da palavra). A arte/click do slide continuam. */
+  if (isNovidadesPage()) { heroTitleText = "Novidades"; heroKickerText = "Adventure of Liberty"; }
   if (heroKicker) { heroKicker.textContent = heroKickerText; heroKicker.style.display = heroKickerText ? "" : "none"; }
   if (heroTitle) { heroTitle.textContent = heroTitleText; heroTitle.style.display = heroTitleText ? "" : "none"; }
   if (heroLogo && logoArt) heroLogo.style.display = "none";
-  if (heroText) { heroText.textContent = s.text || ""; heroText.style.display = s.text ? "" : "none"; }
+  if (heroText) {
+    const heroTextValue = isNovidadesPage()
+      ? "Design notes, atualizações e bastidores de Adventure of Liberty: o que mudou, o que está sendo construído e o que vem a seguir no AOL."
+      : (s.text || "");
+    heroText.textContent = heroTextValue; heroText.style.display = heroTextValue ? "" : "none";
+  }
   applyHeroSlideCta(s);
   /* Slide de notícia (hero automática de Novidades): clicar no conteúdo
      abre a notícia. Slides comuns não têm href e não ganham clique. */
@@ -927,7 +940,7 @@ let teamIdx = 0, teamTimer = null, teamPausedUntil = 0, teamBuiltSig = "";
    a última interação) — flag travada travava o avanço para sempre. */
 let teamFlippedIdx = -1, teamClickFlip = false, teamHoverIdx = -1, teamSideMoveAt = 0;
 function teamCardMedia(m) {
-  const html = m.img ? mediaHTML(m.img, "", m.name + " — " + m.role, true) : "";
+  const html = m.img ? mediaHTML(m.img, "", "", true) : "";
   if (html) return html;
   return `<div class="cf-ph" aria-hidden="true"><img src="/assets/favicon-2026.png" alt="AOL" class="cf-logo-ph"></div>`;
 }

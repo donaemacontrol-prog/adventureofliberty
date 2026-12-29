@@ -61,7 +61,7 @@
      página de detalhe do canal — nunca no card. */
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cardMedia = y => {
-    let html = y.avatar_image_url ? mediaHTMLLocal(y.avatar_image_url, "", y.name, true) : "";
+    let html = y.avatar_image_url ? mediaHTMLLocal(y.avatar_image_url, "", "", true) : "";
     html = html.replace(/loading="lazy"/g, 'loading="eager" fetchpriority="high"')
                .replace(/<video /, '<video poster="/assets/hero-mundo.webp" ');
     if (html) return html;

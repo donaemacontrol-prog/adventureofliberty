@@ -666,3 +666,28 @@ main.ger,.ger{width:100%!important;max-width:none!important;margin:0!important}
   margin-left:calc(50% - 50vw)!important;overflow:hidden!important}
 .ger-hero>img{position:absolute!important;inset:0!important;width:100%!important;
   height:100%!important;object-fit:cover!important;object-position:center!important}
+
+/* ===== v20261229g — correção final na origem (simulação DOM dados reais) ===== */
+/* Menu FIXO flutuante blur como print/oficial (Kaue): título passar sob a
+   barra ao rolar é comportamento normal do flutuante, não defeito. */
+.nav{position:fixed!important;top:14px;backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%)}
+/* Classes: fechada mostra poster/ícone/nome no topo (não preta);
+   aberta esconde o fechado (nome único) e o vídeo toca. */
+.class-blade video{opacity:.55!important}
+.class-blade.open video{opacity:1!important;visibility:visible!important}
+.class-blade.open .blade-closed{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.blade-closed{justify-content:flex-start!important;z-index:3}
+.blade-closed img.class-icon-img,.blade-closed>span>img{width:58px!important;height:58px!important;object-fit:contain!important}
+/* Youtubers: nome do selecionado abaixo da arte (top:72%), nunca no rodapé */
+#ytStage .cf-name{top:72%!important;bottom:auto!important}
+#ytStage .cf-card.cf-pos-0 .cf-name{top:72%!important;bottom:auto!important;display:block!important;visibility:visible!important;opacity:1!important}
+#ytStage .cf-media{height:72%!important}
+/* Novidades: thumb quadrada garantida (img absoluta dentro da caixa 1:1) */
+#novidades .news-card .news-thumb{position:relative!important;width:300px!important;height:300px!important;aspect-ratio:1/1!important;overflow:hidden!important}
+#novidades .news-card .news-thumb img,#novidades .news-card .news-thumb video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:1/1!important;object-fit:contain!important}
+@media(max-width:760px){#novidades .news-card .news-thumb{width:100%!important;height:auto!important}}
+/* Barra de evento: uma linha (img + eyebrow + título + botão) */
+.aol2-event-card{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto!important;align-items:center!important}
+.aol2-event-card>*{min-width:0}
+.aol2-event-card h3{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+@media(max-width:860px){.aol2-event-card{grid-template-columns:auto minmax(0,1fr) auto!important}.aol2-event-card .eyebrow{display:none}}
