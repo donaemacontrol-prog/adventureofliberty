@@ -484,7 +484,10 @@ async function sendConfirmationEmail(f, order, codes) {
         html
       })
     });
-    if (!res.ok) throw new Error("resend_http_" + res.status);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error("resend_http_" + res.status + "_" + String(errBody.name || errBody.message || "").slice(0, 80));
+    }
     return await sbPatchOrder(f, order.order_key,
       { email_sent_at: new Date().toISOString(), email_error: null }).catch(() => order) || order;
   } catch (e) {
@@ -499,15 +502,16 @@ async function sendConfirmationEmail(f, order, codes) {
    (null) = ilimitado, não mexe. Falha libera o claim p/ retry. */
 async function stockClaimExists(f, provider, orderKey) {
   const res = await f(sbBase() + "/rest/v1/loja_events?select=event_id&limit=1&provider=eq." +
-    provider + "&event_id=eq." + encodeURIComponent(orderKey), { headers: sbServiceHeaders() });
+    provider + "&event_id=eq." + encodeURIComponent("estoque-baixa:" + orderKey), { headers: sbServiceHeaders() });
   if (!res.ok) return false;
   const rows = await res.json().catch(() => []);
   return !!(rows && rows.length);
 }
 async function adjustStock(f, order, sign) {
-  const provider = sign < 0 ? "estoque-baixa" : "estoque-devolucao";
-  if (sign > 0 && !(await stockClaimExists(f, "estoque-baixa", order.order_key))) return;
-  const claim = await recordEvent(f, provider, order.order_key, provider, order.order_key);
+  const tipo = sign < 0 ? "estoque-baixa" : "estoque-devolucao";
+  const provider = order.provider === "paypal" ? "paypal" : "stripe";
+  if (sign > 0 && !(await stockClaimExists(f, provider, order.order_key))) return;
+  const claim = await recordEvent(f, provider, tipo + ":" + order.order_key, tipo, order.order_key);
   if (claim.duplicate) return;
   try {
     const cfg = await loadLojaConfig(f);
@@ -532,7 +536,7 @@ async function adjustStock(f, order, sign) {
   } catch (e) {
     console.error("[loja] estoque: " + e.message);
     await f(sbBase() + "/rest/v1/loja_events?provider=eq." + provider +
-      "&event_id=eq." + encodeURIComponent(order.order_key),
+      "&event_id=eq." + encodeURIComponent(tipo + ":" + order.order_key),
       { method: "DELETE", headers: sbServiceHeaders() }).catch(() => {});
   }
 }

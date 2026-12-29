@@ -55,6 +55,7 @@ async function stripeEmbedded(f, req, orderRow, lines, customer, geo) {
   form.set("payment_method_types[0]", "card");
   if (geo.pix) form.set("payment_method_types[1]", "pix"); // só BR + BRL
   form.set("customer_email", customer.email);
+  form.set("payment_intent_data[receipt_email]", customer.email);
   form.set("client_reference_id", orderRow.order_key);
   form.set("return_url", L.siteBase(req) +
     "/loja?retorno=1&pedido=" + encodeURIComponent(orderRow.order_key) +
