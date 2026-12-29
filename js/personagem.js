@@ -135,8 +135,78 @@
 
   var SLOTS = [
     ["arma", "Arma"], ["armadura", "Armadura"], ["capacete", "Capacete"],
-    ["capa", "Capa"], ["pet", "Pet"], ["misc", "Misc"]
+    ["ombreira", "Ombreiras"], ["luvas", "Luvas"], ["cinto", "Cinto"],
+    ["botas", "Botas"], ["capa", "Capa"], ["pet", "Pet"], ["misc", "Misc"]
   ];
+  /* Viewer girando da classe (fallback bonito, nunca silhueta):
+     vídeo 360 oficial da classe + arte oficial. Arrastar gira
+     (scrub do giro), roda/pinça dá zoom. Quando o servidor enviar
+     render_url/render_layers/modelo do personagem real, ele vence. */
+  var CLASSE_VIEWER = {
+    arcano: { video: "/assets/media/1796995952989-video-do-arcano-masculino-com-giro-360.mp4", arte: "/assets/media/1797136880956-arcano.webp" },
+    guerreiro: { video: "/assets/media/1796964398646-trailer-guerreiro-360-corpo-inteiro-2.mp4", arte: "/assets/media/1797136871370-guerreiro.webp" },
+    mago: { video: "/assets/media/1796995940258-video-do-mago-com-cajado-e-giro-360-2.mp4", arte: "/assets/media/1797137131719-file-000000001360820e9201e2625de05c3e.webp" },
+    curandeiro: { video: "/assets/media/1796964851387-trailer-curandeiro-360-2.mp4", arte: "/assets/media/1797136842587-curandeiro.webp" },
+    assassino: { video: "/assets/media/1796963746338-trailer-assassino-360-nome-na-frente.mp4", arte: "/assets/media/1797136857208-assassino.webp" }
+  };
+  function viewerClasseEl(p) {
+    var chave = slugify(p.classe).replace(/-/g, "");
+    var cfg = CLASSE_VIEWER[chave];
+    var wrap = make("div", "per-viewer");
+    wrap.setAttribute("role", "img");
+    wrap.setAttribute("aria-label", "Modelo girando da classe " + str(p.classe) + ". Arraste para girar, pinçe ou use a roda para zoom.");
+    var midiaEl;
+    if (cfg && cfg.video) {
+      midiaEl = document.createElement("video");
+      midiaEl.src = cfg.video; midiaEl.poster = cfg.arte || "";
+      midiaEl.muted = true; midiaEl.loop = true; midiaEl.autoplay = true;
+      midiaEl.playsInline = true; midiaEl.preload = "metadata";
+      midiaEl.setAttribute("muted", ""); midiaEl.setAttribute("playsinline", "");
+    } else {
+      midiaEl = document.createElement("img");
+      midiaEl.src = (cfg && cfg.arte) || "/assets/media/hero-apoiador.webp";
+      midiaEl.alt = "";
+    }
+    midiaEl.className = "per-viewer-midia"; midiaEl.draggable = false;
+    wrap.appendChild(midiaEl);
+    wrap.appendChild(make("span", "per-viewer-dica", "Arraste para girar · pinçe para zoom"));
+    var zoom = 1, arrastando = false, ultimoX = 0, pinca = 0;
+    function aplicaZoom() { midiaEl.style.transform = "scale(" + zoom + ")"; }
+    wrap.addEventListener("pointerdown", function (e) {
+      arrastando = true; ultimoX = e.clientX;
+      wrap.setPointerCapture(e.pointerId);
+      if (midiaEl.pause) midiaEl.pause();
+    });
+    wrap.addEventListener("pointermove", function (e) {
+      if (!arrastando) return;
+      var dx = e.clientX - ultimoX; ultimoX = e.clientX;
+      if (midiaEl.duration && isFinite(midiaEl.duration)) {
+        var t = midiaEl.currentTime + dx * 0.02;
+        midiaEl.currentTime = ((t % midiaEl.duration) + midiaEl.duration) % midiaEl.duration;
+      } else {
+        midiaEl.style.transform = "scale(" + zoom + ") rotateY(" + (dx * 2) + "deg)";
+      }
+    });
+    function solta() { arrastando = false; if (midiaEl.play) midiaEl.play().catch(function () {}); }
+    wrap.addEventListener("pointerup", solta);
+    wrap.addEventListener("pointercancel", solta);
+    wrap.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      zoom = Math.min(2.6, Math.max(1, zoom - Math.sign(e.deltaY) * 0.12));
+      aplicaZoom();
+    }, { passive: false });
+    wrap.addEventListener("touchmove", function (e) {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (pinca) { zoom = Math.min(2.6, Math.max(1, zoom * d / pinca)); aplicaZoom(); }
+        pinca = d;
+      }
+    }, { passive: false });
+    wrap.addEventListener("touchend", function () { pinca = 0; });
+    if (midiaEl.play) midiaEl.play().catch(function () {});
+    return wrap;
+  }
   /* Ordem de exibição das categorias do inventário. */
   /* Divisões igual AQW, na ordem da referência. */
   var ORDEM_CATEGORIAS = [
@@ -623,11 +693,11 @@
     var equipped = p.equipped || {};
     var moldura = make("div", "per-moldura");
     var esquerda = make("div", "per-slots per-slots-esq");
-    [["capacete", "Capacete"], ["armadura", "Armadura"], ["capa", "Capa"]].forEach(function (slot) {
+    [["capacete", "Capacete"], ["ombreira", "Ombreiras"], ["armadura", "Armadura"], ["luvas", "Luvas"], ["capa", "Capa"]].forEach(function (slot) {
       esquerda.appendChild(slotEl(slot[0], slot[1], equipped[slot[0]]));
     });
     var direita = make("div", "per-slots per-slots-dir");
-    [["arma", "Arma"], ["pet", "Pet"], ["misc", "Misc"]].forEach(function (slot) {
+    [["arma", "Arma"], ["pet", "Pet"], ["cinto", "Cinto"], ["botas", "Botas"], ["misc", "Misc"]].forEach(function (slot) {
       direita.appendChild(slotEl(slot[0], slot[1], equipped[slot[0]]));
     });
 
@@ -654,10 +724,12 @@
       });
       frame.appendChild(pilha);
     } else {
-      frame.appendChild(silhuetaEl());
+      /* Sem render do servidor: modelo girando da classe oficial
+         (arrastar gira, zoom no toque/roda) — nunca silhueta. */
+      frame.appendChild(viewerClasseEl(p));
       frame.appendChild(make("p", "per-frame-legenda", sincronizado
-        ? "Render do personagem aguardando envio do servidor"
-        : "Silhueta oficial — personagem aguardando sincronização do servidor"));
+        ? "Modelo da classe — render do personagem aguardando envio do servidor"
+        : "Modelo da classe — personagem aguardando sincronização do servidor"));
     }
     frame.appendChild(make("span", "per-frame-pedestal"));
     moldura.append(esquerda, frame, direita);

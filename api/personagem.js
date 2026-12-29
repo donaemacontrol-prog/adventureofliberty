@@ -103,11 +103,15 @@ const EQUIPE_SEED = [
 ];
 
 /* ---------- normalização (aceita PT e EN do servidor do amigo) ---------- */
-const SLOTS = ["arma", "armadura", "capacete", "capa", "pet", "misc"];
+const SLOTS = ["arma", "armadura", "capacete", "ombreira", "luvas", "cinto", "botas", "capa", "pet", "misc"];
 const SLOT_ALIASES = {
   arma: ["arma", "weapon"], armadura: ["armadura", "armor", "armour"],
   capacete: ["capacete", "helmet", "helm"], capa: ["capa", "cape", "cloak"],
   pet: ["pet"], misc: ["misc", "miscellaneous", "acessorio", "accessory"],
+  ombreira: ["ombreira", "ombreiras", "shoulder", "shoulders", "pauldron", "pauldrons"],
+  luvas: ["luvas", "luva", "gloves", "glove", "gauntlets"],
+  cinto: ["cinto", "belt", "waist"],
+  botas: ["botas", "bota", "boots", "boot", "feet"],
 };
 /* Categorias que nunca aparecem no perfil público. */
 const CATEGORIAS_OCULTAS = new Set(["house", "wall", "floor", "casa", "parede", "chao", "piso", "houseitem", "wallitem", "flooritem", "itemdecasa", "itemdeparede", "itemdechao"]);
@@ -121,7 +125,7 @@ const CATEGORIA_LABEL = {
   pet: "Pet", misc: "Misc", miscellaneous: "Misc",
   necklace: "Colar", colar: "Colar", amulet: "Colar",
   ring: "Anel", anel: "Anel", belt: "Cinto", cinto: "Cinto",
-  boots: "Botas", botas: "Botas", gloves: "Luvas", luvas: "Luvas",
+  boots: "Botas", botas: "Botas", gloves: "Luvas", luvas: "Luvas", shoulder: "Ombreiras", shoulders: "Ombreiras", ombreira: "Ombreiras", ombreiras: "Ombreiras", pauldron: "Ombreiras", pauldrons: "Ombreiras",
   shield: "Escudo", escudo: "Escudo", mount: "Montaria", montaria: "Montaria",
   consumable: "Consumível", consumivel: "Consumível", material: "Material",
   resource: "Recurso", recurso: "Recurso", item: "Item", itens: "Item",
@@ -173,7 +177,7 @@ function normalizaEquipados(rawEquipped, inventario) {
   /* Sem equipped no perfil, deriva dos itens equipados do inventário. */
   const slotPorCategoria = {
     Arma: "arma", Espada: "arma", Adaga: "arma", "Maça": "arma", Cajado: "arma",
-    Armadura: "armadura", Capacete: "capacete", Capa: "capa", Pet: "pet", Misc: "misc",
+    Armadura: "armadura", Capacete: "capacete", Capa: "capa", Pet: "pet", Misc: "misc", Ombreiras: "ombreira", Ombreira: "ombreira", Luvas: "luvas", Cinto: "cinto", Botas: "botas",
   };
   for (const item of inventario) {
     const slot = slotPorCategoria[item.categoria];

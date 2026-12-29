@@ -293,3 +293,16 @@ a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box
   border:1px solid rgba(138,100,32,.55);text-shadow:none;
 }
 .aol2-final .btn:hover,.aol2-final .btn-ghost:hover{color:#241a0d;filter:brightness(1.03)}
+
+/* Viewer girando da classe + slots completos (5 por lado) */
+.per-slot{min-height:86px;padding:8px 6px}
+.per-slot-icone{width:34px;height:34px}
+.per-slot-icone img{max-width:34px;max-height:34px}
+.per-viewer{position:relative;z-index:2;width:100%;height:100%;min-height:420px;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.per-viewer:active{cursor:grabbing}
+.per-viewer-midia{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;transition:transform .12s ease-out;pointer-events:none}
+.per-viewer-dica{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:44px;white-space:nowrap;
+  font-family:var(--font-rune);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-light);
+  background:rgba(13,10,8,.72);border:1px solid var(--border);border-radius:999px;padding:5px 14px;text-shadow:0 1px 4px #000}
+@media (max-width:720px){.per-viewer{min-height:340px}.per-slot{min-height:76px}.per-viewer-dica{bottom:40px;font-size:10px}}
+@media (max-width:420px){.per-viewer{min-height:300px}.per-slot{min-height:70px}}
