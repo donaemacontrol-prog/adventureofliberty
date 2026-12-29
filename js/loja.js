@@ -399,8 +399,36 @@
     }
     return true;
   }
-  function showCheckout() {
+
+  /* Só compra logado (Kaue 29/12): finalizar sem login abre o painel
+     de login (com Registrar — criar conta), preserva o carrinho
+     (localStorage) e volta ao checkout após logar. A sessão é provada
+     no servidor do amigo (POST /conta/dados, cookie HttpOnly). */
+  var CONTA_API = location.hostname === "localhost"
+    ? "http://localhost:7781" : "https://contas.adventureofliberty.com";
+  var sessaoLoja = null;
+  function conferirSessao() {
+    return fetch(CONTA_API + "/conta/dados", {
+      method: "POST", credentials: "include", cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idioma: "pt" })
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        sessaoLoja = d && d.ok ? { login: d.login || "", personagem: d.personagem || "" } : null;
+        return sessaoLoja;
+      }).catch(function () { sessaoLoja = null; return null; });
+  }
+  function exigirLogin() {
+    try { sessionStorage.setItem("aol-loja-voltar-checkout", "1"); } catch (e) {}
+    saveCart();
+    toast("Para finalizar a compra, entre na sua conta — ou crie uma. Seu carrinho fica salvo.");
+    var btn = document.querySelector(".aol2-login-btn");
+    if (btn) { btn.click(); btn.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    else location.href = "/conta";
+  }
+  async function showCheckout() {
     if (!cartLines().length) { toast("Seu carrinho está vazio."); showCartPage(); return; }
+    if (!(await conferirSessao())) { exigirLogin(); return; }
     closeDrawer();
     renderResumo();
     syncPayOptions();
@@ -506,6 +534,7 @@
     var personagem = form.personagem.value.trim();
     var lines = cartLines();
     if (!lines.length) { checkoutError("Seu carrinho está vazio."); return; }
+    if (!(await conferirSessao())) { exigirLogin(); return; }
     var method = (form.querySelector('input[name="pagamento"]:checked') || {}).value || "pix";
     var provider = method === "paypal" ? "paypal" : "stripe";
     var pais = (form.pais && form.pais.value) || "BR";
@@ -531,6 +560,7 @@
           country: pais, currency: "BRL",
           idempotency_key: checkoutKey || newCheckoutKey(),
           items: lines.map(function (l) { return { slug: l.product.slug, qty: l.qty }; }),
+          sessao: sessaoLoja,
           customer: {
             nome: nome, email: email, personagem: personagem,
             telefone: form.telefone.value.trim(),
@@ -546,6 +576,7 @@
       }
       if (res.ok && data.provider === "stripe" && data.client_secret) { await mountStripe(data); return; }
       if (res.ok && data.provider === "paypal" && data.order_id) { await mountPaypal(data); return; }
+      if (res.status === 401) { gotoStep(1); exigirLogin(); return; }
       /* Erro definitivo do servidor: nova tentativa = novo pedido. */
       if (res.status !== 502) newCheckoutKey();
       gotoStep(3);

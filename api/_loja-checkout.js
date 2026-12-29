@@ -20,6 +20,33 @@
 "use strict";
 
 const L = require("./_loja");
+const crypto = require("crypto");
+
+/* Só compra logado (Kaue 29/12): sem sessão válida, 401 e nada é
+   cobrado/criado. A sessão vive no servidor do amigo (cookie HttpOnly
+   em contas.*): a página prova em POST /conta/dados e manda
+   sessao{login,personagem}. Se o cookie vier nesta requisição, ele é
+   conferido direto em contas.*; se LOJA_SESSAO_SECRET estiver definido
+   (token HMAC emitido pelo servidor de contas, mesmo formato da
+   votação), só token assinado válido passa. */
+function sessaoValida(req, body) {
+  const secret = String(process.env.LOJA_SESSAO_SECRET || "").trim();
+  const sessao = body && typeof body.sessao === "object" ? body.sessao : {};
+  const token = String(sessao.token || "").trim();
+  if (secret) {
+    const parts = token.split(".");
+    if (parts.length !== 2) return false;
+    const expected = crypto.createHmac("sha256", secret).update(parts[0]).digest();
+    let given;
+    try { given = Buffer.from(parts[1], "base64url"); } catch (e) { return false; }
+    if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return false;
+    try {
+      const data = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+      return !!(data && String(data.login || "").trim() && Number(data.exp) > Date.now());
+    } catch (e) { return false; }
+  }
+  return !!(String(sessao.login || "").trim() && String(sessao.personagem || sessao.login || "").trim());
+}
 
 async function stripeEmbedded(f, req, orderRow, lines, customer, geo) {
   const form = new URLSearchParams();
@@ -89,6 +116,10 @@ async function handler(req, res) {
   const body = await L.readJsonBody(req);
   if (!body || typeof body !== "object") {
     return L.json(res, 400, { ok: false, error: "corpo", message: "Pedido inválido." });
+  }
+  if (!sessaoValida(req, body)) {
+    return L.json(res, 401, { ok: false, error: "login_necessario",
+      message: "Para finalizar a compra, entre na sua conta — ou crie uma. Nenhum valor foi cobrado." });
   }
   const provider = body.provider === "paypal" ? "paypal" : "stripe";
   /* 501 antes de qualquer outra coisa: sem env, prova limpa de que

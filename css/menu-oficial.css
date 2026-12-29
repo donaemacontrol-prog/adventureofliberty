@@ -506,3 +506,26 @@ body.aol2-scrolled .geco-nav .nav-inner{padding-top:0!important;padding-bottom:0
   .aol2-login-panel .aol2-login-cta + .aol2-login-cta{margin-top:12px}
   .a2-login-drop .a2-btn + .a2-btn{margin-top:12px}
 }
+
+/* Correção 29/12 mobile (Kaue): painel de conta virava fileira
+   vertical vazia — o painel fixed herdava a largura do botão
+   (ancestral com transform/backdrop-filter vira containing block).
+   Largura explícita em vw + Entrar legível ao lado do ícone. */
+@media (max-width:900px){
+  .geco-nav .a2-login-drop,.geco-account .aol2-login-panel{
+    position:fixed!important;top:118px!important;left:14px!important;right:auto!important;
+    width:min(420px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;
+    margin:0!important;z-index:1200!important}
+  .geco-nav .a2-login-drop>div{width:100%}
+  .geco-nav .a2-lang-drop{position:fixed!important;top:118px!important;right:14px!important;left:auto!important;
+    width:min(260px,calc(100vw - 28px))!important;z-index:1200!important}
+  .geco-logo{width:158px}
+  .geco-account .aol2-login-nick,.geco-account .a2-login-nick{
+    display:block;max-width:64px;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;font-size:11px}
+  .geco-account .aol2-login-btn,.geco-account .a2-login-btn{padding:0 8px;gap:5px}
+}
+@media (max-width:400px){
+  .geco-logo{width:146px}
+  .geco-account .aol2-login-nick,.geco-account .a2-login-nick{max-width:52px}
+}

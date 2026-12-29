@@ -682,7 +682,17 @@ pinMirror();setInterval(pinMirror,1000);
         }).then(function (d) {
           if (!d) return;
           busy = false;
-          if (d.ok) guardar(infoDe(d));
+          if (d.ok) {
+            guardar(infoDe(d));
+            try {
+              if (sessionStorage.getItem("aol-loja-voltar-checkout") === "1") {
+                sessionStorage.removeItem("aol-loja-voltar-checkout");
+                if (/^\/loja/.test(location.pathname) || location.pathname === "/carrinho") {
+                  location.href = "/loja#checkout";
+                }
+              }
+            } catch (e) {}
+          }
           else if (d.fora) render("O navegador bloqueou a sessão. Libere os cookies deste site e entre de novo.");
           else render(d.erro || "Não foi possível falar com o servidor.");
         });
