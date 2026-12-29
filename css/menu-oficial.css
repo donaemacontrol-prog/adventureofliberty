@@ -479,3 +479,15 @@ html:has(.geco-nav){scroll-padding-top:138px}
 .nav.geco-nav,.nav.geco-nav.geco-scrolled,body.aol2-scrolled .nav.geco-nav{
   top:0!important;margin-top:0!important;transform:none}
 .geco-scrolled .geco-top,body.aol2-scrolled .geco-top{border-bottom-width:0}
+
+/* ===== 29/12 noite — sem vão acima do menu em NENHUMA página =====
+   Causa raiz: camadas antigas (style.css .nav top:14px flutuante,
+   aol2.css .nav absolute/fixed + body.aol2-scrolled .nav-inner
+   padding) competiam com o menu Geco; dependendo da página/cache,
+   sobrava faixa acima da barra ao rolar. Aqui a regra final vence
+   todas: barra fixa colada em top:0, sem margem/transform/padding. */
+html,body{margin:0!important;padding:0!important}
+.nav.geco-nav{position:fixed!important;top:0!important;left:0!important;right:0!important;
+  width:100%!important;max-width:none!important;margin:0!important}
+.geco-nav .geco-main,.geco-nav .nav-inner{padding-top:0!important;padding-bottom:0!important}
+body.aol2-scrolled .geco-nav .nav-inner{padding-top:0!important;padding-bottom:0!important}

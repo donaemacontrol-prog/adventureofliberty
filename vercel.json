@@ -274,6 +274,14 @@
       "destination": "/admin/aol2.html"
     },
     {
+      "source": "/carrinho",
+      "destination": "/loja.html"
+    },
+    {
+      "source": "/carrinho/",
+      "destination": "/carrinho"
+    },
+    {
       "source": "/loja",
       "destination": "/loja.html"
     },

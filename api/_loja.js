@@ -153,6 +153,7 @@ function validateCustomer(c) {
   if (!personagem) return { error: "personagem", message: "Informe o nome do personagem/conta no AOL para a entrega." };
   return {
     nome, email, personagem,
+    telefone: String((c && c.telefone) || "").trim().slice(0, 40),
     observacoes: String((c && c.observacoes) || "").trim().slice(0, 500)
   };
 }
