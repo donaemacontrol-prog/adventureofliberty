@@ -216,6 +216,14 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
+    },
+    {
+      "source": "/loja",
+      "destination": "/loja.html"
+    },
+    {
+      "source": "/loja/",
+      "destination": "/loja"
     }
   ],
   "redirects": [

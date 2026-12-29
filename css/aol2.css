@@ -1,0 +1,119 @@
+/* AOL 2 — upgrade visual sobre o site oficial (28/12/2026, ordem do Kaue).
+   Só apresentação: cores/fontes/logotipo oficiais intactos, nenhum asset novo.
+   Sem gradient em títulos, sem numerais decorativos, sem marquee/estatísticas. */
+
+/* Títulos sem gradient: cor sólida oficial */
+h1, h2, h3, .hero h1, .section h2 {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.section h2 { letter-spacing: .04em; }
+.eyebrow { letter-spacing: .32em; }
+.gold-line { height: 2px; }
+
+/* Botões: formato/bordas do AOL 2 (cantos chanfrados), cor do oficial */
+.btn, .dl-card .btn, .cf-cta .btn {
+  border-radius: 4px 18px 4px 18px;
+  transition: transform .25s ease, filter .25s ease, box-shadow .25s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+/* Download + Conta: branco gradient do oficial no formato novo */
+.download-section .btn, .conta-section .btn {
+  background: linear-gradient(180deg, #ffffff 0%, #f3ead2 55%, #e6d9b8 100%);
+  color: #241a08;
+  border: 1px solid #c9a227;
+  box-shadow: 0 10px 28px rgba(0,0,0,.45), inset 0 1px 0 #fff;
+  font-family: Cinzel, serif; font-weight: 700;
+}
+.download-section .btn:hover, .conta-section .btn:hover { filter: brightness(1.05); }
+.download-section .btn .dia, .conta-section .btn .dia { display: none; }
+
+/* Cards Download/Conta */
+.dl-card {
+  border-radius: 6px 26px 6px 26px;
+  border: 1px solid rgba(201,162,39,.55);
+  box-shadow: 0 18px 44px rgba(0,0,0,.5);
+  transition: transform .3s ease, border-color .3s ease;
+}
+.dl-card:hover { transform: translateY(-4px); border-color: rgba(232,179,60,.95); }
+.dl-icon img { filter: drop-shadow(0 8px 18px rgba(0,0,0,.55)); }
+
+/* Classes em lâminas (desktop expande no hover; clique fixa; mobile toca) */
+.class-blades { display: flex; gap: 10px; height: 540px; margin-top: 8px; }
+.class-blade {
+  position: relative; flex: 0 0 92px; overflow: hidden; cursor: pointer;
+  border: 1px solid rgba(201,162,39,.5); border-radius: 6px 26px 6px 26px;
+  background: #14100b; color: #f3ead2; text-align: left; padding: 0;
+  transition: flex .65s cubic-bezier(.22,1,.36,1), border-color .3s ease;
+  font-family: inherit;
+}
+.class-blade.open { flex: 1 1 auto; border-color: rgba(232,179,60,.95); }
+.class-blade video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0; transition: opacity .5s ease;
+}
+.class-blade.open video { opacity: 1; }
+.class-blade .blade-shade {
+  position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease;
+  background: linear-gradient(180deg, rgba(10,8,5,0) 40%, rgba(10,8,5,.88) 100%);
+}
+.class-blade.open .blade-shade { opacity: 1; }
+.class-blade .blade-closed {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px; padding: 18px 6px;
+  transition: opacity .35s ease;
+}
+.class-blade.open .blade-closed { opacity: 0; pointer-events: none; }
+.class-blade .blade-closed img, .class-blade .blade-closed svg {
+  width: 54px; height: 54px; object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,.6));
+}
+.class-blade .blade-closed .blade-name {
+  font-family: Cinzel, serif; font-weight: 700; letter-spacing: .14em;
+  writing-mode: vertical-rl; transform: rotate(180deg); font-size: 1rem;
+  text-transform: uppercase; white-space: nowrap;
+}
+.class-blade .blade-info {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 30px;
+  opacity: 0; transform: translateY(14px); transition: opacity .45s ease .15s, transform .45s ease .15s;
+  pointer-events: none;
+}
+.class-blade.open .blade-info { opacity: 1; transform: none; }
+.class-blade .blade-tag {
+  font-family: Cinzel, serif; letter-spacing: .28em; font-size: .72rem;
+  text-transform: uppercase; color: #e8b33c;
+}
+.class-blade .blade-info h3 {
+  font-family: Cinzel, serif; font-size: clamp(1.8rem, 4vw, 3rem);
+  margin: 6px 0 8px; color: #fff8e7; text-transform: uppercase;
+}
+.class-blade .blade-info p { max-width: 560px; line-height: 1.55; color: #f3ead2; margin: 0; }
+.class-blade:focus-visible { outline: 2px solid #e8b33c; outline-offset: 3px; }
+.class-blades-note { text-align: center; margin-top: 14px; opacity: .85; }
+@media (max-width: 760px) {
+  .class-blades { flex-direction: column; height: auto; }
+  .class-blade { flex: 0 0 76px; min-height: 76px; }
+  .class-blade.open { flex: 0 0 420px; min-height: 420px; }
+  .class-blade .blade-closed { flex-direction: row; justify-content: flex-start; padding: 10px 20px; }
+  .class-blade .blade-closed .blade-name { writing-mode: horizontal-tb; transform: none; }
+  .class-blade .blade-closed img, .class-blade .blade-closed svg { width: 44px; height: 44px; }
+  .class-blade .blade-info { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .class-blade, .class-blade video, .btn, .dl-card { transition: none; }
+}
+
+/* Páginas internas: respiro editorial, cards e listas no mesmo padrão */
+.section .wrap > h2 { margin-bottom: 10px; }
+.news-card, .event-card, .post-card, .yt-card, .faq-item, .support-card {
+  border-radius: 6px 26px 6px 26px;
+  border: 1px solid rgba(201,162,39,.45);
+  transition: transform .3s ease, border-color .3s ease;
+}
+.news-card:hover, .event-card:hover, .post-card:hover, .yt-card:hover {
+  transform: translateY(-4px); border-color: rgba(232,179,60,.9);
+}
+img { max-width: 100%; }
+footer .foot-bottom { letter-spacing: .06em; }

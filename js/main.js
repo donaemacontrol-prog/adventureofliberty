@@ -185,13 +185,13 @@ let TEAM = [
 
 let DOWNLOADS = [
   { title: "Versão Para Computador", btn_label: "Baixar para PC", btn_link: "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty_PC.rar" },
-  { title: "Versão Para Celular", btn_label: "Baixar para Celular", btn_link: "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty.apk" },
+  { title: "Versão Para Android", btn_label: "Baixar para Android", btn_link: "https://github.com/donaemacontrol-prog/adventureofliberty/releases/download/alpha-download-2026-12-19/AdventureOfLiberty.apk" },
 ];
 
 let FAQ = [
   { q: "O que é Adventure of Liberty?", a: "Adventure of Liberty (AOL) é um MMORPG épico em desenvolvimento pela equipe AOL: explore mapas encantados como a Red Forest, encare dungeons desafiadoras com o seu grupo e lute pela liberdade em um mundo de fantasia." },
   { q: "Como participo do Alpha Fechado?", a: "É pelo Discord oficial do AOL que tudo acontece: os convites, as novidades do Alpha, a formação de grupos e o suporte passam por lá. Toque em qualquer botão “Entre no Discord” do site, entre no servidor e acompanhe os anúncios da equipe." },
-  { q: "Em quais plataformas dá para jogar?", a: "O AOL terá versão para computador e versão para celular — os dois cards estão na seção Download deste site. Fique de olho no Discord e nas Novidades para saber quando cada versão for liberada." },
+  { q: "Em quais plataformas dá para jogar?", a: "O AOL terá versão para computador e versão para Android — os dois cards estão na seção Download deste site. Fique de olho no Discord e nas Novidades para saber quando cada versão for liberada." },
   { q: "Quais classes existem no jogo?", a: "São cinco classes lendárias: Mago, Curandeiro, Assassino, Guerreiro e Arcano — cada uma com versão masculina e feminina. Veja a seção Classes para conhecer o estilo e as habilidades de cada uma." },
   { q: "Dá para jogar com amigos?", a: "Sim — o AOL foi feito para jogar em grupo. O Ninho da Aranha, por exemplo, é uma dungeon para até 8 jogadores, com um grande desafio no coração do ninho. Monte seu grupo pelo Discord oficial." },
   { q: "Montarias e asas já estão disponíveis?", a: "Ainda não: montarias e asas continuam inativas nesta fase do projeto. Elas estão nos planos da equipe e serão anunciadas nas Novidades e no Discord quando forem ativadas." },
