@@ -182,7 +182,7 @@ async function estado(fetchImpl, nome) {
     nome: perfil ? perfil.nome : nome,
     existe: !!perfil,
     equipe,
-    selo: equipe ? "Desenvolvedor do AOL" : null,
+    selo: equipe ? "Equipe AOL" : null,
     public: perfil ? perfil.public !== false : false,
     apoiador: conquistas.some(c => c.id === "apoiador" && c.unlocked),
     total: conquistas.filter(c => c.unlocked).length,

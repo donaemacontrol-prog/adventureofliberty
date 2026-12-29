@@ -15,7 +15,7 @@
      servidor, mostra a silhueta oficial aguardando sincronização.
      A lista da Equipe (direita) pode ter foto — é lista, não perfil.
    - Selos de destaque (personagem.badges da API): toda a Equipe
-     ganha "Desenvolvedor do AOL" (perfil + lista da direita) e quem
+     ganha "Equipe AOL" (perfil + lista da direita) e quem
      tem a conquista Apoiador habilitada ganha "Apoiador do AOL".
    - Itens equipados/inventário clicam para a Wiki oficial
      (https://aolwiki.vercel.app/entry/<wiki_slug>); conquista só é
@@ -206,6 +206,30 @@
   var nomeAtual = nomeDaUrl();
 
   /* ---------- busca ---------- */
+  /* Sugestões em tempo real: servidor do jogo + Supabase + Equipe. */
+  var sugestoes = document.getElementById("perSugestoes");
+  var buscaTimer = null, buscaSeq = 0;
+  input.addEventListener("input", function () {
+    var termo = input.value.trim();
+    clearTimeout(buscaTimer);
+    if (!sugestoes || termo.length < 2) return;
+    buscaTimer = setTimeout(function () {
+      var seq = ++buscaSeq;
+      fetch("/api/personagem?busca=" + encodeURIComponent(termo), { headers: { Accept: "application/json" } })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (dados) {
+          if (seq !== buscaSeq || !dados || !Array.isArray(dados.usuarios)) return;
+          sugestoes.textContent = "";
+          dados.usuarios.forEach(function (u) {
+            if (!u || !u.nome) return;
+            var opt = document.createElement("option");
+            opt.value = u.nome;
+            sugestoes.appendChild(opt);
+          });
+        }).catch(function () {});
+    }, 180);
+  });
+
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
     var nome = input.value.trim().replace(/\s+/g, " ");
@@ -219,7 +243,7 @@
      data.badges — a API já aplica isso no perfil e aqui vale para
      a lista da Equipe. */
   var SELOS = {
-    desenvolvedorLabel: "Desenvolvedor do AOL",
+    desenvolvedorLabel: "Equipe AOL",
     apoiadorLabel: "Apoiador do AOL",
     mostrarDesenvolvedor: true,
     mostrarApoiador: true
@@ -227,7 +251,15 @@
   function seloEl(id, label, extraCls) {
     var cls = "per-selo per-selo-" + (id === "desenvolvedor-aol" || id === "apoiador-aol" ? id : "personalizado");
     if (extraCls) cls += " " + extraCls;
-    var el = make("span", cls, label);
+    var el = make("span", cls);
+    if (id === "desenvolvedor-aol") {
+      var cristal = document.createElement("img");
+      cristal.className = "per-selo-cristal";
+      cristal.src = "/assets/media/icones/cristal-equipe.svg";
+      cristal.alt = ""; cristal.width = 20; cristal.height = 20; cristal.loading = "lazy";
+      el.appendChild(cristal);
+    }
+    el.appendChild(make("span", "", label));
     el.setAttribute("data-selo", id);
     return el;
   }
@@ -247,7 +279,8 @@
       var id = slugify(b.id || b.tipo || b.label || "");
       if (id === "desenvolvedor" || id === "equipe" || id === "developer" || id === "team") id = "desenvolvedor-aol";
       if (id === "apoiador" || id === "supporter") id = "apoiador-aol";
-      var label = str(b.label || b.nome || b.title).trim() ||
+      var labelBruto = str(b.label || b.nome || b.title).trim();
+      var label = (slugify(labelBruto) === "desenvolvedor-do-aol" ? "" : labelBruto) ||
         (id === "desenvolvedor-aol" ? SELOS.desenvolvedorLabel :
          id === "apoiador-aol" ? SELOS.apoiadorLabel : "");
       add(id, label);
@@ -313,7 +346,7 @@
       }
       var cfg = r[1] && r[1].badges;
       if (cfg && typeof cfg === "object") {
-        if (str(cfg.desenvolvedor_label).trim()) SELOS.desenvolvedorLabel = str(cfg.desenvolvedor_label).trim();
+        if (str(cfg.desenvolvedor_label).trim() && slugify(cfg.desenvolvedor_label) !== "desenvolvedor-do-aol") SELOS.desenvolvedorLabel = str(cfg.desenvolvedor_label).trim();
         if (str(cfg.apoiador_label).trim()) SELOS.apoiadorLabel = str(cfg.apoiador_label).trim();
         if (cfg.mostrar_desenvolvedor === false) SELOS.mostrarDesenvolvedor = false;
         if (cfg.mostrar_apoiador === false) SELOS.mostrarApoiador = false;
@@ -674,7 +707,7 @@
   function carregaPerfil(nome) {
     estadoCarregando(nome);
     fetch("/api/personagem?nome=" + encodeURIComponent(nome), {
-      headers: { Accept: "application/json" }
+      headers: { Accept: "application/json" }, cache: "no-store"
     }).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (dados) {
         return { status: res.status, dados: dados };

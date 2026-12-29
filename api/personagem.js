@@ -21,7 +21,7 @@
 
    Selos de destaque (personagem.badges + personagem.apoiador/equipe):
    toda a Equipe AOL (seed + site_content key='equipe') ganha
-   "Desenvolvedor do AOL"; quem tem a conquista "apoiador" habilitada
+   "Equipe AOL"; quem tem a conquista "apoiador" habilitada
    (ou flag apoiador do servidor) ganha "Apoiador do AOL". Textos,
    liga/desliga e nomes extras são editáveis no painel
    (/admin/personagem) em site_content key='personagem' data.badges.
@@ -220,7 +220,7 @@ function normalizaConquistas(rawList, links) {
 }
 
 /* ---------- selos de destaque (badges) ---------- */
-const SELO_DESENVOLVEDOR = { id: "desenvolvedor-aol", label: "Desenvolvedor do AOL", tipo: "equipe" };
+const SELO_DESENVOLVEDOR = { id: "desenvolvedor-aol", label: "Equipe AOL", tipo: "equipe" };
 const SELO_APOIADOR = { id: "apoiador-aol", label: "Apoiador do AOL", tipo: "apoiador" };
 const SELO_ALIASES = {
   desenvolvedor: SELO_DESENVOLVEDOR.id, "desenvolvedor-aol": SELO_DESENVOLVEDOR.id,
@@ -234,7 +234,7 @@ function normalizaConfigSelos(raw) {
   const c = obj(raw);
   const nomes = v => arr(v).map(n => nomeKey(n)).filter(Boolean);
   return {
-    desenvolvedorLabel: str(c.desenvolvedor_label).trim() || SELO_DESENVOLVEDOR.label,
+    desenvolvedorLabel: (slugify(c.desenvolvedor_label) === "desenvolvedor-do-aol" ? "" : str(c.desenvolvedor_label).trim()) || SELO_DESENVOLVEDOR.label,
     apoiadorLabel: str(c.apoiador_label).trim() || SELO_APOIADOR.label,
     mostrarDesenvolvedor: c.mostrar_desenvolvedor !== false,
     mostrarApoiador: c.mostrar_apoiador !== false,
@@ -419,7 +419,7 @@ function normalizaPerfil(payload, links, source, ctx) {
 
 function perfilSeed(membro, links, ctx) {
   const conquistas = normalizaConquistas([], links);
-  const selos = montaSelos(membro.nome, { equipe: true }, {}, conquistas, ctx);
+  const selos = montaSelos(membro.nome, { equipe: membro.equipe !== false }, {}, conquistas, ctx);
   return {
     ok: true,
     source: "equipe-seed",
@@ -597,6 +597,46 @@ async function mesclaConquistasDoPainel(perfil, nome, ctx) {
   } catch (e) { return perfil; }
 }
 
+/* Busca em tempo real de usuários existentes (sugestões ao digitar):
+   servidor do jogo (CHARACTER_SEARCH_URL opcional, contrato nos docs),
+   character_profiles públicos do Supabase e Equipe viva/seed. Sem
+   cache e sem inventar nome: só quem existe numa das fontes. */
+async function buscaUsuarios(termo, ctx) {
+  const key = nomeKey(termo);
+  const achados = new Map();
+  const add = (nome, fonte) => {
+    const n = str(nome).trim();
+    if (n && nomeKey(n).includes(key) && !achados.has(nomeKey(n))) {
+      achados.set(nomeKey(n), { nome: n, fonte });
+    }
+  };
+  const tarefas = [];
+  const buscaUrl = env("CHARACTER_SEARCH_URL");
+  if (buscaUrl) {
+    const url = buscaUrl.includes("{nome}")
+      ? buscaUrl.replace("{nome}", encodeURIComponent(termo))
+      : buscaUrl + (buscaUrl.includes("?") ? "&" : "?") + "nome=" + encodeURIComponent(termo);
+    const headers = { Accept: "application/json" };
+    const k = env("CHARACTER_API_KEY");
+    if (k) { headers.Authorization = "Bearer " + k; headers["x-api-key"] = k; }
+    tarefas.push(fetchJson(url, headers, 3000).then(res => {
+      const lista = arr(res.data && (res.data.usuarios || res.data.users || res.data.resultados || res.data));
+      lista.forEach(u => add(typeof u === "string" ? u : (u && (u.nome || u.name)), "servidor"));
+    }).catch(() => {}));
+  }
+  const like = encodeURIComponent("*" + termo.replace(/[%_*]/g, "") + "*");
+  tarefas.push(sbGet("/character_profiles?select=nome&public=eq.true&nome=ilike." + like + "&order=nome.asc&limit=12")
+    .then(res => { if (res.ok) arr(res.data).forEach(r => add(r && r.nome, "supabase")); })
+    .catch(() => {}));
+  await Promise.allSettled(tarefas);
+  EQUIPE_SEED.forEach(m => add(m.nome, "equipe"));
+  arr(ctx && ctx.equipeNomes).forEach(n => add(n, "equipe"));
+  return [...achados.values()]
+    .sort((a, b) => nomeKey(a.nome).indexOf(key) - nomeKey(b.nome).indexOf(key) ||
+      a.nome.localeCompare(b.nome, "pt-BR"))
+    .slice(0, 12);
+}
+
 function json(res, status, body, cache) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -610,11 +650,23 @@ async function handler(req, res) {
   if (str(req.method || "GET").toUpperCase() !== "GET") {
     return json(res, 405, { ok: false, error: "method_not_allowed" });
   }
-  let nome = "";
-  if (req.query && req.query.nome !== undefined) nome = str(req.query.nome);
-  else {
-    try { nome = new URL(str(req.url), "http://localhost").searchParams.get("nome") || ""; }
-    catch (e) { nome = ""; }
+  let nome = "", busca = "";
+  if (req.query && (req.query.nome !== undefined || req.query.busca !== undefined)) {
+    nome = str(req.query.nome); busca = str(req.query.busca);
+  } else {
+    try {
+      const params = new URL(str(req.url), "http://localhost").searchParams;
+      nome = params.get("nome") || ""; busca = params.get("busca") || "";
+    } catch (e) { nome = ""; busca = ""; }
+  }
+  busca = busca.trim().replace(/\s+/g, " ");
+  if (busca) {
+    if (busca.length > 32 || !NOME_RE.test(busca)) {
+      return json(res, 400, { ok: false, error: "invalid_name" });
+    }
+    const { ctx } = await configPersonagem()
+      .catch(() => ({ ctx: { config: normalizaConfigSelos(null), equipeNomes: [] } }));
+    return json(res, 200, { ok: true, usuarios: await buscaUsuarios(busca, ctx) });
   }
   nome = nome.trim().replace(/\s+/g, " ");
   if (!nome || nome.length > 32 || !NOME_RE.test(nome)) {
@@ -625,26 +677,25 @@ async function handler(req, res) {
   const { links, ctx } = await configPersonagem()
     .catch(() => ({ links: {}, ctx: { config: normalizaConfigSelos(null), equipeNomes: [] } }));
 
+  /* Tempo real: sem cache HTTP — usuário novo/conquista nova aparece
+     na hora. Fontes em cascata mesmo se o servidor do jogo falhar. */
   const doJogo = await doServidorDoJogo(nome, links, ctx);
   if (doJogo && doJogo.perfil) {
-    return json(res, 200, await mesclaConquistasDoPainel(doJogo.perfil, nome, ctx), "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
+    return json(res, 200, await mesclaConquistasDoPainel(doJogo.perfil, nome, ctx));
   }
-  if (!doJogo || doJogo.notFound) {
-    const doBanco = await doSupabase(nome, links, ctx);
-    if (doBanco) {
-      return json(res, 200, doBanco, "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
-    }
-    if (seed) {
-      return json(res, 200, await mesclaConquistasDoPainel(perfilSeed(seed, links, ctx), nome, ctx), "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
-    }
-    return json(res, 404, { ok: false, error: "not_found" }, "public, max-age=30, s-maxage=30");
+  const doBanco = await doSupabase(nome, links, ctx);
+  if (doBanco) return json(res, 200, doBanco);
+  const equipeViva = arr(ctx.equipeNomes).find(n => nomeKey(n) === nomeKey(nome));
+  const membro = seed || (equipeViva ? { nome: equipeViva, cargo: null } : null);
+  if (membro) {
+    return json(res, 200, await mesclaConquistasDoPainel(perfilSeed(membro, links, ctx), nome, ctx));
   }
-  /* Servidor do jogo configurado mas falhando: membro da equipe ainda
-     aparece como aguardando sincronização; o resto é erro honesto. */
-  if (seed) {
-    return json(res, 200, await mesclaConquistasDoPainel(perfilSeed(seed, links, ctx), nome, ctx), "public, max-age=30, s-maxage=30");
+  if (ctx.config.apoiadorNomes.includes(nomeKey(nome))) {
+    return json(res, 200, await mesclaConquistasDoPainel(
+      perfilSeed({ nome, cargo: null, equipe: false }, links, ctx), nome, ctx));
   }
-  return json(res, 502, { ok: false, error: "server" });
+  if (doJogo && doJogo.erro) return json(res, 502, { ok: false, error: "server" });
+  return json(res, 404, { ok: false, error: "not_found" });
 }
 
 module.exports = handler;
@@ -658,3 +709,4 @@ module.exports.mesclaConquistasDoPainel = mesclaConquistasDoPainel;
 module.exports.normalizaLayers = normalizaLayers;
 module.exports.normalizaStats = normalizaStats;
 module.exports.perfilSeed = perfilSeed;
+module.exports.buscaUsuarios = buscaUsuarios;

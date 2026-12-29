@@ -19,7 +19,7 @@
 --      quem sincroniza simplesmente não grava essas categorias, e a
 --      API/página também as filtram por segurança.
 --   3b. Selos de destaque: colunas equipe/apoiador em
---      character_profiles (Desenvolvedor do AOL / Apoiador do AOL;
+--      character_profiles (Equipe AOL / Apoiador do AOL;
 --      apoiador também vem da conquista 'apoiador' desbloqueada).
 --   4. Cria public.achievement_links: link da Wiki por conquista
 --      (clique no emblema). Alternativa editável no painel:
@@ -77,7 +77,7 @@ create unique index if not exists character_profiles_nome_lower_uidx
   on public.character_profiles (nome_lower);
 
 -- Selos de destaque (idempotente; banco já criado ganha as colunas).
--- equipe=true -> selo "Desenvolvedor do AOL" (a API também reconhece
+-- equipe=true -> selo "Equipe AOL" (a API também reconhece
 -- toda a Equipe pela lista do painel, mesmo sem esta coluna);
 -- apoiador=true -> selo "Apoiador do AOL" (idem pela conquista
 -- 'apoiador' desbloqueada em character_achievements).

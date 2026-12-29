@@ -260,7 +260,7 @@
       state.selected = {};
       aplicarEstado(data);
       msg(data.equipe
-        ? data.nome + " é da Equipe AOL (selo Desenvolvedor do AOL) e já tem perfil público na Página do Personagem: " +
+        ? data.nome + " é da Equipe AOL (selo Equipe AOL) e já tem perfil público na Página do Personagem: " +
           data.total + " de " + TODAS.length + " conquistas habilitadas. Clique nas que quer enviar."
         : data.existe
           ? "Estado atual de " + data.nome + ": " + data.total + " de " + TODAS.length +

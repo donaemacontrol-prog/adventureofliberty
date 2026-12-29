@@ -6,7 +6,7 @@ serverless (`api/personagem.js`) busca os dados nesta ordem:
 
 1. **Servidor do jogo** (este contrato), se `CHARACTER_API_URL` estiver definida;
 2. **Supabase** (tabelas de `supabase-setup-personagem.sql`), se existirem;
-3. **Seed da Equipe AOL** (só os 8 membros, `synced:false`, página mostra
+3. **Equipe AOL** (seed + lista viva do painel, `synced:false`, página mostra
    "aguardando sincronização do servidor" — nenhum dado inventado);
 4. Senão, `404 { "ok": false, "error": "not_found" }`.
 
@@ -21,6 +21,11 @@ GET e a gente definir duas variáveis na Vercel.** Nada muda na página.
    - `CHARACTER_API_URL` — URL do endpoint (formas aceitas abaixo);
    - `CHARACTER_API_KEY` — opcional; se definida, vai nos headers
      `Authorization: Bearer <chave>` **e** `x-api-key: <chave>`.
+   - `CHARACTER_SEARCH_URL` — opcional, busca em tempo real de usuários
+     existentes para as sugestões ao digitar (`GET ?nome=<termo>` ou
+     `{nome}` na URL; devolver `{ "usuarios": [{ "nome": "OZY" }] }` ou
+     lista de nomes). Sem ela, as sugestões vêm do Supabase
+     (`character_profiles` públicos) + Equipe viva/seed.
 3. Redeploy do site. Pronto: `/personagem/<nome>` passa a mostrar os dados
    reais. Sem as variáveis, a página continua no modo seed/Supabase.
 
@@ -149,7 +154,7 @@ A página mostra selos de destaque abaixo do nome do personagem:
 
 | Selo | Quem ganha | Como a API decide |
 |---|---|---|
-| **Desenvolvedor do AOL** (`desenvolvedor-aol`) | **Toda a Equipe AOL** | Nome na lista da Equipe (seed + `site_content` chave `equipe`, a lista viva do painel), nome extra configurado no painel, ou flag do servidor (abaixo) |
+| **Equipe AOL** (`desenvolvedor-aol`) | **Toda a Equipe AOL** | Nome na lista da Equipe (seed + `site_content` chave `equipe`, a lista viva do painel), nome extra configurado no painel, ou flag do servidor (abaixo) |
 | **Apoiador do AOL** (`apoiador-aol`) | Apoiadores com a conquista habilitada | Conquista `apoiador` presente em `conquistas` (desbloqueada), nome extra configurado no painel, ou flag do servidor (abaixo) |
 
 O servidor do jogo **não precisa mandar nada novo** para os dois selos
@@ -295,7 +300,7 @@ Duas fontes, mescladas pela API (a segunda vence):
     "image_url": "… (espelha render_url; null no seed da equipe)",
     "equipe": true, "apoiador": true,
     "badges": [
-      { "id": "desenvolvedor-aol", "label": "Desenvolvedor do AOL", "tipo": "equipe" },
+      { "id": "desenvolvedor-aol", "label": "Equipe AOL", "tipo": "equipe" },
       { "id": "apoiador-aol", "label": "Apoiador do AOL", "tipo": "apoiador" }
     ],
     "equipped": { "arma": { "nome": "…", "categoria": "Arma", "quantidade": 1,

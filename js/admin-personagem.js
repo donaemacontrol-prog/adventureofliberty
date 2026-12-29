@@ -251,7 +251,7 @@
   }
   function renderSelos(badges) {
     var b = badges && typeof badges === "object" && !Array.isArray(badges) ? badges : {};
-    $("aprSeloDevLabel").value = String(b.desenvolvedor_label || "");
+    $("aprSeloDevLabel").value = String(b.desenvolvedor_label || "").trim().toLowerCase() === "desenvolvedor do aol" ? "" : String(b.desenvolvedor_label || "");
     $("aprSeloApoLabel").value = String(b.apoiador_label || "");
     $("aprSeloDevMostrar").checked = b.mostrar_desenvolvedor !== false;
     $("aprSeloApoMostrar").checked = b.mostrar_apoiador !== false;

@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/css/style.css?v=20261229menu1">
   <link rel="stylesheet" href="/css/aol2.css?v=20261229menu1">
   <link rel="stylesheet" href="/css/menu-oficial.css?v=20261229menu1">
-  <link rel="stylesheet" href="/css/personagem.css?v=20261229inv1">
+  <link rel="stylesheet" href="/css/personagem.css?v=20261229equipe1">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-2026.png">
   <link rel="apple-touch-icon" href="/assets/favicon-2026-180.png">
 </head>
@@ -79,10 +79,11 @@
           <label for="perNome">Nome do personagem</label>
           <div class="per-busca-linha">
             <input id="perNome" name="nome" type="text" maxlength="32" autocomplete="off"
-                   placeholder="Ex.: OZY" aria-describedby="perBuscaAjuda">
+                   placeholder="Ex.: OZY" aria-describedby="perBuscaAjuda" list="perSugestoes">
+            <datalist id="perSugestoes"></datalist>
             <button type="submit">Encontrar Personagem</button>
           </div>
-          <p class="per-busca-ajuda" id="perBuscaAjuda">Digite o nome exato do personagem e pressione Enter ou o botão.</p>
+          <p class="per-busca-ajuda" id="perBuscaAjuda">Comece a digitar: usuários existentes aparecem em tempo real. Enter ou o botão abre o perfil.</p>
         </form>
 
         <section class="per-perfil" id="perPerfil" aria-live="polite" aria-label="Perfil do personagem" data-no-i18n>
@@ -108,6 +109,6 @@
   <script src="/js/i18n.js?v=20261229menu1"></script>
   <script src="/js/main.js?v=20261229menu1"></script>
   <script src="/js/aol2.js?v=20261229menu1" defer></script>
-  <script src="/js/personagem.js?v=20261229inv1" defer></script>
+  <script src="/js/personagem.js?v=20261229equipe1" defer></script>
 </body>
 </html>

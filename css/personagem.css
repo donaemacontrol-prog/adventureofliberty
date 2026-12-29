@@ -131,7 +131,7 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
 .per-stats-vazio{color:var(--muted);font-size:14px;margin-top:10px}
 .per-nome{font-size:clamp(30px,4.6vw,44px);color:var(--parchment);overflow-wrap:anywhere;line-height:1.12}
 .per-cargo{font-family:var(--font-rune);color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-size:13px;font-weight:700;margin-top:6px}
-/* Selos de destaque: Equipe = Desenvolvedor do AOL; conquista
+/* Selos de destaque: Equipe = Equipe AOL; conquista
    Apoiador habilitada = Apoiador do AOL (API: personagem.badges). */
 .per-selos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .per-selo{
@@ -144,7 +144,9 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
   color:#241a0d;background:linear-gradient(180deg,#ffe9a8,var(--gold-light) 45%,var(--gold) 75%,#c9952e);
   border:1px solid #ffe9a8;box-shadow:0 6px 20px rgba(232,179,60,.4),inset 0 1px 0 rgba(255,255,255,.65);
 }
-.per-selo-desenvolvedor-aol::before{background:#241a0d;box-shadow:0 0 0 2px rgba(36,26,13,.25)}
+.per-selo-desenvolvedor-aol::before{display:none}
+.per-selo-cristal{width:20px;height:20px;flex:none;object-fit:contain;border-radius:50%;filter:drop-shadow(0 1px 3px rgba(36,26,13,.55))}
+.per-equipe-selo .per-selo-cristal{width:17px;height:17px}
 .per-selo-apoiador-aol{
   color:#ffe9a8;background:linear-gradient(180deg,rgba(200,16,46,.32),rgba(120,8,32,.42));
   border:1px solid rgba(232,179,60,.75);box-shadow:0 6px 20px rgba(200,16,46,.28),inset 0 1px 0 rgba(255,233,168,.35);
