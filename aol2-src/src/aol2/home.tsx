@@ -8,14 +8,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  KeyRound,
-  Monitor,
   Play,
   Search,
-  Settings2,
-  Smartphone,
   Swords,
-  UserPlus,
   X,
 } from "lucide-react";
 import { ART, CLASS_VIDEOS, resolveImage } from "./assets";
@@ -677,11 +672,11 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
   const downloads = itemsOf(items, "download");
   // Cards de conta SEM banner/arte: superfície sólida épica e o card
   // inteiro é o link (Criar / Recuperar / Gerenciar).
-  const contaIcons = [UserPlus, KeyRound, Settings2];
-  // conta.aol2_cards do admin (título/texto/destino); a imagem do card
-  // NÃO vira banner (correção do Kaue: cards sem banner de arte).
+  // Ícones oficiais do Kaue (editáveis no admin em conta.aol2_cards[].img;
+  // vazio/arte antiga cai no ícone oficial da posição).
+  const contaIcones = ["/assets/media/icones/icone-criar-conta.svg", "/assets/media/icones/icone-recuperar-senha.svg", "/assets/media/icones/icone-gerenciar-conta.svg"];
   const contaCards = content.conta.cards.map((c, i) => ({
-    icon: contaIcons[i % contaIcons.length]!,
+    icon: /\.(svg|webp|png|jpe?g)(\?|$)/i.test(c.img || "") && /icone|icon/i.test(c.img || "") ? c.img : contaIcones[i % contaIcones.length]!,
     title: c.title,
     text: c.text,
     href: c.href,
@@ -716,7 +711,9 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
               : /computador|pc|monitor|windows|desktop/.test(iconKey)
                 ? false
                 : /android/i.test(cardTitle) || i > 0;
-            const PlatformIcon = isAndroid ? Smartphone : Monitor;
+            const platformIcon = /\.(svg|webp|png|jpe?g)(\?|$)/i.test(iconKey) && /icone|icon/.test(iconKey)
+              ? (card?.img || "")
+              : isAndroid ? "/assets/media/icones/icone-android.svg" : "/assets/media/icones/icone-computador.svg";
             return (
             <Reveal key={d.id} delay={i * 120}>
               <article className="a2-card group relative overflow-hidden border border-[var(--a2-line)] bg-[#120d0a]">
@@ -726,11 +723,7 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
                   <span aria-hidden="true" className="absolute right-4 top-4 h-2 w-2 rotate-45 bg-[var(--a2-gold)] opacity-70" />
                   <span aria-hidden="true" className="absolute bottom-4 left-4 h-2 w-2 rotate-45 bg-[var(--a2-gold)] opacity-70" />
                   <span aria-hidden="true" className="absolute bottom-4 right-4 h-2 w-2 rotate-45 bg-[var(--a2-gold)] opacity-70" />
-                  <span className="relative flex h-32 w-32 items-center justify-center border border-[rgba(232,179,60,.55)] bg-[rgba(13,10,8,.55)] text-[var(--a2-gold2)] shadow-[0_0_44px_rgba(232,179,60,.22),inset_0_0_28px_rgba(232,179,60,.12)] transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1.5 group-hover:shadow-[0_0_64px_rgba(232,179,60,.4),inset_0_0_34px_rgba(232,179,60,.2)] md:h-36 md:w-36">
-                    <PlatformIcon size={76} strokeWidth={1.1} aria-hidden="true" className="drop-shadow-[0_4px_18px_rgba(232,179,60,.5)]" />
-                    <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border border-[var(--a2-gold)] bg-[#171210]" />
-                    <span aria-hidden="true" className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border border-[var(--a2-gold)] bg-[#171210]" />
-                  </span>
+                  <img src={platformIcon} alt="" width={176} height={176} loading="lazy" className="relative h-40 w-40 object-contain drop-shadow-[0_10px_34px_rgba(232,179,60,.45)] transition-transform duration-500 group-hover:-translate-y-1.5 group-hover:scale-105 md:h-44 md:w-44" />
                   <span className="absolute bottom-4 left-1/2 -translate-x-1/2 font-[family-name:var(--font-rune)] text-[10px] font-bold uppercase tracking-[.34em] text-[rgba(240,199,94,.8)]">
                     {isAndroid ? "Android" : "Computador"}
                   </span>
@@ -765,9 +758,7 @@ function DownloadConta({ items, content }: { items: Item[]; content: Aol2Content
                 className="a2-card a2-conta-card group relative flex min-h-56 flex-col items-start overflow-hidden border border-[var(--a2-line)] bg-[linear-gradient(160deg,#211a14_0%,#120d0a_58%,#0d0a08_100%)] p-6"
               >
                 <span aria-hidden="true" className="a2-conta-glow" />
-                <span className="relative flex h-14 w-14 items-center justify-center border border-[rgba(232,179,60,.5)] bg-[rgba(232,179,60,.08)] text-[var(--a2-gold2)] transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105">
-                  <c.icon size={27} />
-                </span>
+                <img src={c.icon} alt="" width={96} height={96} loading="lazy" className="relative h-24 w-24 object-contain drop-shadow-[0_8px_26px_rgba(232,179,60,.4)] transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105" />
                 <span className="a2-giant relative mt-5 block text-xl text-[var(--a2-parch)]">{c.title}</span>
                 <span className="relative mt-2 block leading-relaxed text-[#e8dcc0]">{c.text}</span>
                 <span className="relative mt-auto inline-flex items-center gap-2 pt-6 font-[family-name:var(--font-rune)] text-xs font-bold uppercase tracking-[.18em] text-[var(--a2-gold2)]">

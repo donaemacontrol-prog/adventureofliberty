@@ -148,9 +148,9 @@ export const DEFAULT_CONTENT: Aol2Content = {
     eyebrow: "", heading: "Crie sua conta",
     intro: "A mesma conta vale no site e no jogo — e, se esquecer a senha, você recupera pelo e-mail.",
     cards: [
-      { title: "Criar conta", text: "Entre no reino com o seu nome de herói.", href: "/conta", img: "" },
-      { title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", href: "/conta#senha", img: "" },
-      { title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", img: "" },
+      { title: "Criar conta", text: "Entre no reino com o seu nome de herói.", href: "/conta", img: "/assets/media/icones/icone-criar-conta.svg" },
+      { title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", href: "/conta#senha", img: "/assets/media/icones/icone-recuperar-senha.svg" },
+      { title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", img: "/assets/media/icones/icone-gerenciar-conta.svg" },
     ],
   },
   classes: { eyebrow: "Escolha o seu destino", heading: "", intro: "" },

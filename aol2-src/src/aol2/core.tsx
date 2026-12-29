@@ -495,7 +495,7 @@ export function AccountMenu({ nav }: { nav: Nav }) {
                   }}
                   className="a2-btn a2-btn-gold gold-sweep w-full !py-3"
                 >
-                  <Settings2 size={16} /> Gerenciar Conta
+                  <img src="/assets/media/icones/icone-gerenciar-conta.svg" alt="" width={22} height={22} className="h-[22px] w-[22px] object-contain" /> Gerenciar Conta
                 </button>
                 <a
                   href={personagemHref(info.nick)}
@@ -557,7 +557,7 @@ export function AccountMenu({ nav }: { nav: Nav }) {
                   }}
                   className="a2-btn a2-btn-ghost gold-sweep w-full !py-3"
                 >
-                  <UserPlus size={16} /> Registrar — criar conta
+                  <img src="/assets/media/icones/icone-criar-conta.svg" alt="" width={22} height={22} className="h-[22px] w-[22px] object-contain" /> Registrar — criar conta
                 </button>
                 <a
                   href={personagemHref()}

@@ -49,6 +49,10 @@ const CATALOGO = {
     ["pvp", "Aprendiz de PVP", "Vença um duelo contra outro jogador."]],
 };
 const IDS = Object.values(CATALOGO).flat().map(i => i[0]); /* 17 */
+/* Equipe AOL (mesmo seed da Character Page): buscar um membro reconhece
+   a equipe, cria o perfil público e acende o selo Desenvolvedor. */
+const EQUIPE_SEED = ["CRIS", "OZY", "LAPLACE-BARDO", "HINA", "DEMON KURT", "EVERTON", "RYNZUK", "BOUDICCEA"];
+const nomeKey = v => str(v).trim().replace(/\s+/g, " ").toLowerCase();
 const ID_SET = new Set(IDS);
 
 const str = v => (v === undefined || v === null ? "" : String(v));
@@ -129,8 +133,18 @@ async function requireAdmin(fetchImpl, req) {
   return { userId: user.id, login: str(row.login).trim() || str(user.email).split("@")[0], role: row.role };
 }
 
+async function ehEquipe(fetchImpl, nome) {
+  if (EQUIPE_SEED.some(n => nomeKey(n) === nomeKey(nome))) return true;
+  try {
+    const rows = await sbRest(fetchImpl, "/site_content?select=data&key=eq.equipe&limit=1");
+    const data = (arr(rows)[0] && arr(rows)[0].data) || {};
+    return arr(data.members).some(m => m && nomeKey(m.name || m.nome) === nomeKey(nome));
+  } catch (e) { return false; }
+}
+
 /* ---------- estado atual (perfil + 17 conquistas) ---------- */
 async function estado(fetchImpl, nome) {
+  const equipe = await ehEquipe(fetchImpl, nome);
   const lower = encodeURIComponent(nome.toLowerCase());
   let prof = await sbRest(fetchImpl,
     `/character_profiles?select=nome,public,apoiador,equipe,updated_at&nome_lower=eq.${lower}&limit=1`)
@@ -141,7 +155,14 @@ async function estado(fetchImpl, nome) {
       return sbRest(fetchImpl,
         `/character_profiles?select=nome,public,updated_at&nome_lower=eq.${lower}&limit=1`);
     });
-  const perfil = arr(prof)[0] || null;
+  let perfil = arr(prof)[0] || null;
+  /* Membro da Equipe sem linha no banco: a Character Page já mostra o
+     seed, então buscar aqui cria o perfil público (equipe=true) em vez
+     de dizer "sem perfil". */
+  if (equipe && (!perfil || perfil.equipe !== true || perfil.public === false)) {
+    await upsertPerfil(fetchImpl, perfil ? perfil.nome : nome, undefined, true).catch(() => {});
+    perfil = { ...(perfil || {}), nome: perfil ? perfil.nome : nome, public: true, equipe: true };
+  }
   const rows = await sbRest(fetchImpl,
     `/character_achievements?select=achievement_id,unlocked_at&character_lower=eq.${lower}`);
   const ganhas = new Map(arr(rows).map(r => [str(r.achievement_id), r.unlocked_at || null]));
@@ -160,6 +181,8 @@ async function estado(fetchImpl, nome) {
     ok: true,
     nome: perfil ? perfil.nome : nome,
     existe: !!perfil,
+    equipe,
+    selo: equipe ? "Desenvolvedor do AOL" : null,
     public: perfil ? perfil.public !== false : false,
     apoiador: conquistas.some(c => c.id === "apoiador" && c.unlocked),
     total: conquistas.filter(c => c.unlocked).length,
@@ -171,15 +194,16 @@ async function estado(fetchImpl, nome) {
    merge-duplicates só atualiza as colunas enviadas. A coluna apoiador
    acompanha a conquista (selo da Página do Personagem); banco antigo
    sem a coluna tenta de novo sem ela. */
-async function upsertPerfil(fetchImpl, nome, apoiador) {
+async function upsertPerfil(fetchImpl, nome, apoiador, equipe) {
   const body = { nome, public: true };
   if (apoiador !== undefined) body.apoiador = apoiador;
+  if (equipe !== undefined) body.equipe = equipe;
   try {
     await sbRest(fetchImpl, "/character_profiles?on_conflict=nome_lower", {
       method: "POST", body, prefer: "resolution=merge-duplicates,return=minimal",
     });
   } catch (e) {
-    if (apoiador === undefined || !colunaAusente(e)) throw e;
+    if ((apoiador === undefined && equipe === undefined) || !colunaAusente(e)) throw e;
     await sbRest(fetchImpl, "/character_profiles?on_conflict=nome_lower", {
       method: "POST", body: { nome, public: true },
       prefer: "resolution=merge-duplicates,return=minimal",
@@ -188,7 +212,8 @@ async function upsertPerfil(fetchImpl, nome, apoiador) {
 }
 
 async function habilitar(fetchImpl, nome, ids) {
-  await upsertPerfil(fetchImpl, nome, ids.includes("apoiador") ? true : undefined);
+  const equipe = await ehEquipe(fetchImpl, nome);
+  await upsertPerfil(fetchImpl, nome, ids.includes("apoiador") ? true : undefined, equipe ? true : undefined);
   const agora = new Date().toISOString();
   /* ignore-duplicates: quem já tinha mantém o unlocked_at original. */
   await sbRest(fetchImpl, "/character_achievements?on_conflict=character_lower,achievement_id", {

@@ -259,10 +259,13 @@
       if (seq !== state.seq) return;
       state.selected = {};
       aplicarEstado(data);
-      msg(data.existe
-        ? "Estado atual de " + data.nome + ": " + data.total + " de " + TODAS.length +
-          " conquistas habilitadas. Clique nas que quer enviar."
-        : data.nome + " ainda não tem perfil público nem conquistas: selecionar e enviar cria o perfil e habilita na hora.", "ok");
+      msg(data.equipe
+        ? data.nome + " é da Equipe AOL (selo Desenvolvedor do AOL) e já tem perfil público na Página do Personagem: " +
+          data.total + " de " + TODAS.length + " conquistas habilitadas. Clique nas que quer enviar."
+        : data.existe
+          ? "Estado atual de " + data.nome + ": " + data.total + " de " + TODAS.length +
+            " conquistas habilitadas. Clique nas que quer enviar."
+          : data.nome + " ainda não tem perfil público nem conquistas: selecionar e enviar cria o perfil e habilita na hora.", "ok");
     } catch (e) {
       if (seq !== state.seq) return;
       if (e.status === 401) { showLogin("Sessão vencida ou acesso sem permissão de Conta. Entre de novo."); return; }

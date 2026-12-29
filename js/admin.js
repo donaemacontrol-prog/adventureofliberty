@@ -4445,8 +4445,8 @@ const AOL2_ART = {
   classesBg: "assets/hero-classes.webp", gates: "assets/hero-cta.webp",
   forest: "assets/hero-red-forest.webp", spider: "assets/media/capa-raid-aranha.webp",
   contaHero: "assets/media/conta-hero-pagina.webp",
-  downloadPc: "assets/media/download-fundo-desktop.webp",
-  downloadMobile: "assets/media/download-fundo-mobile.webp",
+  downloadPc: "assets/media/icones/icone-computador.svg",
+  downloadMobile: "assets/media/icones/icone-android.svg",
   confira: "assets/media/confira-ultimas-novidades.webp",
   bannerEventos: "assets/banner-eventos.webp",
   bannerYoutubers: "assets/banner-youtubers.webp",
@@ -4560,9 +4560,9 @@ function renderAol2() {
     { title: "Versão Para Android", desc: "", btn_label: "Baixar para Android", btn_link: "", img: AOL2_ART.downloadMobile },
   ];
   const contaCards = aol2Arr(conta.aol2_cards).length ? conta.aol2_cards : [
-    { title: "Criar conta", text: "Entre no reino com o seu nome de herói.", href: "/conta", img: AOL2_ART.contaHero },
-    { title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", href: "/conta#senha", img: AOL2_ART.classesBg },
-    { title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", img: AOL2_ART.gates },
+    { title: "Criar conta", text: "Entre no reino com o seu nome de herói.", href: "/conta", img: "assets/media/icones/icone-criar-conta.svg" },
+    { title: "Recuperar senha", text: "Recupere pelo e-mail em poucos instantes.", href: "/conta#senha", img: "assets/media/icones/icone-recuperar-senha.svg" },
+    { title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", img: "assets/media/icones/icone-gerenciar-conta.svg" },
   ];
   const menuItems = aol2Arr(menu.items).length ? menu.items : [
     { label: "Início", href: "/" }, { label: "Novidades", href: "/novidades" },
@@ -4610,7 +4610,7 @@ function renderAol2() {
       imageField("Wallpaper do Download", "wallpaper", download.wallpaper || "assets/download-fundo.webp"), true) +
     adminPlus("Cards de download", aol2ItemsGrid(dlCards.map((c, i) =>
       aol2Item("cards", i, `Card — ${c.title || "sem título"}`,
-        imageField("Imagem do card", "img", c.img || (i === 0 ? AOL2_ART.downloadPc : AOL2_ART.downloadMobile)) +
+        imageField("Ícone do card (oficial editável)", "img", c.img && /icone|icon/i.test(c.img) ? c.img : (i === 0 ? AOL2_ART.downloadPc : AOL2_ART.downloadMobile)) +
         field("Título do card", "title", c.title || "") +
         field("Descrição", "desc", c.desc || "", { type: "textarea", rows: 2 }) +
         `<div class="admin-row">${field("Texto do botão", "btn_label", c.btn_label || "")}${field("Link do botão", "btn_link", c.btn_link || "")}</div>`)).join("")), true)) +
@@ -4623,7 +4623,7 @@ function renderAol2() {
       imageField("Imagem da hero da página Conta", "pagina_hero_image", contaPg.hero_image || AOL2_ART.contaHero), true) +
     adminPlus("Cards da Conta (AOL 2)", aol2ItemsGrid(contaCards.map((c, i) =>
       aol2Item("aol2_cards", i, `Card — ${c.title || "sem título"}`,
-        imageField("Imagem de fundo do card", "img", c.img || "") +
+        imageField("Ícone do card (oficial editável)", "img", c.img && /icone|icon/i.test(c.img) ? c.img : ["assets/media/icones/icone-criar-conta.svg","assets/media/icones/icone-recuperar-senha.svg","assets/media/icones/icone-gerenciar-conta.svg"][i] || "") +
         field("Título", "title", c.title || "") +
         field("Texto", "text", c.text || "", { type: "textarea", rows: 2 }) +
         field("Destino (href)", "href", c.href || "", { hint: "Destinos atuais: /conta, /conta#senha e /gerenciar-conta. Mudar aqui não muda a ligação com o servidor." }))).join("")), true)) +
