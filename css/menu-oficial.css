@@ -1110,3 +1110,32 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--aol-btn-gold-l)!imp
     letter-spacing:.03em;padding-inline:2px}
   .geco-nav .nav-drop-btn .caret,.geco-nav .a2-navlink .caret{width:18px;height:18px}
 }
+
+/* Status desktop 30/12 (Kaue, print): "ATUALIZAÇ" cortado sobre o
+   carrinho. Causa: o rótulo React (.a2-server-label) não era coberto
+   pela regra que esconde .server-label — no hover/clique ele abria
+   inline dentro da bolinha fixa e vazava por baixo do carrinho.
+   Correção só desktop: bolinha só com o dot; rótulo vira tooltip
+   abaixo, inteiro (nowrap), sem expandir nem sobrepor ferramentas.
+   Mobile intacto (status nem aparece no topo mobile). */
+@media (min-width:901px){
+  .geco-tools .server-ball,.geco-tools .a2-server-ball{
+    position:relative;overflow:visible;flex:none}
+  .geco-tools .server-label,.geco-tools .a2-server-label{
+    display:none!important}
+  .geco-tools .server-ball:hover .server-label,
+  .geco-tools .server-ball:focus-visible .server-label,
+  .geco-tools .server-ball.show-label .server-label,
+  .geco-tools .a2-server-ball:hover .a2-server-label,
+  .geco-tools .a2-server-ball:focus-visible .a2-server-label,
+  .geco-tools .a2-server-ball[data-show="true"] .a2-server-label{
+    display:block!important;position:absolute;top:calc(100% + 10px);
+    left:50%;right:auto;transform:translateX(-50%);
+    width:max-content;max-width:220px;white-space:nowrap;
+    padding:7px 12px;border:1px solid rgba(212,164,55,.55);
+    border-radius:8px;background:rgba(16,13,21,.97);
+    color:#f4ead2;font-size:11px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;text-align:center;
+    z-index:200;pointer-events:none;
+    box-shadow:0 14px 34px rgba(0,0,0,.6)}
+}
