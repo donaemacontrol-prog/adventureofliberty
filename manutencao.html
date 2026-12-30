@@ -70,16 +70,26 @@
         box.appendChild(e);
       }
     }
-    fetch(SUPABASE_URL + "/rest/v1/site_content?select=data&key=eq.manutencao", {
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
-      cache: "no-store"
-    }).then(function (res) { return res.ok ? res.json() : []; }).then(function (rows) {
-      var d = (rows && rows[0] && rows[0].data) || {};
-      if (d.title) document.getElementById("maintTitle").textContent = d.title;
-      if (d.message) document.getElementById("maintMessage").textContent = d.message;
-      var img = document.getElementById("maintImage");
-      if (d.image_url) { img.src = d.image_url; img.hidden = false; }
-    }).catch(function () { /* mantém os padrões */ });
+    function conferir() {
+      fetch(SUPABASE_URL + "/rest/v1/site_content?select=data&key=eq.manutencao", {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+        cache: "no-store"
+      }).then(function (res) { return res.ok ? res.json() : null; }).then(function (rows) {
+        if (!rows) return;
+        var d = (rows[0] && rows[0].data) || {};
+        /* Desligou no painel: volta pro site sozinho, sem refresh. */
+        if (d.enabled !== true) { location.replace("/"); return; }
+        if (d.title) document.getElementById("maintTitle").textContent = d.title;
+        if (d.message) document.getElementById("maintMessage").textContent = d.message;
+        var img = document.getElementById("maintImage");
+        if (d.image_url) { img.src = d.image_url; img.hidden = false; }
+        else img.hidden = true;
+      }).catch(function () { /* mantém os padrões */ });
+    }
+    conferir();
+    setInterval(conferir, 5000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) conferir(); });
+    try { new BroadcastChannel("aol-site").onmessage = conferir; } catch (e) {}
   })();
   </script>
 </body>

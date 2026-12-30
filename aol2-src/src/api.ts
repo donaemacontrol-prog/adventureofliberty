@@ -351,7 +351,7 @@ function buildContent(byKey: Map<string, Raw>): Aol2Content {
 async function fetchTable(path: string): Promise<Raw[] | null> {
   try {
     const res = await fetch(`https://sporhpuwzllpdwtrashb.supabase.co/rest/v1/${path}`, {
-      headers: { apikey: NEWS_KEY, Authorization: `Bearer ${NEWS_KEY}` },
+      headers: { apikey: NEWS_KEY, Authorization: `Bearer ${NEWS_KEY}` }, cache: "no-store",
     });
     if (!res.ok) return null;
     const rows = (await res.json()) as unknown;
@@ -588,7 +588,7 @@ function formatDate(iso: string | null): string {
 async function fetchOfficialNews(): Promise<Item[] | null> {
   try {
     const res = await fetch(NEWS_URL, {
-      headers: { apikey: NEWS_KEY, Authorization: `Bearer ${NEWS_KEY}` },
+      headers: { apikey: NEWS_KEY, Authorization: `Bearer ${NEWS_KEY}` }, cache: "no-store",
     });
     if (!res.ok) return null;
     const rows = (await res.json()) as NewsRow[];

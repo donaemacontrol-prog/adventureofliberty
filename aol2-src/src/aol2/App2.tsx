@@ -205,10 +205,26 @@ export function App2() {
     initialData: cached?.data,
     initialDataUpdatedAt: cached?.at,
     placeholderData: FALLBACK_SITE,
-    staleTime: 5 * 60_000,
+    // Tempo real (Kaue 30/12): tudo do painel reflete no site aberto
+    // sem refresh — refetch a cada 5s, ao focar e ao reconectar. O
+    // cache local só pinta a primeira tela; nunca segura dado velho.
+    staleTime: 0,
     gcTime: 30 * 60_000,
-    refetchOnWindowFocus: false,
+    refetchInterval: 5_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
+
+  // Painel salvou (BroadcastChannel): atualiza na hora, sem esperar os 5s.
+  const refetchSite = site.refetch;
+  useEffect(() => {
+    if (!("BroadcastChannel" in window)) return;
+    try {
+      const ch = new BroadcastChannel("aol-site");
+      ch.onmessage = () => { void refetchSite(); };
+      return () => ch.close();
+    } catch { return; }
+  }, [refetchSite]);
 
   // Persiste o resultado real (nunca o placeholder) para a próxima
   // página/visita abrir instantânea, sem buscar no Supabase de novo.

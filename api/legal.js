@@ -83,6 +83,6 @@ ${String(item.body).replace(/<\/?h4(\s[^>]*)?>/gi, (m)=>m.replace(/h4/i,"h2"))}
 </body>
 </html>`;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=86400");
+  res.setHeader("Cache-Control", "no-store");
   res.status(200).send(html);
 };

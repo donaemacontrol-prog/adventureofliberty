@@ -749,3 +749,8 @@
     carregaPerfil(nomeAtual);
   }
 })();
+
+/* Tempo real: admin salvou perfil/conquista -> página atualiza. */
+try {
+  new BroadcastChannel("aol-site").onmessage = function () { location.reload(); };
+} catch (e) {}

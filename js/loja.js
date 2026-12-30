@@ -662,10 +662,12 @@
     if (location.pathname.replace(/\/$/, "") === "/carrinho" || location.hash === "#carrinho") showCartPage();
     else if (location.hash === "#checkout" && cartLines().length) showCheckout();
   }
-  async function load() {
+  var lastLojaHash = "";
+  async function load(silent) {
     var params = new URLSearchParams(location.search);
     var pendente = "";
-    try { pendente = sessionStorage.getItem("aol-loja-pedido-pendente") || ""; } catch (e) {}
+    if (silent) params = new URLSearchParams();
+    if (!silent) { try { pendente = sessionStorage.getItem("aol-loja-pedido-pendente") || ""; } catch (e) {} }
     if (params.get("pedido") || pendente) {
       checkReturnOrder(params.get("pedido") || pendente);
     } else if (params.get("sucesso") === "1" || params.get("retorno") === "1") {
@@ -679,11 +681,18 @@
     }
     try {
       var res = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=data&key=eq.loja", {
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY }
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+        cache: "no-store"
       });
       if (!res.ok) throw new Error("HTTP " + res.status);
       var rows = await res.json();
       var cfg = rows && rows[0] && rows[0].data;
+      var hash = JSON.stringify(cfg || null);
+      if (silent && hash === lastLojaHash) return;
+      /* Não troca a vitrine no meio do checkout/modal: aplica na
+         próxima checagem, quando voltar pra loja. */
+      if (silent && (modalSlug || document.querySelector("#lojaCheckout:not([hidden])"))) return;
+      lastLojaHash = hash;
       var published = cfg && Array.isArray(cfg.products) &&
         cfg.products.some(function (p) { return p.status === "publicado" || p.status === "esgotado" || p.status === "em_breve"; });
       if (published) {
@@ -696,9 +705,17 @@
         applyConfig(FALLBACK, true);
       }
     } catch (e) {
-      applyConfig(FALLBACK, true);
+      if (!silent) applyConfig(FALLBACK, true);
     }
   }
+  /* Tempo real: painel salvou ou estoque/preço mudou -> vitrine
+     atualiza sozinha em até 5s, sem refresh. */
+  setInterval(function () { if (!document.hidden) load(true); }, 5000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(true); });
+  window.addEventListener("focus", function () { load(true); });
+  try {
+    new BroadcastChannel("aol-site").onmessage = function () { load(true); };
+  } catch (e) { /* vale a checagem de 5s */ }
 
   /* ---------- eventos ---------- */
   $("#lojaSearch").addEventListener("input", function (e) { state.query = e.target.value; renderGrid(); });

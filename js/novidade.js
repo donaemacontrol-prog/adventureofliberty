@@ -147,3 +147,25 @@
     }
   })();
 })();
+
+/* Tempo real: editou no painel -> esta página recarrega sozinha em
+   até 5s (só quando o conteúdo dela muda de verdade). */
+(function () {
+  var slug = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+  if (!slug) return;
+  var url = "https://sporhpuwzllpdwtrashb.supabase.co/rest/v1/news_posts?select=*&slug=eq." + encodeURIComponent(slug);
+  var key = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
+  var last = null;
+  function conferir() {
+    fetch(url, { headers: { apikey: key, Authorization: "Bearer " + key }, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (txt) {
+        if (txt == null) return;
+        if (last !== null && txt !== last) { location.reload(); return; }
+        last = txt;
+      }).catch(function () {});
+  }
+  conferir();
+  setInterval(function () { if (!document.hidden) conferir(); }, 5000);
+  try { new BroadcastChannel("aol-site").onmessage = conferir; } catch (e) {}
+})();
