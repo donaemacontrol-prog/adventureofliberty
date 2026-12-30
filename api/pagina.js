@@ -10,6 +10,27 @@ const SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 
 const SECOES = {
+  inicio: ["AOL — Adventure of Liberty | MMORPG de fantasia épica",
+    "Um reino de castelos, dragões e heróis de cabelos brancos espera por você. Escolha sua classe, explore a Red Forest, encare dungeons lendárias e viva a aventura de Liberty!",
+    "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-home.jpg"],
+  novidades: ["Novidades | AOL — Adventure of Liberty",
+    "Fique por dentro de tudo que chega a Liberty: novas classes, mapas, sistemas, eventos e atualizações do reino.",
+    "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-novidades.jpg"],
+  eventos: ["Eventos | AOL — Adventure of Liberty",
+    "Concursos, votações e recompensas: participe dos eventos oficiais de Adventure of Liberty e entre para a história do reino.",
+    "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-eventos.jpg"],
+  loja: ["Loja | AOL — Adventure of Liberty",
+    "Loja oficial do AOL — Adventure of Liberty: pacotes, itens e tesouros do reino de Liberty.",
+    "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-loja.jpg"],
+  suporte: ["Suporte | AOL — Adventure of Liberty",
+    "FAQ, tickets e ajuda ao jogador: estamos aqui para te ajudar em Adventure of Liberty.",
+    "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-suporte.jpg"],
+  dev: ["DEV | AOL — Adventure of Liberty",
+    "Acompanhe o progresso do jogo: classes, mapas e sistemas de Adventure of Liberty em desenvolvimento.",
+    "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-dev.jpg"],
+  personagem: ["Personagem | AOL — Adventure of Liberty",
+    "Encontre um personagem de Adventure of Liberty: level, classe, equipamentos, conquistas e inventário.",
+    "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-personagem.jpg"],
   download: ["Download | AOL — Adventure of Liberty",
     "Baixe Adventure of Liberty para PC ou Android e entre no reino: escolha sua classe, explore a Red Forest e comece sua lenda em Liberty!",
     "/assets/media/download-fundo-desktop.webp"],
@@ -85,7 +106,7 @@ async function metaDoItem(tipo, slug, extra) {
 }
 
 const TEMPLATES = {
-  secao: "/index.html", novidade: "/novidade.html", evento: "/evento.html",
+  secao: "/aol2.html", novidade: "/novidade.html", evento: "/evento.html",
   youtuber: "/youtuber.html", post: "/youtuber-post.html",
 };
 
@@ -111,7 +132,7 @@ module.exports = async (req, res) => {
   let meta = null;
   if (tipo === "secao" && SECOES[slug]) {
     const [t, d, i] = SECOES[slug];
-    meta = [t, d, BASE + i];
+    meta = [t, d, absoluta(i, "/assets/hero-mundo.webp")];
   } else if (tipo !== "secao") {
     meta = await metaDoItem(tipo, slug, extra);
   }
@@ -129,6 +150,7 @@ module.exports = async (req, res) => {
       `<meta property="og:description" content="${esc(desc)}">`,
       `<meta property="og:url" content="${BASE}${esc(caminho)}">`,
       `<meta property="og:image" content="${esc(img)}">`,
+      ...(img.includes("og-20261230-") ? [`<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="675">`, `<meta property="og:image:type" content="image/jpeg">`] : []),
       `<meta name="twitter:card" content="summary_large_image">`,
       `<meta name="twitter:title" content="${esc(titulo)}">`,
       `<meta name="twitter:description" content="${esc(desc)}">`,

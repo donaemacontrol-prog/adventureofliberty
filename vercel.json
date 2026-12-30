@@ -123,7 +123,7 @@
     },
     {
       "source": "/novidades",
-      "destination": "/aol2.html"
+      "destination": "/api/pagina?tipo=secao&slug=novidades&caminho=/novidades"
     },
     {
       "source": "/eventos/:slug",
@@ -131,7 +131,7 @@
     },
     {
       "source": "/eventos",
-      "destination": "/aol2.html"
+      "destination": "/api/pagina?tipo=secao&slug=eventos&caminho=/eventos"
     },
     {
       "source": "/youtubers/:slug/:post",
@@ -199,7 +199,7 @@
     },
     {
       "source": "/dev",
-      "destination": "/aol2.html"
+      "destination": "/api/pagina?tipo=secao&slug=dev&caminho=/dev"
     },
     {
       "source": "/admin/progresso",
@@ -207,7 +207,7 @@
     },
     {
       "source": "/suporte",
-      "destination": "/aol2.html"
+      "destination": "/api/pagina?tipo=secao&slug=suporte&caminho=/suporte"
     },
     {
       "source": "/conta",
