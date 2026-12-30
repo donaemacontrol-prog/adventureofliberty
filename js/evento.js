@@ -125,7 +125,7 @@
     return (Array.isArray(ev.poll_options) ? ev.poll_options : []).map((o, i) => {
       const obj = o && typeof o === "object" ? o : { label: String(o || "") };
       const media = String(obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video || "").trim();
-      return { id: null, label: String(obj.label || "").trim(), media_url: media || null, description: String(obj.description || "").trim(), votos: 0, pct: 0, sort: i };
+      return { id: null, label: String(obj.label || "").trim(), media_url: media || null, description: String(obj.description || "").trim(), author: String(obj.author || obj.autor || "").trim(), votos: 0, pct: 0, sort: i };
     }).filter(o => o.label);
   }
   function pollMsg(text, kind) {
@@ -143,6 +143,7 @@
       : `<div class="poll-card-media poll-card-sem-midia" aria-hidden="true">◆</div>`;
     const btnLabel = meu ? "Seu voto ✓" : pollState.meuVoto ? "Mover voto para esta" : "Votar";
     return `<article class="poll-card${meu ? " meu-voto" : ""}" data-poll-card="${escapeHtml(o.id || "")}">
+      ${o.author ? `<p class="poll-author"><span>Autor</span>: ${escapeHtml(o.author)}</p>` : ""}
       ${media}
       <div class="poll-card-body">
         <h4 class="poll-label">${escapeHtml(o.label)}</h4>

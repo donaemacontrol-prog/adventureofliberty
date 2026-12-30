@@ -759,6 +759,7 @@ body:not([data-page="novidades"]) #inicio.hero::after{
 .poll-card-body{display:flex;flex-direction:column;gap:8px;padding:14px;flex:1}
 .poll-card .poll-label{font-weight:700;font-size:17px;margin:0}
 .poll-desc{color:var(--muted);font-size:14px;margin:0}
+.poll-author{font-family:var(--font-title);font-weight:700;font-size:16px;letter-spacing:.03em;color:#7a4a21;margin:0;padding:10px 14px 8px;text-align:center;background:#fffdf6}
 .poll-vote-btn{margin-top:auto;width:100%}
 .poll-vote-btn:disabled{opacity:.55;cursor:not-allowed}
 .poll-count{margin:2px 0 0;font-size:14px;color:#5a4a2c}

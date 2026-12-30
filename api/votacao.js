@@ -172,6 +172,14 @@ async function estado(fetchImpl, ev, ident) {
   try {
     const rows = await sbRest(fetchImpl,
       `/event_poll_options?select=id,label,media_url,media_type,description,sort&event_id=eq.${ev.id}&order=sort.asc,created_at.asc`);
+    /* Autor mora nas poll_options do evento (JSON do painel); mescla
+       pelo texto da opção. Se a tabela ganhar a coluna author, ela
+       também é aceita aqui. */
+    const autores = new Map(arr(ev.poll_options).map(o => {
+      const obj = o && typeof o === "object" ? o : {};
+      return [str(obj.label).trim(), str(obj.author || obj.autor).trim()];
+    }));
+    options = options.map(o => ({ ...o, author: str(o.author).trim() || autores.get(str(o.label).trim()) || null }));
     options = arr(rows);
     const countRows = await sbRest(fetchImpl, "/rpc/event_vote_counts", {
       method: "POST", body: { p_event_id: ev.id },
@@ -196,7 +204,7 @@ async function estado(fetchImpl, ev, ident) {
     options = arr(ev.poll_options).map((o, i) => {
       const obj = o && typeof o === "object" ? o : { label: str(o) };
       const media = str(obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video).trim() || null;
-      return { id: null, label: str(obj.label).trim(), media_url: media, media_type: mediaType(media, obj.media_type), description: str(obj.description).trim() || null, sort: i };
+      return { id: null, label: str(obj.label).trim(), media_url: media, media_type: mediaType(media, obj.media_type), description: str(obj.description).trim() || null, author: str(obj.author || obj.autor).trim() || null, sort: i };
     }).filter(o => o.label);
   }
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
@@ -214,6 +222,7 @@ async function estado(fetchImpl, ev, ident) {
       media_url: o.media_url || null,
       media_type: mediaType(o.media_url, o.media_type),
       description: o.description || null,
+      author: o.author || null,
       votos: o.id ? (counts.get(o.id) || 0) : 0,
       pct: total && o.id ? Math.round(((counts.get(o.id) || 0) / total) * 100) : 0,
     })),

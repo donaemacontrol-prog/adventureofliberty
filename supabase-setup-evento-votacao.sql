@@ -69,6 +69,7 @@ create table if not exists public.event_poll_options (
   media_url text,
   media_type text check (media_type is null or media_type in ('image', 'video', 'gif')),
   description text,
+  author text,
   sort int not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

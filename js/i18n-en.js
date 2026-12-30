@@ -1,5 +1,6 @@
 /* AOL — dicionário Inglês (Americano) (gerado a partir dos textos PT do site e do Supabase). */
 window.AOL_DICT = {
+ "Autor": "Author",
  "Equipamentos equipados": "Equipped gear",
  "Único": "Unique",
  "Conteúdos": "Content",

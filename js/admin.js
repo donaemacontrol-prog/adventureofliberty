@@ -2946,6 +2946,7 @@ function renderEventos() {
 function pollOptionItemHTML(o, i) {
   return listItemHTML(`Opção ${i + 1}${o.label ? " — " + o.label : ""}`,
     field("Texto da opção (participante)", "label", o.label || "") +
+    field("Autor (nome de quem fez)", "author", o.author || "", { hint: "Aparece acima do desenho no card da votação, na fonte de título e em marrom. Deixe em branco para não mostrar autor." }) +
     imageField("Imagem ou vídeo da opção", "media_url", o.media_url || "") +
     field("Descrição curta (opcional)", "description", o.description || "", { type: "textarea", rows: 2 }), i);
 }
@@ -2956,6 +2957,7 @@ function pollOptionsOf(ev) {
       label: obj.label || "",
       media_url: obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video || "",
       description: obj.description || "",
+      author: obj.author || obj.autor || "",
     };
   });
 }
@@ -3012,6 +3014,7 @@ function collectEventForm() {
     label: (o.label || "").trim(),
     media_url: (o.media_url || "").trim(),
     description: (o.description || "").trim(),
+    author: (o.author || "").trim(),
   })).filter(o => o.label);
   data.poll_enabled = data.poll_enabled === "sim";
   return data;
@@ -3082,14 +3085,21 @@ async function syncPollOptions(eventId, options) {
     const row = {
       event_id: eventId, label: o.label,
       media_url: o.media_url || null, media_type: mediaType(o.media_url || ""),
-      description: o.description || null, sort: i,
+      description: o.description || null, author: o.author || null, sort: i,
     };
-    if (idx >= 0) {
-      const [hit] = livres.splice(idx, 1);
-      await sb(`/rest/v1/event_poll_options?id=eq.${hit.id}`, { method: "PATCH", body: row, prefer: "return=minimal" });
-    } else {
-      await sb("/rest/v1/event_poll_options", { method: "POST", body: row, prefer: "return=minimal" });
+    const gravar = async r => {
+      if (idx >= 0) await sb(`/rest/v1/event_poll_options?id=eq.${livres[idx].id}`, { method: "PATCH", body: r, prefer: "return=minimal" });
+      else await sb("/rest/v1/event_poll_options", { method: "POST", body: r, prefer: "return=minimal" });
+    };
+    try { await gravar(row); }
+    catch (e) {
+      /* Banco sem a coluna author: o autor fica nas poll_options do
+         evento (JSON) e a API o mescla pelo texto da opção. */
+      if (!/author/.test(e.message)) throw e;
+      const { author, ...semAutor } = row;
+      await gravar(semAutor);
     }
+    if (idx >= 0) livres.splice(idx, 1);
   }
   for (const rest of livres) {
     await sb(`/rest/v1/event_poll_options?id=eq.${rest.id}`, { method: "DELETE", prefer: "return=minimal" });
@@ -5510,7 +5520,7 @@ document.addEventListener("click", async e => {
     const listEl = $("[data-list='poll_options']");
     if (!listEl) return;
     const tmp = document.createElement("div");
-    tmp.innerHTML = pollOptionItemHTML({ label: "", media_url: "", description: "" }, listEl.children.length);
+    tmp.innerHTML = pollOptionItemHTML({ label: "", media_url: "", description: "", author: "" }, listEl.children.length);
     const optEl = tmp.firstElementChild;
     listEl.appendChild(optEl);
     const optBody = optEl.querySelector(":scope > .menu-item-body");
@@ -5523,7 +5533,7 @@ document.addEventListener("click", async e => {
   }
   if (act === "new-event") {
     if (!canEdit("eventos")) { toast("Seu acesso não pode criar eventos.", true); return; }
-    state.editingEvent = { id: null, title: "", slug: "", subtitle: "", excerpt: "", banner_image_url: "", status: "upcoming", starts_at: "", ends_at: "", poll_question: "", poll_enabled: false, poll_options: [{ label: "", media_url: "", description: "" }], blocks: [{ type: "text", content: "" }] };
+    state.editingEvent = { id: null, title: "", slug: "", subtitle: "", excerpt: "", banner_image_url: "", status: "upcoming", starts_at: "", ends_at: "", poll_question: "", poll_enabled: false, poll_options: [{ label: "", media_url: "", description: "", author: "" }], blocks: [{ type: "text", content: "" }] };
     renderTab();
     return;
   }

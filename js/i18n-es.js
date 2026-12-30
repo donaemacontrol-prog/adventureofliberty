@@ -1,5 +1,6 @@
 /* AOL — dicionário Espanhol (Espanha) (gerado a partir dos textos PT do site e do Supabase). */
 window.AOL_DICT = {
+ "Autor": "Autor",
  "Equipamentos equipados": "Equipo equipado",
  "Único": "Único",
  "Conteúdos": "Contenidos",
