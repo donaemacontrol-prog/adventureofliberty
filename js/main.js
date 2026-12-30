@@ -728,9 +728,14 @@ function renderMenu() {
   if (navRight) navRight.innerHTML = menuItems.filter(it => menuSideKey(it) > 2).map(it => itemHtml(it, "nav-drop")).join("");
   if (panel) {
     const social = $(".geco-follow");
+    /* Preserva conta/carrinho/idioma (js/menu-carrinho.js move os nós
+       p/ dentro do drawer): reconstruir o painel sem guardar a caixa
+       apagava usuário e idioma e duplicava o carrinho (Kaue 30/12). */
+    const tools = panel.querySelector(":scope > .aol-drawer-tools");
     panel.innerHTML = menuItems.map(it => itemHtml(it, "mobile-drop")).join("") +
       `<a href="${escapeHtml(LINKS.discord)}" target="_blank" rel="noopener">Discord — AOL Oficial</a>` +
       (social ? `<div class="geco-drawer-social">${social.innerHTML}</div>` : "");
+    if (tools) panel.insertBefore(tools, panel.firstChild);
   }
   bindMenu();
 }

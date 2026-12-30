@@ -34,6 +34,36 @@
     '<path d="M5 9l7 7 7-7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<path d="M12 3.5l1.6 2L12 7.5l-1.6-2Z" fill="#7dd7ff"/></svg>';
 
+  var USER =
+    '<svg class="aol-user-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false">' +
+    '<defs><linearGradient id="aol-user-gold" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#fff3c4"/><stop offset=".38" stop-color="#f0c75e"/>' +
+    '<stop offset=".72" stop-color="#c99327"/><stop offset="1" stop-color="#7c5514"/></linearGradient>' +
+    '<linearGradient id="aol-user-dark" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#2e2417"/><stop offset="1" stop-color="#100b07"/></linearGradient>' +
+    '<radialGradient id="aol-user-gem" cx=".38" cy=".3" r=".9">' +
+    '<stop offset="0" stop-color="#e8fbff"/><stop offset=".45" stop-color="#57c8ff"/>' +
+    '<stop offset="1" stop-color="#1166c9"/></radialGradient></defs>' +
+    /* asas em camadas */
+    '<g class="aol-user-wing aol-user-wing-l">' +
+    '<path d="M15 17C10.5 12.5 6 10.5 1.8 11.2c2 1.5 3.2 3.2 3.7 5.1-1.6-.1-3 .2-4.3 1 3 2.8 7 4.2 11.4 3.9Z" fill="url(#aol-user-gold)"/>' +
+    '<path d="M14.6 22.5c-3.4-2.4-7-3.4-10.6-3 1.7 1.3 2.7 2.8 3.1 4.4-1.3 0-2.5.3-3.6 1 2.7 2.2 6.2 3.2 10 2.8Z" fill="url(#aol-user-gold)" opacity=".75"/></g>' +
+    '<g class="aol-user-wing aol-user-wing-r">' +
+    '<path d="M33 17c4.5-4.5 9-6.5 13.2-5.8-2 1.5-3.2 3.2-3.7 5.1 1.6-.1 3 .2 4.3 1-3 2.8-7 4.2-11.4 3.9Z" fill="url(#aol-user-gold)"/>' +
+    '<path d="M33.4 22.5c3.4-2.4 7-3.4 10.6-3-1.7 1.3-2.7 2.8-3.1 4.4 1.3 0 2.5.3 3.6 1-2.7 2.2-6.2 3.2-10 2.8Z" fill="url(#aol-user-gold)" opacity=".75"/></g>' +
+    /* escudo */
+    '<path d="M24 3.5 36 7.4v11.4c0 9.6-5.2 17.4-12 21.4-6.8-4-12-11.8-12-21.4V7.4Z" fill="url(#aol-user-dark)" stroke="url(#aol-user-gold)" stroke-width="2.6" stroke-linejoin="round"/>' +
+    '<path d="M24 7.4 32.6 10.2v8.6c0 7.4-3.8 13.6-8.6 16.9-4.8-3.3-8.6-9.5-8.6-16.9v-8.6Z" fill="none" stroke="rgba(240,199,94,.5)" stroke-width="1.1"/>' +
+    /* elmo: cúpula + crista + viseira em T */
+    '<path d="M24 9.8c4.6 0 7.8 3.2 7.8 7.8v6.2c0 3.4-1.4 6-3.6 7.8H19.8c-2.2-1.8-3.6-4.4-3.6-7.8v-6.2c0-4.6 3.2-7.8 7.8-7.8Z" fill="url(#aol-user-gold)"/>' +
+    '<path d="M24 6.2c1.8 1.6 2.7 3.4 2.7 5.4H21.3c0-2 .9-3.8 2.7-5.4Z" fill="url(#aol-user-gold)"/>' +
+    '<path d="M16.4 17.2c2.2-1 4.8-1.5 7.6-1.5s5.4.5 7.6 1.5l-.6 2.6c-2-.9-4.4-1.3-7-1.3s-5 .4-7 1.3Z" fill="#8a6420"/>' +
+    '<path d="M18.9 20.6h10.2v2.4h-3.9v6.2h-2.4v-6.2h-3.9Z" fill="#171106"/>' +
+    '<path d="M17.2 24.5c.4 2.4 1.5 4.4 3.2 5.9M30.8 24.5c-.4 2.4-1.5 4.4-3.2 5.9" stroke="#8a6420" stroke-width="1.3" stroke-linecap="round"/>' +
+    '<path d="M16.2 27.4c2.3 2.2 5 3.3 7.8 3.3s5.5-1.1 7.8-3.3l-1.5 3.4c-1.9 1.3-4 2-6.3 2s-4.4-.7-6.3-2Z" fill="url(#aol-user-gold)" opacity=".92"/>' +
+    /* gema azul do AOL na testa */
+    '<path class="aol-user-gem" d="M24 12.2l2.5 3.1L24 18.4l-2.5-3.1Z" fill="url(#aol-user-gem)" stroke="#d9f4ff" stroke-width=".8"/>' +
+    '<path class="aol-user-shine" d="M17.5 10.5c-1.8 2.4-2.7 5.4-2.6 8.8" stroke="rgba(255,243,196,.85)" stroke-width="1.6" stroke-linecap="round"/></svg>';
   function cartCount() {
     try {
       var cart = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
@@ -49,8 +79,13 @@
     });
   }
   function ensureCart() {
-    var existing = document.querySelector(".geco-cart");
-    if (existing) { paintCount(); return existing; }
+    var carts = document.querySelectorAll(".geco-cart");
+    if (carts.length) {
+      /* um carrinho só: duplicado (reconstruções do menu) some */
+      var keep = document.querySelector(".aol-drawer-tools .geco-cart") || carts[0];
+      carts.forEach(function (c) { if (c !== keep) c.remove(); });
+      paintCount(); return keep;
+    }
     var host = document.querySelector(".geco-tools") ||
       document.querySelector(".a2-header-inner") ||
       document.querySelector(".nav .nav-inner");
@@ -84,8 +119,14 @@
     document.querySelectorAll(".hamburger,.a2-hamburger").forEach(function (b) {
       if (!b.querySelector(".aol-burger-svg")) b.innerHTML = BURGER;
     });
-    document.querySelectorAll(".mobile-panel .caret,.geco-nav .nav-drop-btn .caret,.aol-lang-caret").forEach(function (c) {
+    document.querySelectorAll(".mobile-panel .caret,.geco-nav .nav-drop-btn .caret,.geco-nav .nav-sub-btn .caret,.aol-lang-caret").forEach(function (c) {
       if (!c.querySelector("svg")) c.innerHTML = CARET;
+    });
+    /* usuário: escudo/elmo AOL dourado, gema azul animada (todas as superfícies) */
+    document.querySelectorAll(".aol2-login-btn > svg,.a2-login-btn > svg,.aol2-login-head > svg").forEach(function (svg) {
+      if (svg.classList.contains("aol-user-ico")) return;
+      var t = document.createElement("span"); t.innerHTML = USER;
+      svg.replaceWith(t.firstChild);
     });
     /* cristalzinho amarelo dos links do drawer React */
     document.querySelectorAll(".a2-drawer nav button > i[aria-hidden]").forEach(function (i) { i.remove(); });
@@ -134,8 +175,10 @@
     moved = [];
   }
   function langEl() {
-    var el = document.querySelector(".geco-tools .aol-lang") ||
-      document.querySelector(".aol-drawer-tools .aol-lang");
+    var el = document.querySelector(".aol-drawer-tools .aol-lang") ||
+      document.querySelector(".geco-tools .aol-lang") ||
+      document.querySelector(".mobile-panel .aol-lang") ||
+      document.querySelector(".aol-lang:not(.aol-lang-fixed)");
     if (el) return el;
     var btn = document.querySelector(".geco-tools .a2-lang-btn") ||
       document.querySelector(".aol-drawer-tools .a2-lang-btn");
@@ -143,7 +186,17 @@
   }
   function dedupeLang() {
     /* linha de bandeiras soltas do drawer React / painel estático: some */
-    document.querySelectorAll(".mobile-panel .aol-lang-row").forEach(function (r) { r.remove(); });
+    /* linha de bandeiras soltas: só remove se o idioma já vive no drawer
+       (senão o idioma sumia da página — Kaue 30/12) */
+    document.querySelectorAll(".mobile-panel .aol-lang-row").forEach(function (r) {
+      if (document.querySelector(".aol-drawer-tools .aol-lang")) r.remove();
+    });
+    var langs = document.querySelectorAll(".aol-lang");
+    if (langs.length > 1) {
+      var keepL = document.querySelector(".aol-drawer-tools .aol-lang") ||
+        document.querySelector(".geco-tools .aol-lang") || langs[0];
+      langs.forEach(function (l) { if (l !== keepL) l.remove(); });
+    }
     document.querySelectorAll(".a2-drawer [data-no-i18n]").forEach(function (row) {
       if (row.classList.contains("aol-drawer-tools")) return;
       if (/Alterar idioma/.test(row.textContent || "") && row.querySelectorAll("button").length > 1)
@@ -157,6 +210,19 @@
     var host = drawerHost();
     if (!host) return;
     var box = toolsBox(host);
+    document.querySelectorAll(".aol-drawer-tools").forEach(function (b) {
+      if (b !== box) b.remove();
+    });
+    /* nós apagados numa reconstrução do painel voltam p/ caixa */
+    moved.slice().forEach(function (m) {
+      if (!document.contains(m.el)) {
+        if (m.el.classList.contains("geco-account"))
+          box.querySelector(".aol-tools-account").appendChild(m.el);
+        else if (m.el.classList.contains("geco-cart") || m.el.classList.contains("aol-lang") ||
+                 m.el.classList.contains("aol-lang-wrap"))
+          box.querySelector(".aol-tools-row").appendChild(m.el);
+      }
+    });
     moveEl(document.querySelector(".geco-account"), box.querySelector(".aol-tools-account"));
     var row = box.querySelector(".aol-tools-row");
     moveEl(ensureCart(), row);

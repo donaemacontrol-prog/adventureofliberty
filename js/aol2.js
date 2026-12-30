@@ -551,17 +551,35 @@ pinMirror();setInterval(pinMirror,1000);
     : "https://contas.adventureofliberty.com";
   var NICK_KEY = "aol2-conta-nick";
   var ICON =
-    '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-    '<defs><linearGradient id="aol2-epic-gold" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0" stop-color="#ffe9a8"/><stop offset=".45" stop-color="#e8b33c"/><stop offset="1" stop-color="#8a6420"/></linearGradient>' +
-    '<linearGradient id="aol2-epic-dark" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0" stop-color="#2a2013"/><stop offset="1" stop-color="#120d0a"/></linearGradient></defs>' +
-    '<path d="M14 14C9 10 4.5 9 1.5 10c2.4 1.2 3.6 2.8 4.2 4.6C4 14.4 2.4 14.6 1 15.4c3.2 2.6 7.4 4 12 3.6Z" fill="url(#aol2-epic-gold)" opacity=".92"/>' +
-    '<path d="M34 14c5-4 9.5-5 12.5-4-2.4 1.2-3.6 2.8-4.2 4.6 1.7-.2 3.3 0 4.7.8-3.2 2.6-7.4 4-12 3.6Z" fill="url(#aol2-epic-gold)" opacity=".92"/>' +
-    '<path d="M24 4l11 3.6v11.2c0 8.6-4.7 15.7-11 19.2C17.7 34.5 13 27.4 13 18.8V7.6Z" fill="url(#aol2-epic-dark)" stroke="url(#aol2-epic-gold)" stroke-width="2.4"/>' +
-    '<path d="M24 12.4c2.9 0 4.9 2.1 4.9 4.9 0 1.2-.4 2.3-1 3.1l1.5 4.1c-1.6 1-3.4 1.5-5.4 1.5s-3.8-.5-5.4-1.5l1.5-4.1c-.6-.8-1-1.9-1-3.1 0-2.8 2-4.9 4.9-4.9Z" fill="url(#aol2-epic-gold)"/>' +
-    '<path d="M15.8 30.6c2.4-2.2 5.2-3.3 8.2-3.3s5.8 1.1 8.2 3.3c-.9 2.5-4.2 4.6-8.2 4.6s-7.3-2.1-8.2-4.6Z" fill="url(#aol2-epic-gold)" opacity=".88"/>' +
-    '<path d="M24 1.6l2 2.6-2 2.6-2-2.6Z" fill="#ffe9a8"/></svg>';
+    '<svg class="aol-user-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false">' +
+    '<defs><linearGradient id="aol-user-gold" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#fff3c4"/><stop offset=".38" stop-color="#f0c75e"/>' +
+    '<stop offset=".72" stop-color="#c99327"/><stop offset="1" stop-color="#7c5514"/></linearGradient>' +
+    '<linearGradient id="aol-user-dark" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#2e2417"/><stop offset="1" stop-color="#100b07"/></linearGradient>' +
+    '<radialGradient id="aol-user-gem" cx=".38" cy=".3" r=".9">' +
+    '<stop offset="0" stop-color="#e8fbff"/><stop offset=".45" stop-color="#57c8ff"/>' +
+    '<stop offset="1" stop-color="#1166c9"/></radialGradient></defs>' +
+    /* asas em camadas */
+    '<g class="aol-user-wing aol-user-wing-l">' +
+    '<path d="M15 17C10.5 12.5 6 10.5 1.8 11.2c2 1.5 3.2 3.2 3.7 5.1-1.6-.1-3 .2-4.3 1 3 2.8 7 4.2 11.4 3.9Z" fill="url(#aol-user-gold)"/>' +
+    '<path d="M14.6 22.5c-3.4-2.4-7-3.4-10.6-3 1.7 1.3 2.7 2.8 3.1 4.4-1.3 0-2.5.3-3.6 1 2.7 2.2 6.2 3.2 10 2.8Z" fill="url(#aol-user-gold)" opacity=".75"/></g>' +
+    '<g class="aol-user-wing aol-user-wing-r">' +
+    '<path d="M33 17c4.5-4.5 9-6.5 13.2-5.8-2 1.5-3.2 3.2-3.7 5.1 1.6-.1 3 .2 4.3 1-3 2.8-7 4.2-11.4 3.9Z" fill="url(#aol-user-gold)"/>' +
+    '<path d="M33.4 22.5c3.4-2.4 7-3.4 10.6-3-1.7 1.3-2.7 2.8-3.1 4.4 1.3 0 2.5.3 3.6 1-2.7 2.2-6.2 3.2-10 2.8Z" fill="url(#aol-user-gold)" opacity=".75"/></g>' +
+    /* escudo */
+    '<path d="M24 3.5 36 7.4v11.4c0 9.6-5.2 17.4-12 21.4-6.8-4-12-11.8-12-21.4V7.4Z" fill="url(#aol-user-dark)" stroke="url(#aol-user-gold)" stroke-width="2.6" stroke-linejoin="round"/>' +
+    '<path d="M24 7.4 32.6 10.2v8.6c0 7.4-3.8 13.6-8.6 16.9-4.8-3.3-8.6-9.5-8.6-16.9v-8.6Z" fill="none" stroke="rgba(240,199,94,.5)" stroke-width="1.1"/>' +
+    /* elmo: cúpula + crista + viseira em T */
+    '<path d="M24 9.8c4.6 0 7.8 3.2 7.8 7.8v6.2c0 3.4-1.4 6-3.6 7.8H19.8c-2.2-1.8-3.6-4.4-3.6-7.8v-6.2c0-4.6 3.2-7.8 7.8-7.8Z" fill="url(#aol-user-gold)"/>' +
+    '<path d="M24 6.2c1.8 1.6 2.7 3.4 2.7 5.4H21.3c0-2 .9-3.8 2.7-5.4Z" fill="url(#aol-user-gold)"/>' +
+    '<path d="M16.4 17.2c2.2-1 4.8-1.5 7.6-1.5s5.4.5 7.6 1.5l-.6 2.6c-2-.9-4.4-1.3-7-1.3s-5 .4-7 1.3Z" fill="#8a6420"/>' +
+    '<path d="M18.9 20.6h10.2v2.4h-3.9v6.2h-2.4v-6.2h-3.9Z" fill="#171106"/>' +
+    '<path d="M17.2 24.5c.4 2.4 1.5 4.4 3.2 5.9M30.8 24.5c-.4 2.4-1.5 4.4-3.2 5.9" stroke="#8a6420" stroke-width="1.3" stroke-linecap="round"/>' +
+    '<path d="M16.2 27.4c2.3 2.2 5 3.3 7.8 3.3s5.5-1.1 7.8-3.3l-1.5 3.4c-1.9 1.3-4 2-6.3 2s-4.4-.7-6.3-2Z" fill="url(#aol-user-gold)" opacity=".92"/>' +
+    /* gema azul do AOL na testa */
+    '<path class="aol-user-gem" d="M24 12.2l2.5 3.1L24 18.4l-2.5-3.1Z" fill="url(#aol-user-gem)" stroke="#d9f4ff" stroke-width=".8"/>' +
+    '<path class="aol-user-shine" d="M17.5 10.5c-1.8 2.4-2.7 5.4-2.6 8.8" stroke="rgba(255,243,196,.85)" stroke-width="1.6" stroke-linecap="round"/></svg>';
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
