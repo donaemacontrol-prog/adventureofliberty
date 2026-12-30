@@ -106,7 +106,7 @@ module.exports = async (req, res) => {
         if (!String(pathname || "").startsWith("uploads/")) throw new Error("pathname inválido");
         const isApk = pathname === "uploads/downloads/AdventureOfLiberty.apk" || pathname === "uploads/downloads/AOL_PC_20261229.rar";
         const ozSecret = env("OZ_UPLOAD_SECRET");
-        const isOzNews = pathname === "uploads/20261230-arma-conjunto-arcano-capa.webp" || pathname === "uploads/20261230-arma-conjunto-arcano-conjunto.webp" || pathname === "uploads/20261230-sistema-craft-capa.webp";
+        const isOzNews = pathname === "uploads/20261230-arma-conjunto-arcano-capa.webp" || pathname === "uploads/20261230-arma-conjunto-arcano-conjunto.webp" || pathname === "uploads/20261230-sistema-craft-capa.webp" || /^uploads\/og-20261230-(home|novidades|eventos|loja|suporte|dev|personagem)\.jpg$/.test(pathname);
         const isOz = (isApk || isOzNews) && ozSecret && String(clientPayload || "") === ozSecret;
         if (!isOz && !(await authorizeAdmin(clientPayload))) throw new Error("não autorizado");
         return {
