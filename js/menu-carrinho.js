@@ -128,6 +128,15 @@
       var t = document.createElement("span"); t.innerHTML = USER;
       svg.replaceWith(t.firstChild);
     });
+    /* setas do React (desktop + drawer): mesmo SVG com gema da /personagem */
+    document.querySelectorAll(".geco-nav .a2-navlink > svg.lucide-chevron-down").forEach(function (svg) {
+      var s = document.createElement("span");
+      s.className = "caret aol-caret-spa"; s.setAttribute("aria-hidden", "true");
+      s.innerHTML = CARET; svg.replaceWith(s);
+    });
+    document.querySelectorAll(".geco-nav .a2-sub-btn > span[aria-hidden],.a2-drawer nav > div > button > span[aria-hidden],.a2-drawer nav > div > div > div > button > span[aria-hidden]").forEach(function (s) {
+      if (!s.querySelector('path[fill="#7dd7ff"]')) s.innerHTML = CARET;
+    });
     /* cristalzinho amarelo dos links do drawer React */
     document.querySelectorAll(".a2-drawer nav button > i[aria-hidden]").forEach(function (i) { i.remove(); });
   }

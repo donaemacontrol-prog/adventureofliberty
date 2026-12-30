@@ -896,3 +896,99 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--aol-btn-gold-l)!imp
   .aol-drawer-tools .aol2-login-cta,.aol-drawer-tools .a2-login-drop .a2-btn{
     font-size:11px!important;letter-spacing:.05em!important;padding-inline:12px!important}
 }
+
+/* ============================================================
+   PADRONIZAÇÃO 30/12 (Kaue, prints): menu mobile de TODAS as
+   páginas exatamente como o da /personagem (imagem 1) — fundo
+   preto, espaçamento, setas com gema, Discord sem ícone.
+   As páginas estáticas já são assim (.mobile-panel); aqui o
+   drawer do React (.a2-drawer, home/novidades/eventos/dev/
+   suporte) recebe os mesmos valores medidos na /personagem.
+   Só visual: conta/carrinho/idioma intocados.
+   ============================================================ */
+@media (max-width:900px){
+  .a2-drawer{
+    background:linear-gradient(180deg,rgba(23,20,29,.99),rgba(13,11,17,.99))!important;
+    border-left:0!important;border-bottom:2px solid rgba(212,164,55,.55)!important;
+    padding:14px 16px 28px!important;
+    box-shadow:0 34px 64px rgba(0,0,0,.7)!important;
+    animation:geco-drawer-in .45s var(--geco-ease) both!important}
+  .a2-drawer nav{padding:0!important}
+  /* itens: mesma altura/fonte/cor dos links da /personagem */
+  .a2-drawer nav>button,.a2-drawer nav>a{
+    min-height:0!important;line-height:1.55!important;
+    color:#f4ead2!important;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+  /* Discord sem ícone, igual /personagem */
+  .a2-drawer nav>a>svg{display:none!important}
+  /* seções (Conteúdos/Usuário): rótulo menor, como na /personagem */
+  .a2-drawer nav>div:not(.aol-drawer-tools)>button{
+    font-size:13.333px!important;letter-spacing:.08em!important;
+    line-height:1.55!important;color:#f4ead2!important;
+    text-shadow:0 1px 3px rgba(0,0,0,.9)}
+  /* seta: círculo 38px com gema azul acima do chevron */
+  .a2-drawer nav>div:not(.aol-drawer-tools)>button>span[aria-hidden="true"]{
+    position:relative;width:38px!important;height:38px!important;
+    border-color:rgba(212,164,55,.7)!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>button>span[aria-hidden="true"]::before{
+    content:"";position:absolute;top:6px;left:50%;width:6px;height:6px;
+    transform:translateX(-50%) rotate(45deg);background:#57c8ff;
+    box-shadow:0 0 6px rgba(87,200,255,.9)}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>button>span[aria-hidden="true"] svg{
+    width:20px!important;height:20px!important;margin-top:9px}
+  /* submenus abertos: recuo e itens como .mobile-drop-menu */
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div{
+    padding:0 0 0 16px!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div button{
+    font-size:13.333px!important;color:#f4ead2!important;line-height:1.55!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div>div>button{
+    font-size:13px!important;min-height:0!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div button>span[aria-hidden="true"]{
+    position:relative;width:32px!important;height:32px!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div button>span[aria-hidden="true"]::before{
+    content:"";position:absolute;top:5px;left:50%;width:5px;height:5px;
+    transform:translateX(-50%) rotate(45deg);background:#57c8ff;
+    box-shadow:0 0 6px rgba(87,200,255,.9)}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div button>span[aria-hidden="true"] svg{
+    width:17px!important;height:17px!important;margin-top:8px}
+  /* SIGA: mesmo respiro e ícones 38px da /personagem */
+  .a2-drawer .geco-drawer-social{padding:16px 10px 4px!important}
+  .a2-drawer .geco-social{width:38px!important;height:38px!important}
+}
+@media (max-width:900px){
+  /* seção aberta: destaque dourado igual /personagem, seta sem girar */
+  .a2-drawer nav>div:not(.aol-drawer-tools)>button[aria-expanded="true"]{
+    background:rgba(212,164,55,.18)!important;color:#e8c96a!important;
+    border-radius:10px!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>button[aria-expanded="true"]>span[aria-hidden="true"]{
+    transform:none!important;background:rgba(212,164,55,.32)!important}
+  /* itens do submenu: altura/divisória da /personagem, sem ícone externo */
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div>div>button{
+    min-height:0!important;padding:11px 10px!important;
+    border-bottom:1px solid rgba(212,164,55,.2)!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div>div>button>svg{display:none!important}
+  /* subgrupo (O jogo/Comunidade): rótulo dourado, respiro da /personagem */
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div>div>button[aria-expanded]{
+    color:#f0c75e!important;padding:13px 10px!important;border-bottom:0!important}
+}
+/* setas desktop = setas do menu mobile da /personagem (círculo + gema) */
+.geco-nav .nav-drop-btn .caret,.geco-nav .a2-navlink .caret{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:30px;height:30px;margin-left:5px;border-radius:999px;
+  border:1px solid rgba(212,164,55,.7);background:rgba(212,164,55,.16);
+  color:#f0c75e;box-shadow:0 0 12px rgba(212,164,55,.35);
+  transition:transform .35s var(--geco-ease),background .25s}
+.geco-nav .nav-drop-btn .caret svg,.geco-nav .a2-navlink .caret svg{width:19px;height:19px}
+.geco-nav .nav-sub-btn .caret,.geco-nav .a2-sub-btn>span[aria-hidden="true"]{
+  width:26px;height:26px}
+.geco-nav .nav-sub-btn .caret svg,.geco-nav .a2-sub-btn>span[aria-hidden="true"] svg{
+  width:17px;height:17px}
+@media (max-width:900px){
+  /* gema já vem no SVG trocado: sem ::before duplicado */
+  .a2-drawer nav>div:not(.aol-drawer-tools)>button>span[aria-hidden="true"]::before,
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div button>span[aria-hidden="true"]::before{content:none!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>button>span[aria-hidden="true"] svg{
+    width:24px!important;height:24px!important;margin-top:0!important}
+  .a2-drawer nav>div:not(.aol-drawer-tools)>div button>span[aria-hidden="true"] svg{
+    width:20px!important;height:20px!important;margin-top:0!important}
+}
+.geco-nav .a2-navlink:hover .caret{transform:rotate(180deg);background:rgba(212,164,55,.32)}
