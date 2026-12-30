@@ -1011,3 +1011,102 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--aol-btn-gold-l)!imp
   #equipe .a2-team-card[aria-selected="true"]{
     box-shadow:0 14px 30px -14px rgba(60,40,5,.6)!important}
 }
+
+/* ============================================================
+   MENU DESKTOP IMPECÁVEL 30/12 (Kaue, print): direita estava
+   grudada/sobrepondo (Usuário x status x carrinho x idioma).
+   Causa: ferramentas absolutas sem largura real no grid e
+   shell estreito com padding grande. Correção: shell mais
+   largo, logo/fonte/ferramentas em escala fluida por faixa,
+   reserva exata das ferramentas e gaps mínimos garantidos.
+   Logo segue no centro (grid 1fr auto 1fr). Mobile intacto.
+   ============================================================ */
+@media (min-width:901px){
+  .geco-shell{max-width:1580px;padding-inline:clamp(18px,2.2vw,36px)}
+  .geco-main{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}
+  .geco-logo{width:clamp(238px,18.5vw,292px)}
+  .geco-scrolled .geco-logo,body.aol2-scrolled .geco-logo{width:clamp(208px,16vw,244px)}
+  .geco-links{gap:clamp(6px,.8vw,16px)}
+  .geco-links-left{padding-right:clamp(10px,1.2vw,22px)}
+  .geco-links-right{padding-left:clamp(10px,1.2vw,22px);padding-right:216px}
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{
+    font-size:clamp(12px,.86vw,14.5px);letter-spacing:.11em;
+    padding-inline:clamp(5px,.5vw,11px)}
+  .geco-nav .nav-drop-btn .caret,.geco-nav .a2-navlink .caret{
+    width:27px;height:27px;margin-left:4px}
+  .geco-nav .nav-drop-btn .caret svg,.geco-nav .a2-navlink .caret svg{width:17px;height:17px}
+  /* ferramentas: bloco real, alinhado à borda do conteúdo */
+  .geco-tools{right:clamp(18px,2.2vw,36px);gap:10px;width:196px;justify-content:flex-end}
+  .geco-tools .server-ball,.geco-tools .a2-server-ball{width:42px;height:42px;flex:none}
+  .geco-tools .geco-cart{width:44px;height:44px;flex:none}
+  .geco-tools .aol-lang,.geco-tools .aol-lang-wrap,.geco-tools>div{flex:none}
+  .geco-tools .aol-lang-btn,.geco-tools .a2-lang-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    width:80px;height:42px;padding:0 10px;box-sizing:border-box;white-space:nowrap}
+  .geco-account{margin-right:0}
+  .geco-top{gap:28px}
+  /* dropdown da direita dentro da tela, sem invadir ferramentas */
+  .geco-nav .geco-links-right .nav-drop-menu{right:0}
+}
+@media (min-width:901px) and (max-width:1280px){
+  .geco-shell{padding-inline:16px}
+  .geco-logo{width:clamp(204px,17.5vw,232px)}
+  .geco-scrolled .geco-logo,body.aol2-scrolled .geco-logo{width:clamp(188px,16vw,214px)}
+  .geco-links{gap:8px}
+  .geco-links-left{padding-right:10px}
+  .geco-links-right{padding-left:10px;padding-right:184px}
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{
+    font-size:11.5px;letter-spacing:.08em;padding-inline:5px}
+  .geco-nav .nav-drop-btn .caret,.geco-nav .a2-navlink .caret{width:24px;height:24px}
+  .geco-tools{right:16px;gap:8px;width:168px}
+  .geco-tools .server-ball,.geco-tools .a2-server-ball{width:38px;height:38px}
+  .geco-tools .geco-cart{width:42px;height:42px}
+  .geco-tools .aol-lang-btn,.geco-tools .a2-lang-btn{width:72px;height:40px;padding:0 8px}
+  .geco-follow-label{display:none}
+  .geco-account{gap:12px}
+  .geco-account-btn,.geco-account .aol2-login-btn,.geco-account .a2-login-btn{padding-inline:20px!important}
+}
+@media (min-width:901px) and (max-width:1100px){
+  .geco-shell{padding-inline:10px}
+  .geco-logo{width:184px}
+  .geco-scrolled .geco-logo,body.aol2-scrolled .geco-logo{width:172px}
+  .geco-main{gap:6px}
+  .geco-links{gap:5px}
+  .geco-links-left{padding-right:6px}
+  .geco-links-right{padding-left:6px;padding-right:150px}
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{
+    font-size:10.5px;letter-spacing:.05em;padding-inline:3px;gap:3px}
+  .geco-nav .nav-drop-btn .caret,.geco-nav .a2-navlink .caret{
+    width:22px;height:22px;margin-left:2px}
+  .geco-nav .nav-drop-btn .caret svg,.geco-nav .a2-navlink .caret svg{width:14px;height:14px}
+  .geco-tools{right:10px;gap:6px;width:140px}
+  .geco-tools .server-ball,.geco-tools .a2-server-ball{width:34px;height:34px}
+  .geco-tools .geco-cart{width:40px;height:40px}
+  .geco-tools .geco-cart svg{width:23px;height:23px}
+  .geco-tools .aol-lang-btn,.geco-tools .a2-lang-btn{width:62px;height:38px;padding:0 6px;gap:4px}
+  .geco-account{gap:10px}
+  .geco-account-btn,.geco-account .aol2-login-btn,.geco-account .a2-login-btn{
+    padding-inline:16px!important;font-size:11px!important}
+}
+@media (min-width:901px) and (max-width:1100px){
+  .geco-links-left{justify-content:center;gap:24px;padding-right:0}
+  .geco-links-right{justify-content:center;gap:8px;padding-left:0;padding-right:154px}
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{font-size:10px}
+  .geco-nav .nav-drop-btn .caret,.geco-nav .a2-navlink .caret{width:20px;height:20px}
+  .geco-tools{width:140px;gap:5px}
+  .geco-tools .server-ball,.geco-tools .a2-server-ball{width:32px;height:32px}
+  .geco-tools .geco-cart{width:38px;height:38px}
+  .geco-tools .aol-lang-btn,.geco-tools .a2-lang-btn{width:60px}
+  .geco-account,.geco-account>*{flex:none}
+  .geco-account-btn,.geco-account .aol2-login-btn,.geco-account .a2-login-btn{
+    white-space:nowrap;overflow:visible}
+}
+@media (min-width:901px){
+  .geco-account .aol2-login-nick,.geco-account .a2-login-nick{display:block!important}
+}
+@media (min-width:901px) and (max-width:1100px){
+  .geco-links-right{gap:6px}
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{
+    letter-spacing:.03em;padding-inline:2px}
+  .geco-nav .nav-drop-btn .caret,.geco-nav .a2-navlink .caret{width:18px;height:18px}
+}
