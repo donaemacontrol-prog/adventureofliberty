@@ -17,7 +17,7 @@
 const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 const MAX_BYTES = 100 * 1024 * 1024; // teto mídia painel
-const MAX_APK_BYTES = 200 * 1024 * 1024; // download Android oficial
+const MAX_APK_BYTES = 200 * 1024 * 1024; // downloads oficiais (APK/PC) via OZ_UPLOAD_SECRET rotacionavel
 
 function env(name) { return String(process.env[name] || "").trim(); }
 /* Blob conectado pela Vercel pode vir por token clássico
