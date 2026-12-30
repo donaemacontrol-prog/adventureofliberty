@@ -215,9 +215,22 @@
   function aplicarEstado(data) {
     if (!data || data.ok !== true) return false;
     const idsAntes = pollState.opcoes.map(o => o.id).join(",");
-    pollState.opcoes = Array.isArray(data.opcoes) ? data.opcoes : [];
-    pollState.total = Number(data.total_votos) || 0;
-    pollState.meuVoto = data.meu_voto || null;
+    pollState.opcoes = (Array.isArray(data.opcoes) ? data.opcoes : []).map(o => ({
+      ...o,
+      votos: Math.max(0, Math.trunc(Number(o && o.votos) || 0)),
+    }));
+    pollState.total = Math.max(
+      Math.trunc(Number(data.total_votos) || 0),
+      pollState.opcoes.reduce((soma, o) => soma + o.votos, 0)
+    );
+    /* Percentual sempre recalculado dos votos exibidos: numero e % nunca divergem. */
+    pollState.opcoes.forEach(o => {
+      o.pct = pollState.total > 0 ? Math.round((o.votos / pollState.total) * 100) : 0;
+    });
+    /* So marca votado se o servidor confirmar um voto numa opcao
+       exibida; id fantasma (opcao removida/duplicada) nao trava o botao. */
+    pollState.meuVoto = data.meu_voto && pollState.opcoes.some(o => o.id === data.meu_voto)
+      ? data.meu_voto : null;
     pollState.tabelasOk = data.tabelas_ok !== false;
     if (pollState.ev && data.evento) {
       pollState.ev.poll_enabled = data.evento.poll_enabled;
@@ -227,9 +240,11 @@
     else atualizarContagem();
     return true;
   }
+  let votacaoSeq = 0;
   async function buscarVotacao() {
     const ev = pollState.ev;
     if (!ev) return;
+    const seq = ++votacaoSeq;
     const params = new URLSearchParams({ slug: ev.slug, t: String(Date.now()) });
     if (pollState.conta) params.set("login", pollState.conta.login);
     try {
@@ -237,7 +252,7 @@
         headers: { Accept: "application/json" }, cache: "no-store",
       });
       const data = await res.json().catch(() => null);
-      if (res.ok) aplicarEstado(data);
+      if (res.ok && seq === votacaoSeq) aplicarEstado(data);
       /* Erro da API: mantém os cards já mostrados, sem inventar contagem. */
     } catch (e) { /* rede: próximo ciclo tenta de novo */ }
   }
@@ -276,29 +291,48 @@
       return;
     }
     pollState.busy = true;
+    votacaoSeq++; /* polling antigo nao sobrescreve o resultado do voto */
     const original = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Enviando voto…";
+    let confirmado = false;
     try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
       const res = await fetch("/api/votacao", {
-        method: "POST", cache: "no-store",
+        method: "POST", cache: "no-store", signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug: pollState.ev.slug, option_id: optionId,
           login: pollState.conta.login, personagem: pollState.conta.personagem,
         }),
-      });
+      }).finally(() => clearTimeout(timer));
       const data = await res.json().catch(() => null);
       if (res.status === 401) { pollState.conta = null; abrirModalLogin(); return; }
       if (!res.ok || !data || data.ok !== true) {
         throw new Error((data && data.message) || "Não foi possível registrar o voto. Tente de novo.");
       }
       aplicarEstado(data);
+      /* Votado so com confirmacao do servidor na resposta. */
+      confirmado = pollState.meuVoto === optionId;
+      if (!confirmado) {
+        pollMsg("O servidor não confirmou seu voto e ele não foi contabilizado. Toque em Votar para tentar de novo.", "erro");
+        return;
+      }
       pollMsg(data.voto_movido
         ? "Voto movido! Seu voto agora está nesta opção."
         : "Voto registrado. Obrigado por participar!", "ok");
     } catch (e) {
-      pollMsg(e.message, "erro");
+      /* Queda de conexao: o voto pode ou nao ter chegado. Confere no
+         servidor; se nao contou, libera votar de novo sem travar. */
+      pollState.busy = false;
+      await buscarVotacao();
+      if (pollState.meuVoto === optionId) {
+        confirmado = true;
+        pollMsg("Voto registrado. Obrigado por participar!", "ok");
+      } else {
+        pollMsg("A conexão caiu e seu voto não foi contabilizado. Toque em Votar para tentar de novo.", "erro");
+      }
     } finally {
       pollState.busy = false;
       btn.disabled = false;
