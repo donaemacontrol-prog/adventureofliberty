@@ -474,12 +474,10 @@ export function Eventos({ nav, content }: { nav: Nav; content: Aol2Content }) {
                   <span className="a2-chip"><CalendarDays size={13} />Prazo: 31/12/2026</span>
                 </p>
                 <a
-                  href={`${OFFICIAL}/eventos/concurso-aol`}
-                  target="_blank"
-                  rel="noreferrer"
+                  href="/eventos/concurso-aol"
                   className="a2-btn a2-btn-ghost gold-sweep mt-2 !px-6 !py-3.5"
                 >
-                  {ativo ? "Participar no oficial" : "Ver o evento no oficial"} <ExternalLink size={15} />
+                  Ver evento
                 </a>
               </div>
             </article>
@@ -510,8 +508,8 @@ export function Eventos({ nav, content }: { nav: Nav; content: Aol2Content }) {
                         {e.subtitle ? <p className="font-[family-name:var(--font-rune)] text-xs uppercase tracking-[.2em] text-[var(--a2-gold2)]">{e.subtitle}</p> : null}
                         {e.excerpt ? <p className="leading-relaxed text-[var(--a2-dim)]">{e.excerpt}</p> : null}
                         {e.slug ? (
-                          <a href={`${OFFICIAL}/eventos/${encodeURIComponent(e.slug)}`} target="_blank" rel="noreferrer" className="a2-btn a2-btn-ghost gold-sweep !px-5 !py-2.5">
-                            Ver evento <ExternalLink size={14} />
+                          <a href={`/eventos/${encodeURIComponent(e.slug)}`} className="a2-btn a2-btn-ghost gold-sweep !px-5 !py-2.5">
+                            Ver evento
                           </a>
                         ) : null}
                       </div>

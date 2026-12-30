@@ -179,8 +179,7 @@ async function estado(fetchImpl, ev, ident) {
       const obj = o && typeof o === "object" ? o : {};
       return [str(obj.label).trim(), str(obj.author || obj.autor).trim()];
     }));
-    options = options.map(o => ({ ...o, author: str(o.author).trim() || autores.get(str(o.label).trim()) || null }));
-    options = arr(rows);
+    options = arr(rows).map(o => ({ ...o, author: str(o.author).trim() || autores.get(str(o.label).trim()) || null }));
     const countRows = await sbRest(fetchImpl, "/rpc/event_vote_counts", {
       method: "POST", body: { p_event_id: ev.id },
     }).catch(async () => {
@@ -206,6 +205,26 @@ async function estado(fetchImpl, ev, ident) {
       const media = str(obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video).trim() || null;
       return { id: null, label: str(obj.label).trim(), media_url: media, media_type: mediaType(media, obj.media_type), description: str(obj.description).trim() || null, author: str(obj.author || obj.autor).trim() || null, sort: i };
     }).filter(o => o.label);
+  }
+  /* Duplicadas idênticas (mesmo label+mídia, ex.: sync repetido):
+     mantém a primeira, soma votos das cópias nela e remapeia meu
+     voto — nenhum voto é apagado. */
+  {
+    const canon = new Map(); const remap = new Map(); const unicas = [];
+    for (const o of options) {
+      const chave = str(o.label).trim().toLowerCase() + "|" + str(o.media_url).trim();
+      if (o.id && canon.has(chave)) { remap.set(o.id, canon.get(chave)); continue; }
+      if (o.id) canon.set(chave, o.id);
+      unicas.push(o);
+    }
+    if (remap.size) {
+      for (const [dup, keep] of remap) {
+        counts.set(keep, (counts.get(keep) || 0) + (counts.get(dup) || 0));
+        counts.delete(dup);
+      }
+      if (meuVoto && remap.has(meuVoto)) meuVoto = remap.get(meuVoto);
+      options = unicas;
+    }
   }
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
   return {

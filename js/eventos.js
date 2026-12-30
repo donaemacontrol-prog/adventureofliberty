@@ -139,7 +139,7 @@
             ${ev.subtitle ? `<p class="event-sub">${linkifyHtml(ev.subtitle)}</p>` : ""}
             <p class="event-dates">${escapeHtml(fmtRange(ev))}</p>
             ${ev.ends_at ? countdownHTML(ev.ends_at, "Termina em") : ""}
-            <a class="btn" href="${href}">Ver evento e votar</a>
+            <a class="btn" href="${href}">Ver evento</a>
           </div></article>`;
         if (active.length > 1) {
           activeEl.innerHTML += `<div class="news-list">${active.slice(1).map(eventCard).join("")}</div>`;
