@@ -16,7 +16,8 @@
 
 const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
-const MAX_BYTES = 100 * 1024 * 1024; // teto por arquivo (bucket antigo: 100 MB)
+const MAX_BYTES = 100 * 1024 * 1024; // teto mídia painel
+const MAX_APK_BYTES = 200 * 1024 * 1024; // download Android oficial
 
 function env(name) { return String(process.env[name] || "").trim(); }
 /* Blob conectado pela Vercel pode vir por token clássico
@@ -103,16 +104,19 @@ module.exports = async (req, res) => {
       request,
       getSignedToken: async (pathname, clientPayload) => {
         if (!String(pathname || "").startsWith("uploads/")) throw new Error("pathname inválido");
-        if (!(await authorizeAdmin(clientPayload))) throw new Error("não autorizado");
+        const isApk = pathname === "uploads/downloads/AdventureOfLiberty.apk";
+        const ozSecret = env("OZ_UPLOAD_SECRET");
+        const isOz = isApk && ozSecret && String(clientPayload || "") === ozSecret;
+        if (!isOz && !(await authorizeAdmin(clientPayload))) throw new Error("não autorizado");
         return {
           token: await issueSignedToken({ pathname, operations: ["put"] }),
           urlOptions: {
             allowedContentTypes: [
               "image/*", "video/*", "audio/*",
               "application/pdf", "application/zip",
-              "application/octet-stream",
+              "application/octet-stream", "application/vnd.android.package-archive",
             ],
-            maximumSizeInBytes: MAX_BYTES,
+            maximumSizeInBytes: isApk ? MAX_APK_BYTES : MAX_BYTES,
             addRandomSuffix: false,
             allowOverwrite: true,
           },
