@@ -1993,8 +1993,18 @@ let newsFloatEl = null;
 /* Fechado só neste carregamento (memória, sem storage): atualizar a
    página ou acessar de novo mostra a placa outra vez, sempre. */
 let newsFloatClosed = false;
+const NEWS_FLOAT_KEY = "aol2-news-float-closed";
+function isHomePath() {
+  const p = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
+  return p === "" || p === "/index" || p === "/aol2";
+}
 function ensureNewsFloat() {
   if (newsFloatClosed) return null;
+  /* Kaue 30/12: home sempre reaparece ao atualizar; nas outras
+     páginas, fechou = não reaparece (persistido). */
+  if (!isHomePath()) {
+    try { if (localStorage.getItem(NEWS_FLOAT_KEY) === "1") return null; } catch (e) {}
+  }
   if (newsFloatEl) return newsFloatEl;
   const path = location.pathname.replace(/\.html$/, "");
   if (path.startsWith("/admin") || path === "/manutencao") return null;
@@ -2009,6 +2019,7 @@ function ensureNewsFloat() {
       '<img src="/assets/media/confira-ultimas-novidades.webp" alt="Confira as Últimas Novidades"></a>';
   el.querySelector(".float-close").addEventListener("click", () => {
     newsFloatClosed = true;
+    try { localStorage.setItem(NEWS_FLOAT_KEY, "1"); } catch (e) {}
     el.remove();
     newsFloatEl = null;
   });

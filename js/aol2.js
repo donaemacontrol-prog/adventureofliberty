@@ -329,7 +329,8 @@ if(secs.length){
 "use strict";
 /* Popup Últimas Novidades: fechar persiste entre páginas */
 var KEY="aol2-news-float-closed";
-try{if(localStorage.getItem(KEY)==="1")document.body.classList.add("aol2-float-closed")}catch(e){}
+var IS_HOME=/^\/(index\.html|aol2\.html)?$/.test(location.pathname);
+try{if(!IS_HOME&&localStorage.getItem(KEY)==="1")document.body.classList.add("aol2-float-closed")}catch(e){}
 document.addEventListener("click",function(e){
   if(e.target.closest&&e.target.closest(".aol-news-float .float-close")){
     try{localStorage.setItem(KEY,"1")}catch(err){}
@@ -338,7 +339,7 @@ document.addEventListener("click",function(e){
   }
 },true);
 new MutationObserver(function(){
-  try{if(localStorage.getItem(KEY)==="1"){var el=document.querySelector(".aol-news-float");if(el)el.remove()}}catch(e){}
+  try{if(!IS_HOME&&localStorage.getItem(KEY)==="1"){var el=document.querySelector(".aol-news-float");if(el)el.remove()}}catch(e){}
 }).observe(document.body,{childList:true});
 /* Youtubers/Apoiadores: remove carregando preso quando cards já existem */
 setTimeout(function(){

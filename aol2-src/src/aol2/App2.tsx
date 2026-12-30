@@ -143,14 +143,16 @@ function NewsPopup({ nav, route, confiraImage }: { nav: Nav; route: Route; confi
   useEffect(() => {
     let closed = false;
     try {
-      closed = localStorage.getItem(NEWS_POPUP_KEY) === "1";
+      /* Kaue 30/12: home sempre reaparece ao atualizar; outras
+         páginas, fechou = não reaparece. */
+      closed = route !== "home" && localStorage.getItem(NEWS_POPUP_KEY) === "1";
     } catch {
       closed = false;
     }
     if (closed) return;
     const t = window.setTimeout(() => setOpen(true), 2500);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [route]);
   if (!open || route === "novidades") return null;
   const dismiss = () => {
     try {

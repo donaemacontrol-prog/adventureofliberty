@@ -934,7 +934,6 @@ export function Header({
       className="flex min-h-12 w-full items-center justify-between border-b border-[rgba(212,164,55,.2)] px-[10px] py-[14px] text-left font-[family-name:var(--font-rune)] font-bold uppercase tracking-[.08em] text-[#f4ead2] transition-colors hover:text-[#f0c75e]"
     >
       {e.label}
-      <i className="h-1.5 w-1.5 rotate-45 bg-[var(--a2-gold)]" aria-hidden="true" />
     </button>
   );
   const drawerSection = (id: string, label: string, groups: { group?: string; items: MenuEntry[] }[]) => (
