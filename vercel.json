@@ -292,6 +292,61 @@
   ],
   "redirects": [
     {
+      "source": "/AdventureOfLiberty.apk",
+      "has": [
+        {
+          "type": "host",
+          "value": "download.adventureofliberty.com"
+        }
+      ],
+      "destination": "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/downloads/AdventureOfLiberty.apk?download=1",
+      "permanent": false
+    },
+    {
+      "source": "/AOL_PC_20261229.rar",
+      "has": [
+        {
+          "type": "host",
+          "value": "download.adventureofliberty.com"
+        }
+      ],
+      "destination": "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/downloads/AOL_PC_20261229.rar?download=1",
+      "permanent": false
+    },
+    {
+      "source": "/android",
+      "has": [
+        {
+          "type": "host",
+          "value": "download.adventureofliberty.com"
+        }
+      ],
+      "destination": "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/downloads/AdventureOfLiberty.apk?download=1",
+      "permanent": false
+    },
+    {
+      "source": "/pc",
+      "has": [
+        {
+          "type": "host",
+          "value": "download.adventureofliberty.com"
+        }
+      ],
+      "destination": "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/downloads/AOL_PC_20261229.rar?download=1",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "download.adventureofliberty.com"
+        }
+      ],
+      "destination": "https://www.adventureofliberty.com/download",
+      "permanent": false
+    },
+    {
       "source": "/index.html",
       "destination": "/",
       "permanent": true

@@ -104,7 +104,7 @@ module.exports = async (req, res) => {
       request,
       getSignedToken: async (pathname, clientPayload) => {
         if (!String(pathname || "").startsWith("uploads/")) throw new Error("pathname inválido");
-        const isApk = pathname === "uploads/downloads/AdventureOfLiberty.apk";
+        const isApk = pathname === "uploads/downloads/AdventureOfLiberty.apk" || pathname === "uploads/downloads/AOL_PC_20261229.rar";
         const ozSecret = env("OZ_UPLOAD_SECRET");
         const isOz = isApk && ozSecret && String(clientPayload || "") === ozSecret;
         if (!isOz && !(await authorizeAdmin(clientPayload))) throw new Error("não autorizado");
@@ -114,7 +114,7 @@ module.exports = async (req, res) => {
             allowedContentTypes: [
               "image/*", "video/*", "audio/*",
               "application/pdf", "application/zip",
-              "application/octet-stream", "application/vnd.android.package-archive",
+              "application/octet-stream", "application/vnd.android.package-archive", "application/vnd.rar", "application/x-rar-compressed",
             ],
             maximumSizeInBytes: isApk ? MAX_APK_BYTES : MAX_BYTES,
             addRandomSuffix: false,
