@@ -156,7 +156,7 @@ module.exports = async (req, res) => {
       `<meta name="twitter:description" content="${esc(desc)}">`,
       `<meta name="twitter:image" content="${esc(img)}">`,
     ].join("\n");
-    html = html.replace(/<title>[\s\S]*?<meta name="twitter:image" content="[^"]*">/, bloco);
+    html = html.replace(/<title>[\s\S]*?<meta name="twitter:image" content="[^"]*"\s*\/?>/, bloco);
     if (tipo !== "secao") {
       const ns = `<noscript><div class="wrap" style="padding:24px 0"><h2>${esc(titulo.replace(/ \| AOL.*$/, ""))}</h2><p>${esc(desc)}</p><p><a href="${BASE}${esc(caminho)}">Abrir esta página</a> · <a href="/novidades">Novidades</a> · <a href="/eventos">Eventos</a></p></div></noscript>`;
       html = html.replace("<!-- RODAPÉ -->", ns + "\n<!-- RODAPÉ -->");
