@@ -992,3 +992,22 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--aol-btn-gold-l)!imp
     width:20px!important;height:20px!important;margin-top:0!important}
 }
 .geco-nav .a2-navlink:hover .caret{transform:rotate(180deg);background:rgba(212,164,55,.32)}
+
+/* Equipe mobile (Kaue, prints): acordeão de tiras cortava nomes
+   verticais e imagens. No mobile vira grade uniforme 4x2, nome
+   horizontal inteiro, imagem sem corte lateral. Desktop intacto. */
+@media (max-width:767px){
+  #equipe .a2-stagger-children{display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important}
+  #equipe .a2-team-card{flex:none!important;width:100%;min-width:0}
+  #equipe .a2-team-card img,#equipe .a2-team-card video,
+  #equipe .a2-team-card>span[aria-hidden="true"]{
+    height:158px!important;object-position:center top!important}
+  #equipe .a2-team-card .a2-giant{overflow-wrap:anywhere;line-height:1.25}
+  #equipe .a2-team-name-sm{writing-mode:horizontal-tb!important;
+    max-height:none!important;overflow:visible!important;
+    font-size:10px!important;letter-spacing:.04em!important;margin-inline:0!important}
+  #equipe .a2-team-card[aria-selected="true"] .a2-giant{font-size:12px!important}
+  #equipe .a2-team-card[aria-selected="true"]{
+    box-shadow:0 14px 30px -14px rgba(60,40,5,.6)!important}
+}
