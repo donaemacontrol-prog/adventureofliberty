@@ -114,10 +114,10 @@
 
   var SUPABASE_URL = "https://sporhpuwzllpdwtrashb.supabase.co";
   var SUPABASE_KEY = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
-  var WIKI_BASE = "https://aolwiki.vercel.app/entry/";
+  var WIKI_BASE = "https://wiki.adventureofliberty.com/entry/";
   /* Link de conquista/item vindo da API com host antigo vira o domínio oficial. */
   function wikiUrl(u) {
-    return u ? String(u).replace(/^https?:\/\/[^/]+(\/entry\/)/i, "https://aolwiki.vercel.app$1") : u;
+    return u ? String(u).replace(/^https?:\/\/[^/]+(\/entry\/)/i, "https://wiki.adventureofliberty.com$1") : u;
   }
 
   /* Seed da Equipe AOL — mesma ordem e imagens da seção Equipe
@@ -403,9 +403,18 @@
   }
 
   /* ---------- perfil ---------- */
+  /* Card que abre a Wiki; wiki_url null (a API conferiu: não tem página) = card sem link. */
+  function cardWiki(item, cls) {
+    if (item.wiki_url === null) return make("div", cls);
+    var a = make("a", cls);
+    a.href = wikiUrl(item.wiki_url) || (WIKI_BASE + slugify(item.wiki_slug || item.nome));
+    a.target = "_blank"; a.rel = "noopener";
+    a.title = "Ver na Wiki oficial do AOL";
+    return a;
+  }
   function linkWiki(item, cls) {
     var slug = slugify(item.wiki_slug || item.nome);
-    if (!slug) return make("span", cls, item.nome);
+    if (!slug || item.wiki_url === null) return make("span", cls, item.nome);
     var a = make("a", cls, item.nome);
     a.href = wikiUrl(item.wiki_url) || (WIKI_BASE + slug);
     a.target = "_blank";
@@ -453,6 +462,18 @@
     var ganhas = conquistas.filter(function (c) { return c.unlocked; }).length;
     secao.appendChild(make("h2", "", "Conquistas (" + ganhas + "/" + conquistas.length + ")"));
     secao.appendChild(make("div", "per-gold-line"));
+    if (sincronizado && conquistas.length) {
+      var barra = make("div", "per-progresso");
+      barra.setAttribute("role", "progressbar");
+      barra.setAttribute("aria-valuemin", "0");
+      barra.setAttribute("aria-valuemax", String(conquistas.length));
+      barra.setAttribute("aria-valuenow", String(ganhas));
+      barra.setAttribute("aria-label", "Conquistas");
+      var cheio = make("span");
+      cheio.style.width = Math.round(100 * ganhas / conquistas.length) + "%";
+      barra.appendChild(cheio);
+      secao.appendChild(barra);
+    }
     secao.appendChild(make("p", "per-secao-sub", sincronizado
       ? "Emblemas claros já foram conquistados; os escuros ainda aguardam o feito. Toque em um emblema para abrir a Wiki."
       : "Aguardando sincronização do servidor: os emblemas abaixo são o catálogo oficial, ainda sem o registro deste personagem."));
@@ -467,7 +488,8 @@
     categorias.forEach(function (cat) {
       secao.appendChild(make("h3", "", cat));
       var ul = make("ul", "per-emblemas");
-      porCategoria[cat].forEach(function (c) {
+      /* as conquistadas primeiro */
+      porCategoria[cat].slice().sort(function (a, b) { return (b.unlocked ? 1 : 0) - (a.unlocked ? 1 : 0); }).forEach(function (c) {
         /* Card todo clicável -> Wiki da conquista (slug do nome,
            pré-pronto mesmo sem wiki_url da API). */
         var card = make("a", "per-emblema");
@@ -500,7 +522,7 @@
     secao.appendChild(make("h2", "", "Inventário"));
     secao.appendChild(make("div", "per-gold-line"));
     secao.appendChild(make("p", "per-secao-sub",
-      "Toque em um item para abrir a página dele na Wiki oficial do AOL."));
+      "Toque em um item destacado para abrir a página dele na Wiki oficial do AOL."));
 
     var itens = (inventario || []).filter(function (it) {
       return it && it.nome && !CATEGORIAS_OCULTAS[slugify(it.categoria).replace(/-/g, "")];
@@ -535,10 +557,14 @@
         .sort(function (a, b) { return str(a.nome).localeCompare(str(b.nome), "pt-BR"); })
         .forEach(function (it) {
           var li = make("li");
-          var card = make("a", "per-inv-item");
-          card.href = wikiUrl(it.wiki_url) || (WIKI_BASE + slugify(it.wiki_slug || it.nome));
-          card.target = "_blank"; card.rel = "noopener";
-          card.title = "Ver na Wiki oficial do AOL";
+          var card = cardWiki(it, "per-inv-item");
+          if (it.image_url) {
+            var icone = document.createElement("img");
+            icone.className = "per-inv-icone";
+            icone.src = it.image_url; icone.alt = ""; icone.width = 44; icone.height = 44; icone.loading = "lazy";
+            icone.addEventListener("error", function () { icone.remove(); });
+            card.appendChild(icone);
+          }
           var nomeWrap = make("span", "per-inv-nome");
           nomeWrap.appendChild(make("span", "per-inv-nome", it.nome));
           var r = raridadeEl(it);
@@ -562,13 +588,7 @@
      nome clicável p/ Wiki e raridade. Vazio = declarado vazio. */
   function slotEl(slot, rotulo, item) {
     /* Card todo clicável -> Wiki do item (slug do nome/wiki_slug). */
-    var box = make(item && item.nome ? "a" : "div",
-      "per-slot" + (item && item.nome ? " per-slot-cheio" : " per-slot-vazio"));
-    if (item && item.nome) {
-      box.href = wikiUrl(item.wiki_url) || (WIKI_BASE + slugify(item.wiki_slug || item.nome));
-      box.target = "_blank"; box.rel = "noopener";
-      box.title = "Ver na Wiki oficial do AOL";
-    }
+    var box = item && item.nome ? cardWiki(item, "per-slot per-slot-cheio") : make("div", "per-slot per-slot-vazio");
     if (item && item.raridade) box.setAttribute("data-raridade", slugify(item.raridade));
     var icone = make("span", "per-slot-icone");
     var asset = item && (item.asset_url || item.image_url);
@@ -607,7 +627,20 @@
     /* ===== TOPO (igual AQW): personagem na moldura + slots ===== */
     var palco = make("div", "per-palco");
     var cabeca = make("div", "per-palco-cabeca");
+    if (p.classe_image) {
+      var emblema = document.createElement("img");
+      emblema.className = "per-classe";
+      emblema.src = p.classe_image; emblema.alt = p.classe || ""; emblema.width = 104; emblema.height = 104;
+      emblema.addEventListener("error", function () { emblema.remove(); });
+      cabeca.appendChild(emblema);
+    }
     cabeca.appendChild(make("h2", "per-nome", str(p.nome)));
+    if (p.classe || p.level) {
+      var resumo = make("p", "per-resumo");
+      if (p.classe) resumo.appendChild(linkWiki({ nome: p.classe, wiki_url: p.classe_url }, "per-item-link"));
+      if (p.level) resumo.appendChild(make("span", "per-resumo-level", "Level " + p.level));
+      cabeca.appendChild(resumo);
+    }
     if (p.cargo) cabeca.appendChild(make("p", "per-cargo", p.cargo));
     var selos = selosDoPerfil(dados);
     if (selos.length) {
@@ -618,6 +651,19 @@
     }
     palco.appendChild(cabeca);
 
+    /* Perfil bloqueado pelo próprio jogador (Configurações do jogo). */
+    if (p.privado) {
+      var trava = make("div", "per-privado");
+      trava.appendChild(make("h3", "", "Este perfil é privado"));
+      trava.appendChild(make("p", "", "O jogador escolheu não mostrar equipamentos, conquistas e inventário."));
+      trava.appendChild(make("p", "per-privado-dica",
+        "É o seu personagem? Desmarque \"Bloquear visualização do perfil\" nas Configurações do jogo e volte aqui."));
+      palco.appendChild(trava);
+      card.appendChild(palco);
+      perfilBox.appendChild(card);
+      return;
+    }
+
     var equipped = p.equipped || {};
     /* Sem modelo/viewer no centro: só os cards equipados (10 slots),
        grade bonita no desktop e no mobile, cada card -> Wiki. */
@@ -626,7 +672,7 @@
     [["arma", "Arma"], ["capacete", "Capacete"], ["ombreira", "Ombreiras"],
      ["armadura", "Armadura"], ["luvas", "Luvas"], ["capa", "Capa"],
      ["pet", "Pet"], ["cinto", "Cinto"], ["botas", "Botas"],
-     ["misc", "Colar"]].forEach(function (slot) {
+     ["montaria", "Montaria"]].forEach(function (slot) {
       grade.appendChild(slotEl(slot[0], slot[1], equipped[slot[0]]));
     });
     palco.appendChild(grade);
@@ -645,10 +691,10 @@
     var ficha = make("dl", "per-ficha");
     ficha.appendChild(fichaItem("Level", valorTexto(p.level ? String(p.level) : "")));
     ficha.appendChild(fichaItem("Classe", p.classe
-      ? valorItem({ nome: p.classe, wiki_slug: slugify(p.classe) }) : null));
-    ficha.appendChild(fichaItem("Guilda", valorTexto(p.guilda)));
+      ? valorItem({ nome: p.classe, wiki_slug: slugify(p.classe), wiki_url: p.classe_url }) : null));
+    if (p.guilda) ficha.appendChild(fichaItem("Guilda", valorTexto(p.guilda)));
     if (p.updated_at) {
-      ficha.appendChild(fichaItem("Atualizado em", valorTexto(dataBR(p.updated_at))));
+      ficha.appendChild(fichaItem("Último acesso", valorTexto(dataBR(p.updated_at))));
     }
     dadosBox.appendChild(ficha);
 
@@ -666,7 +712,7 @@
       dadosBox.appendChild(grade);
     } else {
       dadosBox.appendChild(make("p", "per-stats-vazio", sincronizado
-        ? "Stats ainda não enviados pelo servidor."
+        ? "Os stats aparecem quando este jogador entrar no jogo de novo."
         : "Stats aguardando sincronização do servidor."));
     }
     card.appendChild(dadosBox);
@@ -698,6 +744,7 @@
 
   carregaEquipe();
   if (nomeAtual) {
+    document.querySelector(".per-main").classList.add("per-com-nome"); /* topo curto: o perfil aparece logo */
     input.value = nomeAtual;
     carregaPerfil(nomeAtual);
   }

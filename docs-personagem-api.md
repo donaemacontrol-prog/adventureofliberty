@@ -342,3 +342,16 @@ Cache curto (`max-age=60`) e sem CORS aberto: API de mesma origem do site.
 
 Nenhuma chave secreta vai para o navegador: a página só usa a chave
 publishable pública (já exposta no site) para ler a lista da Equipe AOL.
+
+## Atualização 30/12/2026 (página completa)
+
+- `personagem.privado: true` (o jogador marcou "Bloquear visualização do perfil"
+  no jogo): a API não devolve conquistas nem inventário, nem as habilitadas no
+  painel, e a página mostra "Este perfil é privado".
+- Imagens: `/assets/itens/<wiki_slug>.webp` e `/assets/classes/<classe>.webp`,
+  exportadas do jogo. Item ou classe nova: suba a imagem com esse nome e inclua
+  o slug em `ICONES_ITENS`/`ICONES_CLASSES` de `api/personagem.js`.
+- `wiki_url: null` em item ou `classe_url: null` = a página não existe na Wiki
+  (conferido no sitemap, cache de 10 min): o card aparece sem link e passa a ter
+  link sozinho quando a página for criada.
+- Slot `montaria` nos equipados (no lugar de Colar, que não existe no jogo).

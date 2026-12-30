@@ -102,12 +102,48 @@ const EQUIPE_SEED = [
   { nome: "BOUDICCEA", cargo: "MODERADORA", image_url: "/assets/media/1797112774607-a10d263e-6b09-4270-9bdd-633adf653955.webp" },
 ];
 
+/* ---------- imagens oficiais (exportadas do jogo) ----------
+   assets/itens/<wiki_slug>.webp e assets/classes/<classe>.webp. Item ou
+   classe novos: exporte a imagem com o mesmo nome e inclua aqui. */
+const ICONES_ITENS = new Set(["esporo-vermelho", "caixa-de-aniversario", "selo-de-invocacao-kurt", "ce-sabee", "kurt-sword", "cinto-arcano", "bota-arcana", "peitoral-arcano", "bracadeiras-arcana", "ombeira-arcana", "coroar-arcana", "escama-de-serpente", "gosma-alienigena", "kurt-sword-flamejante", "runa-de-liberty", "pocao-de-hp", "pocao-de-mana", "dragao", "tigre-dente-de-sabre", "caracol-kurt"]);
+const ICONES_CLASSES = new Set(["arcano", "assassino", "bardo", "chronomante", "curandeiro", "guerreiro", "mago", "troll"]);
+
+/* ---------- páginas que existem na Wiki ----------
+   Lidas do sitemap (guardadas por 10 min): item ou classe sem página fica
+   sem link, em vez de abrir "não encontrado". Sitemap fora do ar = todos
+   com link, como antes. */
+const WIKI_SITEMAP = "https://wiki.adventureofliberty.com/sitemap.xml";
+let wikiPaginas = { lida: 0, slugs: null };
+async function paginasDaWiki() {
+  if (wikiPaginas.slugs && Date.now() - wikiPaginas.lida < 600000) return wikiPaginas.slugs;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const res = await fetch(WIKI_SITEMAP, { signal: ctrl.signal });
+    const xml = res.ok ? await res.text() : "";
+    const slugs = new Set([...xml.matchAll(/\/entry\/([a-z0-9-]+)/gi)].map(m => m[1].toLowerCase()));
+    if (slugs.size) wikiPaginas = { lida: Date.now(), slugs };
+  } catch (e) { /* mantém a última lista lida */ } finally { clearTimeout(timer); }
+  return wikiPaginas.slugs;
+}
+/* wiki_url null = não tem página: o card aparece sem link. */
+function conferePaginas(perfil, slugs) {
+  const p = perfil.personagem;
+  const existe = slug => !!slug && (!slugs || slugs.has(slug));
+  const classe = slugify(p.classe);
+  p.classe_url = existe(classe) ? WIKI_BASE + classe : null;
+  for (const item of [...perfil.inventario, ...Object.values(p.equipped)]) {
+    if (item && !existe(item.wiki_slug)) item.wiki_url = null;
+  }
+  return perfil;
+}
+
 /* ---------- normalização (aceita PT e EN do servidor do amigo) ---------- */
-const SLOTS = ["arma", "armadura", "capacete", "ombreira", "luvas", "cinto", "botas", "capa", "pet", "misc"];
+const SLOTS = ["arma", "armadura", "capacete", "ombreira", "luvas", "cinto", "botas", "capa", "pet", "montaria", "misc"];
 const SLOT_ALIASES = {
   arma: ["arma", "weapon"], armadura: ["armadura", "armor", "armour"],
   capacete: ["capacete", "helmet", "helm"], capa: ["capa", "cape", "cloak"],
-  pet: ["pet"], misc: ["misc", "miscellaneous", "acessorio", "accessory"],
+  pet: ["pet"], montaria: ["montaria", "mount"], misc: ["misc", "miscellaneous", "acessorio", "accessory"],
   ombreira: ["ombreira", "ombreiras", "shoulder", "shoulders", "pauldron", "pauldrons"],
   luvas: ["luvas", "luva", "gloves", "glove", "gauntlets"],
   cinto: ["cinto", "belt", "waist"],
@@ -155,7 +191,8 @@ function normalizaItem(raw, categoriaPadrao) {
     wiki_slug: wikiSlug,
     wiki_url: wikiSlug ? WIKI_BASE + wikiSlug : null,
     raridade: str(it.raridade || it.rarity).trim() || null,
-    image_url: str(it.image_url || it.image || it.img || it.icon).trim() || null,
+    image_url: str(it.image_url || it.image || it.img || it.icon).trim() ||
+      (ICONES_ITENS.has(wikiSlug) ? "/assets/itens/" + wikiSlug + ".webp" : null),
     /* Asset do item equipado: ícone do slot e/ou camada sobre o
        personagem (asset_url/layer_url do servidor do jogo). */
     asset_url: str(it.asset_url || it.layer_url || it.asset || it.layer).trim() || null,
@@ -177,7 +214,7 @@ function normalizaEquipados(rawEquipped, inventario) {
   /* Sem equipped no perfil, deriva dos itens equipados do inventário. */
   const slotPorCategoria = {
     Arma: "arma", Espada: "arma", Adaga: "arma", "Maça": "arma", Cajado: "arma",
-    Armadura: "armadura", Capacete: "capacete", Capa: "capa", Pet: "pet", Misc: "misc", Ombreiras: "ombreira", Ombreira: "ombreira", Luvas: "luvas", Cinto: "cinto", Botas: "botas",
+    Armadura: "armadura", Capacete: "capacete", Capa: "capa", Pet: "pet", Misc: "misc", Ombreiras: "ombreira", Ombreira: "ombreira", Luvas: "luvas", Cinto: "cinto", Botas: "botas", Montaria: "montaria",
   };
   for (const item of inventario) {
     const slot = slotPorCategoria[item.categoria];
@@ -378,6 +415,9 @@ function normalizaPerfil(payload, links, source, ctx) {
   const p = obj(root.personagem || root.character || root.profile || root);
   const nome = str(p.nome || p.name).trim();
   if (!nome) return null;
+  /* O jogador marcou "Bloquear visualização do perfil" no jogo: só nome,
+     level, classe e selos; a página avisa que o perfil é privado. */
+  const privado = verdade(p.privado ?? p.private ?? root.privado);
   /* Inventário lista plana OU agrupado por categoria igual AQW
      { Class:[...], Armor:[...], Helm:[...], Cape:[...], Sword:[...],
        Dagger:[...], Mace:[...], Pet:[...], Resource:[...], Item:[...],
@@ -389,7 +429,7 @@ function normalizaPerfil(payload, links, source, ctx) {
         arr(itens).map(it => normalizaItem(it, categoria))))
     .filter(Boolean);
   const level = Number(p.level ?? p.nivel);
-  const conquistas = normalizaConquistas(
+  const conquistas = privado ? [] : normalizaConquistas(
     root.conquistas || root.achievements || p.conquistas || p.achievements, links);
   const selos = montaSelos(nome, p, root, conquistas, ctx);
   const equipped = normalizaEquipados(p.equipped || p.equipados || root.equipped, inventario);
@@ -407,6 +447,9 @@ function normalizaPerfil(payload, links, source, ctx) {
       nome,
       level: Number.isFinite(level) && level > 0 ? Math.floor(level) : null,
       classe: str(p.classe || p.class || p.class_name).trim() || null,
+      classe_image: ICONES_CLASSES.has(slugify(p.classe || p.class || p.class_name))
+        ? "/assets/classes/" + slugify(p.classe || p.class || p.class_name) + ".webp" : null,
+      privado,
       guilda: str(p.guilda || p.guild || p.guild_name).trim() || null,
       cargo: str(p.cargo || p.role).trim() || null,
       render_url: renderUrl,
@@ -581,6 +624,7 @@ async function doSupabase(nome, links, ctx) {
    antiga vence. Sem isso, ligar CHARACTER_API_URL esconderia o que a
    equipe habilitou pelo painel. Falha de leitura = perfil como veio. */
 async function mesclaConquistasDoPainel(perfil, nome, ctx) {
+  if (perfil.personagem.privado) return perfil; /* perfil bloqueado: nem as do painel aparecem */
   try {
     const lower = encodeURIComponent(nome.toLowerCase());
     const res = await sbGet(
@@ -685,17 +729,20 @@ async function handler(req, res) {
   }
 
   const seed = EQUIPE_SEED.find(m => nomeKey(m.nome) === nomeKey(nome)) || null;
-  const { links, ctx } = await configPersonagem()
-    .catch(() => ({ links: {}, ctx: { config: normalizaConfigSelos(null), equipeNomes: [] } }));
+  const [{ links, ctx }, wiki] = await Promise.all([
+    configPersonagem()
+      .catch(() => ({ links: {}, ctx: { config: normalizaConfigSelos(null), equipeNomes: [] } })),
+    paginasDaWiki(),
+  ]);
 
   /* Tempo real: sem cache HTTP — usuário novo/conquista nova aparece
      na hora. Fontes em cascata mesmo se o servidor do jogo falhar. */
   const doJogo = await doServidorDoJogo(nome, links, ctx);
   if (doJogo && doJogo.perfil) {
-    return json(res, 200, await mesclaConquistasDoPainel(doJogo.perfil, nome, ctx));
+    return json(res, 200, conferePaginas(await mesclaConquistasDoPainel(doJogo.perfil, nome, ctx), wiki));
   }
   const doBanco = await doSupabase(nome, links, ctx);
-  if (doBanco) return json(res, 200, doBanco);
+  if (doBanco) return json(res, 200, conferePaginas(doBanco, wiki));
   const equipeViva = arr(ctx.equipeNomes).find(n => nomeKey(n) === nomeKey(nome));
   const membro = seed || (equipeViva ? { nome: equipeViva, cargo: null } : null);
   if (membro) {
@@ -721,3 +768,4 @@ module.exports.normalizaLayers = normalizaLayers;
 module.exports.normalizaStats = normalizaStats;
 module.exports.perfilSeed = perfilSeed;
 module.exports.buscaUsuarios = buscaUsuarios;
+module.exports.conferePaginas = conferePaginas;

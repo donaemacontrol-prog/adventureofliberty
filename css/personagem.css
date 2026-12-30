@@ -30,9 +30,13 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
 
 /* ---------- estrutura ---------- */
 .per-main{max-width:1180px;margin:0 auto;padding:clamp(118px,14vw,148px) 20px 72px} /* folga da barra fixa */
+@media (min-width:981px){.per-main{padding-top:204px}} /* o brasão do menu desce até aqui */
 .per-hero{text-align:center;margin-bottom:clamp(26px,4vw,42px)}
 .per-eyebrow{font-family:var(--font-rune);color:var(--gold);letter-spacing:.35em;font-size:12px;text-transform:uppercase;font-weight:700}
 .per-hero h1{font-size:clamp(34px,6vw,58px);color:var(--parchment);margin:8px 0 4px}
+.per-com-nome .per-hero{margin-bottom:20px}
+.per-com-nome .per-hero h1{font-size:clamp(26px,3.4vw,34px)}
+.per-com-nome .per-eyebrow,.per-com-nome .per-sub{display:none}
 .per-gold-line{width:110px;height:3px;margin:14px auto;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
 .per-sub{color:#c9b896;max-width:640px;margin:0 auto}
 .per-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
@@ -94,8 +98,8 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
   display:flex;flex-direction:column;align-items:center;gap:2px;min-height:104px;justify-content:center}
 .per-slot-cheio{border-color:var(--border);background:linear-gradient(180deg,rgba(232,179,60,.12),rgba(13,10,8,.55))}
 .per-slot[data-raridade="lendario"],.per-slot[data-raridade="mitico"]{border-color:var(--gold);box-shadow:0 0 14px rgba(232,179,60,.25)}
-.per-slot-icone{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
-.per-slot-icone img{max-width:44px;max-height:44px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.7))}
+.per-slot-icone{width:58px;height:58px;display:flex;align-items:center;justify-content:center}
+.per-slot-icone img{max-width:58px;max-height:58px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.7))}
 .per-slot-losango{width:16px;height:16px;transform:rotate(45deg);border:2px solid rgba(232,179,60,.45);background:rgba(232,179,60,.08)}
 .per-slot-vazio .per-slot-losango{opacity:.45}
 .per-slot-rotulo{font-family:var(--font-rune);font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
@@ -174,6 +178,8 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
 .per-ficha dd .per-vazio{color:#8d8271;font-weight:400}
 .per-item-link{cursor:pointer;border-bottom:1px dotted rgba(240,199,94,.55);transition:color .18s,border-color .18s}
 .per-item-link:hover{color:var(--gold-light);border-bottom-color:var(--gold-light)}
+span.per-item-link{cursor:default;border-bottom:0}
+span.per-item-link:hover{color:inherit}
 .per-raridade{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-left:8px;white-space:nowrap}
 /* Raridades idênticas à Wiki (wiki_core_options kind=rarity) */
 [data-raridade="comum"]{color:#8a8378}
@@ -182,6 +188,14 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
 [data-raridade="epico"]{color:#8b3fd9}
 [data-raridade="lendario"]{color:#d9930d}
 [data-raridade="unico"]{color:#ff0000}
+
+.per-classe{width:104px;height:104px;object-fit:contain;margin-bottom:8px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.6))}
+.per-resumo{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;margin-top:8px;font-family:var(--font-rune);font-size:17px;font-weight:700;letter-spacing:.06em;color:#e6d9b8}
+.per-resumo-level{color:#241a0d;background:linear-gradient(180deg,var(--gold-light),var(--gold));border-radius:20px;padding:2px 12px;font-size:14px}
+.per-privado{max-width:560px;margin:22px auto 8px;padding:26px 22px;border:1px dashed var(--border);border-radius:14px;background:rgba(13,10,8,.5)}
+.per-privado h3{font-size:22px;color:var(--gold-light);margin-bottom:8px}
+.per-privado p{color:#d8cdb2}
+.per-privado .per-privado-dica{margin-top:12px;font-size:14px;color:var(--muted)}
 
 /* ---------- seções do perfil (pergaminho) ---------- */
 .per-secao{
@@ -197,6 +211,8 @@ h1,h2,h3{font-family:var(--font-title);letter-spacing:.04em}
 .per-vazio-box{text-align:center;color:#6f6a5e;padding:18px 12px;border:1px dashed #c9b98a;border-radius:12px;background:#fffdf4}
 
 /* conquistas */
+.per-progresso{height:12px;max-width:420px;margin:4px auto 12px;border-radius:20px;overflow:hidden;background:#ddd3b8;border:1px solid #c9b98a}
+.per-progresso span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#c9952e,var(--gold-light))}
 .per-emblemas{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .per-emblemas>li{display:flex}
 .per-emblemas>li>.per-emblema{flex:1}
@@ -214,17 +230,18 @@ a.per-emblema{cursor:pointer;transition:transform .15s,box-shadow .15s,border-co
 a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box-shadow:0 10px 24px rgba(138,100,32,.25)}
 
 /* inventário */
-.per-inv-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.per-inv-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .per-inv-categoria{min-width:0;border:1px solid #d8d2c2;border-radius:14px;overflow:hidden;background:rgba(255,253,244,.55)}
 .per-inv-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:11px 14px;background:linear-gradient(180deg,#e8d9a8,#d9c586);color:#241a0d;font-size:17px}
 .per-inv-total{font-family:var(--font-rune);font-size:12px;font-weight:700;background:rgba(36,26,13,.12);border-radius:20px;padding:2px 9px}
 .per-inv-lista{list-style:none;display:flex;flex-direction:column;gap:8px;padding:12px}
-@media (max-width:980px){.per-inv-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.per-inv-grade{grid-template-columns:minmax(0,1fr)}}
 .per-inv-item{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   border:1px solid #d8d2c2;border-radius:12px;padding:11px 14px;background:#fffdf4;min-width:0;
 }
+.per-inv-icone{flex:none;width:44px;height:44px;object-fit:contain}
+.per-inv-item>.per-inv-nome{flex:1}
 .per-inv-item .per-inv-nome{font-weight:600;overflow-wrap:anywhere;min-width:0}
 .per-inv-item a.per-inv-nome{cursor:pointer;color:#8a6a1f;border-bottom:1px dotted rgba(138,106,31,.55);transition:color .18s}
 .per-inv-item a.per-inv-nome:hover{color:#241a0d}
@@ -270,8 +287,8 @@ a.per-emblema:hover{transform:translateY(-2px);border-color:var(--gold-dark);box
   .per-moldura{grid-template-columns:76px minmax(0,1fr) 76px;gap:8px}
   .per-frame{min-height:340px}
   .per-slot{min-height:92px;padding:8px 4px}
-  .per-slot-icone{width:34px;height:34px}
-  .per-slot-icone img{max-width:34px;max-height:34px}
+  .per-slot-icone{width:48px;height:48px}
+  .per-slot-icone img{max-width:48px;max-height:48px}
   .per-slot-nome{font-size:11.5px}
   .per-emblemas{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 }

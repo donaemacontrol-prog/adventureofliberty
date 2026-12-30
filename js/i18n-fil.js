@@ -1216,5 +1216,10 @@ window.AOL_DICT = {
  "Subtotal": "Subtotal",
  "0 itens": "0 item",
  "1 item": "1 item",
- ". Para abrir um ticket é preciso ativar o JavaScript; a equipe do AOL nunca pede a sua senha.": ". Para magbukas ng ticket, kailangang i-enable ang JavaScript; hindi kailanman hinihingi ng AOL team ang password mo."
+ ". Para abrir um ticket é preciso ativar o JavaScript; a equipe do AOL nunca pede a sua senha.": ". Para magbukas ng ticket, kailangang i-enable ang JavaScript; hindi kailanman hinihingi ng AOL team ang password mo.",
+ "Este perfil é privado": "Pribado ang profile na ito",
+ "O jogador escolheu não mostrar equipamentos, conquistas e inventário.": "Pinili ng manlalaro na huwag ipakita ang equipment, achievements at inventory.",
+ "É o seu personagem? Desmarque \"Bloquear visualização do perfil\" nas Configurações do jogo e volte aqui.": "Ito ba ang iyong karakter? Alisin ang check sa \"I-block ang pagtingin sa profile\" sa Settings ng laro at bumalik dito.",
+ "Toque em um item destacado para abrir a página dele na Wiki oficial do AOL.": "I-tap ang naka-highlight na item para buksan ang page nito sa opisyal na AOL Wiki.",
+ "Os stats aparecem quando este jogador entrar no jogo de novo.": "Lalabas ang stats kapag pumasok muli sa laro ang manlalarong ito."
 };

@@ -1216,5 +1216,10 @@ window.AOL_DICT = {
  "Subtotal": "Subtotal",
  "0 itens": "0 artículos",
  "1 item": "1 artículo",
- ". Para abrir um ticket é preciso ativar o JavaScript; a equipe do AOL nunca pede a sua senha.": ". Para abrir un ticket debes activar JavaScript; el equipo de AOL nunca pide tu contraseña."
+ ". Para abrir um ticket é preciso ativar o JavaScript; a equipe do AOL nunca pede a sua senha.": ". Para abrir un ticket debes activar JavaScript; el equipo de AOL nunca pide tu contraseña.",
+ "Este perfil é privado": "Este perfil es privado",
+ "O jogador escolheu não mostrar equipamentos, conquistas e inventário.": "El jugador eligió no mostrar equipamiento, logros e inventario.",
+ "É o seu personagem? Desmarque \"Bloquear visualização do perfil\" nas Configurações do jogo e volte aqui.": "¿Es tu personaje? Desmarca \"Bloquear la vista del perfil\" en la Configuración del juego y vuelve aquí.",
+ "Toque em um item destacado para abrir a página dele na Wiki oficial do AOL.": "Toca un objeto destacado para abrir su página en la Wiki oficial de AOL.",
+ "Os stats aparecem quando este jogador entrar no jogo de novo.": "Las estadísticas aparecen cuando este jugador vuelva a entrar al juego."
 };
