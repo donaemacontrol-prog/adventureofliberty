@@ -235,6 +235,17 @@
      <p data-v="personagem" data-no-i18n></p>
      <p class="ger-note">A troca de nome é feita dentro do jogo, com o NPC Mogrown, e custa 10.000 de Gold. Por aqui o nome é só para consulta.</p>
     </div>
+    <div class="ger-email" id="gerPrivacidade"><h3>Privacidade do personagem</h3>
+     <p class="ger-note">Quem pode ver a sua <a href="/personagem">Página do Personagem</a>? A escolha vale na hora e pode ser trocada quando quiser.</p>
+     <fieldset style="border:0;margin:0;padding:0;display:grid;gap:.6rem">
+      <legend class="ger-note" style="padding:0">Privacidade</legend>
+      <label style="display:flex;gap:.6rem;align-items:flex-start;cursor:pointer"><input type="radio" name="gerPrivacidade" value="publico" disabled style="margin-top:.25rem"><span><strong>Público</strong><br><small>Todo mundo vê seus stats, inventário, equipamentos e conquistas na Página do Personagem.</small></span></label>
+      <label style="display:flex;gap:.6rem;align-items:flex-start;cursor:pointer"><input type="radio" name="gerPrivacidade" value="privado" disabled style="margin-top:.25rem"><span><strong>Privado</strong><br><small>Ninguém vê nada: só nome, level, classe e selos. Stats, inventário, equipamentos e conquistas ficam escondidos, e seu nome sai das sugestões de busca.</small></span></label>
+     </fieldset>
+     <p class="ger-note" id="gerPrivAviso" role="status" aria-live="polite" hidden></p>
+     <button class="ger-btn" type="button" id="gerPrivSalvar" disabled>Salvar privacidade</button>
+     <p class="ger-msg" id="gerPrivMsg" role="status" aria-live="polite">Entre na sua conta para escolher a privacidade do personagem.</p>
+     <p class="ger-note">Se o bloqueio de visualização do perfil estiver ligado dentro do jogo, ele continua prevalecendo mesmo com Público aqui, até você desmarcar lá.</p></div>
     <div class="ger-email"><h3>Excluir conta</h3>
      <p class="ger-note">Apaga a conta, o personagem, o level, o Gold, as Liberty Coins, os itens e os amigos. A exclusão é feita na hora e não dá para desfazer. As cópias de segurança do servidor são apagadas em cerca de 14 dias.</p>
      <button class="ger-btn ghost" type="button" data-open="gerDeleteForm">Excluir minha conta</button>
@@ -466,6 +477,7 @@
 <script src="/js/gerenciar.js?v=20261229srv1"></script>
 <script src="/js/gerenciar-conquistas.js?v=20261229menu1"></script>
 <script src="/js/gerenciar-tickets.js?v=20261229t1"></script>
+<script src="/js/gerenciar-privacidade.js?v=20261231priv1"></script>
 <script src="/js/aol2.js?v=20261230menu4" defer></script>
 <script src="/js/menu-carrinho.js?v=20261231pers1" defer></script>
 <script src="/js/analytics.js" defer></script>

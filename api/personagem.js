@@ -32,6 +32,16 @@
    editável no painel). Sem link, wiki_url vem null e o emblema não é
    clicável.
 
+   Privacidade escolhida no site (/gerenciar-conta > Configurações >
+   Privacidade, api/privacidade-personagem.js): character_profiles.public
+   é lido com service_role para QUALQUER valor. public=false força o
+   perfil privado (só nome/level/classe/selos, igual ao Cris) mesmo se o
+   servidor do jogo mandar público, e o nome some das sugestões de busca.
+   public=true não inventa dados: se o bloqueio do jogo (privado=true do
+   servidor) estiver ligado, o perfil continua privado e a resposta traz
+   privado_jogo=true/privado_site=false para a página avisar que o
+   bloqueio do jogo prevalece. Sem linha no banco: comportamento atual.
+
    Segurança: nome validado por regex (máx. 32), tudo que vai para URL é
    encodeURIComponent (sem injeção), só GET, sem CORS aberto (mesma
    origem), cache curto. Nenhum segredo neste arquivo: a chave
@@ -652,6 +662,61 @@ async function mesclaConquistasDoPainel(perfil, nome, ctx) {
   } catch (e) { return perfil; }
 }
 
+/* Preferência de privacidade do site (character_profiles.public),
+   lida com service_role quando existir — com a chave publishable a
+   RLS só deixa ver linhas public=true, então uma linha privada
+   ficaria invisível e o bloqueio do site não valeria. Retorna a
+   linha { nome, public, level, classe } ou null (sem linha/sem
+   leitura = comportamento atual, sem inventar preferência). */
+async function preferenciaPrivacidade(nome) {
+  try {
+    const lower = encodeURIComponent(nome.toLowerCase());
+    const res = await sbGet(
+      "/character_profiles?select=nome,public,level,classe&nome_lower=eq." + lower + "&limit=1");
+    if (!res.ok || !arr(res.data).length) return null;
+    const row = res.data[0];
+    return {
+      nome: str(row.nome).trim() || nome,
+      public: row.public !== false,
+      level: Number.isFinite(Number(row.level)) && Number(row.level) > 0 ? Math.floor(Number(row.level)) : null,
+      classe: str(row.classe).trim() || null,
+    };
+  } catch (e) { return null; }
+}
+
+/* Aplica a privacidade ao perfil já normalizado (de qualquer fonte):
+   privado no site (public=false) OU bloqueio do jogo (privado=true do
+   servidor) = só nome, level, classe e selos aparecem — stats,
+   equipados, render/camadas, guilda, cargo, updated_at, conquistas e
+   inventário são removidos aqui, na API, não só escondidos na tela.
+   Público no site com bloqueio do jogo continua privado (nada é
+   inventado); privado_site/privado_jogo dizem qual bloqueio vale. */
+function aplicaPrivacidade(perfil, pref) {
+  if (!perfil || !perfil.personagem) return perfil;
+  const p = perfil.personagem;
+  const privadoJogo = !!p.privado;
+  const privadoSite = !!pref && pref.public === false;
+  p.privado_jogo = privadoJogo;
+  p.privado_site = privadoSite;
+  p.publico_site = pref ? pref.public : null;
+  if (!privadoJogo && !privadoSite) {
+    p.privado = false;
+    return perfil;
+  }
+  p.privado = true;
+  p.guilda = null;
+  p.cargo = null;
+  p.render_url = null;
+  p.render_layers = [];
+  p.stats = [];
+  p.image_url = null;
+  p.equipped = normalizaEquipados({}, []);
+  p.updated_at = null;
+  perfil.conquistas = [];
+  perfil.inventario = [];
+  return perfil;
+}
+
 /* Busca em tempo real de usuários existentes (sugestões ao digitar):
    servidor do jogo (CHARACTER_SEARCH_URL opcional, contrato nos docs),
    character_profiles públicos do Supabase e Equipe viva/seed. Sem
@@ -683,10 +748,21 @@ async function buscaUsuarios(termo, ctx) {
   tarefas.push(sbGet("/character_profiles?select=nome&public=eq.true&nome=ilike." + like + "&order=nome.asc&limit=12")
     .then(res => { if (res.ok) arr(res.data).forEach(r => add(r && r.nome, "supabase")); })
     .catch(() => {}));
+  /* Quem marcou Privado no site não aparece nem como sugestão, venha
+     o nome do servidor do jogo, do banco ou da Equipe. A leitura das
+     linhas privadas exige service_role (RLS esconde public=false da
+     chave pública); sem ela, vale o comportamento anterior. */
+  const privadosSite = new Set();
+  tarefas.push(sbGet("/character_profiles?select=nome&public=eq.false&nome=ilike." + like + "&limit=50")
+    .then(res => {
+      if (res.ok) arr(res.data).forEach(r => { if (r && r.nome) privadosSite.add(nomeKey(r.nome)); });
+    })
+    .catch(() => {}));
   await Promise.allSettled(tarefas);
   EQUIPE_SEED.forEach(m => add(m.nome, "equipe"));
   arr(ctx && ctx.equipeNomes).forEach(n => add(n, "equipe"));
   return [...achados.values()]
+    .filter(u => !privadosSite.has(nomeKey(u.nome)))
     .sort((a, b) => nomeKey(a.nome).indexOf(key) - nomeKey(b.nome).indexOf(key) ||
       a.nome.localeCompare(b.nome, "pt-BR"))
     .slice(0, 12);
@@ -729,28 +805,40 @@ async function handler(req, res) {
   }
 
   const seed = EQUIPE_SEED.find(m => nomeKey(m.nome) === nomeKey(nome)) || null;
-  const [{ links, ctx }, wiki] = await Promise.all([
+  const [{ links, ctx }, wiki, pref] = await Promise.all([
     configPersonagem()
       .catch(() => ({ links: {}, ctx: { config: normalizaConfigSelos(null), equipeNomes: [] } })),
     paginasDaWiki(),
+    preferenciaPrivacidade(nome),
   ]);
 
   /* Tempo real: sem cache HTTP — usuário novo/conquista nova aparece
      na hora. Fontes em cascata mesmo se o servidor do jogo falhar. */
   const doJogo = await doServidorDoJogo(nome, links, ctx);
   if (doJogo && doJogo.perfil) {
-    return json(res, 200, conferePaginas(await mesclaConquistasDoPainel(doJogo.perfil, nome, ctx), wiki));
+    const perfil = await mesclaConquistasDoPainel(doJogo.perfil, nome, ctx);
+    return json(res, 200, conferePaginas(aplicaPrivacidade(perfil, pref), wiki));
   }
   const doBanco = await doSupabase(nome, links, ctx);
-  if (doBanco) return json(res, 200, conferePaginas(doBanco, wiki));
+  if (doBanco) return json(res, 200, conferePaginas(aplicaPrivacidade(doBanco, pref), wiki));
   const equipeViva = arr(ctx.equipeNomes).find(n => nomeKey(n) === nomeKey(nome));
   const membro = seed || (equipeViva ? { nome: equipeViva, cargo: null } : null);
   if (membro) {
-    return json(res, 200, await mesclaConquistasDoPainel(perfilSeed(membro, links, ctx), nome, ctx));
+    const perfil = await mesclaConquistasDoPainel(perfilSeed(membro, links, ctx), nome, ctx);
+    return json(res, 200, aplicaPrivacidade(perfil, pref));
   }
   if (ctx.config.apoiadorNomes.includes(nomeKey(nome))) {
-    return json(res, 200, await mesclaConquistasDoPainel(
-      perfilSeed({ nome, cargo: null, equipe: false }, links, ctx), nome, ctx));
+    const perfil = await mesclaConquistasDoPainel(
+      perfilSeed({ nome, cargo: null, equipe: false }, links, ctx), nome, ctx);
+    return json(res, 200, aplicaPrivacidade(perfil, pref));
+  }
+  /* Privado no site e servidor do jogo fora/sem resposta: mostra só o
+     mínimo gravado (nome/level/classe), nunca stats/inventário. */
+  if (pref && pref.public === false) {
+    const perfil = normalizaPerfil({
+      personagem: { nome: pref.nome, level: pref.level, classe: pref.classe },
+    }, links, "supabase", ctx);
+    if (perfil) return json(res, 200, aplicaPrivacidade(perfil, pref));
   }
   if (doJogo && doJogo.erro) return json(res, 502, { ok: false, error: "server" });
   return json(res, 404, { ok: false, error: "not_found" });
@@ -769,3 +857,5 @@ module.exports.normalizaStats = normalizaStats;
 module.exports.perfilSeed = perfilSeed;
 module.exports.buscaUsuarios = buscaUsuarios;
 module.exports.conferePaginas = conferePaginas;
+module.exports.aplicaPrivacidade = aplicaPrivacidade;
+module.exports.preferenciaPrivacidade = preferenciaPrivacidade;

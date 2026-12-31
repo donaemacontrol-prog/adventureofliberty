@@ -11,7 +11,9 @@
    Mesmo padrão de api/tickets.js (requireAdmin). Nunca usa
    is_aol_admin (true para qualquer linha).
    Escrita: service_role nas tabelas de supabase-setup-personagem.sql:
-   character_profiles (upsert, public=true) + character_achievements
+   character_profiles (upsert; public=true só ao criar a linha — a
+   preferência de privacidade do dono nunca é reaberta daqui) +
+   character_achievements
    (upsert unlocked_at; data original preservada ao reabilitar).
    Sem SUPABASE_SERVICE_ROLE_KEY na Vercel: 503 not_configured com
    mensagem clara — nada é gravado nem inventado.
@@ -158,10 +160,17 @@ async function estado(fetchImpl, nome) {
   let perfil = arr(prof)[0] || null;
   /* Membro da Equipe sem linha no banco: a Character Page já mostra o
      seed, então buscar aqui cria o perfil público (equipe=true) em vez
-     de dizer "sem perfil". */
-  if (equipe && (!perfil || perfil.equipe !== true || perfil.public === false)) {
+     de dizer "sem perfil". Linha existente NUNCA tem o public mexido:
+     quem marcou Privado em Gerenciar Conta continua privado mesmo com
+     o painel aberto (só a flag equipe é completada). */
+  if (equipe && (!perfil || perfil.equipe !== true)) {
     await upsertPerfil(fetchImpl, perfil ? perfil.nome : nome, undefined, true).catch(() => {});
-    perfil = { ...(perfil || {}), nome: perfil ? perfil.nome : nome, public: true, equipe: true };
+    perfil = {
+      ...(perfil || {}),
+      nome: perfil ? perfil.nome : nome,
+      public: perfil ? perfil.public : true,
+      equipe: true,
+    };
   }
   const rows = await sbRest(fetchImpl,
     `/character_achievements?select=achievement_id,unlocked_at&character_lower=eq.${lower}`);
@@ -190,12 +199,22 @@ async function estado(fetchImpl, nome) {
   };
 }
 
-/* Upsert do perfil público sem apagar level/classe/etc. já gravados:
-   merge-duplicates só atualiza as colunas enviadas. A coluna apoiador
-   acompanha a conquista (selo da Página do Personagem); banco antigo
-   sem a coluna tenta de novo sem ela. */
+/* Upsert do perfil sem apagar level/classe/etc. já gravados:
+   merge-duplicates só atualiza as colunas enviadas. O public só entra
+   quando a linha ainda não existe (perfil novo nasce público, como
+   antes); linha existente mantém a privacidade escolhida pelo dono
+   em Gerenciar Conta — habilitar conquista não reabre perfil privado.
+   A coluna apoiador acompanha a conquista (selo da Página do
+   Personagem); banco antigo sem a coluna tenta de novo sem ela. */
 async function upsertPerfil(fetchImpl, nome, apoiador, equipe) {
-  const body = { nome, public: true };
+  let existe = false;
+  try {
+    const rows = await sbRest(fetchImpl,
+      `/character_profiles?select=nome&nome_lower=eq.${encodeURIComponent(nome.toLowerCase())}&limit=1`);
+    existe = arr(rows).length > 0;
+  } catch (e) { /* sem leitura, não arrisca reabrir: não manda public */ existe = true; }
+  const body = { nome };
+  if (!existe) body.public = true;
   if (apoiador !== undefined) body.apoiador = apoiador;
   if (equipe !== undefined) body.equipe = equipe;
   try {
@@ -204,8 +223,10 @@ async function upsertPerfil(fetchImpl, nome, apoiador, equipe) {
     });
   } catch (e) {
     if ((apoiador === undefined && equipe === undefined) || !colunaAusente(e)) throw e;
+    const minimo = { nome };
+    if (!existe) minimo.public = true;
     await sbRest(fetchImpl, "/character_profiles?on_conflict=nome_lower", {
-      method: "POST", body: { nome, public: true },
+      method: "POST", body: minimo,
       prefer: "resolution=merge-duplicates,return=minimal",
     });
   }
