@@ -154,15 +154,31 @@
     el.textContent = text || "";
     el.className = "poll-msg" + (kind ? " " + kind : "");
   }
+  /* Vencedor(es) ao encerrar: maior contagem; empate = todos os
+     empatados no topo recebem destaque. Sem votos, sem vencedor. */
+  function vencedores() {
+    if (effStatus(pollState.ev) !== "ended") return [];
+    const max = pollState.opcoes.reduce((m, o) => Math.max(m, o.votos || 0), 0);
+    if (!max) return [];
+    return pollState.opcoes.filter(o => (o.votos || 0) === max);
+  }
+  function seloVencedor(empate) {
+    if (empate) return "Empatado em 1° lugar";
+    return pollState.ev && pollState.ev.slug === "concurso-aol"
+      ? "Ganhador do 1° Concurso do AOL" : "Vencedor";
+  }
   function cardHTML(o) {
     const ended = effStatus(pollState.ev) === "ended";
     const upcoming = effStatus(pollState.ev) === "upcoming";
     const meu = pollState.meuVoto && o.id && pollState.meuVoto === o.id;
+    const venc = vencedores();
+    const ganhou = venc.some(v => v.id && v.id === o.id);
+    const selo = ganhou ? `<span class="poll-winner-seal">◆ ${escapeHtml(seloVencedor(venc.length > 1))}</span>` : "";
     const media = o.media_url
-      ? `<div class="poll-card-media">${mediaHTMLLocal(o.media_url, "", o.label, true)}</div>`
-      : `<div class="poll-card-media poll-card-sem-midia" aria-hidden="true">◆</div>`;
+      ? `<div class="poll-card-media">${mediaHTMLLocal(o.media_url, "", o.label, true)}${selo}</div>`
+      : `<div class="poll-card-media poll-card-sem-midia" aria-hidden="true">◆${selo}</div>`;
     const btnLabel = meu ? "Seu voto ✓" : pollState.meuVoto ? "Mover voto para esta" : "Votar";
-    return `<article class="poll-card${meu ? " meu-voto" : ""}" data-poll-card="${escapeHtml(o.id || "")}">
+    return `<article class="poll-card${meu ? " meu-voto" : ""}${ganhou ? " vencedor" : ""}" data-poll-card="${escapeHtml(o.id || "")}">
       ${o.author ? `<p class="poll-author"><span>Autor</span>: ${escapeHtml(o.author)}</p>` : ""}
       ${media}
       <div class="poll-card-body">
@@ -188,6 +204,14 @@
       html += `<p class="poll-voted-note" data-poll-total>${pollState.total} voto${pollState.total === 1 ? "" : "s"}${ended ? " — votação encerrada" : upcoming ? " — a votação abre quando o evento começar" : " — contagem em tempo real"}</p>`;
       if (!ended && !upcoming) {
         html += `<p class="poll-voted-note">Para votar é preciso estar logado: 1 voto por conta${pollState.conta ? ` (logado como <strong>${escapeHtml(pollState.conta.personagem || pollState.conta.login)}</strong>)` : ""}. Votos já registrados continuam contando; votar em outra opção move o seu voto.</p>`;
+      }
+      if (ended) {
+        const venc = vencedores();
+        if (venc.length === 1) {
+          html += `<p class="poll-winner-note">◆ ${escapeHtml(seloVencedor(false))}: <strong>${escapeHtml(venc[0].label)}</strong>${venc[0].author ? ` — Autor: ${escapeHtml(venc[0].author)}` : ""} (${venc[0].votos} voto${venc[0].votos === 1 ? "" : "s"})</p>`;
+        } else if (venc.length > 1) {
+          html += `<p class="poll-winner-note">◆ Empate em 1° lugar: <strong>${venc.map(v => escapeHtml(v.label)).join(" e ")}</strong> (${venc[0].votos} votos cada)</p>`;
+        }
       }
       html += `<div class="poll-cards">${pollState.opcoes.map(cardHTML).join("")}</div>`;
     }
@@ -217,9 +241,14 @@
       const bar = card.querySelector("[data-poll-bar]");
       if (bar) bar.style.width = (o.pct || 0) + "%";
       const btn = card.querySelector("[data-poll-vote]");
-      if (btn && effStatus(pollState.ev) === "active") {
-        btn.disabled = !!meu || pollState.busy;
-        btn.textContent = meu ? "Seu voto ✓" : pollState.meuVoto ? "Mover voto para esta" : "Votar";
+      if (btn) {
+        const st = effStatus(pollState.ev);
+        if (st === "ended") { btn.disabled = true; btn.textContent = "Votação encerrada"; }
+        else if (st === "upcoming") { btn.disabled = true; btn.textContent = "Votação em breve"; }
+        else {
+          btn.disabled = !!meu || pollState.busy;
+          btn.textContent = meu ? "Seu voto ✓" : pollState.meuVoto ? "Mover voto para esta" : "Votar";
+        }
       }
       let nota = card.querySelector(".poll-meu");
       if (meu && !nota) {
@@ -254,8 +283,16 @@
     if (pollState.ev && data.evento) {
       pollState.ev.poll_enabled = data.evento.poll_enabled;
       pollState.ev.poll_question = data.evento.poll_question;
+      if (data.evento.status) pollState.ev.status = data.evento.status;
+      if (data.evento.ends_at) pollState.ev.ends_at = data.evento.ends_at;
+      if (data.evento.starts_at) pollState.ev.starts_at = data.evento.starts_at;
     }
-    if (idsAntes !== pollState.opcoes.map(o => o.id).join(",") || !$("#pollWrap .poll-cards")) renderPoll();
+    /* Encerrou (ou o vencedor mudou): remonta os cards uma vez para
+       botoes "Votação encerrada" + borda/selo do vencedor. */
+    const assinatura = effStatus(pollState.ev) + "|" + vencedores().map(v => v.id).join(",");
+    const virou = assinatura !== pollState.assinaturaFim;
+    pollState.assinaturaFim = assinatura;
+    if (virou || idsAntes !== pollState.opcoes.map(o => o.id).join(",") || !$("#pollWrap .poll-cards")) renderPoll();
     else atualizarContagem();
     return true;
   }
@@ -303,6 +340,7 @@
   }
   async function votar(optionId, btn) {
     if (pollState.busy) return;
+    if (effStatus(pollState.ev) === "ended") { pollMsg("A votação deste evento já encerrou.", "erro"); renderPoll(); return; }
     if (!pollState.contaChecked) await conferirConta();
     if (!pollState.conta) {
       pollMsg("Entre na sua conta para votar.", "erro");
@@ -375,6 +413,21 @@
     await buscarVotacao();
     /* contagem em tempo real: polling leve com a aba visível + foco */
     setInterval(() => { if (document.visibilityState === "visible") buscarVotacao(); }, 10000);
+    /* Fim do tempo com a pagina aberta: vira "Evento encerrado",
+       botoes fecham e o vencedor ganha destaque, sem recarregar. */
+    let stAnterior = effStatus(ev);
+    setInterval(() => {
+      const st = effStatus(pollState.ev);
+      if (st !== stAnterior) {
+        stAnterior = st;
+        const badge = document.querySelector("[data-event-badge]");
+        if (badge) badge.textContent = st === "ended" ? "Evento encerrado" : st === "upcoming" ? "Em breve" : "Evento ativo";
+        const cdLabel = document.querySelector(".countdown-label");
+        if (cdLabel && st === "ended") cdLabel.textContent = "Evento encerrado";
+        renderPoll();
+        buscarVotacao();
+      }
+    }, 1000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") buscarVotacao();
     });
@@ -413,7 +466,7 @@
         <h2>${escapeHtml(ev.title)}</h2>
         ${ev.subtitle ? `<p class="news-excerpt">${linkifyHtml(ev.subtitle)}</p>` : ""}
         ${ev.banner_image_url ? `<div class="news-cover">${mediaHTMLLocal(ev.banner_image_url, "", ev.title, false)}</div>` : ""}
-        <p class="event-badge-row"><span class="event-badge" style="position:static">${escapeHtml(badge)}</span></p>
+        <p class="event-badge-row"><span class="event-badge" data-event-badge style="position:static">${escapeHtml(badge)}</span></p>
         ${cdTarget && cdLabel ? `<p class="countdown-label">${escapeHtml(cdLabel)}</p>
           <div class="countdown" data-countdown="${escapeHtml(cdTarget)}">
             <div class="cd-box"><b data-cd="d">–</b><span>dias</span></div>

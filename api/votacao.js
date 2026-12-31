@@ -264,6 +264,14 @@ async function estado(fetchImpl, ev, ident) {
     }
   }
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  /* Fim do tempo: evento encerrado, votacao fechada e vencedor =
+     maior contagem (empate: todos os empatados no topo). Sem voto
+     nenhum, nao ha vencedor. */
+  const encerrado = effStatus(ev) === "ended";
+  const maxVotos = options.reduce((m, o) => Math.max(m, o.id ? (counts.get(o.id) || 0) : 0), 0);
+  const vencedores = encerrado && maxVotos > 0
+    ? options.filter(o => o.id && (counts.get(o.id) || 0) === maxVotos).map(o => o.id)
+    : [];
   return {
     ok: true,
     evento: {
@@ -280,9 +288,13 @@ async function estado(fetchImpl, ev, ident) {
       description: o.description || null,
       author: o.author || null,
       votos: o.id ? (counts.get(o.id) || 0) : 0,
+      vencedor: vencedores.includes(o.id),
       pct: total && o.id ? Math.round(((counts.get(o.id) || 0) / total) * 100) : 0,
     })),
     total_votos: total,
+    votacao_encerrada: encerrado,
+    vencedores,
+    empate: vencedores.length > 1,
     meu_voto: meuVoto,
     logado: !!(ident && ident.logado),
     guest_token: ident && ident.guestToken ? ident.guestToken : null,
@@ -370,6 +382,18 @@ async function handler(req, res, fetchImpl = fetch) {
        votos guest ja contados permanecem na contagem. */
     if (!conta || !accountKey) {
       return json(res, 401, { ok: false, error: "auth", message: "Entre na sua conta para votar." });
+    }
+    /* Fim do tempo fecha a votacao NO SERVIDOR, antes de qualquer
+       escrita (nem migracao guest acontece depois do encerramento). */
+    const stAgora = effStatus(ev);
+    if (stAgora === "ended") {
+      return json(res, 409, { ok: false, error: "event_ended", message: "A votação deste evento já encerrou." });
+    }
+    if (stAgora === "upcoming") {
+      return json(res, 409, { ok: false, error: "event_upcoming", message: "A votação abre quando o evento começar." });
+    }
+    if (ev.poll_enabled === false) {
+      return json(res, 409, { ok: false, error: "poll_disabled", message: "Este evento não está com a votação aberta." });
     }
     const key = accountKey;
     ident.userKey = accountKey;
