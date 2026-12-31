@@ -6,6 +6,7 @@
 (function () {
   "use strict";
   var PER_PAGE = 5;
+  var FALLBACK_COVER = "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-novidades.jpg";
   function readPage() {
     var q = new URLSearchParams(location.search);
     return Math.max(1, parseInt(q.get("page") || q.get("pagina") || "1", 10) || 1);
@@ -77,6 +78,7 @@
     var group = row.querySelector('[role="group"][aria-label="Filtrar por tipo"]');
     if (group) {
       group.classList.add("aq-filter-panel");
+      if (group.parentElement !== searchBox) searchBox.appendChild(group);
       if (!group.dataset.aqWired) {
         group.dataset.aqWired = "1";
         group.addEventListener("click", function () {
@@ -111,6 +113,45 @@
     }
   }
 
+  /* Toda noticia (destaque e cards abaixo) com imagem de capa visivel:
+     sem capa ou capa quebrada entra a arte oficial de Novidades. */
+  function ensureCover(li) {
+    var article = li.querySelector("article");
+    if (!article || article.dataset.aqCover) return;
+    var media = article.querySelector("img, video");
+    if (media && media.tagName === "VIDEO") { article.dataset.aqCover = "1"; return; }
+    if (media) {
+      var src = media.getAttribute("src") || "";
+      if (src) {
+        article.dataset.aqCover = "1";
+        media.addEventListener("error", function () {
+          if (media.getAttribute("src") !== FALLBACK_COVER) media.src = FALLBACK_COVER;
+        });
+        if (media.complete && media.naturalWidth === 0) media.src = FALLBACK_COVER;
+        return;
+      }
+      media.src = FALLBACK_COVER;
+      article.dataset.aqCover = "1";
+      return;
+    }
+    var link = article.querySelector('a[href^="/novidades/"]');
+    var a = document.createElement("a");
+    a.className = "aq-cover-fallback";
+    a.href = link ? link.getAttribute("href") : "/novidades";
+    a.setAttribute("aria-hidden", "true");
+    a.tabIndex = -1;
+    var img = document.createElement("img");
+    img.src = FALLBACK_COVER;
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    a.appendChild(img);
+    var first = article.firstElementChild;
+    if (first && first.tagName === "DIV" && !first.querySelector("h2, p")) first.appendChild(a);
+    else article.insertBefore(a, article.firstChild);
+    article.dataset.aqCover = "1";
+  }
+
   function applyList(scroll) {
     if (!isList()) return;
     var ol = findList();
@@ -119,6 +160,7 @@
       return li.querySelector('article a[href^="/novidades/"]');
     });
     if (!items.length) return;
+    items.forEach(ensureCover);
     var totalPages = Math.max(1, Math.ceil(items.length / PER_PAGE));
     if (page > totalPages) page = totalPages;
     organizeBar(totalPages);
@@ -195,7 +237,10 @@
         a.innerHTML = '<span class="aq-more-cover"><img alt="" loading="lazy" decoding="async"></span>' +
           '<span class="aq-more-title"></span><span class="aq-more-date"></span>';
         var img = a.querySelector("img");
-        if (n.cover_image_url) img.src = n.cover_image_url; else img.remove();
+        img.src = n.cover_image_url || FALLBACK_COVER;
+        img.addEventListener("error", function () {
+          if (img.getAttribute("src") !== FALLBACK_COVER) img.src = FALLBACK_COVER;
+        });
         a.querySelector(".aq-more-title").textContent = n.title || "";
         a.querySelector(".aq-more-date").textContent = date;
         grid.appendChild(a);
