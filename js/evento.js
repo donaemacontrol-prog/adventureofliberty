@@ -91,29 +91,21 @@
     return a || b || "";
   }
   /* ---------- participantes do evento (sem votação) ----------
-     Cards com nome do desenho, autor e imagem. O ganhador já
-     definido fica marcado no cadastro (vencedor: true) e mantém
-     borda de destaque + selo ao lado direito do desenho. */
+     Cards com nome do desenho, autor e imagem. */
   function participantes(ev) {
     return (Array.isArray(ev.poll_options) ? ev.poll_options : []).map(o => {
       const obj = o && typeof o === "object" ? o : { label: String(o || "") };
       const media = String(obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video || "").trim();
       return { label: String(obj.label || "").trim(), media_url: media || null,
         description: String(obj.description || "").trim(),
-        author: String(obj.author || obj.autor || "").trim(),
-        vencedor: obj.vencedor === true };
+        author: String(obj.author || obj.autor || "").trim() };
     }).filter(o => o.label);
   }
-  function seloVencedor(ev) {
-    return ev && ev.slug === "concurso-aol"
-      ? "Ganhador do 1° Concurso do AOL" : "Vencedor";
-  }
   function cardHTML(ev, o) {
-    const selo = o.vencedor ? `<span class="poll-winner-seal">◆ ${escapeHtml(seloVencedor(ev))}</span>` : "";
     const media = o.media_url
-      ? `<div class="poll-card-media">${mediaHTMLLocal(o.media_url, "", o.label, true)}${selo}</div>`
-      : `<div class="poll-card-media poll-card-sem-midia" aria-hidden="true">◆${selo}</div>`;
-    return `<article class="poll-card${o.vencedor ? " vencedor" : ""}">
+      ? `<div class="poll-card-media">${mediaHTMLLocal(o.media_url, "", o.label, true)}</div>`
+      : `<div class="poll-card-media poll-card-sem-midia" aria-hidden="true">◆</div>`;
+    return `<article class="poll-card">
       ${o.author ? `<p class="poll-author"><span>Autor</span>: ${escapeHtml(o.author)}</p>` : ""}
       ${media}
       <div class="poll-card-body">
@@ -127,11 +119,7 @@
     if (!wrap) return;
     const lista = participantes(ev);
     if (!lista.length) { wrap.innerHTML = ""; return; }
-    const venc = lista.filter(o => o.vencedor);
     let html = `<div class="poll"><h3>Desenhos participantes</h3>`;
-    if (venc.length === 1) {
-      html += `<p class="poll-winner-note">◆ ${escapeHtml(seloVencedor(ev))}: <strong>${escapeHtml(venc[0].label)}</strong>${venc[0].author ? ` — Autor: ${escapeHtml(venc[0].author)}` : ""}</p>`;
-    }
     html += `<div class="poll-cards">${lista.map(o => cardHTML(ev, o)).join("")}</div></div>`;
     wrap.innerHTML = html;
   }

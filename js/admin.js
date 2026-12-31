@@ -2940,15 +2940,14 @@ function renderEventos() {
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-event">+ Novo evento</button></div>
     ${adminPlus("Eventos", rows || '<p class="admin-empty">Nenhum evento ainda.</p>', true)}</div>`;
 }
-/* Desenho participante: nome + autor + mídia + selo de ganhador.
+/* Desenho participante: nome + autor + mídia.
    Fica guardado nas poll_options do evento (JSON), sem votação. */
 function pollOptionItemHTML(o, i) {
   return listItemHTML(`Desenho ${i + 1}${o.label ? " — " + o.label : ""}`,
     field("Nome do desenho", "label", o.label || "") +
     field("Autor (nome de quem fez)", "author", o.author || "", { hint: "Aparece acima do desenho no card, na fonte de título e em marrom. Deixe em branco para não mostrar autor." }) +
     imageField("Imagem ou vídeo do desenho", "media_url", o.media_url || "") +
-    field("Descrição curta (opcional)", "description", o.description || "", { type: "textarea", rows: 2 }) +
-    field("Ganhador?", "vencedor", o.vencedor ? "sim" : "nao", { type: "select", options: [{ value: "nao", label: "Não" }, { value: "sim", label: "Sim — borda de destaque + selo de ganhador" }] }), i);
+    field("Descrição curta (opcional)", "description", o.description || "", { type: "textarea", rows: 2 }), i);
 }
 function pollOptionsOf(ev) {
   return (Array.isArray(ev.poll_options) ? ev.poll_options : []).map(o => {
@@ -2958,7 +2957,6 @@ function pollOptionsOf(ev) {
       media_url: obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video || "",
       description: obj.description || "",
       author: obj.author || obj.autor || "",
-      vencedor: obj.vencedor === true,
     };
   });
 }
@@ -2966,7 +2964,7 @@ function renderEventEditor() {
   const ev = state.editingEvent;
   const poll = pollOptionsOf(ev);
   return `<div class="admin-card"><h2>${ev.id ? "Editar evento" : "Novo evento"}</h2>
-    <p>Monte o evento com banner, textos e blocos, igual às notícias. Os desenhos participantes aparecem em cards na página do evento, com nome, autor e imagem; o ganhador ganha borda de destaque e selo.</p>
+    <p>Monte o evento com banner, textos e blocos, igual às notícias. Os desenhos participantes aparecem em cards na página do evento, com nome, autor e imagem.</p>
     <div class="news-editor"><div data-news-form>
       ${adminPlus("Dados do evento", field("Título", "title", ev.title || "") +
       field("Slug (URL)", "slug", ev.slug || "", { hint: "Gerado do título se ficar vazio. A página fica em /eventos/<slug>." }) +
@@ -2981,7 +2979,7 @@ function renderEventEditor() {
       ${adminPlus("Desenhos participantes",
       `<div data-list="poll_options">${poll.map((o, i) => pollOptionItemHTML(o, i)).join("")}</div>
       <div class="block-add"><button type="button" class="btn btn-ghost btn-small" data-act="add-poll">+ incluir desenho participante</button></div>
-      <p class="hint">Cada desenho vira um card lado a lado na página do evento, com autor acima, imagem inteira e nome do desenho. Marque "Ganhador" no desenho vencedor para a borda de destaque e o selo.</p>`)}
+      <p class="hint">Cada desenho vira um card lado a lado na página do evento, com autor acima, imagem inteira e nome do desenho.</p>`)}
       ${adminPlus("Conteúdo do evento (blocos)", `<div data-list="blocks">${(ev.blocks || []).map(blockItemHTML).join("")}</div>
       <div class="block-add">
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
@@ -3009,7 +3007,6 @@ function collectEventForm() {
     media_url: (o.media_url || "").trim(),
     description: (o.description || "").trim(),
     author: (o.author || "").trim(),
-    vencedor: o.vencedor === "sim",
   })).filter(o => o.label);
   return data;
 }

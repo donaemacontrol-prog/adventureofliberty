@@ -753,11 +753,6 @@ body:not([data-page="novidades"]) #inicio.hero::after{
 .poll-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:22px;margin-top:18px}
 .poll-card{display:flex;flex-direction:column;border:1px solid rgba(138,100,32,.35);border-radius:14px;overflow:hidden;background:#fff}
 .poll-card.meu-voto{border-color:var(--gold);box-shadow:0 0 0 2px rgba(212,164,55,.45)}
-.poll-card.vencedor{border-color:#d4a437;box-shadow:0 0 0 3px rgba(212,164,55,.75),0 14px 34px rgba(138,100,32,.35)}
-.poll-card.vencedor .poll-card-media{outline:4px solid #d4a437;outline-offset:-4px}
-.poll-winner-seal{position:absolute;top:12px;right:12px;z-index:2;max-width:58%;padding:9px 13px;border:1px solid #8a6420;border-radius:10px;background:linear-gradient(160deg,#f6d67c,#d4a437);color:#2a1c05;font-family:var(--font-title);font-weight:700;font-size:15px;line-height:1.25;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.35)}
-.poll-winner-note{margin:12px 0 0;padding:12px 16px;border:1px solid rgba(212,164,55,.7);border-radius:12px;background:linear-gradient(160deg,#fdf3d0,#f7e3a1);color:#4a3205;font-size:16px;text-align:center}
-@media(max-width:700px){.poll-winner-seal{top:8px;right:8px;max-width:64%;padding:7px 10px;font-size:13px}.poll-card.vencedor .poll-card-media{outline-width:3px;outline-offset:-3px}}
 .poll-card-media{position:relative;background:#f7f1e3;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .poll-card-media img,.poll-card-media video{width:100%;height:auto;max-height:620px;object-fit:contain;display:block}
 .poll-card-sem-midia{color:#e8c96a;font-size:34px;background:linear-gradient(160deg,#241c11,#120d0a)}
