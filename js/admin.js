@@ -60,7 +60,6 @@ const state = {
   tab: "dashboard",
   editingNews: null, // objeto da notícia em edição (com blocks)
   editingEvent: null, editingYoutuber: null, editingSupporter: null,
-  votesEvent: null, votesData: null, votesLoading: false, votesError: "", votesUpdatedAt: null, votesTimer: null,
   editingYtPost: null, ytPostsFor: null, // youtuber cujos posts estão sendo editados
 };
 
@@ -1089,7 +1088,7 @@ function collectSectionStyle(data, key) {
    adicionar. Config em site_content, chave "section_buttons":
    { secao: [botões] }. Sem a chave, o editor mostra os padrões do
    site (os mesmos de js/main.js — manter os dois iguais). Botões
-   funcionais (baixar nos cards, votar, enviar ticket, setas,
+   funcionais (baixar nos cards, enviar ticket, setas,
    cookies) não entram: executam ação, não são link de seção. */
 /* section-buttons-pure:start */
 const SECTION_BUTTON_KEYS = ["hero", "download", "conta", "classes", "dungeons", "equipe", "mapas", "faq",
@@ -1168,7 +1167,7 @@ function sectionButtonsEditor(key) {
   const listName = "section_buttons_" + key;
   const buttons = sectionButtonsOf(key);
   return `<div class="section-buttons-editor">
-    <p class="hint">Botões de link desta seção no site: mude o texto, o destino (rota, âncora ou link), a posição e o alinhamento, reordene com ↑ ↓, remova com ✕ ou adicione novos. Salvar publica na hora. Botões que executam ação (baixar nos cards, votar, enviar ticket, setas do carrossel) não ficam aqui — eles continuam nas suas abas.</p>
+    <p class="hint">Botões de link desta seção no site: mude o texto, o destino (rota, âncora ou link), a posição e o alinhamento, reordene com ↑ ↓, remova com ✕ ou adicione novos. Salvar publica na hora. Botões que executam ação (baixar nos cards, enviar ticket, setas do carrossel) não ficam aqui — eles continuam nas suas abas.</p>
     ${itemsList(listName, buttons, sectionButtonItemHTML, "+ Adicionar botão")}
   </div>`;
 }
@@ -2917,7 +2916,6 @@ function eventPreviewHTML(ev) {
   return newsPreviewHTML({ cover_image_url: ev.banner_image_url, published_at: ev.starts_at, title: ev.title || "Título do evento", excerpt: ev.excerpt || ev.subtitle || "", blocks: ev.blocks || [] });
 }
 function renderEventos() {
-  if (state.votesEvent) return renderEventVotes();
   if (state.editingEvent) return renderEventEditor();
   const t = contentOf("eventos");
   const rows = state.events.map(ev => {
@@ -2925,11 +2923,10 @@ function renderEventos() {
     return `<div class="list-item"><div class="list-item-head"><strong>${esc(ev.title)}</strong>
       <span class="list-item-tools">
         <a class="icon-btn" href="/eventos/${escAttr(ev.slug)}" target="_blank" rel="noopener">Ver página ↗</a>
-        ${pollEnabledOf(ev) ? `<button type="button" class="icon-btn" data-act="view-votes" data-id="${ev.id}">Ver votos</button>` : ""}
         <button type="button" class="icon-btn" data-act="edit-event" data-id="${ev.id}">Editar</button>
         <button type="button" class="icon-btn danger" data-act="del-event" data-id="${ev.id}">Excluir</button>
       </span></div>
-      <p style="color:#6f6a5e;font-size:13px">${esc(eventStatusLabel(ev))}${dates ? " • " + esc(dates) : ""}${pollEnabledOf(ev) ? ` • Votação ligada (${pollOptionsOf(ev).filter(o => o.label.trim()).length} opção(ões))` : " • Sem votação"}</p>
+      <p style="color:#6f6a5e;font-size:13px">${esc(eventStatusLabel(ev))}${dates ? " • " + esc(dates) : ""}${pollOptionsOf(ev).filter(o => o.label.trim()).length ? ` • ${pollOptionsOf(ev).filter(o => o.label.trim()).length} desenho(s) participante(s)` : ""}</p>
       <p style="color:#3a3128;font-size:14px">${esc(ev.excerpt || ev.subtitle || "")}</p></div>`;
   }).join("");
   return `<div class="admin-card" data-section="eventos"><h2>Eventos</h2><p>Textos da página de Eventos. O evento ativo aparece em destaque no site; os futuros aparecem embaçados com “Em breve” e contagem regressiva; os encerrados vão para “Eventos anteriores”.</p>
@@ -2943,15 +2940,15 @@ function renderEventos() {
     <div class="admin-actions" style="margin:0 0 18px"><button class="btn btn-gold" type="button" data-act="new-event">+ Novo evento</button></div>
     ${adminPlus("Eventos", rows || '<p class="admin-empty">Nenhum evento ainda.</p>', true)}</div>`;
 }
-/* Opção de votação: texto + mídia (imagem/vídeo/gif pelo upload
-   existente do painel). O id da tabela event_poll_options é casado
-   pelo texto ao salvar, para editar/reordenar não apagar os votos. */
+/* Desenho participante: nome + autor + mídia + selo de ganhador.
+   Fica guardado nas poll_options do evento (JSON), sem votação. */
 function pollOptionItemHTML(o, i) {
-  return listItemHTML(`Opção ${i + 1}${o.label ? " — " + o.label : ""}`,
-    field("Texto da opção (participante)", "label", o.label || "") +
-    field("Autor (nome de quem fez)", "author", o.author || "", { hint: "Aparece acima do desenho no card da votação, na fonte de título e em marrom. Deixe em branco para não mostrar autor." }) +
-    imageField("Imagem ou vídeo da opção", "media_url", o.media_url || "") +
-    field("Descrição curta (opcional)", "description", o.description || "", { type: "textarea", rows: 2 }), i);
+  return listItemHTML(`Desenho ${i + 1}${o.label ? " — " + o.label : ""}`,
+    field("Nome do desenho", "label", o.label || "") +
+    field("Autor (nome de quem fez)", "author", o.author || "", { hint: "Aparece acima do desenho no card, na fonte de título e em marrom. Deixe em branco para não mostrar autor." }) +
+    imageField("Imagem ou vídeo do desenho", "media_url", o.media_url || "") +
+    field("Descrição curta (opcional)", "description", o.description || "", { type: "textarea", rows: 2 }) +
+    field("Ganhador?", "vencedor", o.vencedor ? "sim" : "nao", { type: "select", options: [{ value: "nao", label: "Não" }, { value: "sim", label: "Sim — borda de destaque + selo de ganhador" }] }), i);
 }
 function pollOptionsOf(ev) {
   return (Array.isArray(ev.poll_options) ? ev.poll_options : []).map(o => {
@@ -2961,132 +2958,15 @@ function pollOptionsOf(ev) {
       media_url: obj.media_url || obj.image_url || obj.video_url || obj.media || obj.image || obj.video || "",
       description: obj.description || "",
       author: obj.author || obj.autor || "",
+      vencedor: obj.vencedor === true,
     };
   });
 }
-function pollEnabledOf(ev) {
-  if (typeof ev.poll_enabled === "boolean") return ev.poll_enabled;
-  /* Banco sem a coluna (setup da votação não rodado): vale o formato
-     antigo — pergunta + opções = votação ligada. */
-  return !!(String(ev.poll_question || "").trim() && pollOptionsOf(ev).some(o => o.label.trim()));
-}
-
-/* ---------- votos do evento (somente leitura + snapshot) ---------- */
-function voteSnapshotKey(ev) { return "aol-vote-snapshots-" + (ev.slug || ev.id); }
-function loadVoteSnapshots(ev) {
-  try { const v = JSON.parse(localStorage.getItem(voteSnapshotKey(ev)) || "[]"); return Array.isArray(v) ? v : []; }
-  catch (e) { return []; }
-}
-function storeVoteSnapshots(ev, list) { localStorage.setItem(voteSnapshotKey(ev), JSON.stringify(list.slice(0, 50))); }
-function voteReportOf(data, savedAt) {
-  const ev = (data && data.evento) || {};
-  return {
-    saved_at: savedAt || new Date().toISOString(),
-    event: { id: ev.id || null, slug: ev.slug || "", title: ev.title || "", status: ev.status || "", poll_question: ev.poll_question || "" },
-    total_votos: Number(data && data.total_votos) || 0,
-    options: ((data && data.opcoes) || []).map(o => ({
-      label: o.label || "", author: o.author || "", media_url: o.media_url || "",
-      votos: Number(o.votos) || 0, pct: Number(o.pct) || 0,
-    })),
-  };
-}
-function downloadVoteCSV(report) {
-  const cell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const rows = [
-    ["Evento", report.event.title], ["Slug", report.event.slug], ["Pergunta", report.event.poll_question],
-    ["Salvo em", new Date(report.saved_at).toLocaleString("pt-BR")], ["Total de votos", report.total_votos], [],
-    ["Posicao", "Opcao/Imagem", "Autor", "Votos", "Percentual", "Midia"],
-    ...[...report.options].sort((a,b)=>b.votos-a.votos).map((o,i)=>[i+1,o.label,o.author,o.votos,o.pct+"%",o.media_url]),
-  ];
-  const blob = new Blob(["\ufeff" + rows.map(r=>r.map(cell).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "votos-" + (report.event.slug || "evento") + "-" + report.saved_at.slice(0,19).replace(/[:T]/g,"-") + ".csv";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
-}
-async function fetchEventVotes(silent) {
-  const ev = state.votesEvent; if (!ev) return;
-  if (!silent) { state.votesLoading = true; state.votesError = ""; refreshVotesPanel(); }
-  try {
-    const res = await fetch("/api/votacao?slug=" + encodeURIComponent(ev.slug || "") + "&_=" + Date.now(), { cache: "no-store" });
-    const data = await res.json().catch(()=>null);
-    if (!res.ok || !data || !data.ok) throw new Error((data && data.message) || ("HTTP " + res.status));
-    state.votesData = data; state.votesUpdatedAt = new Date(); state.votesError = "";
-  } catch (e) { state.votesError = e.message || String(e); }
-  state.votesLoading = false; refreshVotesPanel();
-}
-function refreshVotesPanel() {
-  const el = document.getElementById("eventVotesBody");
-  if (el && state.votesEvent) el.innerHTML = eventVotesBodyHTML();
-}
-function openEventVotes(ev) {
-  state.votesEvent = ev; state.votesData = null; state.votesError = ""; state.votesUpdatedAt = null;
-  renderTab();
-  fetchEventVotes(false);
-  clearInterval(state.votesTimer);
-  state.votesTimer = setInterval(()=>{ if (state.votesEvent && document.getElementById("eventVotesBody")) fetchEventVotes(true); }, 10000);
-}
-function closeEventVotes() {
-  clearInterval(state.votesTimer); state.votesTimer = null;
-  state.votesEvent = null; state.votesData = null; renderTab();
-}
-function eventVotesBodyHTML() {
-  const ev = state.votesEvent, data = state.votesData;
-  if (state.votesLoading && !data) return '<p class="admin-loading">Carregando votos…</p>';
-  if (state.votesError && !data) return `<p class="admin-empty">Não foi possível carregar os votos: ${esc(state.votesError)}</p>`;
-  if (!data) return '<p class="admin-empty">Sem dados de votação ainda.</p>';
-  const options = [...(data.opcoes || [])].sort((a,b)=>(Number(b.votos)||0)-(Number(a.votos)||0));
-  const cards = options.map((o,i)=>{
-    const media = o.media_url
-      ? (o.media_type === "video"
-        ? `<video src="${escAttr(o.media_url)}" muted playsinline preload="metadata"></video>`
-        : `<img src="${escAttr(o.media_url)}" alt="${escAttr(o.label || "")}" loading="lazy">`)
-      : '<div class="vote-media-empty">Sem imagem</div>';
-    return `<article class="vote-card">
-      <div class="vote-media">${media}<span class="vote-rank">${i+1}º</span></div>
-      <div class="vote-info">
-        ${o.author ? `<div class="vote-author">Autor: ${esc(o.author)}</div>` : ""}
-        <h3>${esc(o.label || "Opção")}</h3>
-        <div class="vote-count"><strong>${Number(o.votos)||0}</strong> voto(s) <span>${Number(o.pct)||0}%</span></div>
-        <div class="vote-bar"><i style="width:${Math.max(0,Math.min(100,Number(o.pct)||0))}%"></i></div>
-      </div></article>`;
-  }).join("");
-  const snaps = loadVoteSnapshots(ev);
-  const snapRows = snaps.length ? snaps.map((r,i)=>`<div class="vote-snapshot">
-      <span><strong>${esc(new Date(r.saved_at).toLocaleString("pt-BR"))}</strong> — ${Number(r.total_votos)||0} voto(s) no total</span>
-      <span class="list-item-tools">
-        <button type="button" class="icon-btn" data-act="votes-snapshot-export" data-idx="${i}">Exportar CSV</button>
-        <button type="button" class="icon-btn danger" data-act="votes-snapshot-del" data-idx="${i}">Excluir</button>
-      </span></div>`).join("") : '<p class="admin-empty">Nenhum snapshot salvo neste navegador ainda.</p>';
-  return `
-    ${state.votesError ? `<p class="hint">Última atualização falhou (${esc(state.votesError)}); mostrando a contagem anterior.</p>` : ""}
-    <div class="vote-summary"><strong>${Number(data.total_votos)||0}</strong> voto(s) no total
-      <span>${state.votesUpdatedAt ? "Atualizado às " + state.votesUpdatedAt.toLocaleTimeString("pt-BR") + " · atualiza sozinho a cada 10s" : ""}</span></div>
-    <div class="vote-grid">${cards || '<p class="admin-empty">Este evento ainda não tem opções de votação.</p>'}</div>
-    <h3 class="vote-snap-title">Snapshots salvos</h3>
-    <p class="hint">Snapshot é uma foto da contagem neste momento, salva neste navegador para consultar/exportar depois. Ele não altera os votos do evento.</p>
-    ${snapRows}`;
-}
-function renderEventVotes() {
-  const ev = state.votesEvent;
-  return `<div class="admin-card"><h2>Votos — ${esc(ev.title || "Evento")}</h2>
-    <p>Contagem somente leitura, por imagem/opção. Aqui não dá para editar nem inserir votos manualmente.</p>
-    <div class="admin-actions" style="margin:0 0 18px">
-      <button type="button" class="btn btn-gold btn-small" data-act="votes-save-snapshot">Salvar snapshot agora</button>
-      <button type="button" class="btn btn-ghost btn-small" data-act="votes-export">Exportar CSV atual</button>
-      <button type="button" class="btn btn-ghost btn-small" data-act="votes-copy">Copiar relatório</button>
-      <button type="button" class="btn btn-ghost btn-small" data-act="votes-refresh">Atualizar</button>
-      <button type="button" class="btn btn-ghost btn-small" data-act="votes-back">Voltar</button>
-    </div>
-    <div id="eventVotesBody">${eventVotesBodyHTML()}</div></div>`;
-}
-
 function renderEventEditor() {
   const ev = state.editingEvent;
   const poll = pollOptionsOf(ev);
   return `<div class="admin-card"><h2>${ev.id ? "Editar evento" : "Novo evento"}</h2>
-    <p>Monte o evento com banner, textos e blocos, igual às notícias. Na votação, escolha se este evento terá votação, monte as opções com imagem/vídeo e o jogador logado vota na página do evento (1 voto por conta, podendo mudar o voto; contagem em tempo real).</p>
+    <p>Monte o evento com banner, textos e blocos, igual às notícias. Os desenhos participantes aparecem em cards na página do evento, com nome, autor e imagem; o ganhador ganha borda de destaque e selo.</p>
     <div class="news-editor"><div data-news-form>
       ${adminPlus("Dados do evento", field("Título", "title", ev.title || "") +
       field("Slug (URL)", "slug", ev.slug || "", { hint: "Gerado do título se ficar vazio. A página fica em /eventos/<slug>." }) +
@@ -3098,12 +2978,10 @@ function renderEventEditor() {
         ${field("Início do evento", "starts_at", ev.starts_at || "", { type: "datetime-local" })}
         ${field("Fim do evento", "ends_at", ev.ends_at || "", { type: "datetime-local" })}
       </div>`, true)}
-      ${adminPlus("Votação", field("Este evento terá votação?", "poll_enabled", pollEnabledOf(ev) ? "sim" : "nao", { type: "select", options: [{ value: "sim", label: "Sim — votação ligada" }, { value: "nao", label: "Não — sem votação" }], hint: "Ligada sem opções, a página mostra a votação em preparação até você adicionar as opções aqui. Só conta logada vota (1 voto por conta, pode mudar)." }) +
-      field("Pergunta da votação", "poll_question", ev.poll_question || "", { hint: "Ex.: Qual desenho deve virar o mascote do AOL?" }) +
+      ${adminPlus("Desenhos participantes",
       `<div data-list="poll_options">${poll.map((o, i) => pollOptionItemHTML(o, i)).join("")}</div>
-      <div class="block-add"><button type="button" class="btn btn-ghost btn-small" data-act="add-poll">+ incluir opção de votação</button></div>
-      <p class="hint">Cada opção vira um card lado a lado na página do evento, com a mídia em cima e o botão Votar dentro do card. Renomear o texto de uma opção cria uma opção nova (os votos da antiga somem); trocar só a mídia/descrição ou reordenar mantém os votos.</p>
-      ${ev.id && pollEnabledOf(ev) ? `<div class="admin-actions"><button type="button" class="btn btn-ghost btn-small" data-act="view-votes" data-id="${ev.id}">Ver votos deste evento</button></div>` : ""}`)}
+      <div class="block-add"><button type="button" class="btn btn-ghost btn-small" data-act="add-poll">+ incluir desenho participante</button></div>
+      <p class="hint">Cada desenho vira um card lado a lado na página do evento, com autor acima, imagem inteira e nome do desenho. Marque "Ganhador" no desenho vencedor para a borda de destaque e o selo.</p>`)}
       ${adminPlus("Conteúdo do evento (blocos)", `<div data-list="blocks">${(ev.blocks || []).map(blockItemHTML).join("")}</div>
       <div class="block-add">
         <button type="button" class="btn btn-ghost btn-small" data-act="add-block" data-type="title">+ incluir título</button>
@@ -3131,8 +3009,8 @@ function collectEventForm() {
     media_url: (o.media_url || "").trim(),
     description: (o.description || "").trim(),
     author: (o.author || "").trim(),
+    vencedor: o.vencedor === "sim",
   })).filter(o => o.label);
-  data.poll_enabled = data.poll_enabled === "sim";
   return data;
 }
 async function saveEvent() {
@@ -3150,78 +3028,21 @@ async function saveEvent() {
     status: d.status || "upcoming",
     starts_at: fromLocalInput(d.starts_at),
     ends_at: fromLocalInput(d.ends_at),
-    poll_question: d.poll_question || "",
+    poll_question: "",
     poll_options: d.poll_options || [],
-    poll_enabled: !!d.poll_enabled,
+    poll_enabled: false,
   };
   try {
-    let saved = null, semColuna = false;
-    try {
-      saved = ev.id
-        ? await sb(`/rest/v1/events?id=eq.${ev.id}`, { method: "PATCH", body, prefer: "return=representation" })
-        : await sb("/rest/v1/events", { method: "POST", body, prefer: "return=representation" });
-    } catch (e) {
-      /* Banco sem poll_enabled (supabase-setup-evento-votacao.sql não
-         rodado): salva no formato antigo e avisa, sem perder o evento. */
-      if (!/poll_enabled/.test(e.message)) throw e;
-      semColuna = true;
-      const { poll_enabled, ...legacy } = body;
-      saved = ev.id
-        ? await sb(`/rest/v1/events?id=eq.${ev.id}`, { method: "PATCH", body: legacy, prefer: "return=representation" })
-        : await sb("/rest/v1/events", { method: "POST", body: legacy, prefer: "return=representation" });
-    }
-    const eventId = (saved && saved[0] && saved[0].id) || ev.id;
-    let syncErro = "";
-    if (eventId) {
-      try { await syncPollOptions(eventId, d.poll_options || []); }
-      catch (e) { syncErro = e.message; }
-    }
+    let saved = null;
+    saved = ev.id
+      ? await sb(`/rest/v1/events?id=eq.${ev.id}`, { method: "PATCH", body, prefer: "return=representation" })
+      : await sb("/rest/v1/events", { method: "POST", body, prefer: "return=representation" });
     state.events = await sb("/rest/v1/events?select=*&order=starts_at.asc.nullsfirst,created_at.desc");
     state.editingEvent = null;
     renderTab();
-    if (semColuna || syncErro) {
-      toast("Evento salvo, mas a votação precisa do setup: rode supabase-setup-evento-votacao.sql no Supabase para ligar a votação e gravar as opções com mídia.", true);
-    } else {
-      toast(body.poll_enabled
-        ? `Evento salvo e publicado, com votação ligada (${body.poll_options.length} opção(ões)).`
-        : "Evento salvo e publicado, sem votação.");
-    }
+    toast(`Evento salvo e publicado (${body.poll_options.length} desenho(s) participante(s)).`);
   } catch (e) { toast("Erro ao salvar o evento: " + e.message, true); }
 }
-/* Sincroniza event_poll_options casando pelo texto da opção: editar
-   mídia/descrição e reordenar preserva o id (e os votos); opção nova
-   entra, opção removida/renomeada sai (votos dela são apagados). */
-async function syncPollOptions(eventId, options) {
-  const mediaType = url => /\.(mp4|webm|mov|mkv)(\?|#|$)/i.test(url) ? "video"
-    : /\.gif(\?|#|$)/i.test(url) ? "gif" : url ? "image" : null;
-  const existing = await sb(`/rest/v1/event_poll_options?select=id,label&event_id=eq.${eventId}&order=sort.asc,created_at.asc`);
-  const livres = [...(existing || [])];
-  for (const [i, o] of options.entries()) {
-    const idx = livres.findIndex(x => x.label === o.label);
-    const row = {
-      event_id: eventId, label: o.label,
-      media_url: o.media_url || null, media_type: mediaType(o.media_url || ""),
-      description: o.description || null, author: o.author || null, sort: i,
-    };
-    const gravar = async r => {
-      if (idx >= 0) await sb(`/rest/v1/event_poll_options?id=eq.${livres[idx].id}`, { method: "PATCH", body: r, prefer: "return=minimal" });
-      else await sb("/rest/v1/event_poll_options", { method: "POST", body: r, prefer: "return=minimal" });
-    };
-    try { await gravar(row); }
-    catch (e) {
-      /* Banco sem a coluna author: o autor fica nas poll_options do
-         evento (JSON) e a API o mescla pelo texto da opção. */
-      if (!/author/.test(e.message)) throw e;
-      const { author, ...semAutor } = row;
-      await gravar(semAutor);
-    }
-    if (idx >= 0) livres.splice(idx, 1);
-  }
-  for (const rest of livres) {
-    await sb(`/rest/v1/event_poll_options?id=eq.${rest.id}`, { method: "DELETE", prefer: "return=minimal" });
-  }
-}
-
 /* ---------- youtubers ---------- */
 function renderYoutubers() {
   if (state.editingYtPost) return renderYtPostEditor();
@@ -5648,44 +5469,6 @@ document.addEventListener("click", async e => {
     return;
   }
 
-  if (act === "view-votes") {
-    if (!canEdit("eventos")) { toast("Seu acesso não pode ver Eventos.", true); return; }
-    const ev = state.events.find(x => String(x.id) === String(btn.dataset.id)) || state.editingEvent;
-    if (!ev || !ev.slug) { toast("Salve o evento antes de ver os votos.", true); return; }
-    openEventVotes(ev); return;
-  }
-  if (act === "votes-back") { closeEventVotes(); return; }
-  if (act === "votes-refresh") { await fetchEventVotes(false); return; }
-  if (act === "votes-save-snapshot") {
-    if (!state.votesData) { toast("Aguarde a contagem carregar.", true); return; }
-    const report = voteReportOf(state.votesData);
-    const list = loadVoteSnapshots(state.votesEvent);
-    list.unshift(report); storeVoteSnapshots(state.votesEvent, list);
-    refreshVotesPanel(); toast("Snapshot dos votos salvo neste navegador."); return;
-  }
-  if (act === "votes-export") {
-    if (!state.votesData) { toast("Aguarde a contagem carregar.", true); return; }
-    downloadVoteCSV(voteReportOf(state.votesData)); return;
-  }
-  if (act === "votes-copy") {
-    if (!state.votesData) { toast("Aguarde a contagem carregar.", true); return; }
-    const r = voteReportOf(state.votesData);
-    const text = [`Votos — ${r.event.title}`, `Total: ${r.total_votos}`, "",
-      ...[...r.options].sort((a,b)=>b.votos-a.votos).map((o,i)=>`${i+1}. ${o.label}${o.author ? " (Autor: "+o.author+")" : ""} — ${o.votos} voto(s) (${o.pct}%)`)].join("\n");
-    try { await navigator.clipboard.writeText(text); toast("Relatório de votos copiado."); }
-    catch (e) { toast("Não foi possível copiar automaticamente.", true); }
-    return;
-  }
-  if (act === "votes-snapshot-export") {
-    const r = loadVoteSnapshots(state.votesEvent)[Number(btn.dataset.idx)];
-    if (r) downloadVoteCSV(r); return;
-  }
-  if (act === "votes-snapshot-del") {
-    if (!confirm("Excluir este snapshot salvo? Os votos do evento não mudam.")) return;
-    const list = loadVoteSnapshots(state.votesEvent);
-    list.splice(Number(btn.dataset.idx), 1); storeVoteSnapshots(state.votesEvent, list);
-    refreshVotesPanel(); return;
-  }
   if (act === "new-event") {
     if (!canEdit("eventos")) { toast("Seu acesso não pode criar eventos.", true); return; }
     state.editingEvent = { id: null, title: "", slug: "", subtitle: "", excerpt: "", banner_image_url: "", status: "upcoming", starts_at: "", ends_at: "", poll_question: "", poll_enabled: false, poll_options: [{ label: "", media_url: "", description: "", author: "" }], blocks: [{ type: "text", content: "" }] };
