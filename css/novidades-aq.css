@@ -103,3 +103,29 @@
   .aq-more-title { font-size: .92rem; }
   .aq-page { min-width: 42px; min-height: 42px; padding: .45rem .7rem; }
 }
+
+/* Busca com filtros dentro (esquerda) + numeracao no lugar dos filtros */
+.aq-news-bar { position: relative; }
+.aq-search-box > svg { display: none !important; }
+.aq-search-box input { padding-left: 122px !important; }
+.aq-filter-btn {
+  position: absolute; left: 6px; top: 50%; transform: translateY(-50%); z-index: 3;
+  padding: .42rem .7rem; cursor: pointer;
+  background: #171106; color: #f0c75e; border: 1px solid rgba(212,164,55,.65);
+  font-family: "Cinzel", Georgia, serif; font-weight: 900; font-size: .72rem;
+  letter-spacing: .14em; text-transform: uppercase;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.aq-filter-btn:hover { background: #2e2417; color: #ffe9a8; }
+.aq-filter-panel {
+  display: none !important; position: absolute; left: 0; top: 58px; z-index: 40;
+  flex-direction: column; align-items: stretch; gap: .45rem;
+  min-width: 230px; padding: .8rem;
+  background: #f7f1df; border: 1px solid rgba(138,100,32,.6);
+  box-shadow: 0 22px 50px rgba(23,17,6,.35);
+}
+.aq-filter-panel.aq-open { display: flex !important; }
+.aq-pagination-top { margin: 0 !important; justify-content: flex-start; }
+@media (max-width: 1023px) {
+  .aq-pagination-top { justify-content: center; }
+}

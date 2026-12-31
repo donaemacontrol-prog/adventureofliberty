@@ -6,7 +6,11 @@
 (function () {
   "use strict";
   var PER_PAGE = 5;
-  var page = Math.max(1, parseInt(new URLSearchParams(location.search).get("pagina") || "1", 10) || 1);
+  function readPage() {
+    var q = new URLSearchParams(location.search);
+    return Math.max(1, parseInt(q.get("page") || q.get("pagina") || "1", 10) || 1);
+  }
+  var page = readPage();
   var lastSig = "";
 
   function isList() { return location.pathname.replace(/\/$/, "") === "/novidades"; }
@@ -52,11 +56,59 @@
   function go(target) {
     page = target;
     var url = new URL(location.href);
-    if (page > 1) url.searchParams.set("pagina", String(page));
-    else url.searchParams.delete("pagina");
+    url.searchParams.set("page", String(page));
+    url.searchParams.delete("pagina");
     history.pushState(null, "", url);
     lastSig = "";
     applyList(true);
+  }
+
+
+  /* Filtros de categoria dentro da barra de busca (esquerda, dropdown)
+     e numeracao de paginas no lugar onde os filtros ficavam. */
+  function organizeBar(totalPages) {
+    var input = document.querySelector('input[placeholder^="Buscar nas novidades"]');
+    if (!input) return;
+    var searchBox = input.parentElement;
+    var row = searchBox && searchBox.parentElement;
+    if (!row) return;
+    row.classList.add("aq-news-bar");
+    searchBox.classList.add("aq-search-box");
+    var group = row.querySelector('[role="group"][aria-label="Filtrar por tipo"]');
+    if (group) {
+      group.classList.add("aq-filter-panel");
+      if (!group.dataset.aqWired) {
+        group.dataset.aqWired = "1";
+        group.addEventListener("click", function () {
+          group.classList.remove("aq-open");
+          var b = searchBox.querySelector(".aq-filter-btn");
+          if (b) b.setAttribute("aria-expanded", "false");
+        });
+      }
+      if (!searchBox.querySelector(".aq-filter-btn")) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "aq-filter-btn";
+        btn.textContent = "Filtros \u25BE";
+        btn.setAttribute("aria-haspopup", "true");
+        btn.setAttribute("aria-expanded", "false");
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var open = group.classList.toggle("aq-open");
+          btn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        searchBox.insertBefore(btn, searchBox.firstChild);
+      }
+    }
+    var sigTop = page + "/" + totalPages;
+    var old = row.querySelector(":scope > .aq-pagination-top");
+    if (!old || old.dataset.sig !== sigTop) {
+      if (old) old.remove();
+      var nav = pagination(totalPages);
+      nav.classList.add("aq-pagination-top");
+      nav.dataset.sig = sigTop;
+      row.appendChild(nav);
+    }
   }
 
   function applyList(scroll) {
@@ -69,6 +121,14 @@
     if (!items.length) return;
     var totalPages = Math.max(1, Math.ceil(items.length / PER_PAGE));
     if (page > totalPages) page = totalPages;
+    organizeBar(totalPages);
+    var q0 = new URLSearchParams(location.search);
+    if (q0.get("page") !== String(page) || q0.has("pagina")) {
+      var u0 = new URL(location.href);
+      u0.searchParams.set("page", String(page));
+      u0.searchParams.delete("pagina");
+      try { history.replaceState(null, "", u0); } catch (e) {}
+    }
     var sig = items.length + ":" + page + ":" + items.map(function (li) {
       var a = li.querySelector('a[href^="/novidades/"]');
       return a ? a.getAttribute("href") : "";
@@ -159,7 +219,7 @@
     requestAnimationFrame(fix);
   }).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", function () {
-    page = Math.max(1, parseInt(new URLSearchParams(location.search).get("pagina") || "1", 10) || 1);
+    page = readPage();
     lastSig = "";
     fix();
   });

@@ -314,9 +314,39 @@
       novDrop.forEach(function (a) { a.remove(); });
     });
   }
+
+  /* SPA React: itens do menu sao <button>, nao <a href> — o Início
+     vira Novidades (logo leva ao inicio) e Novidades sai do
+     dropdown/drawer Conteudos. */
+  function normalizeSpaMenuButtons() {
+    var label = function (el) { return (el.textContent || "").trim().toLowerCase(); };
+    document.querySelectorAll(".geco-links-left > button, .a2-drawer nav > button").forEach(function (btn) {
+      var tx = label(btn);
+      if (tx !== "início" && tx !== "inicio" && !btn.dataset.aolTopNovidades) return;
+      if (!btn.dataset.aolTopNovidades) {
+        btn.dataset.aolTopNovidades = "1";
+        btn.addEventListener("click", function (e) {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          window.location.assign("/novidades/?page=1");
+        }, true);
+      }
+      if (btn.textContent.trim() !== "Novidades") btn.textContent = "Novidades";
+      btn.setAttribute("data-active",
+        location.pathname.replace(/\/$/, "") === "/novidades" ? "true" : "false");
+    });
+    document.querySelectorAll(".a2-drop button, .a2-drop a, .a2-drawer nav button").forEach(function (el) {
+      if (el.dataset.aolTopNovidades) return;
+      if (label(el) === "novidades") {
+        el.style.display = "none";
+        el.setAttribute("aria-hidden", "true");
+        el.tabIndex = -1;
+      }
+    });
+  }
   function fix() {
     scheduled = false;
     normalizeMenuDom();
+    normalizeSpaMenuButtons();
     ensurePersonagem();
     ensureCart();
     organize();
