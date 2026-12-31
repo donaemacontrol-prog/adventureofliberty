@@ -75,6 +75,40 @@ function verifyVoteToken(token, now = Date.now()) {
   } catch (e) { return null; }
 }
 
+/* Token anonimo persistente do navegador: cookie HttpOnly emitido
+   pelo servidor + copia em localStorage (payload guest_token) como
+   reserva se o cookie for apagado. A chave gravada e o SHA-256 do
+   token (o token cru nunca vai ao banco): 1 voto por navegador,
+   memorizado no refresh, mover voto permitido. Conta logada no
+   mesmo navegador NAO soma um segundo voto: o voto da conta e
+   migrado/fundido na chave do navegador antes de votar. */
+const GUEST_TOKEN_RE = /^[A-Za-z0-9_-]{32,128}$/;
+function cookieToken(req) {
+  const raw = str(req.headers && (req.headers.cookie || req.headers.Cookie));
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === "aol_vote_token") {
+      try { return decodeURIComponent(part.slice(i + 1).trim()); } catch (e) { return ""; }
+    }
+  }
+  return "";
+}
+function guestIdentity(req, payload, res) {
+  let token = str(payload && payload.guest_token).trim();
+  if (!GUEST_TOKEN_RE.test(token)) token = cookieToken(req);
+  let issued = false;
+  if (!GUEST_TOKEN_RE.test(token)) {
+    token = crypto.randomBytes(32).toString("base64url");
+    issued = true;
+  }
+  if (res && res.setHeader) {
+    res.setHeader("Set-Cookie",
+      `aol_vote_token=${encodeURIComponent(token)}; Path=/; Max-Age=${60*60*24*365}; HttpOnly; Secure; SameSite=Lax`);
+  }
+  const key = "guest:" + crypto.createHash("sha256").update(token).digest("hex");
+  return { token, issued, userKey: key };
+}
+
 /* Identidade de quem vota, da mais forte para a mais fraca. */
 async function identidade(fetchImpl, req, payload) {
   const token = str(payload && payload.token).trim();
@@ -192,10 +226,12 @@ async function estado(fetchImpl, ev, ident) {
     });
     counts = new Map(arr(countRows).map(r => [r.option_id, Number(r.votes) || 0]));
     if (ident) {
-      const key = ident.userKey || userKeyOf(ident.login);
-      const mine = await sbRest(fetchImpl,
-        `/event_votes?select=option_id&event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(key)}&limit=1`);
-      meuVoto = arr(mine)[0] ? arr(mine)[0].option_id : null;
+      const keys = ident.keys && ident.keys.length ? ident.keys : [ident.userKey || userKeyOf(ident.login)];
+      for (const key of keys) {
+        const mine = await sbRest(fetchImpl,
+          `/event_votes?select=option_id&event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(key)}&limit=1`);
+        if (arr(mine)[0]) { meuVoto = arr(mine)[0].option_id; break; }
+      }
     }
   } catch (e) {
     if (!tabelaAusente(e)) throw e;
@@ -247,7 +283,8 @@ async function estado(fetchImpl, ev, ident) {
     })),
     total_votos: total,
     meu_voto: meuVoto,
-    logado: !!ident,
+    logado: !!(ident && ident.login),
+    guest_token: ident && ident.guestToken ? ident.guestToken : null,
     tabelas_ok: tabelasOk,
   };
 }
@@ -308,8 +345,17 @@ async function handler(req, res, fetchImpl = fetch) {
     const ev = await buscaEvento(fetchImpl, slug, UUID_RE.test(eventId) ? eventId : "");
     if (!ev) return json(res, 404, { ok: false, error: "event_not_found", message: "Evento não encontrado." });
 
+    const guest = guestIdentity(req, payload, res);
+    const conta = await identidade(fetchImpl, req, payload).catch(() => null);
+    const accountKey = conta ? (conta.userKey || userKeyOf(conta.login)) : null;
+    const ident = {
+      login: conta ? conta.login : "visitante",
+      personagem: conta ? conta.personagem : "",
+      userKey: guest.userKey,
+      guestToken: guest.token,
+      keys: accountKey && accountKey !== guest.userKey ? [guest.userKey, accountKey] : [guest.userKey],
+    };
     if (method === "GET") {
-      const ident = await identidade(fetchImpl, req, payload).catch(() => null);
       return json(res, 200, await estado(fetchImpl, ev, ident));
     }
 
@@ -318,12 +364,26 @@ async function handler(req, res, fetchImpl = fetch) {
     if (!UUID_RE.test(optionId)) {
       return json(res, 400, { ok: false, error: "option_not_found", message: "Escolha uma opção para votar." });
     }
-    const ident = await identidade(fetchImpl, req, payload);
-    if (!ident) {
-      return json(res, 401, { ok: false, error: "auth", message: "Entre na sua conta para votar." });
+    const key = ident.userKey;
+    /* Mesmo navegador nao vota 2x (guest + conta): se a conta logada
+       ja votou e o navegador ainda nao, migra a linha da conta para
+       a chave do navegador (mover, sem somar); se os dois ja existem,
+       funde removendo a linha da conta e mantem a do navegador. */
+    if (accountKey && accountKey !== key) {
+      const rowsFor = async k => arr(await sbRest(fetchImpl,
+        `/event_votes?select=option_id&event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(k)}&limit=1`));
+      const [guestRow, accountRow] = [await rowsFor(key), await rowsFor(accountKey)];
+      if (accountRow.length && !guestRow.length) {
+        await sbRest(fetchImpl,
+          `/event_votes?event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(accountKey)}`,
+          { method: "PATCH", body: { user_key: key } });
+      } else if (accountRow.length && guestRow.length) {
+        await sbRest(fetchImpl,
+          `/event_votes?event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(accountKey)}`,
+          { method: "DELETE" });
+      }
     }
-    const key = ident.userKey || userKeyOf(ident.login);
-    if (rateLimited(`voto:${ip}:${key}`, 30)) {
+    if (rateLimited(`voto:${ip}:${key}`, 30) || rateLimited(`voto-ip:${ip}`, 120)) {
       return json(res, 429, { ok: false, error: "rate", message: "Muitos votos seguidos. Espere um pouco." });
     }
     let moved = false;

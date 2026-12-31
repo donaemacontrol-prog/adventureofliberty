@@ -90,7 +90,26 @@
     if (a && b) return `${a} — ${b}`;
     return a || b || "";
   }
-  /* ---------- votação (conta logada, 1 voto por conta) ---------- */
+  /* ---------- votação (sem login, 1 voto por navegador) ---------- */
+  /* Token anonimo persistente: localStorage + cookie HttpOnly do
+     servidor. Refresh mostra o voto; votar em outra opcao move. */
+  function guestToken() {
+    try {
+      let t = localStorage.getItem("aol-vote-token-v1") || "";
+      if (!/^[A-Za-z0-9_-]{32,128}$/.test(t)) {
+        const bytes = new Uint8Array(32);
+        crypto.getRandomValues(bytes);
+        t = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem("aol-vote-token-v1", t);
+      }
+      return t;
+    } catch (e) { return ""; }
+  }
+  function guardarGuestToken(t) {
+    if (t && /^[A-Za-z0-9_-]{32,128}$/.test(t)) {
+      try { localStorage.setItem("aol-vote-token-v1", t); } catch (e) {}
+    }
+  }
   const CONTA_API = location.hostname === "localhost"
     ? "http://localhost:7781"
     : "https://contas.adventureofliberty.com";
@@ -167,9 +186,7 @@
     } else {
       html += `<p class="poll-voted-note" data-poll-total>${pollState.total} voto${pollState.total === 1 ? "" : "s"}${ended ? " — votação encerrada" : upcoming ? " — a votação abre quando o evento começar" : " — contagem em tempo real"}</p>`;
       if (!ended && !upcoming) {
-        html += pollState.conta
-          ? `<p class="poll-voted-note">Você está logado como <strong>${escapeHtml(pollState.conta.personagem || pollState.conta.login)}</strong>: 1 voto por conta, e votar em outra opção move o seu voto.</p>`
-          : `<p class="poll-voted-note">Para votar é preciso estar logado na sua conta do AOL.</p>`;
+        html += `<p class="poll-voted-note">1 voto por navegador, memorizado neste aparelho${pollState.conta ? ` (logado como <strong>${escapeHtml(pollState.conta.personagem || pollState.conta.login)}</strong>)` : " — não precisa de login"}. Votar em outra opção move o seu voto.</p>`;
       }
       html += `<div class="poll-cards">${pollState.opcoes.map(cardHTML).join("")}</div>`;
     }
@@ -232,6 +249,7 @@
     pollState.meuVoto = data.meu_voto && pollState.opcoes.some(o => o.id === data.meu_voto)
       ? data.meu_voto : null;
     pollState.tabelasOk = data.tabelas_ok !== false;
+    guardarGuestToken(data.guest_token);
     if (pollState.ev && data.evento) {
       pollState.ev.poll_enabled = data.evento.poll_enabled;
       pollState.ev.poll_question = data.evento.poll_question;
@@ -247,6 +265,7 @@
     const seq = ++votacaoSeq;
     const params = new URLSearchParams({ slug: ev.slug, t: String(Date.now()) });
     if (pollState.conta) params.set("login", pollState.conta.login);
+    const gt = guestToken(); if (gt) params.set("guest_token", gt);
     try {
       const res = await fetch("/api/votacao?" + params.toString(), {
         headers: { Accept: "application/json" }, cache: "no-store",
@@ -283,8 +302,7 @@
   }
   async function votar(optionId, btn) {
     if (pollState.busy) return;
-    if (!pollState.contaChecked) await conferirConta();
-    if (!pollState.conta) { abrirModalLogin(); return; }
+    if (!pollState.contaChecked) await conferirConta(); /* opcional: so p/ nao duplicar guest+conta */
     if (!optionId) {
       pollMsg("A votação ainda está sendo preparada pela equipe. Tente de novo em instantes.", "erro");
       buscarVotacao();
@@ -303,12 +321,13 @@
         method: "POST", cache: "no-store", signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          slug: pollState.ev.slug, option_id: optionId,
-          login: pollState.conta.login, personagem: pollState.conta.personagem,
+          slug: pollState.ev.slug, option_id: optionId, guest_token: guestToken(),
+          login: pollState.conta ? pollState.conta.login : undefined,
+          personagem: pollState.conta ? pollState.conta.personagem : undefined,
         }),
       }).finally(() => clearTimeout(timer));
       const data = await res.json().catch(() => null);
-      if (res.status === 401) { pollState.conta = null; abrirModalLogin(); return; }
+
       if (!res.ok || !data || data.ok !== true) {
         throw new Error((data && data.message) || "Não foi possível registrar o voto. Tente de novo.");
       }
