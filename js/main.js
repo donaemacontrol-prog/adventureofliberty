@@ -1921,8 +1921,131 @@ function newsBlocks(full) {
   } catch (e) { /* texto simples */ }
   return text.split("\n").filter(p => p.trim()).map(p => ({ type: "text", content: p }));
 }
-/* Cada notícia abre a sua própria página (/novidades/<slug>). */
+/* Cada notícia abre a sua própria página (/novidades/<slug>).
+   Página Novidades: busca com filtros dentro da barra (esquerda,
+   dropdown) e numeração de páginas no lugar dos filtros soltos —
+   5 por página, URL /novidades/?page=1|2|3 (aceita ?pagina= antigo,
+   ?q=/?busca= e ?filtro=). Slugs/compartilhar intactos. */
+const NEWS_PER_PAGE = 5;
+const newsState = { list: [], page: 1, q: "", filter: "todas" };
+function newsParams() {
+  const u = new URLSearchParams(location.search);
+  newsState.page = Math.max(1, parseInt(u.get("page") || u.get("pagina") || "1", 10) || 1);
+  newsState.q = u.get("q") || u.get("busca") || "";
+  const f = (u.get("filtro") || u.get("filter") || "todas").toLowerCase();
+  newsState.filter = ["imagem", "video", "sem-midia"].includes(f) ? f : "todas";
+}
+function newsSyncUrl(push) {
+  const u = new URLSearchParams();
+  u.set("page", String(newsState.page));
+  if (newsState.q) u.set("q", newsState.q);
+  if (newsState.filter !== "todas") u.set("filtro", newsState.filter);
+  const url = "/novidades/?" + u.toString();
+  try { push ? history.pushState(null, "", url) : history.replaceState(null, "", url); } catch (e) {}
+}
+const newsNorm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function newsFiltered() {
+  const q = newsNorm(newsState.q.trim());
+  return newsState.list.filter(n => {
+    if (newsState.filter === "imagem" && (!n.img || mediaKind(n.img) !== "image")) return false;
+    if (newsState.filter === "video" && (!n.img || mediaKind(n.img) !== "video")) return false;
+    if (newsState.filter === "sem-midia" && n.img) return false;
+    if (q && !newsNorm(n.title + " " + (n.summary || "") + " " + (n.slug || "")).includes(q)) return false;
+    return true;
+  });
+}
+function ensureNewsToolbar() {
+  if (!isNovidadesPage() || document.getElementById("newsToolbar")) return;
+  const bar = document.createElement("div");
+  bar.className = "news-toolbar"; bar.id = "newsToolbar";
+  bar.innerHTML =
+    '<div class="news-search">' +
+      '<div class="news-filter-wrap">' +
+        '<button type="button" class="news-filter-btn" id="newsFilterBtn" aria-haspopup="true" aria-expanded="false">Filtros <span aria-hidden="true">▾</span></button>' +
+        '<div class="news-filter-panel" id="newsFilterPanel" hidden role="menu">' +
+          [["todas", "Todas"], ["imagem", "Com imagem"], ["video", "Com vídeo"], ["sem-midia", "Sem mídia"]]
+            .map(([v, label]) => `<button type="button" role="menuitemradio" data-news-filter="${v}">${label}</button>`).join("") +
+        "</div></div>" +
+      '<input type="search" id="newsSearchInput" placeholder="Buscar nas novidades…" aria-label="Buscar nas novidades">' +
+    "</div>" +
+    '<nav class="news-pagination" id="newsPagination" aria-label="Páginas de novidades"></nav>';
+  newsList.parentNode.insertBefore(bar, newsList);
+  const input = bar.querySelector("#newsSearchInput");
+  input.value = newsState.q;
+  let debounce = null;
+  input.addEventListener("input", () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => { newsState.q = input.value; newsState.page = 1; newsSyncUrl(false); renderNewsPage(); }, 220);
+  });
+  const btn = bar.querySelector("#newsFilterBtn"), panel = bar.querySelector("#newsFilterPanel");
+  btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const open = panel.hidden;
+    panel.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", e => {
+    if (!panel.hidden && !bar.contains(e.target)) { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  });
+  panel.querySelectorAll("[data-news-filter]").forEach(b => b.addEventListener("click", () => {
+    newsState.filter = b.dataset.newsFilter; newsState.page = 1;
+    panel.hidden = true; btn.setAttribute("aria-expanded", "false");
+    newsSyncUrl(false); renderNewsPage();
+  }));
+  bar.querySelector("#newsPagination").addEventListener("click", e => {
+    const a = e.target.closest("a[data-news-page]");
+    if (!a) return;
+    e.preventDefault();
+    newsState.page = Math.max(1, parseInt(a.dataset.newsPage, 10) || 1);
+    newsSyncUrl(true); renderNewsPage();
+    const sec = document.getElementById("novidades");
+    if (sec) sec.scrollIntoView({ behavior: "smooth" });
+  });
+  addEventListener("popstate", () => {
+    if (!isNovidadesPage()) return;
+    newsParams();
+    const input2 = document.getElementById("newsSearchInput");
+    if (input2) input2.value = newsState.q;
+    renderNewsPage();
+  });
+}
+function renderNewsPage() {
+  const filtered = newsFiltered();
+  const pages = Math.max(1, Math.ceil(filtered.length / NEWS_PER_PAGE));
+  if (newsState.page > pages) newsState.page = pages;
+  const start = (newsState.page - 1) * NEWS_PER_PAGE;
+  renderNewsCards(filtered.slice(start, start + NEWS_PER_PAGE));
+  if (!filtered.length) {
+    newsList.innerHTML = '<p class="news-empty">Nenhuma novidade encontrada para essa busca/filtro.</p>';
+  }
+  document.querySelectorAll("[data-news-filter]").forEach(b => {
+    const active = b.dataset.newsFilter === newsState.filter;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-checked", String(active));
+  });
+  const pag = document.getElementById("newsPagination");
+  if (pag) {
+    const link = (p, label, cls) => {
+      const u = new URLSearchParams(); u.set("page", String(p));
+      if (newsState.q) u.set("q", newsState.q);
+      if (newsState.filter !== "todas") u.set("filtro", newsState.filter);
+      return `<a class="news-page-btn${cls || ""}" data-news-page="${p}" href="/novidades/?${u.toString()}"${p === newsState.page ? ' aria-current="page"' : ""}>${label}</a>`;
+    };
+    let html = newsState.page > 1 ? link(newsState.page - 1, "‹", " news-page-nav") : "";
+    for (let p = 1; p <= pages; p++) html += link(p, String(p), p === newsState.page ? " active" : "");
+    if (newsState.page < pages) html += link(newsState.page + 1, "›", " news-page-nav");
+    pag.innerHTML = html;
+  }
+}
 function renderNews(list) {
+  if (!newsList) return;
+  if (isNovidadesPage()) {
+    newsState.list = Array.isArray(list) ? list : [];
+    newsParams(); ensureNewsToolbar(); renderNewsPage();
+    return;
+  }
+  renderNewsCards(list);
+}
+function renderNewsCards(list) {
   if (!newsList) return;
   newsList.innerHTML = "";
   list.forEach(n => {
