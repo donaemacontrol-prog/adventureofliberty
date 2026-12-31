@@ -1139,3 +1139,106 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--aol-btn-gold-l)!imp
     z-index:200;pointer-events:none;
     box-shadow:0 14px 34px rgba(0,0,0,.6)}
 }
+
+/* ============================================================
+   PROPORÇÕES 31/12: container único 1280, menu shell 1408,
+   títulos com teto, botões sem quebra de palavra, mobile
+   equipe/personagem adaptados. Overrides finais (este arquivo
+   carrega em todas as páginas, depois de style/aol2).
+   ============================================================ */
+:root{--aol-content:1280px}
+body:not(.admin-body){font-size:18px;line-height:1.65}
+body:not(.admin-body) .wrap,body:not(.admin-body) .hero-content,
+body:not(.admin-body) .news-list,body:not(.admin-body) .per-main,
+body:not(.admin-body) .ger-wrap,body:not(.admin-body) .ger-hero-txt{
+  max-width:var(--aol-content);margin-inline:auto}
+img,video{max-width:100%}
+img{height:auto}
+table{max-width:100%}
+/* títulos de seção: teto 52px (antes até ~73px) */
+body:not(.admin-body) .section h2,body:not(.admin-body) #mapasHeading,
+body:not(.admin-body) #equipeHeading,body:not(.admin-body) .aol2-final h2{
+  font-size:clamp(30px,4.2vw,52px);line-height:1.08;overflow-wrap:normal;
+  word-break:normal;hyphens:none;text-wrap:balance}
+body:not(.admin-body) .section .sub{font-size:18px;line-height:1.65}
+/* hero: clamp menor, nunca quebra palavra no meio */
+#heroTitle,.hero h1{font-size:clamp(2.3rem,6.2vw,4.9rem);line-height:1.02;
+  overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance}
+body[data-page="novidades"] #heroTitle,#evHeading,#devTitle{
+  font-size:clamp(2.2rem,5.4vw,4.2rem);overflow-wrap:normal;word-break:normal;hyphens:none}
+/* botões globais: uma linha, padding proporcional, sem anywhere */
+.btn,.btn-hero,.a2-btn,.loja-btn,.ger-btn,.ger-action,.aol2-login-cta,
+.conta-intro-btn,.conta-tabs button,.conta-card .sup-submit,.poll-vote-btn,
+.sup-submit,.atk-btn,.dlp-btn,.geco-account-btn,.aol2-login-btn,.a2-login-btn,
+input[type="submit"],button[type="submit"]:not(.hamburger):not(.a2-hamburger){
+  white-space:nowrap;overflow-wrap:normal;word-break:normal;hyphens:none;
+  padding:12px clamp(18px,2.6vw,30px)!important;letter-spacing:.08em!important;
+  font-size:clamp(12px,.95vw,13.5px)}
+.btn-small,.ger-mini,.atk-mini{padding:8px clamp(14px,2vw,22px)!important}
+@media (max-width:420px){
+  .btn,.btn-hero,.a2-btn,.loja-btn,.ger-btn,.ger-action,.sup-submit,.atk-btn,.dlp-btn{
+    padding-inline:16px!important;font-size:11.5px;letter-spacing:.06em!important}
+}
+/* drawer e hero do gerenciar sem 100vw (sem overflow lateral) */
+.a2-drawer{width:min(420px,100%)!important;max-width:100%!important}
+body:not(.admin-body) .ger-hero{width:100%!important;max-width:100%!important}
+/* menu desktop: shell alinhado ao conteúdo (1408 = 1280 + respiro) */
+@media (min-width:901px){
+  .geco-shell{max-width:1408px;padding-inline:clamp(16px,2vw,32px)}
+  .geco-logo{width:clamp(228px,17vw,272px)}
+  .geco-scrolled .geco-logo,body.aol2-scrolled .geco-logo{width:clamp(202px,15vw,236px)}
+  .geco-tools{right:clamp(16px,2vw,32px)}
+}
+@media (min-width:1101px){
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{
+    font-size:clamp(12px,.86vw,14px);letter-spacing:.1em;padding-inline:clamp(6px,.55vw,11px)}
+  .geco-links{gap:clamp(8px,.9vw,18px)}
+}
+/* faixa 901–1100: fonte legível (>=11px), logo/ferramentas proporcionais */
+@media (min-width:901px) and (max-width:1100px){
+  .geco-shell{padding-inline:12px}
+  .geco-logo{width:178px;height:150px;margin-top:-46px}
+  .geco-scrolled .geco-logo,body.aol2-scrolled .geco-logo{width:168px;height:92px;margin-top:0}
+  .geco-main{gap:8px}
+  .geco-links{gap:6px}
+  .geco-links-left{justify-content:center;gap:14px;padding-right:0}
+  .geco-links-right{justify-content:center;gap:6px;padding-left:0;padding-right:158px}
+  .geco-nav .nav-links a,.geco-nav .nav-drop-btn,.geco-nav .a2-navlink{
+    font-size:11px;letter-spacing:.04em;padding-inline:3px;gap:3px}
+  .geco-nav .nav-drop-btn .caret,.geco-nav .a2-navlink .caret{width:20px;height:20px;margin-left:2px}
+  .geco-nav .nav-drop-btn .caret svg,.geco-nav .a2-navlink .caret svg{width:13px;height:13px}
+  .geco-tools{right:12px;width:148px;gap:6px}
+  .geco-tools .server-ball,.geco-tools .a2-server-ball{width:34px;height:34px}
+  .geco-tools .geco-cart{width:40px;height:40px}
+  .geco-tools .aol-lang-btn,.geco-tools .a2-lang-btn{width:62px;height:38px;padding:0 6px;gap:4px}
+  .geco-account-btn,.geco-account .aol2-login-btn,.geco-account .a2-login-btn{
+    padding-inline:18px!important;font-size:11.5px!important;white-space:nowrap}
+}
+/* equipe mobile estreito: 2 colunas, nome inteiro */
+@media (max-width:420px){
+  #equipe .a2-stagger-children{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+  #equipe .a2-team-card img,#equipe .a2-team-card video,
+  #equipe .a2-team-card>span[aria-hidden="true"]{height:190px!important}
+  #equipe .a2-team-card .a2-giant{overflow-wrap:normal;word-break:normal;hyphens:none;font-size:13px}
+  #equipe .a2-team-name-sm{font-size:11px!important;letter-spacing:.03em!important;
+    overflow-wrap:normal;word-break:normal;white-space:normal}
+}
+/* personagem <=520: palco/slots/equipados sem torre nem corte */
+@media (max-width:520px){
+  body .per-main{padding-inline:14px}
+  body .per-palco{padding-inline:10px}
+  body .per-moldura{grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}
+  body .per-slots{gap:8px}
+  body .per-slot{min-height:84px;padding:8px 3px}
+  body .per-slot-nome{overflow-wrap:normal;word-break:normal;font-size:11px}
+  body .per-equipados{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  body .per-emblemas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .per-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .per-ficha{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .per-inv-grade{grid-template-columns:minmax(0,1fr)}
+  body .per-nome{overflow-wrap:normal;word-break:normal}
+}
+@media (max-width:360px){
+  body .per-moldura{grid-template-columns:56px minmax(0,1fr) 56px;gap:6px}
+  body .per-equipados{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

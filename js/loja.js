@@ -87,7 +87,11 @@
     if (p.price_cents == null) return '<span class="loja-price-tbd">Preço a definir</span>';
     var old = (p.old_price_cents != null && Number(p.old_price_cents) > Number(p.price_cents))
       ? '<span class="loja-price-old">' + brl(p.old_price_cents) + "</span>" : "";
-    return old + '<span class="loja-price-now">' + brl(p.price_cents) + "</span>";
+    var txt = brl(p.price_cents).replace(/^R\$\s?/, "");
+    var parts = txt.split(",");
+    var inteiro = parts[0], centavos = parts.length > 1 ? "," + parts[1] : "";
+    return old + '<span class="loja-price-now"><span class="preco-rs">R$</span>' +
+      inteiro + (centavos ? '<span class="preco-centavos">' + centavos + "</span>" : "") + "</span>";
   }
   function offBadge(p) {
     if (p.price_cents == null || p.old_price_cents == null || Number(p.old_price_cents) <= Number(p.price_cents)) return "";
@@ -124,15 +128,15 @@
     var d = String(p.description || "");
     return d.length > 110 ? d.slice(0, 107).trim() + "…" : d;
   }
-  /* Estoque em destaque: selo chamativo, pulsante quando está acabando. */
+  /* Estoque: placa do reino (canto cortado, losango), sem emoji/glow/pulso. */
   function stockHTML(p, big) {
     if (p.status === "esgotado" || (p.stock != null && Number(p.stock) <= 0 && p.status === "publicado"))
-      return '<span class="loja-stock loja-stock-out' + (big ? " loja-stock-big" : "") + '">⦸ Esgotado</span>';
+      return '<span class="loja-stock loja-stock-out' + (big ? " loja-stock-big" : "") + '">Esgotado</span>';
     if (p.stock == null || p.status !== "publicado") return "";
     var n = Number(p.stock);
     var low = n <= 10;
     return '<span class="loja-stock' + (low ? " loja-stock-low" : "") + (big ? " loja-stock-big" : "") + '">' +
-      (low ? "🔥 Restam só " + n + "!" : "Restam " + n + " em estoque") + "</span>";
+      (low ? "Restam só " + n : "Em estoque · " + n) + "</span>";
   }
   function renderGrid() {
     var grid = $("#lojaGrid");
