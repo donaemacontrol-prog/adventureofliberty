@@ -90,9 +90,10 @@
     if (a && b) return `${a} — ${b}`;
     return a || b || "";
   }
-  /* ---------- votação (sem login, 1 voto por navegador) ---------- */
-  /* Token anonimo persistente: localStorage + cookie HttpOnly do
-     servidor. Refresh mostra o voto; votar em outra opcao move. */
+  /* ---------- votação (login necessário, 1 voto por conta) ---------- */
+  /* Token do navegador do periodo sem login: serve so para mostrar
+     o voto guest ja contado neste aparelho e migrar esse voto para
+     a conta ao votar logado, sem duplicar. */
   function guestToken() {
     try {
       let t = localStorage.getItem("aol-vote-token-v1") || "";
@@ -186,7 +187,7 @@
     } else {
       html += `<p class="poll-voted-note" data-poll-total>${pollState.total} voto${pollState.total === 1 ? "" : "s"}${ended ? " — votação encerrada" : upcoming ? " — a votação abre quando o evento começar" : " — contagem em tempo real"}</p>`;
       if (!ended && !upcoming) {
-        html += `<p class="poll-voted-note">1 voto por navegador, memorizado neste aparelho${pollState.conta ? ` (logado como <strong>${escapeHtml(pollState.conta.personagem || pollState.conta.login)}</strong>)` : " — não precisa de login"}. Votar em outra opção move o seu voto.</p>`;
+        html += `<p class="poll-voted-note">Para votar é preciso estar logado: 1 voto por conta${pollState.conta ? ` (logado como <strong>${escapeHtml(pollState.conta.personagem || pollState.conta.login)}</strong>)` : ""}. Votos já registrados continuam contando; votar em outra opção move o seu voto.</p>`;
       }
       html += `<div class="poll-cards">${pollState.opcoes.map(cardHTML).join("")}</div>`;
     }
@@ -302,7 +303,12 @@
   }
   async function votar(optionId, btn) {
     if (pollState.busy) return;
-    if (!pollState.contaChecked) await conferirConta(); /* opcional: so p/ nao duplicar guest+conta */
+    if (!pollState.contaChecked) await conferirConta();
+    if (!pollState.conta) {
+      pollMsg("Entre na sua conta para votar.", "erro");
+      abrirModalLogin();
+      return;
+    }
     if (!optionId) {
       pollMsg("A votação ainda está sendo preparada pela equipe. Tente de novo em instantes.", "erro");
       buscarVotacao();

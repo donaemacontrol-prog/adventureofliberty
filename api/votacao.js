@@ -3,7 +3,8 @@
    GET  /api/votacao?slug=<slug>[&login=<login>]
         -> evento, opções com mídia, contagem em tempo real e meu voto.
    POST /api/votacao { slug, option_id, login, personagem }
-        -> vota ou MOVE o voto da conta (1 voto por conta, garantido
+        -> exige login: sem conta, 401 e nada e gravado. Vota ou
+           MOVE o voto da conta (1 voto por conta, garantido
            pela unique (event_id, user_key) + upsert transacional da
            função event_vote_cast — supabase-setup-evento-votacao.sql).
 
@@ -75,13 +76,13 @@ function verifyVoteToken(token, now = Date.now()) {
   } catch (e) { return null; }
 }
 
-/* Token anonimo persistente do navegador: cookie HttpOnly emitido
-   pelo servidor + copia em localStorage (payload guest_token) como
-   reserva se o cookie for apagado. A chave gravada e o SHA-256 do
-   token (o token cru nunca vai ao banco): 1 voto por navegador,
-   memorizado no refresh, mover voto permitido. Conta logada no
-   mesmo navegador NAO soma um segundo voto: o voto da conta e
-   migrado/fundido na chave do navegador antes de votar. */
+/* Token anonimo do navegador (periodo sem login, ja encerrado):
+   cookie HttpOnly + copia em localStorage (payload guest_token).
+   Votos guest ja contados CONTINUAM contando e aparecendo como
+   "meu voto" neste navegador. Com o login de volta, votar exige
+   conta; se este navegador ja votou como guest e a conta ainda
+   nao, a linha guest e migrada para a chave da conta (mesmo voto,
+   sem somar). Conta que ja votou nao ganha segundo voto. */
 const GUEST_TOKEN_RE = /^[A-Za-z0-9_-]{32,128}$/;
 function cookieToken(req) {
   const raw = str(req.headers && (req.headers.cookie || req.headers.Cookie));
@@ -365,23 +366,30 @@ async function handler(req, res, fetchImpl = fetch) {
     if (!UUID_RE.test(optionId)) {
       return json(res, 400, { ok: false, error: "option_not_found", message: "Escolha uma opção para votar." });
     }
-    const key = ident.userKey;
-    /* Mesmo navegador nao vota 2x (guest + conta): se a conta logada
-       ja votou e o navegador ainda nao, migra a linha da conta para
-       a chave do navegador (mover, sem somar); se os dois ja existem,
-       funde removendo a linha da conta e mantem a do navegador. */
-    if (accountKey && accountKey !== key) {
+    /* Login de volta: sem conta nao vota (401, nada gravado). Os
+       votos guest ja contados permanecem na contagem. */
+    if (!conta || !accountKey) {
+      return json(res, 401, { ok: false, error: "auth", message: "Entre na sua conta para votar." });
+    }
+    const key = accountKey;
+    ident.userKey = accountKey;
+    ident.login = conta.login;
+    /* Conta que ja votou nao vota de novo (so move o mesmo voto).
+       Navegador que votou como guest e conta ainda sem voto: migra
+       a linha guest para a conta, sem somar. Se os dois ja existem
+       (contados antes), nenhum e apagado: os dois acompanham a
+       opcao escolhida, contagem preservada. */
+    let guestRow = [];
+    if (guest.userKey !== key) {
       const rowsFor = async k => arr(await sbRest(fetchImpl,
         `/event_votes?select=option_id&event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(k)}&limit=1`));
-      const [guestRow, accountRow] = [await rowsFor(key), await rowsFor(accountKey)];
-      if (accountRow.length && !guestRow.length) {
+      const accountRow = await rowsFor(key);
+      guestRow = await rowsFor(guest.userKey);
+      if (guestRow.length && !accountRow.length) {
         await sbRest(fetchImpl,
-          `/event_votes?event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(accountKey)}`,
+          `/event_votes?event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(guest.userKey)}`,
           { method: "PATCH", body: { user_key: key } });
-      } else if (accountRow.length && guestRow.length) {
-        await sbRest(fetchImpl,
-          `/event_votes?event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(accountKey)}`,
-          { method: "DELETE" });
+        guestRow = [];
       }
     }
     if (rateLimited(`voto:${ip}:${key}`, 30) || rateLimited(`voto-ip:${ip}`, 120)) {
@@ -398,6 +406,11 @@ async function handler(req, res, fetchImpl = fetch) {
         },
       });
       moved = !!(arr(rows)[0] && arr(rows)[0].moved);
+      if (guestRow.length && guestRow[0].option_id !== optionId) {
+        await sbRest(fetchImpl,
+          `/event_votes?event_id=eq.${ev.id}&user_key=eq.${encodeURIComponent(guest.userKey)}`,
+          { method: "PATCH", body: { option_id: optionId } });
+      }
     } catch (e) {
       const msg = str(e.db && e.db.message);
       for (const [code, [status, error, message]] of Object.entries(ERROS_RPC)) {
