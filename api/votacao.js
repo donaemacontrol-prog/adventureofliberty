@@ -283,7 +283,7 @@ async function estado(fetchImpl, ev, ident) {
     })),
     total_votos: total,
     meu_voto: meuVoto,
-    logado: !!(ident && ident.login),
+    logado: !!(ident && ident.logado),
     guest_token: ident && ident.guestToken ? ident.guestToken : null,
     tabelas_ok: tabelasOk,
   };
@@ -353,6 +353,7 @@ async function handler(req, res, fetchImpl = fetch) {
       personagem: conta ? conta.personagem : "",
       userKey: guest.userKey,
       guestToken: guest.token,
+      logado: !!conta,
       keys: accountKey && accountKey !== guest.userKey ? [guest.userKey, accountKey] : [guest.userKey],
     };
     if (method === "GET") {
