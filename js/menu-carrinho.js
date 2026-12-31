@@ -273,8 +273,50 @@
   if (mq.addEventListener) mq.addEventListener("change", organize);
 
   var scheduled = false;
+
+  /* Menu oficial: sem Início (o logo leva ao início), Novidades no
+     lugar dele e fora do dropdown Conteúdos — desktop e mobile,
+     inclusive home React e menu reconstruído do painel. Idempotente. */
+  function normalizeMenuDom() {
+    var dropSel = ".nav-drop-menu,.mobile-drop-menu,.nav-sub-menu,.a2-drop,.geco-drop-panel";
+    document.querySelectorAll(".geco-links-left,#mobilePanel,.a2-drawer").forEach(function (box) {
+      var links = Array.prototype.slice.call(box.querySelectorAll("a[href]"));
+      var inDrop = function (a) { return !!a.closest(dropSel); };
+      var inicio = links.filter(function (a) {
+        var h = a.getAttribute("href");
+        return (h === "/" || h === "/inicio") && !inDrop(a) &&
+          !a.classList.contains("geco-logo") && !a.classList.contains("nav-logo");
+      })[0];
+      var novTop = links.filter(function (a) {
+        return a.getAttribute("href") === "/novidades" && !inDrop(a);
+      })[0];
+      var novDrop = links.filter(function (a) {
+        return a.getAttribute("href") === "/novidades" && inDrop(a);
+      });
+      if (inicio && !novTop && novDrop.length) {
+        var moved = novDrop.shift();
+        if (inicio.className) moved.className = inicio.className;
+        inicio.parentNode.insertBefore(moved, inicio);
+        novTop = moved;
+      } else if (inicio && !novTop) {
+        inicio.setAttribute("href", "/novidades");
+        inicio.textContent = "Novidades";
+        novTop = inicio; inicio = null;
+      }
+      if (inicio) inicio.remove();
+      if (!novTop && novDrop.length) {
+        var first = novDrop.shift();
+        var tools = box.querySelector(":scope > .aol-drawer-tools");
+        if (tools && tools.nextSibling) box.insertBefore(first, tools.nextSibling);
+        else box.insertBefore(first, box.firstChild);
+        novTop = first;
+      }
+      novDrop.forEach(function (a) { a.remove(); });
+    });
+  }
   function fix() {
     scheduled = false;
+    normalizeMenuDom();
     ensurePersonagem();
     ensureCart();
     organize();

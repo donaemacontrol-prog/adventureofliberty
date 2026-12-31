@@ -555,7 +555,7 @@ function bindMenu() {
     onScroll();
   }
   /* Drawer igual em todas as páginas (Kaue 29/12): ao abrir, sempre
-     Início · Conteúdos▾ · Download · Loja · Suporte · Usuário▾ · Discord,
+     Novidades · Conteúdos▾ · Download · Loja · Suporte · Usuário▾ · Discord,
      com Conteúdos/Usuário e os subgrupos (O jogo/Comunidade)
      fechados — sem herdar o estado expandido da abertura anterior
      (era o que deixava o drawer do Personagem diferente). */
@@ -652,7 +652,8 @@ function menuItemStyle(it) {
 }
 let lastMenuHtml = "";
 /* Menu GECO (Kaue 29/12): mesmo com o menu salvo no painel na
-   ordem antiga, o topo é sempre Início · Conteúdos · Download
+   ordem antiga, o topo é sempre Novidades · Conteúdos · Download
+   (sem Início: o logo leva ao início; Novidades fora do dropdown)
    (esquerda do logo) e Loja · Suporte · Usuário▾ (direita), com
    o Usuário só Criar conta · Gerenciar Conta. A Loja entra aqui
    (fonte/fallback) se o menu do banco ainda não a tiver — quando
@@ -661,8 +662,8 @@ let lastMenuHtml = "";
 function menuSideKey(it) {
   const href = String((it && it.href) || "").replace(/\.html$/, "");
   const kids = (it && Array.isArray(it.children)) ? it.children : [];
-  if (href === "/" || href === "/inicio") return 0;
-  if (kids.some(c => /(wiki\.adventureofliberty\.com|\.vercel\.app)|\/novidades/.test(String(c.href || "")))) return 1;
+  if (href === "/novidades") return 0;
+  if (kids.some(c => /(wiki\.adventureofliberty\.com|\.vercel\.app)|\/eventos/.test(String(c.href || "")))) return 1;
   if (href === "/download") return 2;
   if (href === "/loja") return 3;
   if (href === "/suporte") return 4;
@@ -670,8 +671,35 @@ function menuSideKey(it) {
   return 6;
 }
 function normalizeMenuItems(items) {
-  const list = (Array.isArray(items) ? items : []).slice();
   const hrefOf = it => String((it && it.href) || "").replace(/\.html$/, "");
+  /* Sem Início (logo leva ao início) e Novidades no lugar dele,
+     fora do dropdown Conteúdos — mesmo se o menu salvo no painel
+     ainda tiver o formato antigo. Rótulo/estilo salvos preservados. */
+  let novidades = null;
+  const list = (Array.isArray(items) ? items : []).filter(it => {
+    if (!it) return false;
+    if ((hrefOf(it) === "/" || hrefOf(it) === "/inicio") && !(it.children && it.children.length)) return false;
+    if (hrefOf(it) === "/novidades" && !(it.children && it.children.length)) {
+      if (!novidades) novidades = it;
+      return false;
+    }
+    if (Array.isArray(it.children)) {
+      it = Object.assign({}, it, { children: it.children.filter(c => {
+        if (hrefOf(c) === "/novidades") { if (!novidades) novidades = c; return false; }
+        return true;
+      }) });
+    }
+    return it;
+  }).map(it => {
+    if (it && Array.isArray(it.children) && it.children.some(c => hrefOf(c) === "/novidades")) {
+      return Object.assign({}, it, { children: it.children.filter(c => {
+        if (hrefOf(c) === "/novidades") { if (!novidades) novidades = c; return false; }
+        return true;
+      }) });
+    }
+    return it;
+  });
+  list.unshift(novidades || { label: "Novidades", href: "/novidades", children: [] });
   const usuario = list.find(it => it && Array.isArray(it.children) &&
     it.children.some(c => hrefOf(c) === "/gerenciar-conta"));
   if (usuario) {

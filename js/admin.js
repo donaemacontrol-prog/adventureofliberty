@@ -4586,7 +4586,7 @@ function renderAol2() {
     { title: "Gerenciar Conta", text: "Personagem, moedas, amigos e segurança.", href: "/gerenciar-conta", img: "assets/media/icones/icone-gerenciar-conta.svg" },
   ];
   const menuItems = aol2Arr(menu.items).length ? menu.items : [
-    { label: "Início", href: "/" }, { label: "Novidades", href: "/novidades" },
+    { label: "Novidades", href: "/novidades" },
     { label: "Eventos", href: "/eventos" }, { label: "DEV", href: "/dev" },
     { label: "Youtubers", href: "/youtubers" }, { label: "Apoiadores", href: "/apoiadores" },
     { label: "Download", href: "/download" }, { label: "Suporte", href: "/suporte" },
