@@ -17,7 +17,7 @@ const SECOES = {
     "Fique por dentro de tudo que chega a Liberty: novas classes, mapas, sistemas, eventos e atualizações do reino.",
     "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-novidades.jpg"],
   eventos: ["Eventos | AOL — Adventure of Liberty",
-    "Concursos, votações e recompensas: participe dos eventos oficiais de Adventure of Liberty e entre para a história do reino.",
+    "Concursos e recompensas: participe dos eventos oficiais de Adventure of Liberty e entre para a história do reino.",
     "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-eventos.jpg"],
   loja: ["Loja | AOL — Adventure of Liberty",
     "Loja oficial do AOL — Adventure of Liberty: pacotes, itens e tesouros do reino de Liberty.",
