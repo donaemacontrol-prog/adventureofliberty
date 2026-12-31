@@ -106,12 +106,32 @@
     return a;
   }
   function ensurePersonagem() {
+    /* Páginas estáticas: link depois de Gerenciar Conta. */
     document.querySelectorAll(".nav-drop-menu, .mobile-drop-menu").forEach(function (menu) {
       var ger = menu.querySelector('a[href="/gerenciar-conta"]');
       if (!ger || menu.querySelector('a[href="/personagem"]')) return;
       var per = document.createElement("a");
       per.href = "/personagem";
       per.textContent = "Página do Personagem";
+      ger.after(per);
+    });
+    /* SPA (home/novidades/eventos/dev/suporte): o dropdown Usuário do
+       desktop e a seção Usuário do drawer mobile são botões React sem
+       href — clona o botão Gerenciar Conta (mesmo visual) e aponta
+       para /personagem. Visível logado ou deslogado, sem duplicar. */
+    document.querySelectorAll(".a2-drop, .a2-drawer").forEach(function (menu) {
+      if (menu.querySelector('[data-aol-personagem]')) return;
+      var ger = Array.prototype.find.call(
+        menu.querySelectorAll("button, a"),
+        function (el) { return /^gerenciar conta$/i.test((el.textContent || "").trim()); }
+      );
+      if (!ger) return;
+      var per = ger.cloneNode(false);
+      per.removeAttribute("id");
+      per.setAttribute("data-aol-personagem", "");
+      per.textContent = "Página do Personagem";
+      if (per.tagName === "A") per.href = "/personagem";
+      else per.addEventListener("click", function () { window.location.assign("/personagem"); });
       ger.after(per);
     });
   }

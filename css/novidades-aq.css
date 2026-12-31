@@ -1,0 +1,105 @@
+/* AOL — Novidades: destaque (artigo) + grade Mais notícias + paginação.
+   Padrão de organização inspirado em página de notícias de MMORPG,
+   visual 100% AOL (preto/dourado/pergaminho, Cinzel). */
+.aq-heading { margin: 2.6rem 0 1.1rem; }
+.aq-heading:first-child { margin-top: 0; }
+.aq-heading span {
+  display: inline-block; padding: .42rem .9rem;
+  background: linear-gradient(180deg, #f0c75e, #c99327);
+  color: #171106; font-family: "Cinzel", Georgia, serif;
+  font-size: .82rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.aq-heading-more { margin-top: 3rem; }
+.aol-aq-list > .aq-heading-more { grid-column: 1 / -1; margin: .6rem 0 -.4rem; }
+
+.aol-aq-list {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 1.8rem; margin-top: 0 !important;
+}
+.aol-aq-list > li.aq-hidden { display: none !important; }
+.aol-aq-list > li { min-width: 0; }
+
+/* Destaque: artigo largo, capa à esquerda e texto à direita */
+.aol-aq-list > li.aq-featured { grid-column: 1 / -1; }
+.aol-aq-list > li.aq-featured > article {
+  display: grid !important; grid-template-columns: 1.12fr 1fr !important;
+  gap: 0 !important; align-items: stretch !important;
+  background: #120d0a; border: 1px solid rgba(212,164,55,.55);
+  padding: 0 !important; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(23,17,6,.35);
+}
+.aol-aq-list > li.aq-featured > article > div:first-child { order: 1 !important; }
+.aol-aq-list > li.aq-featured > article > div:last-child { order: 2 !important; padding: 2rem 2.1rem; }
+.aol-aq-list > li.aq-featured a.a2-card {
+  width: 100% !important; max-width: none !important; height: 100% !important;
+  min-height: 320px; aspect-ratio: auto !important; border: 0 !important; margin: 0 !important;
+}
+.aol-aq-list > li.aq-featured h2 { color: #f3ead2 !important; font-size: clamp(1.7rem, 3vw, 2.4rem) !important; }
+.aol-aq-list > li.aq-featured h2 a:hover { color: #f0c75e !important; }
+.aol-aq-list > li.aq-featured p { color: #cbbd9d !important; }
+.aol-aq-list > li.aq-featured .items-end, .aol-aq-list > li.aq-featured .md\:items-end { align-items: flex-start !important; }
+.aol-aq-list > li.aq-featured .md\:text-right { text-align: left !important; }
+
+/* Cards da grade: capa em cima, título e data embaixo */
+.aol-aq-list > li.aq-card > article {
+  display: flex !important; flex-direction: column !important;
+  gap: .9rem !important; height: 100%;
+  border: 1px solid rgba(138,100,32,.45); background: rgba(255,252,240,.65);
+  padding: 0 0 1.2rem !important; overflow: hidden;
+}
+.aol-aq-list > li.aq-card > article > div:first-child { order: 1 !important; }
+.aol-aq-list > li.aq-card > article > div:last-child { order: 2 !important; padding: 0 1.15rem; }
+.aol-aq-list > li.aq-card a.a2-card {
+  width: 100% !important; max-width: none !important; margin: 0 !important;
+  height: auto !important; aspect-ratio: 16 / 10 !important; border: 0 !important;
+  border-bottom: 1px solid rgba(138,100,32,.45) !important;
+}
+.aol-aq-list > li.aq-card h2 { font-size: 1.18rem !important; line-height: 1.25 !important; }
+.aol-aq-list > li.aq-card .items-end, .aol-aq-list > li.aq-card .md\:items-end { align-items: flex-start !important; }
+.aol-aq-list > li.aq-card .md\:text-right { text-align: left !important; }
+
+/* Paginação numerada clicável */
+.aq-pagination {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem;
+  margin: 3rem 0 .5rem;
+}
+.aq-page {
+  min-width: 46px; min-height: 46px; padding: .55rem 1rem; cursor: pointer;
+  background: #171106; color: #f0c75e; border: 1px solid rgba(212,164,55,.65);
+  font-family: "Cinzel", Georgia, serif; font-weight: 900; font-size: .95rem;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  transition: background .25s, color .25s, transform .25s;
+}
+.aq-page:hover:not(:disabled) { background: #2e2417; color: #ffe9a8; transform: translateY(-2px); }
+.aq-page.aq-current { background: linear-gradient(180deg, #fff8e6, #e8dcc0); color: #171106; border-color: #c99327; }
+.aq-page:disabled { opacity: .38; cursor: default; }
+
+/* Artigo aberto: grade Mais notícias */
+.aq-more-detail { background: #0d0a08; padding: 3.2rem 1.25rem 4rem; }
+.aq-more-detail .aq-heading, .aq-more-grid { max-width: 1120px; margin-left: auto; margin-right: auto; }
+.aq-more-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; }
+.aq-more-card { display: flex; flex-direction: column; gap: .55rem; text-decoration: none; }
+.aq-more-cover {
+  display: block; aspect-ratio: 16 / 10; overflow: hidden;
+  border: 1px solid rgba(212,164,55,.5); background: #171210;
+}
+.aq-more-cover img { width: 100%; height: 100%; object-fit: contain; display: block; transition: filter .4s; }
+.aq-more-card:hover .aq-more-cover img { filter: brightness(1.12); }
+.aq-more-title {
+  font-family: "Cinzel", Georgia, serif; font-weight: 700; line-height: 1.3;
+  color: #f0c75e; font-size: 1rem;
+}
+.aq-more-date { color: #a99a7c; font-size: .82rem; letter-spacing: .06em; }
+
+@media (max-width: 767px) {
+  .aol-aq-list { gap: 1.4rem .9rem; }
+  .aol-aq-list > li.aq-featured > article { grid-template-columns: 1fr !important; }
+  .aol-aq-list > li.aq-featured a.a2-card { min-height: 0; aspect-ratio: 16 / 10 !important; }
+  .aol-aq-list > li.aq-featured > article > div:last-child { padding: 1.3rem 1.15rem 1.5rem; }
+  .aol-aq-list > li.aq-card h2 { font-size: .98rem !important; }
+  .aol-aq-list > li.aq-card p { font-size: .86rem; }
+  .aq-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem .9rem; }
+  .aq-more-title { font-size: .92rem; }
+  .aq-page { min-width: 42px; min-height: 42px; padding: .45rem .7rem; }
+}

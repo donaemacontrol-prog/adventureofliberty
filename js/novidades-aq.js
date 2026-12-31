@@ -1,0 +1,166 @@
+/* AOL — Novidades (referência de padrão AQ3D, identidade AOL própria):
+   destaque em formato de artigo + "Mais notícias" em grade de cards
+   (capa, título, data) + paginação numerada clicável, máximo de
+   5 notícias por página. Slugs, compartilhar e dados do painel
+   (tempo real) continuam os da SPA; aqui só reorganiza a exibição. */
+(function () {
+  "use strict";
+  var PER_PAGE = 5;
+  var page = Math.max(1, parseInt(new URLSearchParams(location.search).get("pagina") || "1", 10) || 1);
+  var lastSig = "";
+
+  function isList() { return location.pathname.replace(/\/$/, "") === "/novidades"; }
+  function isDetail() { return /^\/novidades\/[^/]+/.test(location.pathname); }
+
+  function findList() {
+    var ols = document.querySelectorAll("ol");
+    for (var i = 0; i < ols.length; i++) {
+      if (ols[i].querySelector('li article a[href^="/novidades/"]')) return ols[i];
+    }
+    return null;
+  }
+
+  function heading(text, cls) {
+    var h = document.createElement("div");
+    h.className = "aq-heading " + cls;
+    h.innerHTML = "<span></span>";
+    h.firstChild.textContent = text;
+    return h;
+  }
+
+  function pagination(totalPages) {
+    var nav = document.createElement("nav");
+    nav.className = "aq-pagination";
+    nav.setAttribute("aria-label", "Páginas de novidades");
+    function btn(label, target, opts) {
+      opts = opts || {};
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      if (opts.current) { b.className = "aq-page aq-current"; b.setAttribute("aria-current", "page"); }
+      else b.className = "aq-page";
+      if (opts.disabled) b.disabled = true;
+      b.addEventListener("click", function () { go(target); });
+      return b;
+    }
+    nav.appendChild(btn("‹ Anterior", page - 1, { disabled: page <= 1 }));
+    for (var n = 1; n <= totalPages; n++) nav.appendChild(btn(String(n), n, { current: n === page }));
+    nav.appendChild(btn("Próxima ›", page + 1, { disabled: page >= totalPages }));
+    return nav;
+  }
+
+  function go(target) {
+    page = target;
+    var url = new URL(location.href);
+    if (page > 1) url.searchParams.set("pagina", String(page));
+    else url.searchParams.delete("pagina");
+    history.pushState(null, "", url);
+    lastSig = "";
+    applyList(true);
+  }
+
+  function applyList(scroll) {
+    if (!isList()) return;
+    var ol = findList();
+    if (!ol) return;
+    var items = Array.prototype.slice.call(ol.children).filter(function (li) {
+      return li.querySelector('article a[href^="/novidades/"]');
+    });
+    if (!items.length) return;
+    var totalPages = Math.max(1, Math.ceil(items.length / PER_PAGE));
+    if (page > totalPages) page = totalPages;
+    var sig = items.length + ":" + page + ":" + items.map(function (li) {
+      var a = li.querySelector('a[href^="/novidades/"]');
+      return a ? a.getAttribute("href") : "";
+    }).join("|");
+    if (sig === lastSig && ol.classList.contains("aol-aq-list")) return;
+    lastSig = sig;
+
+    ol.classList.add("aol-aq-list");
+    var start = (page - 1) * PER_PAGE;
+    items.forEach(function (li, i) {
+      var visible = i >= start && i < start + PER_PAGE;
+      li.classList.toggle("aq-hidden", !visible);
+      li.classList.toggle("aq-featured", visible && i === start);
+      li.classList.toggle("aq-card", visible && i !== start);
+    });
+
+    /* Cabeçalhos de seção: Destaque + Mais notícias */
+    var wrap = ol.parentElement;
+    wrap.querySelectorAll(":scope > .aq-heading, :scope > .aq-pagination").forEach(function (el) { el.remove(); });
+    ol.querySelectorAll(":scope > .aq-heading").forEach(function (el) { el.remove(); });
+    var visibleCount = Math.min(PER_PAGE, items.length - start);
+    wrap.insertBefore(heading(page === 1 ? "Destaque" : "Novidades — página " + page, "aq-heading-featured"), ol);
+    if (visibleCount > 1) {
+      var more = heading("Mais notícias", "aq-heading-more");
+      more.dataset.aqMore = "";
+      items[start].after(more);
+    }
+    if (totalPages > 1) wrap.appendChild(pagination(totalPages));
+    if (scroll) {
+      var y = ol.getBoundingClientRect().top + window.scrollY - 120;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    }
+  }
+
+  /* Artigo aberto: grade "Mais notícias" (capa, título, data) no fim,
+     com os slugs oficiais — mesmo padrão da lista. */
+  var detailDone = "";
+  function applyDetail() {
+    if (!isDetail() || detailDone === location.pathname) return;
+    var article = document.querySelector("article");
+    if (!article || !document.querySelector("h1")) return;
+    detailDone = location.pathname;
+    var slug = decodeURIComponent(location.pathname.split("/")[2] || "");
+    fetch("https://sporhpuwzllpdwtrashb.supabase.co/rest/v1/news_posts?select=slug,title,cover_image_url,published_at&status=eq.published&order=created_at.desc&limit=6", {
+      headers: {
+        apikey: "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j",
+        Authorization: "Bearer sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j",
+      },
+      cache: "no-store",
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      var others = (rows || []).filter(function (n) { return n.slug && n.slug !== slug; }).slice(0, 4);
+      if (!others.length || document.querySelector(".aq-more-detail")) return;
+      var sec = document.createElement("section");
+      sec.className = "aq-more-detail";
+      var h = heading("Mais notícias", "aq-heading-more");
+      sec.appendChild(h);
+      var grid = document.createElement("div");
+      grid.className = "aq-more-grid";
+      others.forEach(function (n) {
+        var a = document.createElement("a");
+        a.className = "aq-more-card";
+        a.href = "/novidades/" + encodeURIComponent(n.slug);
+        var date = n.published_at ? new Date(n.published_at).toLocaleDateString("pt-BR") : "";
+        a.innerHTML = '<span class="aq-more-cover"><img alt="" loading="lazy" decoding="async"></span>' +
+          '<span class="aq-more-title"></span><span class="aq-more-date"></span>';
+        var img = a.querySelector("img");
+        if (n.cover_image_url) img.src = n.cover_image_url; else img.remove();
+        a.querySelector(".aq-more-title").textContent = n.title || "";
+        a.querySelector(".aq-more-date").textContent = date;
+        grid.appendChild(a);
+      });
+      sec.appendChild(grid);
+      var host = article.closest("section") || article.parentElement;
+      host.parentElement.insertBefore(sec, host.nextSibling);
+    }).catch(function () { /* sem grade se a leitura falhar */ });
+  }
+
+  var scheduled = false;
+  function fix() {
+    scheduled = false;
+    applyList(false);
+    applyDetail();
+  }
+  fix();
+  new MutationObserver(function () {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(fix);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", function () {
+    page = Math.max(1, parseInt(new URLSearchParams(location.search).get("pagina") || "1", 10) || 1);
+    lastSig = "";
+    fix();
+  });
+})();
