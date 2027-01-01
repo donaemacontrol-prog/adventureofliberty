@@ -17,7 +17,6 @@
 const SUPABASE_URL_DEFAULT = "https://sporhpuwzllpdwtrashb.supabase.co";
 const SUPABASE_ANON_DEFAULT = "sb_publishable_7RIBj4HudMmXGLStK8rlgg_JX8gaK1j";
 const MAX_BYTES = 100 * 1024 * 1024; // teto mídia painel
-const MAX_APK_BYTES = 200 * 1024 * 1024; // downloads oficiais (APK/PC) via OZ_UPLOAD_SECRET rotacionavel
 
 function env(name) { return String(process.env[name] || "").trim(); }
 /* Blob conectado pela Vercel pode vir por token clássico
@@ -65,7 +64,10 @@ module.exports = async (req, res) => {
     /* Exclusão de mídia do Blob pela aba Mídia (mesma validação de sessão). */
     if (!blobConfigured()) return res.status(503).json({ error: "not_configured" });
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    if (!(await authorizeAdmin(body.token))) return res.status(403).json({ error: "não autorizado" });
+    const ozSecret = env("OZ_UPLOAD_SECRET");
+    const isDownloadRemoval = ozSecret && String(body.token || "") === ozSecret &&
+      /\/uploads\/downloads\/(AdventureOfLiberty\.apk|AOL_PC_20261229\.rar)$/.test(String(body.url || ""));
+    if (!isDownloadRemoval && !(await authorizeAdmin(body.token))) return res.status(403).json({ error: "não autorizado" });
     if (!/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(String(body.url || ""))) {
       return res.status(400).json({ error: "url inválida" });
     }
@@ -104,10 +106,10 @@ module.exports = async (req, res) => {
       request,
       getSignedToken: async (pathname, clientPayload) => {
         if (!String(pathname || "").startsWith("uploads/")) throw new Error("pathname inválido");
-        const isApk = pathname === "uploads/downloads/AdventureOfLiberty.apk" || pathname === "uploads/downloads/AOL_PC_20261229.rar";
+        if (pathname.startsWith("uploads/downloads/")) throw new Error("downloads desativados");
         const ozSecret = env("OZ_UPLOAD_SECRET");
         const isOzNews = pathname === "uploads/20261230-arma-conjunto-arcano-capa.webp" || pathname === "uploads/20261230-arma-conjunto-arcano-conjunto.webp" || pathname === "uploads/20261230-sistema-craft-capa.webp" || /^uploads\/og-20261230-(home|novidades|eventos|loja|suporte|dev|personagem)\.jpg$/.test(pathname);
-        const isOz = (isApk || isOzNews) && ozSecret && String(clientPayload || "") === ozSecret;
+        const isOz = isOzNews && ozSecret && String(clientPayload || "") === ozSecret;
         if (!isOz && !(await authorizeAdmin(clientPayload))) throw new Error("não autorizado");
         return {
           token: await issueSignedToken({ pathname, operations: ["put"] }),
@@ -117,7 +119,7 @@ module.exports = async (req, res) => {
               "application/pdf", "application/zip",
               "application/octet-stream", "application/vnd.android.package-archive", "application/vnd.rar", "application/x-rar-compressed",
             ],
-            maximumSizeInBytes: isApk ? MAX_APK_BYTES : MAX_BYTES,
+            maximumSizeInBytes: MAX_BYTES,
             addRandomSuffix: false,
             allowOverwrite: true,
           },
