@@ -64,10 +64,7 @@ module.exports = async (req, res) => {
     /* Exclusão de mídia do Blob pela aba Mídia (mesma validação de sessão). */
     if (!blobConfigured()) return res.status(503).json({ error: "not_configured" });
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const ozSecret = env("OZ_UPLOAD_SECRET");
-    const isDownloadRemoval = ozSecret && String(body.token || "") === ozSecret &&
-      /\/uploads\/downloads\/(AdventureOfLiberty\.apk|AOL_PC_20261229\.rar)$/.test(String(body.url || ""));
-    if (!isDownloadRemoval && !(await authorizeAdmin(body.token))) return res.status(403).json({ error: "não autorizado" });
+    if (!(await authorizeAdmin(body.token))) return res.status(403).json({ error: "não autorizado" });
     if (!/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(String(body.url || ""))) {
       return res.status(400).json({ error: "url inválida" });
     }
