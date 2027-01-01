@@ -39,7 +39,8 @@
   <section id="acqApp" hidden>
     <form class="acq-search" id="acqSearchForm" autocomplete="off">
       <label>Usuário / personagem
-        <input id="acqNome" type="text" maxlength="32" placeholder="Digite o nome do personagem" autocomplete="off" spellcheck="false">
+        <input id="acqNome" type="text" maxlength="32" placeholder="Digite o nome do personagem" autocomplete="off" spellcheck="false" list="acqSugestoes">
+        <datalist id="acqSugestoes"></datalist>
       </label>
       <button class="atk-btn acq-buscar" type="submit" id="acqBuscar">Buscar</button>
     </form>
@@ -64,6 +65,6 @@
     </div>
   </section>
 </main>
-<script src="/js/admin-conquistas.js?v=20261229c2"></script>
+<script src="/js/admin-conquistas.js?v=20270101sync1"></script>
 </body>
 </html>

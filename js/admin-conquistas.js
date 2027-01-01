@@ -259,12 +259,17 @@
       if (seq !== state.seq) return;
       state.selected = {};
       aplicarEstado(data);
+      var detalhe = (data.classe ? " · " + data.classe : "") +
+        (data.level ? " · Level " + data.level : "");
       msg(data.equipe
         ? data.nome + " é da Equipe AOL (selo Equipe AOL) e já tem perfil público na Página do Personagem: " +
           data.total + " de " + TODAS.length + " conquistas habilitadas. Clique nas que quer enviar."
         : data.existe
-          ? "Estado atual de " + data.nome + ": " + data.total + " de " + TODAS.length +
-            " conquistas habilitadas. Clique nas que quer enviar."
+          ? "Estado atual de " + data.nome + detalhe + ": " + data.total + " de " + TODAS.length +
+            " conquistas habilitadas" +
+            (data.fonte === "servidor" ? " (sincronizado em tempo real do servidor do jogo)" : "") +
+            (data.privado_jogo ? " — perfil bloqueado no jogo (privado)" : "") +
+            ". Clique nas que quer enviar."
           : data.nome + " ainda não tem perfil público nem conquistas: selecionar e enviar cria o perfil e habilita na hora.", "ok");
     } catch (e) {
       if (seq !== state.seq) return;
@@ -309,11 +314,30 @@
   }
 
   /* ----- eventos ----- */
-  var debounce = null;
+  var debounce = null, debounceSug = null, seqSug = 0;
+  async function sugerir(termo) {
+    var seq = ++seqSug;
+    try {
+      var data = await api("/api/conquistas?busca=" + encodeURIComponent(termo));
+      if (seq !== seqSug) return;
+      var lista = $("acqSugestoes");
+      if (!lista) return;
+      lista.replaceChildren();
+      (data.usuarios || []).forEach(function (u) {
+        var o = document.createElement("option");
+        o.value = u.nome;
+        o.label = u.nome + (u.privado ? " (privado)" : "") +
+          (u.fonte === "servidor" ? " · servidor do jogo" : u.fonte === "equipe" ? " · Equipe AOL" : "");
+        lista.append(o);
+      });
+    } catch (e) { /* sugestão é ajuda; a busca pelo nome continua valendo */ }
+  }
   $("acqNome").addEventListener("input", function () {
     refresh(); /* Enviar desliga na hora se o nome mudou do buscado */
     clearTimeout(debounce);
+    clearTimeout(debounceSug);
     var nome = $("acqNome").value.trim();
+    if (nome.length >= 2) debounceSug = setTimeout(function () { sugerir(nome); }, 250);
     if (nome.length >= 2 && nome.toLowerCase() !== state.nome.toLowerCase()) {
       debounce = setTimeout(buscar, 700);
     }

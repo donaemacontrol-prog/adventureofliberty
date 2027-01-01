@@ -58,6 +58,8 @@ const nomeKey = v => str(v).trim().replace(/\s+/g, " ").toLowerCase();
 const ID_SET = new Set(IDS);
 
 const str = v => (v === undefined || v === null ? "" : String(v));
+const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+const verdade = v => v === true || v === 1 || /^(true|sim|yes|1)$/i.test(str(v).trim());
 const env = name => str(process.env[name]).trim();
 const arr = v => (Array.isArray(v) ? v : []);
 function supabaseUrl() { return (env("SUPABASE_URL") || SUPABASE_URL_DEFAULT).replace(/\/+$/, ""); }
@@ -144,9 +146,162 @@ async function ehEquipe(fetchImpl, nome) {
   } catch (e) { return false; }
 }
 
+
+/* ---------- servidor do jogo (mesma fonte da Página do Personagem) ----------
+   O painel NÃO pode depender só de character_profiles: jogador que só
+   existe no servidor do amigo (ex.: Robblyn, público em /personagem)
+   aparecia aqui como "sem perfil". estado() consulta CHARACTER_API_URL
+   em tempo real para QUALQUER usuário, sincroniza perfil+conquistas no
+   banco (união, nunca apaga) e só então responde. */
+async function fetchJson(fetchImpl, url, headers, ms) {
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), ms || 4000) : null;
+  try {
+    const res = await fetchImpl(url, { headers, signal: ctl ? ctl.signal : undefined });
+    const data = await res.json().catch(() => null);
+    return { ok: !!res.ok, status: res.status, data };
+  } finally { if (timer) clearTimeout(timer); }
+}
+function urlComNome(base, nome) {
+  if (base.includes("{nome}")) return base.replace("{nome}", encodeURIComponent(nome));
+  if (base.endsWith("/")) return base + encodeURIComponent(nome);
+  return base + (base.includes("?") ? "&" : "?") + "nome=" + encodeURIComponent(nome);
+}
+function headersServidor() {
+  const headers = { Accept: "application/json" };
+  const key = env("CHARACTER_API_KEY");
+  if (key) { headers.Authorization = "Bearer " + key; headers["x-api-key"] = key; }
+  return headers;
+}
+/* Retorna { nome, level, classe, privado, conquistas:Map id->data }
+   | { notFound:true } | { erro:true } | null (não configurado). */
+async function doServidorDoJogo(fetchImpl, nome) {
+  const base = env("CHARACTER_API_URL");
+  if (!base) return null;
+  let res;
+  try { res = await fetchJson(fetchImpl, urlComNome(base, nome), headersServidor(), 4000); }
+  catch (e) { return { erro: true }; }
+  if (res.status === 404) return { notFound: true };
+  if (!res.ok || !res.data) return { erro: true };
+  if (res.data.ok === false) return res.data.error === "not_found" ? { notFound: true } : { erro: true };
+  const root = obj(res.data);
+  const p = obj(root.personagem || root.character || root.profile || root);
+  const nomeCanonico = str(p.nome || p.name).trim();
+  if (!nomeCanonico) return { erro: true };
+  const privado = verdade(p.privado ?? p.private ?? root.privado);
+  const conquistas = new Map();
+  if (!privado) {
+    for (const raw of arr(root.conquistas || root.achievements || p.conquistas || p.achievements)) {
+      const c = typeof raw === "string" ? { id: raw } : obj(raw);
+      const id = str(c.id || c.achievement_id || c.emblema).trim();
+      if (!ID_SET.has(id)) continue;
+      if (c.unlocked === false || c.habilitada === false) continue;
+      conquistas.set(id, str(c.unlocked_at || c.data || c.date).trim() || null);
+    }
+  }
+  const level = Number(p.level ?? p.nivel);
+  return {
+    nome: nomeCanonico,
+    level: Number.isFinite(level) && level > 0 ? Math.floor(level) : null,
+    classe: str(p.classe || p.class || p.class_name).trim() || null,
+    privado, conquistas,
+    apoiador: verdade(p.apoiador ?? p.supporter ?? root.apoiador) || conquistas.has("apoiador"),
+  };
+}
+/* Sincroniza o que o servidor já sabe para character_profiles +
+   character_achievements: perfil novo nasce público só se o jogo não
+   bloqueou; linha existente mantém a privacidade do dono (public nunca
+   é reaberto aqui). Conquistas: união com ignore-duplicates — data
+   original preservada, nada é apagado. */
+async function sincronizaServidor(fetchImpl, servidor, perfil, equipe) {
+  const nome = servidor.nome;
+  let existe = !!perfil;
+  if (!existe) {
+    try {
+      const rows = await sbRest(fetchImpl,
+        `/character_profiles?select=nome&nome_lower=eq.${encodeURIComponent(nome.toLowerCase())}&limit=1`);
+      existe = arr(rows).length > 0;
+    } catch (e) { existe = true; }
+  }
+  const body = { nome };
+  if (!existe) body.public = !servidor.privado;
+  if (servidor.level) body.level = servidor.level;
+  if (servidor.classe) body.classe = servidor.classe;
+  if (servidor.apoiador) body.apoiador = true;
+  if (equipe) body.equipe = true;
+  try {
+    await sbRest(fetchImpl, "/character_profiles?on_conflict=nome_lower", {
+      method: "POST", body, prefer: "resolution=merge-duplicates,return=minimal",
+    });
+  } catch (e) {
+    if (!colunaAusente(e)) throw e;
+    const minimo = { nome };
+    if (!existe) minimo.public = !servidor.privado;
+    await sbRest(fetchImpl, "/character_profiles?on_conflict=nome_lower", {
+      method: "POST", body: minimo,
+      prefer: "resolution=merge-duplicates,return=minimal",
+    });
+  }
+  if (servidor.conquistas.size) {
+    const agora = new Date().toISOString();
+    await sbRest(fetchImpl, "/character_achievements?on_conflict=character_lower,achievement_id", {
+      method: "POST",
+      body: [...servidor.conquistas.entries()].map(([id, data]) => ({
+        character: nome, achievement_id: id, unlocked_at: data || agora,
+      })),
+      prefer: "resolution=ignore-duplicates,return=minimal",
+    });
+  }
+}
+/* Sugestões em tempo real ao digitar (todos os usuários): servidor do
+   jogo (CHARACTER_SEARCH_URL) + character_profiles (públicos e
+   privados — aqui é o painel, marcado) + Equipe. */
+async function buscaUsuarios(fetchImpl, termo) {
+  const key = nomeKey(termo);
+  const achados = new Map();
+  const add = (nome, fonte, privado) => {
+    const n = str(nome).trim();
+    if (!n || !nomeKey(n).includes(key)) return;
+    const k = nomeKey(n);
+    const atual = achados.get(k);
+    if (!atual) achados.set(k, { nome: n, fonte, privado: !!privado });
+    else if (privado) atual.privado = true;
+  };
+  const tarefas = [];
+  const buscaUrl = env("CHARACTER_SEARCH_URL");
+  if (buscaUrl) {
+    tarefas.push(fetchJson(fetchImpl, urlComNome(buscaUrl, termo), headersServidor(), 3000)
+      .then(res => {
+        const lista = arr(res.data && (res.data.usuarios || res.data.users || res.data.resultados || res.data));
+        lista.forEach(u => add(typeof u === "string" ? u : (u && (u.nome || u.name)), "servidor",
+          u && verdade(u.privado ?? u.private)));
+      }).catch(() => {}));
+  }
+  const like = encodeURIComponent("*" + termo.replace(/[%_*]/g, "") + "*");
+  tarefas.push(sbRest(fetchImpl,
+    "/character_profiles?select=nome,public&nome=ilike." + like + "&order=nome.asc&limit=24")
+    .then(rows => arr(rows).forEach(r => add(r && r.nome, "site", r && r.public === false)))
+    .catch(() => {}));
+  tarefas.push(sbRest(fetchImpl, "/site_content?select=data&key=eq.equipe&limit=1")
+    .then(rows => {
+      const data = (arr(rows)[0] && arr(rows)[0].data) || {};
+      arr(data.members).forEach(m => add(m && (m.name || m.nome), "equipe"));
+    }).catch(() => {}));
+  await Promise.allSettled(tarefas);
+  EQUIPE_SEED.forEach(n => add(n, "equipe"));
+  return [...achados.values()]
+    .sort((a, b) => nomeKey(a.nome).indexOf(key) - nomeKey(b.nome).indexOf(key) ||
+      a.nome.localeCompare(b.nome, "pt-BR"))
+    .slice(0, 12);
+}
+
 /* ---------- estado atual (perfil + 17 conquistas) ---------- */
 async function estado(fetchImpl, nome) {
-  const equipe = await ehEquipe(fetchImpl, nome);
+  const [equipe, servidorRaw] = await Promise.all([
+    ehEquipe(fetchImpl, nome),
+    doServidorDoJogo(fetchImpl, nome).catch(() => ({ erro: true })),
+  ]);
+  const servidor = servidorRaw && servidorRaw.nome ? servidorRaw : null;
   const lower = encodeURIComponent(nome.toLowerCase());
   let prof = await sbRest(fetchImpl,
     `/character_profiles?select=nome,public,apoiador,equipe,updated_at&nome_lower=eq.${lower}&limit=1`)
@@ -163,6 +318,18 @@ async function estado(fetchImpl, nome) {
      de dizer "sem perfil". Linha existente NUNCA tem o public mexido:
      quem marcou Privado em Gerenciar Conta continua privado mesmo com
      o painel aberto (só a flag equipe é completada). */
+  /* Usuário do servidor do jogo (qualquer um, tempo real): sincroniza
+     perfil/conquistas no banco antes de responder — nunca "sem perfil"
+     para quem a Página do Personagem já mostra público. */
+  if (servidor) {
+    await sincronizaServidor(fetchImpl, servidor, perfil, equipe).catch(() => {});
+    perfil = {
+      ...(perfil || {}),
+      nome: servidor.nome,
+      public: perfil ? perfil.public : !servidor.privado,
+      equipe: equipe || (perfil && perfil.equipe) || undefined,
+    };
+  }
   if (equipe && (!perfil || perfil.equipe !== true)) {
     await upsertPerfil(fetchImpl, perfil ? perfil.nome : nome, undefined, true).catch(() => {});
     perfil = {
@@ -175,6 +342,12 @@ async function estado(fetchImpl, nome) {
   const rows = await sbRest(fetchImpl,
     `/character_achievements?select=achievement_id,unlocked_at&character_lower=eq.${lower}`);
   const ganhas = new Map(arr(rows).map(r => [str(r.achievement_id), r.unlocked_at || null]));
+  if (servidor) {
+    for (const [id, data] of servidor.conquistas) {
+      if (!ganhas.has(id)) ganhas.set(id, data);
+      else if (data && (!ganhas.get(id) || data < ganhas.get(id))) ganhas.set(id, data);
+    }
+  }
   const conquistas = [];
   for (const [categoria, itens] of Object.entries(CATALOGO)) {
     for (const [id, nomeC, descricao] of itens) {
@@ -189,7 +362,12 @@ async function estado(fetchImpl, nome) {
   return {
     ok: true,
     nome: perfil ? perfil.nome : nome,
-    existe: !!perfil,
+    existe: !!perfil || !!servidor,
+    fonte: servidor ? "servidor" : (perfil ? "site" : null),
+    level: servidor ? servidor.level : null,
+    classe: servidor ? servidor.classe : null,
+    privado_jogo: servidor ? servidor.privado : false,
+    servidor_erro: !!(servidorRaw && servidorRaw.erro),
     equipe,
     selo: equipe ? "Equipe AOL" : null,
     public: perfil ? perfil.public !== false : false,
@@ -320,6 +498,17 @@ async function handler(req, res, fetchImpl = fetch) {
         catch (e) { nome = ""; }
       }
       nome = normNome(nome);
+      let busca = "";
+      if (req.query && req.query.busca !== undefined) busca = str(req.query.busca);
+      else {
+        try { busca = new URL(str(req.url), "http://localhost").searchParams.get("busca") || ""; }
+        catch (e) { busca = ""; }
+      }
+      busca = normNome(busca);
+      if (busca) {
+        if (!validNome(busca)) return json(res, 400, { ok: false, error: "invalid_name" });
+        return json(res, 200, { ok: true, usuarios: await buscaUsuarios(fetchImpl, busca) });
+      }
       if (!validNome(nome)) return json(res, 400, { ok: false, error: "invalid_name", message: "Digite o nome do usuário/personagem (máx. 32 caracteres)." });
       return json(res, 200, { ...(await estado(fetchImpl, nome)), admin: { login: admin.login } });
     }
@@ -370,3 +559,6 @@ module.exports.validIds = validIds;
 module.exports.validNome = validNome;
 module.exports.tabelaAusente = tabelaAusente;
 module.exports.colunaAusente = colunaAusente;
+module.exports.doServidorDoJogo = doServidorDoJogo;
+module.exports.buscaUsuarios = buscaUsuarios;
+module.exports.estado = estado;
