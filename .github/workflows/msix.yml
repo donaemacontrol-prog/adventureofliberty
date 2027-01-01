@@ -1,0 +1,18 @@
+name: msix
+on: workflow_dispatch
+jobs:
+ build:
+  runs-on: windows-latest
+  steps:
+   - uses: actions/checkout@v4
+   - name: Build MSIX
+     shell: pwsh
+     run: |
+      mkdir pkg/Assets -Force
+      Invoke-WebRequest https://launcher-aol.pages.dev/download/AOL-Setup-v2.1.exe -OutFile pkg/AOL-Launcher.exe
+      python -c "from PIL import Image,ImageDraw; [(lambda s,n: (lambda im: (ImageDraw.Draw(im).rectangle([0,0,s,s],fill=(10,16,40)), im.save('pkg/Assets/'+n)))(Image.new('RGB',(s,s))))(s,n) for s,n in [(44,'Square44x44Logo.png'),(150,'Square150x150Logo.png'),(50,'StoreLogo.png')]]; im=Image.new('RGB',(310,150),(10,16,40)); im.save('pkg/Assets/Wide310x150Logo.png')"
+      Copy-Item AppxManifest.xml pkg/
+      $sdk=(Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe'|Sort-Object FullName|Select-Object -Last 1).FullName
+      & $sdk pack /d pkg /p AdventureOfLiberty_2.1.0.0_x64.msix /o
+   - uses: actions/upload-artifact@v4
+     with: {name: msix, path: AdventureOfLiberty_2.1.0.0_x64.msix}
