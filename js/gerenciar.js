@@ -254,12 +254,14 @@
   /* título, item ou resgate novo aparece sozinho, sem recarregar a página. Só com a aba na tela,
      e só redesenha se algo mudou (a lista de aparelhos muda a cada pedido, não conta) */
   const same = (a, b) => JSON.stringify({ ...a, sessoes: 0 }) === JSON.stringify({ ...b, sessoes: 0 });
+  let pausaAte = 0;
   async function refresh() {
-    if (!data || busy || document.hidden) return;
+    if (!data || busy || document.hidden || Date.now() < pausaAte) return;
     const before = data, r = await send("dados");
     if (data !== before || busy) return;
     if (r.fora) signedOut(r.erro);
     else if (r.ok && !same(r, data)) { data = r; render(); }
+    else if (r.erro && /Muitas tentativas/.test(r.erro)) pausaAte = Date.now() + 300000;
   }
   setInterval(refresh, LIVE);
   document.addEventListener("visibilitychange", refresh);
@@ -291,12 +293,20 @@
     const r = await send("entrar", { login: f.login.value.trim(), senha: f.senha.value });
     f.senha.value = "";
     if (!done(r, say)) return;
+    try { localStorage.removeItem("aol2-conta-saiu"); } catch (e) {}
     const got = await load();
     if (got.fora) say("O navegador bloqueou a sessão. Libere os cookies deste site e entre de novo.");
   });
-  $("gerLogout").addEventListener("click", () => run($("gerLogout"), $("gerLogoutMsg"), async say => {
-    const r = await send("sair");
-    if (r.ok || r.fora) signedOut(); else say(r.erro);
+  $("gerLogout").addEventListener("click", () => run($("gerLogout"), $("gerLogoutMsg"), async () => {
+    /* Sair sempre funciona: uma chamada ao servidor, e mesmo com 429/erro
+       de rede a conta desloga localmente, sem "muitas tentativas". A marca
+       impede o menu (js/aol2.js) de restaurar a sessão sozinho. */
+    await send("sair");
+    try {
+      localStorage.setItem("aol2-conta-saiu", "1");
+      localStorage.removeItem("aol2-conta-nick");
+    } catch (e) {}
+    signedOut();
   }));
   $("gerRetry").addEventListener("click", () => { state("entrando"); load(); });
 

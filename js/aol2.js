@@ -550,6 +550,25 @@ pinMirror();setInterval(pinMirror,1000);
     ? "http://localhost:7781"
     : "https://contas.adventureofliberty.com";
   var NICK_KEY = "aol2-conta-nick";
+  /* Sair é decisão do jogador: mesmo se o servidor de contas limitar (429)
+     ou falhar ao invalidar, o site desloga localmente e NÃO restaura a
+     sessão sozinho no próximo conferir() — só um login novo limpa a marca. */
+  var SAIU_KEY = "aol2-conta-saiu";
+  function saiuLocal() { try { return localStorage.getItem(SAIU_KEY) === "1"; } catch (e) { return false; } }
+  function limparCookiesSite() {
+    try {
+      document.cookie.split(";").forEach(function (par) {
+        var nome = par.split("=")[0].trim();
+        if (!nome) return;
+        var base = nome + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+        document.cookie = base;
+        document.cookie = base + ";domain=" + location.hostname;
+        if (/adventureofliberty\.com$/.test(location.hostname)) {
+          document.cookie = base + ";domain=.adventureofliberty.com";
+        }
+      });
+    } catch (e) { /* cookie HttpOnly do servidor não é alcançável daqui */ }
+  }
   var ICON =
     '<svg class="aol-user-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false">' +
     '<defs><linearGradient id="aol-user-gold" x1="0" y1="0" x2="0" y2="1">' +
@@ -599,7 +618,7 @@ pinMirror();setInterval(pinMirror,1000);
   var info = null, busy = false;
   try {
     var cached = localStorage.getItem(NICK_KEY);
-    if (cached) info = { nick: cached, login: cached, sub: "" };
+    if (cached && !saiuLocal()) info = { nick: cached, login: cached, sub: "" };
   } catch (e) { /* sem armazenamento */ }
 
   function post(action, body) {
@@ -634,10 +653,18 @@ pinMirror();setInterval(pinMirror,1000);
     } catch (e) { /* vale só nesta visita */ }
     render();
   }
+  var ultimoConferir = 0, pausaAte = 0;
   function conferir() {
+    /* Freio: conferir roda no load, ao abrir o painel e a cada foco da
+       janela — sem pausa isso martela /conta/dados e alimenta o 429 do
+       servidor. No máximo 1x a cada 30s; em 429, silêncio por 5 minutos. */
+    var agora = Date.now();
+    if (saiuLocal() || agora < pausaAte || agora - ultimoConferir < 30000) return Promise.resolve();
+    ultimoConferir = agora;
     return post("dados").then(function (r) {
       if (r.ok) guardar(infoDe(r));
       else if (r.fora) guardar(null);
+      else if (r.erro && /Muitas tentativas/.test(r.erro)) pausaAte = Date.now() + 300000;
     });
   }
   function render(erro) {
@@ -661,10 +688,13 @@ pinMirror();setInterval(pinMirror,1000);
       panel.querySelector(".aol2-login-sair").addEventListener("click", function () {
         if (busy) return;
         busy = true; render();
-        post("sair").then(function (r) {
+        /* Uma chamada só ao servidor, sem travar a saída: 429/erro de rede
+           nunca mostra "muitas tentativas" nem mantém o jogador logado. */
+        post("sair").then(function () {
           busy = false;
-          if (r.ok || r.fora) guardar(null);
-          else render(r.erro || "Não foi possível sair agora.");
+          try { localStorage.setItem(SAIU_KEY, "1"); } catch (e) {}
+          limparCookiesSite();
+          guardar(null);
         });
       });
     } else {
@@ -697,6 +727,7 @@ pinMirror();setInterval(pinMirror,1000);
             render(r.erro || "Não foi possível entrar. Confira o login e a senha.");
             return null;
           }
+          try { localStorage.removeItem(SAIU_KEY); } catch (e) {}
           return post("dados");
         }).then(function (d) {
           if (!d) return;
