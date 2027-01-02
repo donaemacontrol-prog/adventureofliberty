@@ -1,5 +1,5 @@
 /* AOL — Adventure of Liberty | api/conquistas.js
-   Admin de Conquistas (/admin/conquistas): habilitar/revogar as 17
+   Admin de Conquistas (/admin/conquistas): habilitar/revogar as 18
    conquistas oficiais para um usuário/personagem, em tempo real.
 
    GET  /api/conquistas?nome=<personagem>  -> estado atual
@@ -44,6 +44,8 @@ const CATALOGO = {
     ["ptr_habilidades", "PTR Habilidades", "Teste as habilidades no PTR."],
     ["ptr_lag", "PTR Lag", "Ajude a encontrar travamentos no PTR."],
     ["ptr_mount", "PTR Mount", "Teste as montarias no PTR."]],
+  "Mini Jogos": [
+    ["mestre_dos_puzzles", "Mestre dos Puzzles", "Conclua os 30 níveis do Canaliza AOL logado na sua conta."]],
   "Comunidade e PvP": [
     ["curtidas_100", "100 Curtidas", "Receba 100 curtidas no seu perfil."],
     ["curtidas_1000", "1000 Curtidas", "Receba 1000 curtidas no seu perfil."],
@@ -519,7 +521,7 @@ async function handler(req, res, fetchImpl = fetch) {
       const nome = normNome(payload.nome || payload.personagem || payload.usuario);
       if (!validNome(nome)) return json(res, 400, { ok: false, error: "invalid_name", message: "Digite o nome do usuário/personagem (máx. 32 caracteres)." });
       const ids = validIds(payload.conquistas || payload.ids || payload.achievement_ids);
-      if (!ids) return json(res, 400, { ok: false, error: "invalid_achievements", message: "Selecione ao menos uma das 17 conquistas oficiais." });
+      if (!ids) return json(res, 400, { ok: false, error: "invalid_achievements", message: "Selecione ao menos uma das 18 conquistas oficiais." });
       const acao = str(payload.acao || payload.action).trim().toLowerCase();
       const revogarAcao = acao === "revogar" || acao === "remover" || payload.revogar === true;
       if (!revogarAcao && acao && acao !== "habilitar" && acao !== "enviar") {

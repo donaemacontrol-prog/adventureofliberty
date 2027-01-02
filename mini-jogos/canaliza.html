@@ -242,6 +242,14 @@ Tente de novo — a rede espera por você.</p>
 <button id="btnAgain" class="primary">↻ Nova jornada</button></div>
 </div></div>
 
+<div id="ovLogin" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(3,3,8,.88);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:20px">
+<div style="max-width:480px;width:100%;text-align:center;padding:34px 28px;border:1px solid rgba(246,214,130,.6);border-radius:16px;background:linear-gradient(180deg,#14101f,#0a0b12);box-shadow:0 0 44px rgba(201,150,58,.35);color:#f3e7c8;line-height:1.65">
+<div style="font-size:clamp(20px,5.4vw,27px);color:#f6d682;letter-spacing:.05em">⚔️ OS CONDUTOS EXIGEM UM NOME ⚔️</div>
+<p>Para jogar o <b>Canaliza AOL</b> e conquistar o título de <b style="color:#fff0be">Mestre dos Puzzles</b> ao vencer os 30 níveis, entre com a sua conta de Adventure of Liberty. O título é habilitado automaticamente na conta de quem completa a jornada.</p>
+<p style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px">
+<a href="/mini-jogos#canaliza" style="padding:12px 26px;border-radius:10px;background:linear-gradient(180deg,#fff0be,#c9963a);color:#241a0d;font-weight:700;text-decoration:none">Entrar</a>
+<a href="/conta" style="padding:12px 26px;border-radius:10px;border:1px solid rgba(246,214,130,.7);color:#f6d682;font-weight:700;text-decoration:none">Criar conta</a></p>
+</div></div>
 <script>
 /* ================================================================
    CÓDIGOS DE RESGATE — Kaue: cole aqui os 10 códigos, um por item.
@@ -752,6 +760,30 @@ $('btnCopyCode').onclick=async()=>{const code=$('codeText').dataset.code;if(!cod
   catch(e2){$('btnCopyCode').textContent='Copie manualmente: '+code}
   ta.remove()}
  setTimeout(()=>$('btnCopyCode').textContent='Copiar código',2600)};
+
+/* ---------- Login obrigatório (site oficial) + título automático ---------- */
+const AOL_API='https://contas.adventureofliberty.com';
+let aolNick=null;
+function aolSessao(){return fetch(AOL_API+'/conta/dados',{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idioma:'pt'})}).then(r=>r.ok?r.json():{ok:false}).catch(()=>({ok:false}))}
+if(/(^|\.)adventureofliberty\.com$/.test(location.hostname)){
+ aolSessao().then(d=>{
+  if(d&&d.ok){aolNick=d.personagem||d.login||null;try{localStorage.setItem('aol2-conta-nick',aolNick)}catch(e){}}
+  else{const ov=$('ovLogin');ov.style.display='flex';playing=false;
+   const bp=$('btnPlay');if(bp)bp.disabled=true;}
+ });
+}
+function concederTitulo(){
+ /* Ponto de integração: site concede o título na conta logada
+    (api/mini-jogos-titulo verifica a sessão no servidor). Falha
+    graciosa: créditos nunca quebram por causa da concessão. */
+ try{fetch('/api/mini-jogos-titulo',{method:'POST',credentials:'include',cache:'no-store',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({titulo:'mestre_dos_puzzles',jogo:'canaliza',niveis:30})})
+  .then(r=>r.ok?r.json():null).then(d=>{
+   if(d&&d.ok){const sb=$('secretBox');if(sb){const n=document.createElement('p');
+    n.style.color='#f6d682';n.textContent='🏆 Título habilitado automaticamente na sua conta'+(aolNick?' ('+aolNick+')':'')+': Mestre dos Puzzles.';
+    sb.appendChild(n)}}}).catch(()=>{})}catch(e){}
+}
 function showCredits(){runFinished=true;
  if(!creditsConsumed){creditsConsumed=true;save.completions++;persist()}
  const idx=save.codesUsed;
@@ -765,6 +797,7 @@ function showCredits(){runFinished=true;
   $('codeMeta').textContent=CODES.length?
    'Os códigos desta temporada já foram resgatados. Restam 0.':
    'Os códigos de resgate serão liberados em breve. Restam 0 por enquanto.'}
+ concederTitulo();
  sfx('vitoria');flashFx(0.7);
  $('ovCredits').classList.add('on')}
 function buildLevels(){$('lvlGrid').innerHTML=Array.from({length:30},(_,i)=>{

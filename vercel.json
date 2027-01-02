@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/assets/emblemas/mestre_dos_puzzles.webp",
+      "destination": "/api/emblema-mestre"
+    },
+    {
       "source": "/assets/og/:nome.jpg",
       "destination": "/api/og?img=:nome"
     },

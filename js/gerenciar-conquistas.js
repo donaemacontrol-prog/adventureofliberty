@@ -30,7 +30,9 @@
       ["ptr_habilidades", "PTR Habilidades", "Teste as habilidades no PTR.", EQUIPE],
       ["ptr_lag", "PTR Lag", "Ajude a encontrar travamentos no PTR.", EQUIPE],
       ["ptr_mount", "PTR Mount", "Teste as montarias no PTR.", EQUIPE]],
-    "Comunidade e PvP": [
+    "Mini Jogos": [
+    ["mestre_dos_puzzles", "Mestre dos Puzzles", "Conclua os 30 níveis do Canaliza AOL logado na sua conta."]],
+  "Comunidade e PvP": [
       ["curtidas_100", "100 Curtidas", "Receba 100 curtidas no seu perfil."],
       ["curtidas_1000", "1000 Curtidas", "Receba 1000 curtidas no seu perfil."],
       ["arte_1", "Concurso Arte 1º", "Fique em 1º lugar no concurso de arte.", EQUIPE],

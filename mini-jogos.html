@@ -126,11 +126,12 @@
       <h2 id="mjModalName">Canaliza AOL</h2>
       <p class="mj-modal-desc">Gire os condutos rúnicos tocando neles e ligue o <b>INÍCIO</b> ao <b>FIM</b> da mesma cor. Você vence a fase quando <b>toda a rede</b> estiver conectada, sem peças soltas e sem vazamentos. O tempo desce sem parar — ganhe segundos ao energizar a rede e ao ligar cada FIM. São <b>30 níveis</b>: tutoriais guiados nas fases 1–3, fácil até a 10, médio até a 20 e difícil até a 30. A jornada sempre começa da fase 1 ao abrir o jogo.</p>
       <h3>Recompensa</h3>
-      <p class="mj-modal-desc">Todo aventureiro que vencer o 30º selo recebe a honra máxima dos condutos: o título de <b>“Mestre dos Puzzles”</b> — sem sorteio, sem disputa, sem segredo. Completou os 30 níveis, o título é seu, e Liberty faz questão de agradecer a quem chegou até o fim.</p>
+      <p class="mj-modal-desc">Todo aventureiro que vencer o 30º selo recebe a honra máxima dos condutos: o título de <b>“Mestre dos Puzzles”</b> — sem sorteio, sem disputa, sem segredo. Completou os 30 níveis logado, o título é habilitado <b>automaticamente na sua conta</b> — e Liberty faz questão de agradecer a quem chegou até o fim.</p>
       <h3>Requisitos</h3>
       <ul class="mj-req">
+        <li>Estar <b>logado</b> na sua conta AOL para jogar (a mesma conta do jogo e do site).</li>
         <li>Concluir os 30 níveis numa mesma jornada (o jogo sempre recomeça da fase 1 ao abrir).</li>
-        <li>Chegar ao fim da jornada: ao vencer o nível 30, o título de Mestre dos Puzzles é conquistado na hora.</li>
+        <li>Chegar ao fim da jornada: ao vencer o nível 30, o título de Mestre dos Puzzles é habilitado automaticamente na sua conta.</li>
       </ul>
       <a class="mj-btn mj-btn-gold mj-play" href="/mini-jogos/canaliza">▶ Jogar</a>
     </div>
@@ -145,6 +146,26 @@
   document.querySelectorAll('[data-close-game]').forEach(function(el){el.addEventListener('click',close);});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close();});
   if(location.hash==='#canaliza')open();
+  /* Jogar exige login (sessão do amigo em contas.*): deslogado abre o
+     login do menu e, ao entrar, segue direto para o jogo. */
+  var play=document.querySelector('.mj-play');
+  function sessao(){return fetch('https://contas.adventureofliberty.com/conta/dados',{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idioma:'pt'})}).then(function(r){return r.ok?r.json():{ok:false}}).catch(function(){return{ok:false}})}
+  if(play){play.addEventListener('click',function(e){
+    e.preventDefault();play.textContent='Conferindo sua conta…';
+    sessao().then(function(d){
+      if(d&&d.ok){location.href='/mini-jogos/canaliza';return}
+      play.textContent='▶ Jogar';
+      try{sessionStorage.setItem('aol-mini-jogos-voltar','1')}catch(err){}
+      close();
+      var btn=document.querySelector('.aol2-login-btn');
+      if(btn){btn.scrollIntoView({block:'center'});btn.click()}
+      else location.href='/conta';
+      var iv=setInterval(function(){sessao().then(function(d2){
+        if(d2&&d2.ok){clearInterval(iv);try{sessionStorage.removeItem('aol-mini-jogos-voltar')}catch(err){}location.href='/mini-jogos/canaliza'}
+      })},2500);
+      setTimeout(function(){clearInterval(iv)},300000);
+    });
+  })}
 })();
 </script>
 <footer>
