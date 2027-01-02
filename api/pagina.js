@@ -31,6 +31,12 @@ const SECOES = {
   personagem: ["Personagem | AOL — Adventure of Liberty",
     "Encontre um personagem de Adventure of Liberty: level, classe, equipamentos, conquistas e inventário.",
     "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-personagem.jpg"],
+  youtubers: ["Youtubers | AOL — Adventure of Liberty",
+    "Criadores parceiros explorando o reino de Liberty em vídeo: conheça os youtubers oficiais de Adventure of Liberty.",
+    "/assets/og/youtubers.jpg"],
+  apoiadores: ["Apoiadores | AOL — Adventure of Liberty",
+    "Faça parte da jornada de Adventure of Liberty: conheça quem apoia o reino e como entrar para essa história.",
+    "/assets/og/apoiadores.jpg"],
   download: ["Download | AOL — Adventure of Liberty",
     "Baixe Adventure of Liberty para PC ou Android e entre no reino: escolha sua classe, explore a Red Forest e comece sua lenda em Liberty!",
     "/assets/media/download-fundo-desktop.webp"],
@@ -92,14 +98,14 @@ async function metaDoItem(tipo, slug, extra) {
     const y = await sb(`youtubers?select=name,description,avatar_image_url&slug=eq.${s}`);
     if (y) return [(y.name || "Youtuber") + " | AOL — Adventure of Liberty",
       limpo(y.description, 200) || "Um criador parceiro explorando o reino de Liberty em vídeo.",
-      absoluta(y.avatar_image_url, "/assets/banner-youtubers.webp")];
+      absoluta(y.avatar_image_url, "/assets/og/youtubers.jpg")];
   } else if (tipo === "post") {
     const y = await sb(`youtubers?select=id,name&slug=eq.${s}`);
     if (y) {
       const p = await sb(`youtuber_posts?select=title,excerpt,description,cover_image_url,thumbnail_url&youtuber_id=eq.${y.id}&slug=eq.${encodeURIComponent(extra)}&status=eq.published`);
       if (p) return [(p.title || "Vídeo") + " | AOL — Adventure of Liberty",
         limpo(p.excerpt || p.description, 200) || ("Aventura em Liberty contada por " + (y.name || "um criador parceiro") + "."),
-        absoluta(p.cover_image_url || p.thumbnail_url, "/assets/banner-youtubers.webp")];
+        absoluta(p.cover_image_url || p.thumbnail_url, "/assets/og/youtubers.jpg")];
     }
   }
   return null;
@@ -150,7 +156,7 @@ module.exports = async (req, res) => {
       `<meta property="og:description" content="${esc(desc)}">`,
       `<meta property="og:url" content="${BASE}${esc(caminho)}">`,
       `<meta property="og:image" content="${esc(img)}">`,
-      ...(img.includes("og-20261230-") ? [`<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="675">`, `<meta property="og:image:type" content="image/jpeg">`] : []),
+      ...((img.includes("og-20261230-") || img.includes("/assets/og/")) ? [`<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="${img.includes("/assets/og/") ? "630" : "675"}">`, `<meta property="og:image:type" content="image/jpeg">`] : []),
       `<meta name="twitter:card" content="summary_large_image">`,
       `<meta name="twitter:title" content="${esc(titulo)}">`,
       `<meta name="twitter:description" content="${esc(desc)}">`,

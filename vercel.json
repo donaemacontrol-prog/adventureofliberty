@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/assets/og/:nome.jpg",
+      "destination": "/api/og?img=:nome"
+    },
+    {
       "source": "/api/loja-receita",
       "destination": "/api/loja?acao=receita"
     },
@@ -143,11 +147,11 @@
     },
     {
       "source": "/youtubers",
-      "destination": "/aol2.html"
+      "destination": "/api/pagina?tipo=secao&slug=youtubers&caminho=/youtubers"
     },
     {
       "source": "/apoiadores",
-      "destination": "/aol2.html"
+      "destination": "/api/pagina?tipo=secao&slug=apoiadores&caminho=/apoiadores"
     },
     {
       "source": "/manutencao",
