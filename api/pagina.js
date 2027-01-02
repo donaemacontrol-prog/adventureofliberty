@@ -33,10 +33,10 @@ const SECOES = {
     "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-personagem.jpg"],
   youtubers: ["Youtubers | AOL — Adventure of Liberty",
     "Criadores parceiros explorando o reino de Liberty em vídeo: conheça os youtubers oficiais de Adventure of Liberty.",
-    "/assets/og/youtubers.jpg"],
+    "/assets/og/youtubers.jpg?v=2"],
   apoiadores: ["Apoiadores | AOL — Adventure of Liberty",
     "Faça parte da jornada de Adventure of Liberty: conheça quem apoia o reino e como entrar para essa história.",
-    "/assets/og/apoiadores.jpg"],
+    "/assets/og/apoiadores.jpg?v=2"],
   download: ["Download | AOL — Adventure of Liberty",
     "Baixe Adventure of Liberty para PC ou Android e entre no reino: escolha sua classe, explore a Red Forest e comece sua lenda em Liberty!",
     "/assets/media/download-fundo-desktop.webp"],
@@ -88,24 +88,24 @@ async function metaDoItem(tipo, slug, extra) {
     const n = await sb(`news_posts?select=title,excerpt,cover_image_url&slug=eq.${s}&status=eq.published`);
     if (n) return [n.title + " | AOL — Adventure of Liberty",
       limpo(n.excerpt, 200) || "Leia a crônica completa do que mudou no reino de Liberty.",
-      absoluta(n.cover_image_url, "/assets/media/capa-raid-aranha.webp")];
+      absoluta(n.cover_image_url, "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-novidades.jpg")];
   } else if (tipo === "evento") {
     const e = await sb(`events?select=title,subtitle,excerpt,banner_image_url&slug=eq.${s}`);
     if (e) return [(e.title || "Evento") + " | AOL — Adventure of Liberty",
       limpo(e.excerpt || e.subtitle, 200) || "Participe deste evento de Liberty: regras, prazos e recompensas para a comunidade.",
-      absoluta(e.banner_image_url, "/assets/banner-eventos.webp")];
+      absoluta(e.banner_image_url, "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-eventos.jpg")];
   } else if (tipo === "youtuber") {
     const y = await sb(`youtubers?select=name,description,avatar_image_url&slug=eq.${s}`);
     if (y) return [(y.name || "Youtuber") + " | AOL — Adventure of Liberty",
       limpo(y.description, 200) || "Um criador parceiro explorando o reino de Liberty em vídeo.",
-      absoluta(y.avatar_image_url, "/assets/og/youtubers.jpg")];
+      absoluta(y.avatar_image_url, "/assets/og/youtubers.jpg?v=2")];
   } else if (tipo === "post") {
     const y = await sb(`youtubers?select=id,name&slug=eq.${s}`);
     if (y) {
       const p = await sb(`youtuber_posts?select=title,excerpt,description,cover_image_url,thumbnail_url&youtuber_id=eq.${y.id}&slug=eq.${encodeURIComponent(extra)}&status=eq.published`);
       if (p) return [(p.title || "Vídeo") + " | AOL — Adventure of Liberty",
         limpo(p.excerpt || p.description, 200) || ("Aventura em Liberty contada por " + (y.name || "um criador parceiro") + "."),
-        absoluta(p.cover_image_url || p.thumbnail_url, "/assets/og/youtubers.jpg")];
+        absoluta(p.cover_image_url || p.thumbnail_url, "/assets/og/youtubers.jpg?v=2")];
     }
   }
   return null;

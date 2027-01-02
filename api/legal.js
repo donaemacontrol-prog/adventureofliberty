@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
   const item = (banco && banco[doc] && banco[doc].body) ? banco[doc] : FALLBACK[doc];
   const titulo = item.title + " | AOL — Adventure of Liberty";
   const url = BASE + "/" + slug;
-  const img = BASE + "/assets/logo-aol-2026.webp";
+  const img = "https://ytndnv4rux3qqrjt.public.blob.vercel-storage.com/uploads/og-20261230-home.jpg";
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
