@@ -133,7 +133,7 @@
         <li>Concluir os 30 níveis numa mesma jornada (o jogo sempre recomeça da fase 1 ao abrir).</li>
         <li>Chegar ao fim da jornada: ao vencer o nível 30, o título de Mestre dos Puzzles é habilitado automaticamente na sua conta.</li>
       </ul>
-      <a class="mj-btn mj-btn-gold mj-play" href="/mini-jogos/canaliza">▶ Jogar</a>
+      <a class="mj-btn mj-btn-gold mj-play" href="/mini-jogos/canaliza?v=3">▶ Jogar</a>
     </div>
   </article>
 </div>
@@ -149,11 +149,16 @@
   /* Jogar exige login (sessão do amigo em contas.*): deslogado abre o
      login do menu e, ao entrar, segue direto para o jogo. */
   var play=document.querySelector('.mj-play');
-  function sessao(){return fetch('https://contas.adventureofliberty.com/conta/dados',{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idioma:'pt'})}).then(function(r){return r.ok?r.json():{ok:false}}).catch(function(){return{ok:false}})}
+  function sessao(){var ctl=('AbortController' in window)?new AbortController():null;var to=ctl?setTimeout(function(){ctl.abort()},8000):null;
+    return fetch('https://contas.adventureofliberty.com/conta/dados',{method:'POST',credentials:'include',cache:'no-store',signal:ctl?ctl.signal:undefined,headers:{'Content-Type':'application/json'},body:JSON.stringify({idioma:'pt'})})
+     .then(function(r){return r.ok?r.json():{ok:false}}).catch(function(){return{ok:false}}).finally(function(){if(to)clearTimeout(to)})}
+  /* FAIL-CLOSED: so libera com ok:true E conta identificada */
+  function autorizado(d){if(!d||d.ok!==true)return false;var p=d.personagem;
+    return !!((typeof p==='string'?p:(p&&(p.nome||p.name)))||d.login||d.nick||d.nome||d.usuario||d.email)}
   if(play){play.addEventListener('click',function(e){
     e.preventDefault();play.textContent='Conferindo sua conta…';
     sessao().then(function(d){
-      if(d&&d.ok){location.href='/mini-jogos/canaliza';return}
+      if(autorizado(d)){location.href='/mini-jogos/canaliza?v=3';return}
       play.textContent='▶ Jogar';
       try{sessionStorage.setItem('aol-mini-jogos-voltar','1')}catch(err){}
       close();
@@ -161,7 +166,7 @@
       if(btn){btn.scrollIntoView({block:'center'});btn.click()}
       else location.href='/conta';
       var iv=setInterval(function(){sessao().then(function(d2){
-        if(d2&&d2.ok){clearInterval(iv);try{sessionStorage.removeItem('aol-mini-jogos-voltar')}catch(err){}location.href='/mini-jogos/canaliza'}
+        if(autorizado(d2)){clearInterval(iv);try{sessionStorage.removeItem('aol-mini-jogos-voltar')}catch(err){}location.href='/mini-jogos/canaliza?v=3'}
       })},2500);
       setTimeout(function(){clearInterval(iv)},300000);
     });

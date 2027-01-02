@@ -253,7 +253,7 @@ Tente de novo — a rede espera por você.</p>
 <button id="btnAgain" class="primary">↻ Nova jornada</button></div>
 </div></div>
 
-<div id="ovLogin" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(3,3,8,.88);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:20px">
+<div id="ovLogin" style="display:flex;position:fixed;inset:0;z-index:60;background:rgba(3,3,8,.88);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:20px">
 <div style="max-width:480px;width:100%;text-align:center;padding:34px 28px;border:1px solid rgba(246,214,130,.6);border-radius:16px;background:linear-gradient(180deg,#14101f,#0a0b12);box-shadow:0 0 44px rgba(201,150,58,.35);color:#f3e7c8;line-height:1.65">
 <div style="font-size:clamp(20px,5.4vw,27px);color:#f6d682;letter-spacing:.05em">⚔️ OS CONDUTOS EXIGEM UM NOME ⚔️</div>
 <p>Para jogar o <b>Canaliza AOL</b> e conquistar o título de <b style="color:#fff0be">Mestre dos Puzzles</b> ao vencer os 30 níveis, entre com a sua conta de Adventure of Liberty. O título é habilitado automaticamente na conta de quem completa a jornada.</p>
@@ -750,7 +750,7 @@ $('btnSound').onclick=e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'
  if(!soundOn){setFlowSound(false);stopMusic()}else{startMusic();sfx('clique')}};
 $('vol').addEventListener('input',e=>{setMasterVol(e.target.value/100);
  if(masterVol>0&&soundOn)startMusic()});
-$('btnPlay').onclick=()=>{$('ovStart').classList.remove('on');startMusic();sfx('agua',0.7);loadLevel(0)};
+$('btnPlay').onclick=()=>{if(!aolAutorizado){const ov=$('ovLogin');if(ov)ov.style.display='flex';playing=false;return}$('ovStart').classList.remove('on');startMusic();sfx('agua',0.7);loadLevel(0)};
 $('btnReplay').onclick=()=>{$('ovWin').classList.remove('on');loadLevel(lvlIdx)};
 $('btnNext').onclick=()=>{$('ovWin').classList.remove('on');
  if(lvlIdx>=29)showCredits();else loadLevel(lvlIdx+1)};
@@ -774,15 +774,28 @@ $('btnCopyCode').onclick=async()=>{const code=$('codeText').dataset.code;if(!cod
 
 /* ---------- Login obrigatório (site oficial) + título automático ---------- */
 const AOL_API='https://contas.adventureofliberty.com';
-let aolNick=null;
-function aolSessao(){return fetch(AOL_API+'/conta/dados',{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idioma:'pt'})}).then(r=>r.ok?r.json():{ok:false}).catch(()=>({ok:false}))}
-if(/(^|\.)adventureofliberty\.com$/.test(location.hostname)){
- aolSessao().then(d=>{
-  if(d&&d.ok){aolNick=d.personagem||d.login||null;try{localStorage.setItem('aol2-conta-nick',aolNick)}catch(e){}}
-  else{const ov=$('ovLogin');ov.style.display='flex';playing=false;
-   const bp=$('btnPlay');if(bp)bp.disabled=true;}
- });
-}
+let aolNick=null,aolAutorizado=false;
+function aolNome(d){if(!d||d.ok!==true)return null;
+ const p=d.personagem;const nome=(typeof p==='string'?p:(p&&(p.nome||p.name)))||d.login||d.nick||d.nome||d.usuario||d.email||null;
+ return nome?String(nome):null}
+function aolSessao(){const ctl=('AbortController' in window)?new AbortController():null;
+ const to=ctl?setTimeout(()=>ctl.abort(),8000):null;
+ return fetch(AOL_API+'/conta/dados',{method:'POST',credentials:'include',cache:'no-store',signal:ctl?ctl.signal:undefined,headers:{'Content-Type':'application/json'},body:JSON.stringify({idioma:'pt'})})
+  .then(r=>r.ok?r.json():{ok:false}).catch(()=>({ok:false})).finally(()=>{if(to)clearTimeout(to)})}
+/* FAIL-CLOSED: overlay de login visivel desde o primeiro instante e
+   JOGAR desabilitado; so libera com sessao valida E identificada
+   (ok:true + personagem/login). Erro/timeout/sem cookie = bloqueado. */
+(function(){const bp=$('btnPlay');if(bp)bp.disabled=true;playing=false;
+ if(!/(^|\.)adventureofliberty\.com$/.test(location.hostname)){
+  /* arquivo local fora do site: sem conta para conferir, libera */
+  aolAutorizado=true;const ov=$('ovLogin');if(ov)ov.style.display='none';if(bp)bp.disabled=false;return}
+ aolSessao().then(d=>{const nome=aolNome(d);
+  if(nome){aolAutorizado=true;aolNick=nome;
+   try{localStorage.setItem('aol2-conta-nick',aolNick)}catch(e){}
+   const ov=$('ovLogin');if(ov)ov.style.display='none';if(bp)bp.disabled=false}
+  else{aolAutorizado=false;playing=false;if(bp)bp.disabled=true;
+   const ov=$('ovLogin');if(ov)ov.style.display='flex'}});
+})();
 function concederTitulo(){
  /* Ponto de integração: site concede o título na conta logada
     (api/mini-jogos-titulo verifica a sessão no servidor). Falha
