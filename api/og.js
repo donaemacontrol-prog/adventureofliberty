@@ -13,7 +13,10 @@ const IMAGENS = {
   "apoiadores": require("./_og-apoiadores.js"),
 };
 
+const emblemaMestre = require("./_emblema-mestre.js");
 module.exports = (req, res) => {
+  const _u = new URL(req.url, "https://www.adventureofliberty.com");
+  if (_u.searchParams.get("img") === "emblema-mestre") return emblemaMestre(req, res);
   const url = new URL(req.url, "https://www.adventureofliberty.com");
   const nome = String(url.searchParams.get("img") || "").replace(/\.jpg$/, "");
   const b64 = IMAGENS[nome];

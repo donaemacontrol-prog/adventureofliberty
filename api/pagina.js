@@ -119,6 +119,10 @@ const TEMPLATES = {
 module.exports = async (req, res) => {
   const url = new URL(req.url, BASE);
   const tipo = url.searchParams.get("tipo") || "secao";
+  /* Sitemap e paginas legais moram aqui (limite 12 funcoes Hobby);
+     URLs publicas /sitemap.xml e /termos etc. via rewrites. */
+  if (tipo === "sitemap") return require("./_sitemap.js")(req, res);
+  if (tipo === "legal") { req.query = { doc: url.searchParams.get("doc") || "" }; return require("./_legal.js")(req, res); }
   const slug = url.searchParams.get("slug") || "";
   const extra = url.searchParams.get("extra") || "";
   const template = TEMPLATES[tipo] || "/index.html";

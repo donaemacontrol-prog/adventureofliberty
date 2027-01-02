@@ -481,6 +481,12 @@ function json(res, status, body) {
 }
 
 async function handler(req, res, fetchImpl = fetch) {
+  /* Mini Jogos: titulo Mestre dos Puzzles mora aqui (limite 12 funcoes Hobby);
+     URL publica /api/mini-jogos-titulo via rewrite ?acao=mini-jogos-titulo. */
+  try {
+    const _acao = (req.query && req.query.acao) || new URL(str(req.url), "http://localhost").searchParams.get("acao");
+    if (_acao === "mini-jogos-titulo") return require("./_mini-jogos-titulo.js")(req, res);
+  } catch (e) { /* segue fluxo normal */ }
   if (!configured()) {
     return json(res, 503, {
       ok: false, error: "not_configured",

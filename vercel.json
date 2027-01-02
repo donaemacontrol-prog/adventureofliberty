@@ -2,8 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/mini-jogos-titulo",
+      "destination": "/api/conquistas?acao=mini-jogos-titulo"
+    },
+    {
       "source": "/assets/emblemas/mestre_dos_puzzles.webp",
-      "destination": "/api/emblema-mestre"
+      "destination": "/api/og?img=emblema-mestre"
     },
     {
       "source": "/assets/og/:nome.jpg",
@@ -231,27 +235,27 @@
     },
     {
       "source": "/termos",
-      "destination": "/api/legal?doc=termos"
+      "destination": "/api/pagina?tipo=legal&doc=termos"
     },
     {
       "source": "/privacidade",
-      "destination": "/api/legal?doc=privacidade"
+      "destination": "/api/pagina?tipo=legal&doc=privacidade"
     },
     {
       "source": "/conduta",
-      "destination": "/api/legal?doc=conduta"
+      "destination": "/api/pagina?tipo=legal&doc=conduta"
     },
     {
       "source": "/banimentos",
-      "destination": "/api/legal?doc=banimentos"
+      "destination": "/api/pagina?tipo=legal&doc=banimentos"
     },
     {
       "source": "/compras-e-reembolsos",
-      "destination": "/api/legal?doc=compras"
+      "destination": "/api/pagina?tipo=legal&doc=compras"
     },
     {
       "source": "/conteudo-dos-jogadores",
-      "destination": "/api/legal?doc=conteudo"
+      "destination": "/api/pagina?tipo=legal&doc=conteudo"
     },
     {
       "source": "/gerenciar-conta",
@@ -259,7 +263,7 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "/api/pagina?tipo=sitemap"
     },
     {
       "source": "/personagem",
