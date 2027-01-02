@@ -8,9 +8,9 @@
 .mj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),340px));gap:20px;justify-content:center}
 .mj-card{position:relative;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#171208,#0d0a06);border:1px solid rgba(201,150,58,.45);box-shadow:0 18px 44px rgba(0,0,0,.55);transition:transform .35s ease,border-color .35s ease}
 .mj-card:hover{transform:translateY(-5px);border-color:rgba(240,199,94,.9)}
-.mj-card-media{position:relative;display:block;width:100%;padding:0;border:0;background:#0d0a08;cursor:pointer;aspect-ratio:16/10;overflow:hidden}
-.mj-card-media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s ease}
-.mj-card:hover .mj-card-media img{transform:scale(1.05)}
+.mj-card-media{position:relative;display:block;width:100%;padding:0;border:0;background:radial-gradient(ellipse at 50% 42%,#241a0d,#0d0a08 78%);cursor:pointer;aspect-ratio:1/1;overflow:hidden}
+.mj-card-media img{width:100%;height:100%;object-fit:contain;display:block;transition:filter .6s ease}
+.mj-card:hover .mj-card-media img{filter:brightness(1.08)}
 .mj-badge{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:rgba(7,6,5,.82);border:1px solid rgba(246,214,130,.7);color:#f6d682;font-family:"Cinzel",Georgia,serif;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .mj-card-body{display:flex;flex-direction:column;gap:8px;padding:18px 20px 20px;flex:1}
 .mj-card-cat{font-family:"Cinzel",Georgia,serif;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#c9963a;margin:0}
@@ -32,7 +32,8 @@
 .mj-modal-card{position:relative;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);width:min(920px,100%);max-height:min(92dvh,860px);overflow:auto;border-radius:20px;background:linear-gradient(180deg,#1a1409,#0d0a06);border:1px solid rgba(246,214,130,.6);box-shadow:0 30px 80px rgba(0,0,0,.7);animation:mjIn .35s ease}
 @keyframes mjIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 .mj-modal-close{position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border-radius:50%;border:1px solid rgba(246,214,130,.6);background:rgba(7,6,5,.85);color:#f6d682;font-size:22px;cursor:pointer}
-.mj-modal-media img{width:100%;height:100%;object-fit:cover;display:block}
+.mj-modal-media{align-self:start;background:radial-gradient(ellipse at 50% 42%,#241a0d,#0d0a08 78%)}
+.mj-modal-media img{width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;display:block}
 .mj-modal-body{padding:clamp(20px,3.4vw,34px)}
 .mj-modal-body h2{font-family:"Cinzel Decorative","Cinzel",Georgia,serif;font-size:clamp(26px,4vw,38px);color:#fff3d6;margin:6px 0 12px}
 .mj-modal-body h3{font-family:"Cinzel",Georgia,serif;letter-spacing:.18em;text-transform:uppercase;font-size:14px;color:#f6d682;margin:22px 0 8px}
@@ -46,8 +47,8 @@
 @media (max-width:720px){
   .mj-modal{padding:10px;align-items:flex-end}
   .mj-modal-card{grid-template-columns:minmax(0,1fr);max-height:94dvh}
-  .mj-modal-media{max-height:38dvh;overflow:hidden}
-  .mj-modal-media img{height:38dvh}
+  .mj-modal-media{overflow:hidden}
+  .mj-modal-media img{width:100%;height:auto;aspect-ratio:1/1;object-fit:contain}
   .mj-card-foot{flex-direction:column;align-items:stretch}
   .mj-card-foot .mj-btn{width:100%}
 }
