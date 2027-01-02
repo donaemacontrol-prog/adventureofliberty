@@ -1,5 +1,9 @@
 /* AOL — dicionário Filipino (gerado a partir dos textos PT do site e do Supabase). */
 window.AOL_DICT = {
+ "Mini Jogos": "Mini Games",
+ "Jogar": "Maglaro",
+ "Recompensa": "Gantimpala",
+ "Requisitos": "Mga Kinakailangan",
  "Autor": "May-akda",
  "Equipamentos equipados": "Mga nakasuot na kagamitan",
  "Único": "Natatangi",

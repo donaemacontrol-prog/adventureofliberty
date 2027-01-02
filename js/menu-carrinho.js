@@ -135,6 +135,35 @@
       ger.after(per);
     });
   }
+  function ensureMiniJogos() {
+    /* Mini Jogos dentro de Conteúdos (Kaue 02/01), depois de Eventos,
+       desktop e mobile, sem duplicar. Páginas estáticas: link. */
+    document.querySelectorAll(".nav-drop-menu, .mobile-drop-menu").forEach(function (menu) {
+      var ev = menu.querySelector('a[href="/eventos"]');
+      if (!ev || menu.querySelector('a[href="/mini-jogos"]')) return;
+      var mj = document.createElement("a");
+      mj.href = "/mini-jogos";
+      mj.textContent = "Mini Jogos";
+      ev.after(mj);
+    });
+    /* SPA (home e páginas React): clona o item Eventos do dropdown/
+       drawer Conteúdos (mesmo visual) e aponta para /mini-jogos. */
+    document.querySelectorAll(".a2-drop, .a2-drawer").forEach(function (menu) {
+      if (menu.querySelector('[data-aol-mini-jogos]')) return;
+      var ev = Array.prototype.find.call(
+        menu.querySelectorAll("button, a"),
+        function (el) { return /^eventos$/i.test((el.textContent || "").trim()); }
+      );
+      if (!ev) return;
+      var mj = ev.cloneNode(false);
+      mj.removeAttribute("id");
+      mj.setAttribute("data-aol-mini-jogos", "");
+      mj.textContent = "Mini Jogos";
+      if (mj.tagName === "A") mj.href = "/mini-jogos";
+      else mj.addEventListener("click", function () { window.location.assign("/mini-jogos"); });
+      ev.after(mj);
+    });
+  }
   function upgradeIcons() {
     document.querySelectorAll(".hamburger,.a2-hamburger").forEach(function (b) {
       if (!b.querySelector(".aol-burger-svg")) b.innerHTML = BURGER;
@@ -348,6 +377,7 @@
     normalizeMenuDom();
     normalizeSpaMenuButtons();
     ensurePersonagem();
+    ensureMiniJogos();
     ensureCart();
     organize();
   }

@@ -288,6 +288,14 @@
     {
       "source": "/admin/loja",
       "destination": "/admin/loja.html"
+    },
+    {
+      "source": "/mini-jogos",
+      "destination": "/mini-jogos.html"
+    },
+    {
+      "source": "/mini-jogos/canaliza",
+      "destination": "/mini-jogos/canaliza.html"
     }
   ],
   "redirects": [
@@ -436,6 +444,16 @@
       "source": "/loja/",
       "destination": "/loja",
       "permanent": false
+    },
+    {
+      "source": "/mini-jogos/",
+      "destination": "/mini-jogos",
+      "permanent": false
+    },
+    {
+      "source": "/mini-jogos.html",
+      "destination": "/mini-jogos",
+      "permanent": true
     }
   ],
   "headers": [

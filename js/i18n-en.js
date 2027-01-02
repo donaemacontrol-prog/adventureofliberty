@@ -1,5 +1,9 @@
 /* AOL — dicionário Inglês (Americano) (gerado a partir dos textos PT do site e do Supabase). */
 window.AOL_DICT = {
+ "Mini Jogos": "Mini Games",
+ "Jogar": "Play",
+ "Recompensa": "Reward",
+ "Requisitos": "Requirements",
  "Autor": "Author",
  "Equipamentos equipados": "Equipped gear",
  "Único": "Unique",

@@ -1,5 +1,9 @@
 /* AOL — dicionário Espanhol (Espanha) (gerado a partir dos textos PT do site e do Supabase). */
 window.AOL_DICT = {
+ "Mini Jogos": "Minijuegos",
+ "Jogar": "Jugar",
+ "Recompensa": "Recompensa",
+ "Requisitos": "Requisitos",
  "Autor": "Autor",
  "Equipamentos equipados": "Equipo equipado",
  "Único": "Único",

@@ -700,6 +700,16 @@ function normalizeMenuItems(items) {
     return it;
   });
   list.unshift(novidades || { label: "Novidades", href: "/novidades", children: [] });
+  /* Mini Jogos dentro de Conteúdos (Kaue 02/01): entra mesmo se o
+     menu salvo no painel ainda não tiver, sem duplicar se já tiver. */
+  const conteudos = list.find(it => it && Array.isArray(it.children) &&
+    it.children.some(c => /(wiki\.adventureofliberty\.com|\.vercel\.app)|\/eventos/.test(String(c.href || ""))));
+  if (conteudos) {
+    conteudos.children = conteudos.children.filter(c => hrefOf(c) !== "/mini-jogos");
+    const evIdx = conteudos.children.findIndex(c => hrefOf(c) === "/eventos");
+    conteudos.children.splice(evIdx >= 0 ? evIdx + 1 : conteudos.children.length, 0,
+      { label: "Mini Jogos", href: "/mini-jogos" });
+  }
   const usuario = list.find(it => it && Array.isArray(it.children) &&
     it.children.some(c => hrefOf(c) === "/gerenciar-conta"));
   if (usuario) {
